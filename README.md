@@ -1,6 +1,6 @@
 # The Climb
 
-A portfolio you scroll up a mountain. Seven stops on the way up Mt. Washington, each one a part of the story:
+A portfolio you scroll up a mountain. Eight stops on the way up Mt. Washington, each one a part of the story:
 
 1. **Home** – trailhead
 2. **Journey** – the trail log (experience)
@@ -8,7 +8,10 @@ A portfolio you scroll up a mountain. Seven stops on the way up Mt. Washington, 
 4. **Trail** – signs along the path (projects)
 5. **Hut** – the hut list (wins and extras)
 6. **Summit** – the view from the top (goals)
-7. **Range** – what's next and how to reach me
+7. **Phone** – a phone at the summit with live GitHub stats (and a secret)
+8. **Range** – what's next and how to reach me
+
+After the Summit you pull a phone out of your jacket pocket (its own stop). A finger opens three apps (Summit, Year, Live) and taps Aerial, and the climb lifts off to the Range. The apps are also clickable, so you can jump straight to one. The stop's patch is a secret: pull the top of the phone's screen down, like an iPhone. See "The phone stop" below.
 
 There is also a plain [classic portfolio](classic.html) with everything on one page.
 
@@ -32,3 +35,13 @@ Then open http://localhost:8766/.
 - `classic.html` – the one-page version, built from the same `content.js`.
 
 To change any text, edit `content.js`. A blank value hides that element (for example `resume: ''` hides the Resume links until a PDF is added).
+
+## The phone stop
+
+- `stops/phone.html` – the stop page (dusk backdrop, caption). `phone.js` + `phone.css` – the phone, one index finger and the pocket, driven by scroll progress (`Phone.update(p)`); the stop's whole length is the phone's timeline. The Summit hands over with a soft cross-fade (`dip` in `index.html`).
+- **Summit and Year apps** read `stats.json`: first the scoreboard Action's live copy (`raw.githubusercontent.com/AlexanderMcGreevy/AlexanderMcGreevy/main/assets/stats.json`, updated daily, counts only), then `data/stats.json`, a snapshot of the real combined board (its weekly ridge is approximate).
+- **Live app** asks GitHub's public API for the personal account only (no token, cached 10 minutes per tab). Work activity never appears there.
+- **Clicking:** the home-screen icons jump straight to an app (`Climb.jump`, an instant move to a named anchor); the bar at the bottom goes back home; Aerial lifts off to the Range.
+- **The secret (this stop's patch):** drag the top of the screen down (or click/tap it, or Tab to "Pull down the notification shade") to open an iPhone-style shade with control tiles and notifications; it ends in a "Say hi" button that jumps to the Range's contact card. Opening it earns the patch. A one-time peek after a few seconds on the home screen hints at it. Scrolling closes it; so does dragging up, the grabber, or Escape. The wording lives in `content.js` (`phone`).
+- **Aerial waits for the Range:** the Range builds its 3D scene in the background, so tapping Aerial first asks the shell to tell it when the Range is built (`Climb.awaitStop('range')`, answered by `Climb.built()` in `range.html`), with a 7 s timeout. The phone also asks the shell to preload the Range as soon as it appears.
+- To test without scrolling: open `stops/phone.html` on its own and call `Phone.update(0.9)` in the console, or load `index.html#phone/ph-home0` (anchors: `ph-home0..3`, `ph-app0..2`, `ph-aerial`).

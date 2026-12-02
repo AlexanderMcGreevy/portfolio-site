@@ -918,7 +918,7 @@ function finish(){
   if(Q.get('act'))setTimeout(()=>Q.get('act').split(',').forEach((a,i)=>setTimeout(()=>S&&S.pick(a),i*60)),400);
   if(Q.get('blur')==='off')F.on=false;
   window.__dio={pick:n=>S&&S.pick(n),F:F,U:U,S:()=>S,r:renderer};
-  if(Climb.visible!==false){start();setTimeout(()=>{if(!S)return;try{renderer.compile(S.scene,cam);post.warm()}catch(e){}},400)}else prewarm()}
+  if(Climb.visible!==false){start();if(Climb.built)Climb.built();setTimeout(()=>{if(!S)return;try{renderer.compile(S.scene,cam);post.warm()}catch(e){}},400)}else prewarm()}
 /* preloaded while you're on the summit: the first full frame (every shader, every buffer, the 4096 shadow map) was one 0.4 s
    freeze there. So: ask for every shader at once (incl. objects hidden at this progress and the tilt-shift blur that only
    turns on past p=.04), let the GPU compile them while we wait, upload each object in its own short task, then draw the
@@ -931,7 +931,7 @@ function prewarm(){if(!S)return;camUpdate(0);
     if(i<objs.length){const t0=performance.now(),sm=renderer.shadowMap.enabled;renderer.shadowMap.enabled=false;renderer.setRenderTarget(post.a);
       try{while(i<objs.length&&performance.now()-t0<8){if(vis[i]){objs.forEach((o,k)=>o.visible=k===i);renderer.render(S.scene,cam)}i++}}catch(e){i=objs.length}
       restore();renderer.shadowMap.enabled=sm;renderer.setRenderTarget(null);setTimeout(step,16);return}
-    camUpdate(0);renderer.shadowMap.needsUpdate=true;post.render(S.scene,cam,F,S.grade);drawn=true;
+    camUpdate(0);renderer.shadowMap.needsUpdate=true;post.render(S.scene,cam,F,S.grade);drawn=true;if(Climb.built)Climb.built();
     setTimeout(()=>{if(!running&&S)try{post.warm()}catch(e){}},16)};
   setTimeout(step,150)}
 Climb.onVisible(v=>{if(v){if(!S)build();else start()}else stop()});

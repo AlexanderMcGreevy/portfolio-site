@@ -144,12 +144,12 @@ body::-webkit-scrollbar{display:none}
 
 <nav id="top" aria-label="Site">
   <div class="pill">
-    <div id="patches" class="pdots" title="Trail patches: find the secret in each stop" role="img" aria-label="0 of 7 patches found"></div>
+    <div id="patches" class="pdots" title="Trail patches: find the secret in each stop" role="img" aria-label="0 of 8 patches found"></div>
     <a class="ic" id="gh" href="#" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
     <a class="ic" id="li" href="#" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M0 1.15C0 .52.52 0 1.17 0h13.66C15.48 0 16 .52 16 1.15v13.7c0 .63-.52 1.15-1.17 1.15H1.17C.52 16 0 15.48 0 14.85V1.15zM4.94 13.4V6.17h-2.4v7.23h2.4zM3.74 5.18c.84 0 1.36-.55 1.36-1.25-.02-.71-.52-1.25-1.34-1.25-.82 0-1.36.54-1.36 1.25 0 .7.52 1.25 1.33 1.25h.01zm2.53 8.22h2.4V9.36c0-.22.02-.43.08-.59.17-.43.57-.88 1.24-.88.87 0 1.22.66 1.22 1.64v3.87h2.4V9.25c0-2.22-1.18-3.25-2.76-3.25-1.28 0-1.84.7-2.16 1.2v.03h-.01l.01-.03V6.17h-2.4c.03.68 0 7.23 0 7.23z"/></svg></a>
     <a id="resume" href="#" target="_blank" rel="noopener"><span class="ic-cv"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M3.5 1.5h6l3 3v10h-9z M9.5 1.5v3h3 M5.5 8h5 M5.5 10.5h5 M5.5 13h3"/></svg></span><span class="rt">Resume</span></a>
     <a class="cl" href="classic.html">Classic portfolio</a>
-    <button id="menuBtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><span class="cnt" id="pcount">0/7</span><i class="burger" aria-hidden="true"></i></button>
+    <button id="menuBtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><span class="cnt" id="pcount">0/8</span><i class="burger" aria-hidden="true"></i></button>
   </div>
   <div id="menu" hidden>
     <ol id="mstops" aria-label="Trail stops"></ol>
@@ -194,6 +194,7 @@ const STOPS = [
   { id: 'trail',   name: 'The Trail',  len: 5,   bg: '#1b2a1e', load: 'growing the forest' },
   { id: 'hut',     name: 'The Hut',    len: 2,   bg: '#24150c', load: 'lighting the lanterns' },
   { id: 'summit',  name: 'The Summit', len: 3,   bg: '#a9bccb', load: 'clearing the fog' },
+  { id: 'phone',   name: 'The Phone',  len: 3.5, bg: '#2a2133', load: 'finding a signal' },
   { id: 'range',   name: 'The Range',  len: 2.5, bg: '#cfdde3', load: 'building the range' }
 ];
 /* transition from STOPS[i] to STOPS[i+1] */
@@ -203,6 +204,7 @@ const TRANS = [
   { fx: 'tilt',     len: 1 },
   { fx: 'doors',    len: 1.1 },
   { fx: 'fog',      len: 1.3 },
+  { fx: 'dip',      len: .9 },
   { fx: 'pullback', len: 1.1 }
 ];
 /* where the folded map lands in the gear flat-lay (fractions of the viewport); updated from the gear stop */
@@ -264,11 +266,11 @@ function mount(s) {
   if (s.frame) return;
   const f = document.createElement('iframe');
   f.src = DIR + '/' + s.id + '.html'; f.title = s.name; f.allow = 'autoplay; fullscreen; accelerometer; gyroscope';
-  s.el.appendChild(f); s.frame = f; s.ready = false; s.lastP = -1; s.lastVis = null;
+  s.el.appendChild(f); s.frame = f; s.ready = false; s.built = false; s.lastP = -1; s.lastVis = null;
 }
 function unmount(s) {
   if (!s.frame) return;
-  s.frame.remove(); s.frame = null; s.ready = false; s.el.classList.remove('ready');
+  s.frame.remove(); s.frame = null; s.ready = false; s.built = false; s.el.classList.remove('ready');
 }
 function send(s, m) { if (s.frame && s.ready) s.frame.contentWindow.postMessage(Object.assign({ climb: 1 }, m), '*'); }
 
@@ -282,6 +284,7 @@ function prepaint(s) {
     setTimeout(() => { if (!s.el.classList.contains('on') && s.el.style.opacity === '0.004') s.el.style.opacity = ''; }, 700);
   }, 300);
 }
+const WAITERS = {};
 window.addEventListener('message', e => {
   const m = e.data; if (!m || !m.climb) return;
   const s = STOPS.find(x => x.frame && x.frame.contentWindow === e.source); if (!s) return;
@@ -291,7 +294,13 @@ window.addEventListener('message', e => {
     case 'touchend': fling(); break;
     case 'key': nudge(m.screens * vh(), false); break;
     case 'patch': earn(m.stop || s.id); break;
-    case 'goto': goto(m.stop, m.anchor); break;
+    case 'goto': goto(m.stop, m.anchor, !!m.instant); break;
+    /* a stop can ask to preload another, and to be told when a heavy one has finished building (so a jump never lands on a half-built scene) */
+    case 'preload': { const t = byId[m.stop]; if (t) mount(t); break; }
+    case 'built': s.built = true; (WAITERS[s.id] || []).splice(0).forEach(fn => fn()); break;
+    case 'await': { const t = byId[m.stop]; if (!t) break;
+      const reply = () => send(s, { type: 'awaited', stop: m.stop });
+      if (t.built) reply(); else { mount(t); (WAITERS[t.id] = WAITERS[t.id] || []).push(reply); } break; }
     case 'classic': location.href = 'classic.html'; break;
     case 'anchors':
       s.anchors = m.anchors;
@@ -346,9 +355,9 @@ function drawPatches() {
     P.innerHTML = '';
     STOPS.forEach(s => { const d = document.createElement('span'); if (got.has(s.id)) d.className = 'got'; d.title = s.name + (got.has(s.id) ? ': found' : ': hidden'); P.appendChild(d); });
   });
-  document.getElementById('patches').setAttribute('aria-label', got.size + ' of 7 patches found');
-  document.getElementById('pcount').textContent = got.size + '/7';
-  menuBtn.setAttribute('aria-label', 'Menu · ' + got.size + ' of 7 patches found');
+  document.getElementById('patches').setAttribute('aria-label', got.size + ' of ' + STOPS.length + ' patches found');
+  document.getElementById('pcount').textContent = got.size + '/' + STOPS.length;
+  menuBtn.setAttribute('aria-label', 'Menu · ' + got.size + ' of ' + STOPS.length + ' patches found');
 }
 drawPatches();
 let toastT;
@@ -358,7 +367,7 @@ function earn(id) {
   drawPatches();
   const T = document.getElementById('toast');
   T.querySelector('.badge').textContent = byId[id].i + 1;
-  T.querySelector('span').textContent = got.size === 7 ? 'All 7 found. The off-trail bonus is coming soon.' : byId[id].name + ' · ' + got.size + ' of 7';
+  T.querySelector('span').textContent = got.size === STOPS.length ? 'All ' + STOPS.length + ' found. The off-trail bonus is coming soon.' : byId[id].name + ' · ' + got.size + ' of ' + STOPS.length;
   T.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => T.classList.remove('show'), 3200);
 }
 
@@ -459,6 +468,13 @@ const FX = {
     treeline.style.opacity = ss(.3, .45, t) * (1 - ss(.58, .72, t));
     if (RM) { fx.style.opacity = 0; treeline.style.opacity = 0; A.el.style.opacity = 1 - t; B.el.style.opacity = t; A.el.style.transform = B.el.style.transform = ''; }
   },
+  /* summit -> phone: the view dims into the phone stop's blurred dusk as the phone comes up; a plain cross-fade with a slight push-in (no filters) */
+  dip(A, B, t) {
+    const e = ease(t);
+    A.el.style.zIndex = 1; A.el.style.opacity = 1 - ss(.2, .85, t); A.el.style.transform = `scale(${1 + .05 * e})`;
+    B.el.style.zIndex = 2; B.el.style.opacity = ss(.1, .7, t); B.el.style.transform = `scale(${1.04 - .04 * e})`;
+    if (RM) { A.el.style.transform = B.el.style.transform = ''; A.el.style.opacity = 1 - t; B.el.style.opacity = t; }
+  },
   pullback(A, B, t) {
     const e = ease(t);
     A.el.style.zIndex = 2;
@@ -500,7 +516,7 @@ function frame(force) {
   /* visibility + base styles. During a blend a stop is often completely invisible for part of it (faded out, behind the
      doors or fog, or turned away in the flip): tell it it's hidden so it stops rendering until it's actually seen */
   /* [outgoing hidden after t, incoming hidden before t] for each blend, from when its opacity / backface makes it invisible */
-  const HIDE = { flip: [.5, .5], fold: [0, 0], tilt: [.8, .3], doors: [.5, .5], fog: [.5, .5], pullback: [.6, 0] };
+  const HIDE = { flip: [.5, .5], fold: [0, 0], tilt: [.8, .3], doors: [.5, .5], fog: [.5, .5], dip: [.85, .1], pullback: [.6, 0] };
   const hz = trans != null && !RM ? HIDE[TRANS[trans].fx] : null;
   STOPS.forEach(s => {
     const on = active.includes(s), seen = on && !(hz && ((s === STOPS[trans] && tt >= hz[0]) || (s === STOPS[trans + 1] && tt < hz[1])));
@@ -550,7 +566,7 @@ frame(true);
    map data at low priority, so Summit and Range only have to build (not download) when you get there */
 addEventListener('load', () => setTimeout(() => {
   const go = () => ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'data/summit-geo.js', 'data/summit-detail.js', 'data/range-geo.js',
-    'stops/journey.html', 'stops/gear.html', 'stops/trail.html', 'stops/hut.html', 'stops/summit.html', 'stops/range.html']
+    'stops/journey.html', 'stops/gear.html', 'stops/trail.html', 'stops/hut.html', 'stops/summit.html', 'stops/phone.html', 'stops/range.html']
     .forEach(h => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); });
   'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 4000 }) : go();
 }, 1500));

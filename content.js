@@ -8,7 +8,8 @@
      projects ............ ④ Trail    (the ONLY place builds and awards are described)
      hut ................. ⑤ Hut      (life outside code)
      summit .............. ⑥ Summit   (where I'm headed)
-     contact ............. ⑦ Range
+     phone ............... ⑦ Phone   (live GitHub on a phone at the summit)
+     contact ............. ⑧ Range
    TODO = needs a real value.
    ===================================================================== */
 window.CONTENT = {
@@ -240,7 +241,22 @@ window.CONTENT = {
     ]
   },
 
-  /* ⑦ RANGE: contact */
+  /* ⑦ PHONE: a phone at the summit with live GitHub stats. Pull the top of its screen down for the secret.
+     The GitHub / hackathon / contact numbers come from stats.json, person.hackathons and links; only the wording lives here. */
+  phone: {
+    eyebrow: 'Stop 07 · The Phone · one bar of signal',
+    headline: 'Signal at the top',
+    sub: 'My GitHub, live from the summit',
+    look: 'Tap an app to look around.',
+    notes: [
+      { app: 'Trail Log', when: '4h ago', title: 'Summit reached', body: '6,288 ft. One bar of signal. Phone at 12%.' },
+      { app: 'Hackathons', when: '1h ago', body: 'The 3 a.m. part is the best part.' }
+    ],
+    openTitle: 'Open to work',
+    openButton: 'Say hi →'
+  },
+
+  /* ⑧ RANGE: contact */
   contact: {
     headline: 'Say hi',
     line: 'Hiring for a co-op, internship or new-grad role? I\'d love to hear about it.'

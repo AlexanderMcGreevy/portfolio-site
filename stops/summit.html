@@ -292,11 +292,12 @@ function showCard(i){if(i===cardIdx)return;cardIdx=i;[pins,goalBtns,rgs].forEach
   if(i<0){card.classList.remove('open');return}const p=PEAKS[i];$('#cardK').textContent='Goal '+(i+1)+' of '+PEAKS.length;$('#cardT').textContent=p.title;$('#cardW').textContent=where(p);$('#cardX').textContent=p.text;card.classList.add('open')}
 
 /* ---------------- view state: yaw = scroll path + free drag offset ---------------- */
-let PROG=Climb.progress||0,off=0,offVel=0,offAnim=null,pitch=-6,dragging=false,fogIn=Climb.embedded?0:1,outT=0,visible=true;
+let PROG=Climb.progress||0,off=0,offVel=0,offAnim=null,pitch=-6,dragging=false,fogIn=Climb.embedded?0:1,outT=0,dipT=0,visible=true;
 const yawNow=()=>baseYaw(PROG)+off;
 function turnTo(b){const y=yawNow(),target=off+wrap180(b-y);offVel=0;if(RM){off=target;offAnim=null}else offAnim={from:off,to:target,t:0,dur:clamp(Math.abs(target-off)/220+.35,.35,1.1)};dirty=true}
 Climb.onProgress((p,dp)=>{PROG=p;if(dp){off*=Math.exp(-Math.abs(dp)*9);offAnim=null}dirty=true});
-Climb.onTransition(({dir,t})=>{if(dir==='in'){fogIn=1-t;outT=0}else if(dir==='out'){outT=t;fogIn=0}document.body.classList.toggle('out',dir==='out'&&t>0&&t<1);document.body.classList.toggle('in',dir==='in'&&t>0&&t<1);dirty=true});
+Climb.onTransition(({dir,t,fx})=>{if(fx==='dip'){dipT=dir==='out'?t:0;dirty=true;return}   /* the soft cross-fade into the phone stop: the view stays put, only its labels fade first */
+  if(dir==='in'){fogIn=1-t;outT=0}else if(dir==='out'){outT=t;fogIn=0}document.body.classList.toggle('out',dir==='out'&&t>0&&t<1);document.body.classList.toggle('in',dir==='in'&&t>0&&t<1);dirty=true});
 Climb.onVisible(v=>{visible=v;if(v){dirty=true;kick()}});
 {const glc=$('canvas.gl');let px=0,py=0,pt=0;
   glc.addEventListener('pointerdown',e=>{if(e.button>0)return;dragging=true;px=e.clientX;py=e.clientY;pt=e.timeStamp;offVel=0;offAnim=null;document.body.classList.add('grabbing');try{glc.setPointerCapture(e.pointerId)}catch(_){}});
@@ -736,7 +737,7 @@ function frame(dt){
   let fi=-1,bd=10;PEAKS.forEach((p,i)=>{const d=Math.abs(wrap180(p.b-yaw));if(d<(i===cardIdx?14:bd)){bd=d;fi=i}});showCard(fi);
   cone.setAttribute('transform',`rotate(${yaw.toFixed(1)})`);
   const tx=`<b>${Math.round(yaw)%360}° ${cardOf(yaw)}</b>scroll to turn around the summit sign · drag to look around`;if(tx!==faceTx){faceTx=tx;faceEl.innerHTML=tx}
-  const pFog=sstep(.09,0,PROG),fogAmt=Math.max(fogIn,pFog*.55);fogEl.style.opacity=(Math.pow(fogIn,1.4)*.92+pFog*.12).toFixed(3);ui.style.opacity=(1-Math.max(fogIn*.9,outT*1.2)).toFixed(3);
+  const pFog=sstep(.09,0,PROG),fogAmt=Math.max(fogIn,pFog*.55);fogEl.style.opacity=(Math.pow(fogIn,1.4)*.92+pFog*.12).toFixed(3);ui.style.opacity=(1-Math.max(fogIn*.9,outT*1.2,Math.min(1,dipT*3.5))).toFixed(3);tagsEl.style.opacity=(1-Math.min(1,dipT*3.5)).toFixed(2);
   if(!R3){sctx.fillStyle=rgba(cur.skyMid);sctx.fillRect(0,0,W,Hh);return}
   const {renderer,scene,camera,hemi,sun,G0,v3,fw}=R3,c=cur,yr=yaw*D2R,pit=(pitch-outT*22)*D2R;
   const fx=Math.sin(yr),fz=-Math.cos(yr),rx=Math.cos(yr),rz=Math.sin(yr),pull=outT*outT;

@@ -15,7 +15,11 @@
      Climb.onTransition(fn)         fn({dir:'in'|'out', t})  t 0..1 while the shell blends to/from a neighbour
      Climb.onVisible(fn)            fn(bool)  pause heavy rendering when false
      Climb.patch(name)              a secret was found (earns this stop's patch; call every time, shell dedupes)
-     Climb.goto(stopId, anchor?)    jump to 'home' | 'journey' | 'gear' | 'trail' | 'hut' | 'summit' | 'range'
+     Climb.preload(stopId)          ask the shell to mount that stop now
+   Climb.built()                  this stop's scene is ready (others can Climb.awaitStop it)
+   Climb.awaitStop(stopId, cb)    cb once that stop is built (or after a timeout)
+   Climb.jump(anchorName)         instantly move to a named point registered with Climb.anchors in this stop
+   Climb.goto(stopId, anchor?)    jump to 'home' | 'journey' | 'gear' | 'trail' | 'hut' | 'summit' | 'range'
      Climb.anchors({name: p})       register named progress points in this stop (shell re-sends on load)
      Climb.classic()                open the classic portfolio
      Climb.ownWheel = true          while true, wheel/touch/keys are NOT forwarded (e.g. free cam, a zoomable map)
@@ -41,6 +45,21 @@
     patch(name) { post({ type: 'patch', stop: id, name: name || id }); },
     /* anchor: optional name this or another stop registered with Climb.anchors (e.g. goto('trail','coop')) */
     goto(stop, anchor) { if (embedded) post({ type: 'goto', stop, anchor }); else location.href = stop + '.html' + (anchor ? '#' + anchor : ''); },
+    /* jump (no scroll animation) to a named point in THIS stop, e.g. a click inside the stop that should land on a specific beat */
+    /* ask the shell to start loading another stop now (it normally waits until you stop scrolling) */
+    preload(stop) { post({ type: 'preload', stop }); },
+    /* a heavy stop calls this once its scene is built and drawn, so others can wait for it */
+    built() { post({ type: 'built', stop: id }); },
+    /* cb() once `stop` has reported built (or after ms, so a stop that never builds can't strand the caller) */
+    awaitStop(stop, cb, ms) {
+      if (!embedded) { cb(); return; }
+      let done = false;
+      const fin = () => { if (done) return; done = true; window.removeEventListener('message', h); cb(); };
+      const h = e => { const m = e.data; if (m && m.climb && m.type === 'awaited' && m.stop === stop) fin(); };
+      window.addEventListener('message', h); post({ type: 'await', stop }); setTimeout(fin, ms || 7000);
+    },
+    jump(name) { const p = C._anchors && C._anchors[name]; if (p == null) return;
+      if (embedded) post({ type: 'goto', stop: id, anchor: name, instant: 1 }); else setProgress(p); },
     /* register named progress points in this stop, e.g. {wins:.1, coop:.4, fbm:.45}; others can goto them */
     anchors(obj) { C._anchors = obj; post({ type: 'anchors', stop: id, anchors: obj });
       if (!embedded && location.hash && obj[location.hash.slice(1)] != null) setProgress(obj[location.hash.slice(1)]); },
