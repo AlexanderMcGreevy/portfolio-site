@@ -283,13 +283,18 @@
     if (d.busiest_day) tiles.push(['Busiest day', fmt(d.busiest_day.count), dShort(d.busiest_day.date)]);
     tiles.push(['Peak week', approx + fmt(d.busiest_week ? d.busiest_week.count : peak), d.busiest_week ? 'week of ' + dShort(d.busiest_week.start) : 'best of 53 weeks']);
     tiles.push(['Weeks active', `${wk.filter(v => v > 0).length}/${wk.length}`, 'with a contribution']);
-    const L = (d.languages || []).slice(0, 5);
+    const ALL = (d.languages_all && d.languages_all.length ? d.languages_all : d.languages) || [];
+    // the screen fits 16 cells; past that the last one says how many more there are
+    const L = ALL.length > 16 ? ALL.slice(0, 15) : ALL;
+    const more = ALL.length - L.length;
+    const top = Math.max(1, ...L.map(l => l.pct));
+    const pc = p => p < 1 ? '<1' : p < 10 && p % 1 ? p.toFixed(1) : Math.round(p);
     return `<h3>Year<small>${d.languages_scope === 'combined' ? 'all repos' : 'ridge'}</small></h3>
       <div class="ph-k">Last 12 months, as a ridgeline</div>
       ${ridge(d)}
       <div class="ph-tiles">${tiles.slice(0, 4).map(t => `<div class="ph-tile"><b>${t[1]}</b><span>${t[0]}</span><small>${t[2]}</small></div>`).join('')}</div>
       <div class="ph-k">Languages · ${d.languages_scope === 'combined' ? 'all repos' : 'public repos'}</div>
-      <div class="ph-lang">${L.map(l => `<span>${esc(l.name.replace('Jupyter Notebook', 'Jupyter'))}</span><i><b class="lb" style="width:${l.pct * 2}%;background:${LANG_COL[l.name] || '#8a96b0'}"></b></i><em>${l.pct}%</em>`).join('')}</div>
+      <div class="ph-lang${L.length > 5 ? ' many' : ''}">${L.map(l => `<div><span>${esc(l.name.replace('Jupyter Notebook', 'Jupyter'))}</span><em>${pc(l.pct)}%</em><i><b class="lb" style="width:${Math.max(4, 100 * l.pct / top).toFixed(1)}%;background:${LANG_COL[l.name] || '#8a96b0'}"></b></i></div>`).join('')}${more ? `<div><span>+${more} more</span><em>${ALL[15].pct < 1 ? '' : '≤'}${pc(ALL[15].pct)}%</em></div>` : ''}</div>
       <div class="ph-foot">${d.seed ? 'snapshot' : 'updated daily'} · as of ${dShort(d.as_of)}</div>`;
   }
 
