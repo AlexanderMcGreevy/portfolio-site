@@ -259,6 +259,9 @@ window.CONTENT = {
   /* ⑧ RANGE: contact */
   contact: {
     headline: 'Say hi',
-    line: 'Hiring for a co-op, internship or new-grad role? I\'d love to hear about it.'
+    line: 'Hiring for a co-op, internship or new-grad role? I\'d love to hear about it.',
+    /* the sign-off at the bottom of the register; leave note empty to drop it */
+    note: 'Thanks for making the climb! I wanted to have some fun with this one, so poke around: click the train, maybe not the hikers. For a more straightforward look at my projects, try the classic portfolio, or find me on GitHub and LinkedIn.',
+    signoff: 'Alexander'
   }
 };
