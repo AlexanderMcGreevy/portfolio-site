@@ -10,7 +10,7 @@ Two ways in:
 ## The main portfolio
 
 - `index.html`: everything the classic page had (project filters, the screenshot viewer from `lightbox.js`, the experience-to-project links, print styles), in a dark monospace style, about 85% of the window wide. The newest two projects with pictures get the big cards.
-- `terrain3d.js`: the hero's rotating range, drawn with plain Canvas 2D (no 3D library). Drag to spin, click or press Enter to open the experiences. It stops drawing when off screen.
+- `terrain3d.js`: the hero's rotating range, drawn with raw WebGL (no 3D library): the geometry is uploaded once and each frame only sends the angle, so it costs the main thread almost nothing. Browsers without WebGL get the same picture from a Canvas 2D fallback. Drag to spin, click or press Enter to open the experiences. It stops drawing when off screen.
 - `cloth-bg.js`: the background grid, redrawn as cloth that lifts under the mouse (click empty space for a ripple). Settings are in `CFG` at the top. Touch screens and reduced motion get the plain CSS grid instead, and the loop stops whenever the cloth is flat.
 - `data/hero-terrain.js`: its 64x43 heightmap, generated from the Climb's USGS elevation data by `node scripts/hero-terrain.js`.
 - The background grid lights up around the mouse and drifts slightly on scroll (off for touch screens and reduced motion).

@@ -6,7 +6,7 @@
 <title>Alexander McGreevy · Software Engineer</title>
 <meta name="description" content="Alexander McGreevy, software engineer: iOS, full-stack and AI. Experience, projects, skills, resume and contact.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230a0b0a%27/%3E%3Cpath d=%27M3 25 L12 11 L17 18 L21 13 L29 25 Z%27 fill=%27none%27 stroke=%27%237cf29a%27 stroke-width=%272%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
-<!-- SITE URL: swap alexandermcgreevy.github.io/portfolio-site for your domain once it's live (see DEPLOY.md) -->
+<!-- SITE URL: swap alexandermcgreevy.github.io/portfolio-site for your domain once it's live (see README) -->
 <link rel="canonical" href="https://alexandermcgreevy.github.io/portfolio-site/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Alexander McGreevy · Software Engineer">
@@ -29,11 +29,14 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
   background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:28px 28px;
-  background-attachment:fixed;background-position:center calc(var(--gy,0) * -1px)}
+  background-attachment:fixed;background-position:center top}
 /* reactive background (cloth-bg.js): with a mouse, a canvas redraws this same grid as cloth that lifts under the cursor,
    and the static CSS grid above steps aside. Touch screens and reduced motion keep the static grid. */
-html.cloth body{background-image:none}
-.clothbg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block}
+html.cloth body,html.gridjs body{background-image:none}
+/* without the cloth (touch screens), the same grid on its own layer, slid by a transform as you scroll: no repaints */
+.gridbg{position:fixed;left:0;top:0;width:100%;height:calc(100% + 28px);z-index:-1;pointer-events:none;will-change:transform;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:28px 28px;background-position:center top}
+.clothbg{position:fixed;left:0;top:0;width:100%;z-index:-1;pointer-events:none;display:block;will-change:transform}
 body::before{content:'';position:absolute;left:0;right:0;top:0;height:900px;background:radial-gradient(40% 50% at 50% 0%,rgba(124,242,154,.12),transparent 70%);pointer-events:none;z-index:-1}
 a{color:var(--acc)}
 ::selection{background:var(--acc);color:var(--acc-ink)}
@@ -43,13 +46,16 @@ svg.i{width:16px;height:16px;flex:none;display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* top bar */
-.top{position:sticky;top:0;z-index:20;background:rgba(10,11,10,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+/* no backdrop blur: blurring the live cloth canvas under a sticky bar costs a full-width blur every scroll frame */
+.top{position:sticky;top:0;z-index:20;background:rgba(10,11,10,.92);border-bottom:1px solid var(--line);transition:box-shadow .25s}
+.top.up{box-shadow:0 10px 30px -12px rgba(0,0,0,.8)}
 .top .w{display:flex;align-items:center;gap:18px;height:62px}
 .top .me{font:600 15px/1 var(--mono);color:var(--ink);text-decoration:none;letter-spacing:-.02em;white-space:nowrap}
-.top .me b{color:var(--acc);font-weight:600}
+.top .me b{color:var(--acc);font-weight:600}.top .me .ini{display:none}
 .top nav{margin-left:auto;display:flex;gap:2px}
 .top nav a,.top nav button{font:500 13px/1 var(--mono);color:var(--mute);text-decoration:none;padding:9px 11px;border-radius:var(--r);background:none;border:0;cursor:pointer}
 .top nav a:hover,.top nav button:hover{color:var(--ink);background:rgba(255,255,255,.04)}
+.top nav a[aria-current]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
 .top nav .play{color:var(--acc)}
 .btn{display:inline-flex;align-items:center;gap:9px;padding:11px 16px;border-radius:var(--r);border:1px solid var(--line2);background:rgba(255,255,255,.02);color:var(--ink);text-decoration:none;font:500 14.5px/1 Inter,sans-serif;cursor:pointer;transition:border-color .15s,background .15s}
 .btn:hover{border-color:var(--acc);background:rgba(124,242,154,.06)}
@@ -166,7 +172,9 @@ h3{margin:0}
 .xps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:16px}
 .xp{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;color:inherit;text-decoration:none;transition:border-color .2s,transform .2s}
 a.xp:hover{border-color:var(--acc);transform:translateY(-3px)}
-.xp .im{aspect-ratio:1200/630;background:var(--card2) center/cover no-repeat;border-bottom:1px solid var(--line)}
+.xp .im{aspect-ratio:1200/630;background:var(--card2);border-bottom:1px solid var(--line);overflow:hidden}
+.xp .im img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+a.xp:hover .im img{transform:scale(1.03)}
 .xp .im.soon{display:grid;place-items:center;font:600 13px/1 var(--mono);color:var(--mute);background-image:repeating-linear-gradient(-45deg,transparent 0 12px,rgba(124,242,154,.04) 12px 24px)}
 .xp .b{padding:18px 20px 20px}.xp h3{font:600 20px/1.2 var(--mono);letter-spacing:-.03em;display:flex;justify-content:space-between;gap:10px}
 .xp h3 span{color:var(--acc);font-weight:500}
@@ -189,6 +197,11 @@ dialog[open]{animation:pop .22s ease}@keyframes pop{from{opacity:0;transform:tra
 footer{padding:56px 0 72px;text-align:center;font:500 12.5px/1.7 var(--mono);color:var(--mute)}
 footer a{color:var(--soft)}
 
+/* gentle rise-in as things scroll into view (added by script, so nothing is hidden without JS or with reduced motion) */
+.rv{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1),border-color .2s}
+.rv.in{opacity:1;transform:none}.xp.soon.rv.in{opacity:.6}
+noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var(--mono);color:var(--soft)}
+
 @media (max-width:1100px){
   .hero{grid-template-columns:1fr}.model{max-width:640px;width:100%;margin:0 auto;aspect-ratio:16/11}
   .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pc,.pc.lead{grid-column:span 1}
@@ -197,15 +210,17 @@ footer a{color:var(--soft)}
   .next{grid-template-columns:1fr}.top nav a:not(.keep){display:none}
 }
 @media (max-width:620px){.w{width:90vw}.pgrid{grid-template-columns:1fr}.facts{grid-template-columns:1fr}.facts div{border-left:0;border-top:1px solid var(--line)}.facts div:first-child{border-top:0}
-  .top .me span{display:none}.btn{flex:1 1 auto;justify-content:center}.model .hint{font-size:11px}}
+  .top .me .full{display:none}.top .me .ini{display:inline}.btn{flex:1 1 auto;justify-content:center}.model .hint{font-size:11px}}
 @media print{
-  body{background:#fff;color:#000;font-size:12px}body::before,.clothbg,.top,.model,.big,.pfilter,#play,.cta,footer,.pc .media,.pc .noimg,dialog{display:none!important}
+  body{background:#fff;color:#000;font-size:12px}body::before,.clothbg,.gridbg,.top,.model,.big,.pfilter,#play,.cta,footer,.pc .media,.pc .noimg,dialog{display:none!important}
   :root{--ink:#000;--soft:#222;--mute:#555;--line:#ccc;--line2:#ccc;--card:#fff;--acc:#1a6b33}
+  .rv{opacity:1!important;transform:none!important}
   section{padding:16px 0}.pgrid{grid-template-columns:1fr 1fr}.pc,.pc.lead{grid-column:span 1;break-inside:avoid}.trail{grid-template-columns:1fr}.trail::before,.job::before{display:none}.job:nth-child(even){margin-top:0}
 }
 </style>
 </head>
 <body>
+<noscript><p>Alexander McGreevy, software engineer. This page is built with JavaScript, which is turned off. You can still read the <a href="resume.pdf">resume (PDF)</a>, or find me on <a href="https://github.com/AlexanderMcGreevy">GitHub</a> and <a href="https://www.linkedin.com/in/alexander-mcgreevy">LinkedIn</a>.</p></noscript>
 <a class="sr" href="#projects">Skip to projects</a>
 <div class="top"><div class="w">
   <a class="me" href="#top"><b>&gt;</b> <span id="barName"></span></a>
@@ -273,7 +288,9 @@ function bigLinks() {
   if (L.email) out.push('<a class="btn" href="mailto:' + esc(L.email) + '">' + ICON.email + 'Email</a>');
   return out.join('');
 }
-$('barName').textContent = P.name;
+/* the bar shows the full name, or initials on a phone */
+$('barName').innerHTML = '<span class="full">' + esc(P.name) + '</span><span class="ini" aria-hidden="true">' + esc(P.name.split(/\s+/).map(w => w[0]).join('')) + '</span>';
+document.querySelector('.top .me').setAttribute('aria-label', P.name + ', back to top');
 $('barActs').innerHTML = L.resume ? '<a class="btn pri" href="' + esc(L.resume) + '" target="_blank" rel="noopener">' + ICON.resume + 'Resume</a>' : '';
 $('name').textContent = P.name;
 $('tag').textContent = P.tagline + (P.based ? ' · ' + P.based : '');
@@ -369,7 +386,7 @@ $('clinks').innerHTML = bigLinks();
 /* experiences: cards in the Play section and in the dialog the terrain (or the Play button) opens */
 const XP = C.experiences || [];
 const xpCard = x => (x.soon ? '<div class="xp soon">' : '<a class="xp" href="' + esc(x.href) + '">') +
-  (x.img ? '<div class="im" style="background-image:url(\'' + esc(x.img) + '\')"></div>' : '<div class="im soon">// coming soon</div>') +
+  (x.img ? '<div class="im"><img src="' + esc(x.img) + '" alt="" loading="lazy" decoding="async"></div>' : '<div class="im soon">// coming soon</div>') +
   '<div class="b"><h3>' + esc(x.title) + (x.soon ? '' : '<span>enter →</span>') + '</h3><p>' + esc(x.blurb) + '</p>' + chips(x.tags) + '</div>' + (x.soon ? '</div>' : '</a>');
 $('xplist').innerHTML = $('xpdialog').innerHTML = XP.map(xpCard).join('');
 if (!XP.length) $('play').hidden = true;
@@ -381,11 +398,50 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   /*
 
 /* the range */
 Terrain3D.mount($('range'), { onPick: openXP });
+if (matchMedia('(hover: none)').matches) document.querySelector('.model .hint').innerHTML = 'drag to spin · <b>tap to explore</b>';
+
+/* scrolling: the bar gets a shadow once the page moves, and the nav marks the section you're in */
+(function () {
+  const bar = document.querySelector('.top'), links = [...document.querySelectorAll('.top nav a[href^="#"]')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  let q = 0, cur = null;
+  const upd = () => { q = 0;
+    bar.classList.toggle('up', scrollY > 8);
+    /* the last section whose top has passed under the bar; at the very bottom, the last one */
+    let on = null;
+    for (const s of secs) if (s.getBoundingClientRect().top < 140) on = s;
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) on = secs[secs.length - 1];
+    /* sections past Skills (Next, Outside, Play) have no nav link; leave nothing marked there rather than Skills */
+    if (on && on.id === 'skills' && document.getElementById('next').getBoundingClientRect().top < 140) on = null;
+    if (on === cur) return; cur = on;
+    links.forEach(a => a.getAttribute('href') === '#' + (on && on.id) ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  };
+  addEventListener('scroll', () => { if (!q) q = requestAnimationFrame(upd); }, { passive: true });
+  addEventListener('resize', () => { if (!q) q = requestAnimationFrame(upd); });
+  upd();
+})();
+
+/* rise-in: anything below the fold fades up as it arrives; cards arriving together are staggered a little */
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+  const els = [...document.querySelectorAll('.sh, .pfilter, .pc, .job, .legend, .skill, .look, .peak, .olist, .xps > *, .cta')]
+    .filter(el => el.getBoundingClientRect().top > innerHeight);   /* what's already on screen just stays put */
+  const io = new IntersectionObserver(es => {
+    let n = 0;
+    es.forEach(e => { if (!e.isIntersecting) return; const el = e.target; io.unobserve(el);
+      el.style.transitionDelay = Math.min(n++ * 70, 280) + 'ms'; el.classList.add('in');
+      /* once it has arrived, drop the classes so the element's own (faster) hover transitions apply again */
+      setTimeout(() => { el.style.transitionDelay = ''; el.classList.remove('rv', 'in'); }, 900); });
+  }, { rootMargin: '0px 0px -6% 0px' });
+  els.forEach(el => { el.classList.add('rv'); io.observe(el); });
+}
 
 /* the background: cloth under the mouse where there is one (cloth-bg.js); otherwise the static grid still drifts on scroll */
 if (!ClothBG.mount() && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const R = document.documentElement; let q = 0;
-  addEventListener('scroll', () => { if (q) return; q = requestAnimationFrame(() => { q = 0; R.style.setProperty('--gy', (scrollY * .14).toFixed(1)); }); }, { passive: true });
+  const g = document.createElement('div'); g.className = 'gridbg'; g.setAttribute('aria-hidden', 'true');
+  document.body.prepend(g); document.documentElement.classList.add('gridjs');
+  /* the grid repeats every 28px, so it only ever needs to slide within one cell */
+  const slide = () => { const p = ((scrollY * .14) % 28 + 28) % 28; g.style.transform = 'translate3d(0,' + (-p).toFixed(2) + 'px,0)'; };
+  addEventListener('scroll', slide, { passive: true }); slide();
 }
 </script>
 </body>
