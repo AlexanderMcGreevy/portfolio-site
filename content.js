@@ -1,6 +1,6 @@
 /* =====================================================================
    THE CLIMB · content.js
-   The single source of truth for every word on the site (the hike AND the classic portfolio).
+   The single source of truth for every word on the site (the main portfolio at index.html AND the Climb at climb.html).
    Rule: every fact has exactly ONE home. Other stops may link to it by id, never restate it.
      person / links ...... ① Home (name, tagline) + ⑦ Range (contact)
      journey ............. ② Journey  (where & when: role, dates, one line)
@@ -261,7 +261,16 @@ window.CONTENT = {
     headline: 'Say hi',
     line: 'Hiring for a co-op, internship or new-grad role? I\'d love to hear about it.',
     /* the sign-off at the bottom of the register; leave note empty to drop it */
-    note: 'Thanks for making the climb! I wanted to have some fun with this one, so poke around: click the train, maybe not the hikers. For a more straightforward look at my projects, try the classic portfolio, or find me on GitHub and LinkedIn.',
+    note: 'Thanks for making the climb! I wanted to have some fun with this one, so poke around: click the train, maybe not the hikers. For a more straightforward look at my projects, head back to the main portfolio, or find me on GitHub and LinkedIn.',
     signoff: 'Alexander'
-  }
+  },
+
+  /* EXPERIENCES: the playful side, opened from the rotating terrain on the homepage (and its Play menu).
+     Add one entry per new experience; `img` is a 1200x630-ish preview, `soon: true` shows it greyed out. */
+  experiences: [
+    { id: 'climb', title: 'The Climb', href: 'climb.html', img: 'img/og.jpg', tags: ['3D', 'scroll story', 'WebGL'],
+      blurb: 'Hike up Mt. Washington through my story: eight stops from the trailhead to the summit, a phone with my GitHub stats, and a tilt-shift diorama of the whole range.' },
+    { id: 'next', title: 'Something new', soon: true, tags: ['in the works'],
+      blurb: 'The next experiment is being built. Check back soon.' }
+  ]
 };

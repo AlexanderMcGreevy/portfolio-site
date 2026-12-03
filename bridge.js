@@ -63,7 +63,7 @@
     /* register named progress points in this stop, e.g. {wins:.1, coop:.4, fbm:.45}; others can goto them */
     anchors(obj) { C._anchors = obj; post({ type: 'anchors', stop: id, anchors: obj });
       if (!embedded && location.hash && obj[location.hash.slice(1)] != null) setProgress(obj[location.hash.slice(1)]); },
-    classic() { if (embedded) post({ type: 'classic' }); else location.href = '../classic.html'; }
+    classic() { if (embedded) post({ type: 'classic' }); else location.href = '../index.html'; }
   };
   function post(m) { if (embedded) window.parent.postMessage(Object.assign({ climb: 1 }, m), '*'); }
   function setProgress(p) {

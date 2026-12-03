@@ -1,4 +1,4 @@
-/* lightbox.js: full-screen image viewer shared by classic.html and the trail stop.
+/* lightbox.js: full-screen image viewer shared by index.html and the trail stop.
    Lightbox.open(items, index, { title, opener })
      items: [{ src, alt, kind: 'phone'|'browser'|'logo' }] with src already resolved for the page
    Arrows / swipe / ← → keys flip, thumbnails jump, Esc / ✕ / clicking the dark area close. */

@@ -1,4 +1,21 @@
-# The Climb
+# Alexander McGreevy · portfolio
+
+Two ways in:
+
+- **[The main portfolio](index.html)** (`index.html`): a professional one-pager with projects, experience, skills and contact. Its hero is a rotating 3D model of the real Presidential Range; click it, or **Play** in the top bar, to open the interactive experiences.
+- **[The Climb](climb.html)** (`climb.html`): the first of those experiences, described below. More can be added as entries in `CONTENT.experiences` (`content.js`), and they show up in the homepage's Play menu and section.
+
+`classic.html` now just redirects to `index.html`, keeping any `#p-project` anchor, so old links still work.
+
+## The main portfolio
+
+- `index.html`: everything the classic page had (project filters, the screenshot viewer from `lightbox.js`, the experience-to-project links, print styles), in a dark monospace style, about 85% of the window wide. The newest two projects with pictures get the big cards.
+- `terrain3d.js`: the hero's rotating range, drawn with plain Canvas 2D (no 3D library). Drag to spin, click or press Enter to open the experiences. It stops drawing when off screen.
+- `data/hero-terrain.js`: its 64x43 heightmap, generated from the Climb's USGS elevation data by `node scripts/hero-terrain.js`.
+- The background grid lights up around the mouse and drifts slightly on scroll (off for touch screens and reduced motion).
+- When the site moves to its own domain, update the canonical and `og:` URLs at the top of `index.html` and `climb.html`.
+
+## The Climb
 
 A portfolio you scroll up a mountain. Eight stops on the way up Mt. Washington, each one a part of the story:
 
@@ -13,8 +30,6 @@ A portfolio you scroll up a mountain. Eight stops on the way up Mt. Washington, 
 
 After the Summit you pull a phone out of your jacket pocket (its own stop). A finger opens three apps (Summit, Year, Live) and taps Aerial, and the climb lifts off to the Range. The apps are also clickable, so you can jump straight to one. The stop's patch is a secret: pull the top of the phone's screen down, like an iPhone. See "The phone stop" below.
 
-There is also a plain [classic portfolio](classic.html) with everything on one page.
-
 ## Run it
 
 It's static HTML, so any file server works:
@@ -23,25 +38,25 @@ It's static HTML, so any file server works:
 python3 -m http.server 8766
 ```
 
-Then open http://localhost:8766/.
+Then open http://localhost:8766/ (the main portfolio) or http://localhost:8766/climb.html (The Climb).
 
 ## How it's put together
 
-- `index.html` – the shell. It owns scrolling, the nav, and the transitions, and loads each stop in its own iframe.
+- `climb.html` – the Climb's shell. It owns scrolling, the nav, and the transitions, and loads each stop in its own iframe.
 - `stops/*.html` – one self-contained page per stop. Each one can also be opened on its own.
 - `bridge.js` – how the shell and the stops talk to each other (`window.Climb`).
 - `content.js` – every word on the site. Each fact has exactly one home here; the pages only read from it.
 - `data/` – terrain and map data for the Summit and Range 3D scenes.
-- `classic.html` – the one-page version, built from the same `content.js`.
+- `index.html` – the main portfolio, built from the same `content.js` (see above).
 
 To change any text, edit `content.js`. A blank value hides that element (for example `resume: ''` hides the Resume links until a PDF is added).
 
 ## The phone stop
 
-- `stops/phone.html` – the stop page (dusk backdrop, caption). `phone.js` + `phone.css` – the phone, one index finger and the pocket, driven by scroll progress (`Phone.update(p)`); the stop's whole length is the phone's timeline. The Summit hands over with a soft cross-fade (`dip` in `index.html`).
+- `stops/phone.html` – the stop page (dusk backdrop, caption). `phone.js` + `phone.css` – the phone, one index finger and the pocket, driven by scroll progress (`Phone.update(p)`); the stop's whole length is the phone's timeline. The Summit hands over with a soft cross-fade (`dip` in `climb.html`).
 - **Summit and Year apps** read `stats.json`: first the scoreboard Action's live copy (`raw.githubusercontent.com/AlexanderMcGreevy/AlexanderMcGreevy/main/assets/stats.json`, updated daily, counts only), then `data/stats.json`, a snapshot of the real combined board (its weekly ridge is approximate).
 - **Live app** asks GitHub's public API for the personal account only (no token, cached 10 minutes per tab). Work activity never appears there.
 - **Clicking:** the home-screen icons jump straight to an app (`Climb.jump`, an instant move to a named anchor); the bar at the bottom goes back home; Aerial lifts off to the Range.
 - **The secret (this stop's patch):** drag the top of the screen down (or click/tap it, or Tab to "Pull down the notification shade") to open an iPhone-style shade with control tiles and notifications; it ends in a "Say hi" button that jumps to the Range's contact card. Opening it earns the patch. A one-time peek after a few seconds on the home screen hints at it. Scrolling closes it; so does dragging up, the grabber, or Escape. The wording lives in `content.js` (`phone`).
 - **Aerial waits for the Range:** the Range builds its 3D scene in the background, so tapping Aerial first asks the shell to tell it when the Range is built (`Climb.awaitStop('range')`, answered by `Climb.built()` in `range.html`), with a 7 s timeout. The phone also asks the shell to preload the Range as soon as it appears.
-- To test without scrolling: open `stops/phone.html` on its own and call `Phone.update(0.9)` in the console, or load `index.html#phone/ph-home0` (anchors: `ph-home0..3`, `ph-app0..2`, `ph-aerial`).
+- To test without scrolling: open `stops/phone.html` on its own and call `Phone.update(0.9)` in the console, or load `climb.html#phone/ph-home0` (anchors: `ph-home0..3`, `ph-app0..2`, `ph-aerial`).
