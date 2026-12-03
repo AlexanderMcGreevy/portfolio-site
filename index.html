@@ -28,14 +28,12 @@
 html{scroll-behavior:smooth;scroll-padding-top:76px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
-  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:28px 28px;
   background-attachment:fixed;background-position:center calc(var(--gy,0) * -1px)}
-/* reactive background: the grid lights up around the cursor (eased), and drifts a little slower than the page as you scroll */
-.bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--on,0);transition:opacity .5s;
-  background-image:linear-gradient(rgba(124,242,154,.55) 1px,transparent 1px),linear-gradient(90deg,rgba(124,242,154,.55) 1px,transparent 1px),radial-gradient(300px circle at var(--mx,50%) var(--my,30%),rgba(124,242,154,.11),transparent 70%);
-  background-size:56px 56px,56px 56px,100% 100%;background-position:center calc(var(--gy,0) * -1px),center calc(var(--gy,0) * -1px),0 0;
-  -webkit-mask-image:radial-gradient(240px circle at var(--mx,50%) var(--my,30%),#000 0,rgba(0,0,0,.5) 45%,transparent 75%);mask-image:radial-gradient(240px circle at var(--mx,50%) var(--my,30%),#000 0,rgba(0,0,0,.5) 45%,transparent 75%)}
-@media (hover:none){.bgfx{display:none}}
+/* reactive background (cloth-bg.js): with a mouse, a canvas redraws this same grid as cloth that lifts under the cursor,
+   and the static CSS grid above steps aside. Touch screens and reduced motion keep the static grid. */
+html.cloth body{background-image:none}
+.clothbg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block}
 body::before{content:'';position:absolute;left:0;right:0;top:0;height:900px;background:radial-gradient(40% 50% at 50% 0%,rgba(124,242,154,.12),transparent 70%);pointer-events:none;z-index:-1}
 a{color:var(--acc)}
 ::selection{background:var(--acc);color:var(--acc-ink)}
@@ -201,14 +199,13 @@ footer a{color:var(--soft)}
 @media (max-width:620px){.w{width:90vw}.pgrid{grid-template-columns:1fr}.facts{grid-template-columns:1fr}.facts div{border-left:0;border-top:1px solid var(--line)}.facts div:first-child{border-top:0}
   .top .me span{display:none}.btn{flex:1 1 auto;justify-content:center}.model .hint{font-size:11px}}
 @media print{
-  body{background:#fff;color:#000;font-size:12px}body::before,.top,.model,.big,.pfilter,#play,.cta,footer,.pc .media,.pc .noimg,dialog{display:none!important}
+  body{background:#fff;color:#000;font-size:12px}body::before,.clothbg,.top,.model,.big,.pfilter,#play,.cta,footer,.pc .media,.pc .noimg,dialog{display:none!important}
   :root{--ink:#000;--soft:#222;--mute:#555;--line:#ccc;--line2:#ccc;--card:#fff;--acc:#1a6b33}
   section{padding:16px 0}.pgrid{grid-template-columns:1fr 1fr}.pc,.pc.lead{grid-column:span 1;break-inside:avoid}.trail{grid-template-columns:1fr}.trail::before,.job::before{display:none}.job:nth-child(even){margin-top:0}
 }
 </style>
 </head>
 <body>
-<div class="bgfx" aria-hidden="true"></div>
 <a class="sr" href="#projects">Skip to projects</a>
 <div class="top"><div class="w">
   <a class="me" href="#top"><b>&gt;</b> <span id="barName"></span></a>
@@ -256,6 +253,7 @@ footer a{color:var(--soft)}
 <script src="lightbox.js"></script>
 <script src="data/hero-terrain.js"></script>
 <script src="terrain3d.js"></script>
+<script src="cloth-bg.js"></script>
 <script>
 const C = window.CONTENT, $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -384,17 +382,11 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   /*
 /* the range */
 Terrain3D.mount($('range'), { onPick: openXP });
 
-/* the background follows the mouse (eased so it trails a little) and drifts on scroll */
-(function () {
-  const R = document.documentElement, red = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let tx = innerWidth / 2, ty = innerHeight * .3, x = tx, y = ty, raf = 0;
-  const step = () => { raf = 0; const k = red ? 1 : .14; x += (tx - x) * k; y += (ty - y) * k;
-    R.style.setProperty('--mx', x.toFixed(1) + 'px'); R.style.setProperty('--my', y.toFixed(1) + 'px');
-    if (Math.abs(tx - x) + Math.abs(ty - y) > .5) raf = requestAnimationFrame(step); };
-  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; tx = e.clientX; ty = e.clientY; R.style.setProperty('--on', '1'); if (!raf) raf = requestAnimationFrame(step); }, { passive: true });
-  document.documentElement.addEventListener('mouseleave', () => R.style.setProperty('--on', '0'));
-  if (!red) { let q = 0; addEventListener('scroll', () => { if (q) return; q = requestAnimationFrame(() => { q = 0; R.style.setProperty('--gy', (scrollY * .14).toFixed(1)); }); }, { passive: true }); }
-})();
+/* the background: cloth under the mouse where there is one (cloth-bg.js); otherwise the static grid still drifts on scroll */
+if (!ClothBG.mount() && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const R = document.documentElement; let q = 0;
+  addEventListener('scroll', () => { if (q) return; q = requestAnimationFrame(() => { q = 0; R.style.setProperty('--gy', (scrollY * .14).toFixed(1)); }); }, { passive: true });
+}
 </script>
 </body>
 </html>
