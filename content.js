@@ -35,15 +35,17 @@ window.CONTENT = {
   },
 
   /* ② JOURNEY: places, in order. No builds here: `trail` points at the trail branch instead.
-     hike:false = classic page only (not a waypoint on the Journey map). */
+     hike:false = classic page only (not a waypoint on the Journey map).
+     logo: a small square mark for the main page's experience cards (img/logos/, 96px PNG on transparent);
+     without one, the card shows the place's initials. */
   journey: [
-    { id: 'mowglis', hike: false, place: 'Mowglis: School of the Open', role: 'Lead Fencing Instructor & Senior Counselor', dates: 'Summers 2021 – 2024', where: 'Hebron, NH',
+    { id: 'mowglis', hike: false, logo: 'img/logos/mowglis.png', place: 'Mowglis: School of the Open', role: 'Lead Fencing Instructor & Senior Counselor', dates: 'Summers 2021 – 2024', where: 'Hebron, NH',
       line: 'Ran the fencing program and led a cabin of campers.' },
-    { id: 'psu', place: 'Penn State', role: 'Computer science · IT Consultant (Altoona, Aug 2024 – May 2025)', dates: 'Aug 2023 – May 2025', where: 'State College, PA',
+    { id: 'psu', logo: 'img/logos/psu.png', place: 'Penn State', role: 'Computer science · IT Consultant (Altoona, Aug 2024 – May 2025)', dates: 'Aug 2023 – May 2025', where: 'State College, PA',
       line: 'Where I started computer science, and my first tech job, on the IT help desk.' },
-    { id: 'tch', place: 'The Clearing House', role: 'Software Engineering Intern', dates: 'Jun – Aug 2025', where: 'New York, NY',
+    { id: 'tch', logo: 'img/logos/tch.png', place: 'The Clearing House', role: 'Software Engineering Intern', dates: 'Jun – Aug 2025', where: 'New York, NY',
       line: 'First real engineering team, first production codebase.', trail: 'clearinghouse' },
-    { id: 'neu', place: 'Northeastern University', role: 'B.S. Computer Science, software concentration (Khoury) · GPA 3.5', dates: 'Aug 2025 – May 2028', where: 'Boston, MA',
+    { id: 'neu', logo: 'img/logos/neu.png', place: 'Northeastern University', role: 'B.S. Computer Science, software concentration (Khoury) · GPA 3.5', dates: 'Aug 2025 – May 2028', where: 'Boston, MA',
       line: 'Transferred in. Director of Growth for the Northeastern Claude Club (150+ members). NUHOC Lodge Committee trainee.' },
     { id: 'wsg', place: 'Waterside Group', role: 'Software Engineering Co-op', dates: 'Jul – Dec 2026', where: 'Boston, MA',
       line: 'Hospitality and real-estate group with a dozen brands. Shipped three public sites, a reusable CMS package that now runs two of them, and features in the internal company portal.', trail: 'coop' }

@@ -138,10 +138,14 @@ h3{margin:0}
 .trail::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:linear-gradient(var(--acc),var(--line2) 60%,transparent)}
 .job{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}
 .job:nth-child(even){margin-top:64px}
-.job::before{content:'';position:absolute;top:26px;width:10px;height:10px;background:var(--bg);border:2px solid var(--acc)}
+.job::before{content:'';position:absolute;top:38px;width:10px;height:10px;background:var(--bg);border:2px solid var(--acc)}
 .job:nth-child(odd)::before{right:-42px}.job:nth-child(even)::before{left:-42px}
 .job:first-child::before{background:var(--acc);box-shadow:0 0 12px var(--acc)}
-.job .when{font:500 12.5px/1 var(--mono);color:var(--acc);margin-bottom:10px}
+.job .jh{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.job .lg{flex:none;width:46px;height:46px;border-radius:11px;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 8px 18px -6px rgba(0,0,0,.6)}
+.job .lg img{width:34px;height:34px;object-fit:contain;display:block}
+.job .lg b{font:700 15px/1 var(--mono);letter-spacing:-.04em;color:#0b3b22}
+.job .when{font:500 12.5px/1 var(--mono);color:var(--acc);margin-bottom:8px}
 .job h3{font:600 19px/1.25 var(--mono);letter-spacing:-.025em}
 .job .sub{color:var(--mute);font-size:14px;margin-top:2px}
 .job p{margin:8px 0 0;font-size:15px;color:var(--soft)}
@@ -334,7 +338,11 @@ if (!facts.length) $('facts').hidden = true;
 /* experience: newest first, each linking to the work done there */
 $('journey').innerHTML = J.slice().reverse().map(j => {
   const work = C.projects.filter(p => p.at === j.id);
-  return '<article class="job"><div class="when">' + esc(j.dates) + '</div><h3>' + esc(j.place) + '</h3><div class="sub">' + esc(j.role) + (j.where ? ' · ' + esc(j.where) : '') + '</div><p>' + esc(j.line) + '</p>' +
+  /* the place's mark on a small white tile, or its initials when there's no logo */
+  const mark = j.logo ? '<img src="' + esc(j.logo) + '" alt="" width="34" height="34" loading="lazy" decoding="async">'
+    : '<b>' + esc(j.place.replace(/^The\s+/, '').split(/[\s:]+/).filter(w => /^[A-Z]/.test(w)).map(w => w[0]).join('').slice(0, 2)) + '</b>';
+  return '<article class="job"><div class="jh"><span class="lg" aria-hidden="true">' + mark + '</span><div><div class="when">' + esc(j.dates) + '</div><h3>' + esc(j.place) + '</h3></div></div>' +
+    '<div class="sub">' + esc(j.role) + (j.where ? ' · ' + esc(j.where) : '') + '</div><p>' + esc(j.line) + '</p>' +
     (work.length ? '<div class="work">' + work.map(p => '<a href="#p-' + esc(p.id) + '">' + esc(p.title) + ' →</a>').join('') + '</div>' : '') + '</article>';
 }).join('');
 
