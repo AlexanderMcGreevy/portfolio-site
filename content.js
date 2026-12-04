@@ -47,7 +47,7 @@ window.CONTENT = {
       line: 'First real engineering team, first production codebase.', trail: 'clearinghouse' },
     { id: 'neu', logo: 'img/logos/neu.png', place: 'Northeastern University', role: 'B.S. Computer Science, software concentration (Khoury) · GPA 3.5', dates: 'Aug 2025 – May 2028', where: 'Boston, MA',
       line: 'Transferred in. Director of Growth for the Northeastern Claude Club (150+ members). NUHOC Lodge Committee trainee.' },
-    { id: 'wsg', place: 'Waterside Group', role: 'Software Engineering Co-op', dates: 'Jul – Dec 2026', where: 'Boston, MA',
+    { id: 'wsg', logo: 'img/logos/wsg.png', place: 'Waterside Group', role: 'Software Engineering Co-op', dates: 'Jul – Dec 2026', where: 'Boston, MA',
       line: 'Hospitality and real-estate group with a dozen brands. Shipped three public sites, a reusable CMS package that now runs two of them, and features in the internal company portal.', trail: 'coop' }
   ],
 
