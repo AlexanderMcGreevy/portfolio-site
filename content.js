@@ -213,6 +213,31 @@ window.CONTENT = {
     { id: 'hilabelsship', type: 'work', date: '2026-09', when: '2026', branch: 'projects', title: 'HiLabels shipping rules', award: '', dist: 'side trail', small: true,
       one: 'Reworked the store\'s WooCommerce shipping code: weight-based method switching and handling fees.', stack: ['PHP', 'WooCommerce'], links: [], public: true }
   ],
+  /* ②b HACKATHONS: the dot map on the main page. One entry per hackathon, oldest first. lat/lon place the pin (the map redraws itself
+     from these: run node scripts/hack-map.js after adding one outside the Northeast). place: 'win' | 'podium' | '' (shipped).
+     proj = id of the matching entry in `projects` (the pin links to its card). logo: img/projects/. */
+  hackathons: {
+    sub: 'Every pin is a weekend. Click one for what I built.',
+    items: [
+      { id: 'makespp21', event: 'MakeSPP 2021', when: 'Spring 2021', date: '2021-04', city: 'Jersey City', st: 'NJ', lat: 40.7178, lon: -74.0431, place: '', title: 'Typing game',
+        one: 'My first hackathon. We aimed at a 3D environment simulation and scaled it down to a typing game with live accuracy, CPM and WPM.', stack: ['JavaScript'], logo: 'img/projects/makespp-typing.svg' },   /* TODO confirm the year (sophomore year) */
+      { id: 'makespp22', event: 'MakeSPP 2022', when: 'Apr 2022', date: '2022-04', city: 'Jersey City', st: 'NJ', lat: 40.7178, lon: -74.0431, place: 'win', award: '1st place', track: 'Education category', title: 'CS education site',
+        one: 'An education site that helps students decide which field of CS to go into, whether CS is right for them, and how to prepare for college.', stack: [], logo: 'img/projects/makespp-edu.svg' },   /* TODO the site's real name and stack */
+      { id: 'gofundtree', event: 'HackPSU Fall 2024', when: 'Oct 2024', date: '2024-10', city: 'State College', st: 'PA', lat: 40.7934, lon: -77.8600, place: '', title: 'GoFundTree',
+        one: 'Place virtual trees on your own street in AR, then fund real planting.', stack: ['Python', 'Flask', 'Google Cloud', 'Firebase', 'model-viewer'], logo: 'img/projects/gofundtree.jpg', proj: 'gofundtree' },
+      { id: 'petaid', event: 'HackPSU Spring 2025', when: 'Mar 2025', date: '2025-03', city: 'State College', st: 'PA', lat: 40.7934, lon: -77.8600, place: '', title: 'PetVitals',
+        one: 'An AI vet assistant and vet finder for busy pet owners.', stack: ['Swift', 'Python', 'Gemini', 'Google Places'], logo: 'img/projects/petaid-logo.jpg', proj: 'petaid' },
+      { id: 'ecoprompt', event: 'HackMIT 2025', when: 'Sep 2025', date: '2025-09', city: 'Cambridge', st: 'MA', lat: 42.3601, lon: -71.0942, place: 'podium', award: '3rd place', track: 'Infosys · Carbon-Conscious AI', title: 'EcoPrompt',
+        one: 'Shows the CO₂ cost of every AI prompt as you type it.', stack: ['React', 'TypeScript', 'Plasmo', 'Chrome extension'], logo: 'img/projects/ecoprompt-logo.jpg', proj: 'ecoprompt' },
+      { id: 'looksmith', event: 'HackHarvard 2025', when: 'Oct 2025', date: '2025-10', city: 'Cambridge', st: 'MA', lat: 42.3770, lon: -71.1167, place: '', title: 'LookSmith',
+        one: '3D modeling with your face instead of your hands.', stack: ['Python', 'OpenCV', 'MediaPipe', 'Godot', 'WebSockets'], logo: 'img/projects/looksmith-logo.jpg', proj: 'looksmith' },
+      { id: 'obscurafy', event: 'HackUMass XI', when: 'Nov 2025', date: '2025-11', city: 'Amherst', st: 'MA', lat: 42.3732, lon: -72.5199, place: 'win', award: '1st place', track: 'Data Privacy track', title: 'Obscurafy',
+        one: 'Finds IDs, cards and documents hiding in your photo library before you share them.', stack: ['Swift', 'SwiftUI', 'Core ML (YOLO)', 'Vision OCR', 'Gemini'], logo: 'img/projects/obscurafy-logo.jpg', proj: 'obscurafy' },
+      { id: 'whoosh', event: 'Hackachusetts 2026', when: 'Oct 2026', date: '2026-10', city: 'Greater Boston', st: 'MA', lat: 42.3601, lon: -71.0589, place: '', title: 'Whoosh',
+        one: 'A rear camera that spots cars closing in on a cyclist and taps their wrist.', stack: ['Swift 6', 'SwiftUI', 'Core ML (YOLO)', 'Apple Watch', 'Supabase'], logo: 'img/projects/whoosh-logo.jpg', proj: 'whoosh' }   /* TODO the real venue */
+    ]
+  },
+
   branches: { wins: 'Wins', coop: 'Co-ops & Internships', projects: 'Projects' },
 
   /* ⑤ HUT: life outside code. Each entry is an object in the room. `short` = the few words the classic page's list shows (blank = title only). */

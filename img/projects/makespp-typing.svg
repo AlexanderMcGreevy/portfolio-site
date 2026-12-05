@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#0f1a2e"/>
+<text x="100" y="82" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="54" fill="#ffcf6b">86</text>
+<text x="100" y="104" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="15" fill="#8ad3ff" letter-spacing="3">WPM</text>
+<g fill="#22385f" stroke="#3b5a8f" stroke-width="1.5"><rect x="22" y="122" width="22" height="20" rx="3"/><rect x="48" y="122" width="22" height="20" rx="3"/><rect x="74" y="122" width="22" height="20" rx="3"/><rect x="100" y="122" width="22" height="20" rx="3"/><rect x="126" y="122" width="22" height="20" rx="3"/><rect x="152" y="122" width="26" height="20" rx="3"/>
+<rect x="35" y="148" width="22" height="20" rx="3"/><rect x="61" y="148" width="22" height="20" rx="3"/><rect x="87" y="148" width="26" height="20" rx="3" fill="#7cf29a"/><rect x="117" y="148" width="22" height="20" rx="3"/><rect x="143" y="148" width="22" height="20" rx="3"/></g>
+<text x="100" y="40" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#7cf29a">accuracy 98%</text></svg>
