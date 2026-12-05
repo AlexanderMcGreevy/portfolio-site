@@ -233,8 +233,8 @@ window.CONTENT = {
         one: '3D modeling with your face instead of your hands.', stack: ['Python', 'OpenCV', 'MediaPipe', 'Godot', 'WebSockets'], logo: 'img/projects/looksmith-logo.jpg', proj: 'looksmith' },
       { id: 'obscurafy', event: 'HackUMass XI', when: 'Nov 2025', date: '2025-11', city: 'Amherst', st: 'MA', lat: 42.3732, lon: -72.5199, place: 'win', award: '1st place', track: 'Data Privacy track', title: 'Obscurafy',
         one: 'Finds IDs, cards and documents hiding in your photo library before you share them.', stack: ['Swift', 'SwiftUI', 'Core ML (YOLO)', 'Vision OCR', 'Gemini'], logo: 'img/projects/obscurafy-logo.jpg', proj: 'obscurafy' },
-      { id: 'whoosh', event: 'Hackachusetts 2026', when: 'Oct 2026', date: '2026-10', city: 'Greater Boston', st: 'MA', lat: 42.3601, lon: -71.0589, place: '', title: 'Whoosh',
-        one: 'A rear camera that spots cars closing in on a cyclist and taps their wrist.', stack: ['Swift 6', 'SwiftUI', 'Core ML (YOLO)', 'Apple Watch', 'Supabase'], logo: 'img/projects/whoosh-logo.jpg', proj: 'whoosh' }   /* TODO the real venue */
+      { id: 'whoosh', event: 'Hackachusetts 2026', when: 'Oct 2026', date: '2026-10', city: 'Boston', st: 'MA', lat: 42.3398, lon: -71.0892, place: '', title: 'Whoosh',
+        one: 'A rear camera that spots cars closing in on a cyclist and taps their wrist.', stack: ['Swift 6', 'SwiftUI', 'Core ML (YOLO)', 'Apple Watch', 'Supabase'], logo: 'img/projects/whoosh-logo.jpg', proj: 'whoosh' }   /* Sundai Club, at Northeastern */
     ]
   },
 
