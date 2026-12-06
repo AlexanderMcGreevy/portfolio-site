@@ -242,8 +242,8 @@ window.CONTENT = {
 
   /* ⑤ HUT: life outside code. Each entry is an object in the room. `short` = the few words the classic page's list shows (blank = title only). */
   hut: [
-    { id: 'sabre', short: 'competitive club sabre', object: 'Fencing sabre & mask', title: 'Fencing',
-      text: 'Competitive club sabre fencer. Taught it for four summers at Mowglis.' },
+    { id: 'sabre', short: 'competitive club epee', object: 'Fencing epee & mask', title: 'Fencing',
+      text: 'Competitive club epee fencer. Taught it for four summers at Mowglis.' },
     { id: 'photo', object: 'Camp photo', title: 'Camp Mowglis',
       text: 'Summers on Newfound Lake in New Hampshire, first as a camper, then on staff.' },
     { id: 'boot', short: 'White Mountains, with NUHOC', object: 'Trail-worn boot', title: 'Hiking',

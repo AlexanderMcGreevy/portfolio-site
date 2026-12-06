@@ -15,39 +15,37 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:13px/1.5 'Space Mono',ui-monospace,monospace}
 button{font:inherit;color:inherit}
 #wrap{position:fixed;inset:0;display:flex}
-#room{position:relative;flex:1;min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#22140c,#0c0705 75%)}
-#frame{position:relative;width:min(100%,calc(100vh * 1.3106));width:min(100%,calc(100dvh * 1.3106));aspect-ratio:616/470;overflow:hidden;box-shadow:0 0 0 4px var(--edge),0 0 0 8px #0c0910}
+#room{position:relative;flex:1;min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;padding:var(--nav-h,0px) var(--rail,0px) 0 0;background:radial-gradient(ellipse at 50% 45%,#22140c,#0c0705 75%)}
+#frame{position:relative;width:min(100%,calc((100vh - var(--nav-h,0px)) * 1.3106));width:min(100%,calc((100dvh - var(--nav-h,0px)) * 1.3106));aspect-ratio:616/470;overflow:hidden;box-shadow:0 0 0 4px var(--edge),0 0 0 8px #0c0910}
 #frame canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:pan-y}
-.hs{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border:0;padding:0;background:none;border-radius:50%;outline:none;pointer-events:none;opacity:0}
-.hs:focus-visible{opacity:1;outline:3px dashed #ffe08a}
+.hs{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border:0;padding:0;background:none;border-radius:50%;outline:none;pointer-events:none}
+.hs:focus-visible{outline:none}
+/* a faint outline round everything you can click; it wakes up on hover and while its card is open */
+#outl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#outl path{fill:none;stroke:#fff1c4;stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.3;filter:drop-shadow(0 0 1px rgba(42,23,8,.7));animation:olb 4.2s ease-in-out infinite var(--d,0s);transition:opacity .2s,stroke .2s,stroke-width .2s}
+#outl path.on,#outl path.sel{animation:none;opacity:.95;stroke:#ffe08a;stroke-width:2}
+#outl path.hit{animation:olh .6s ease-out}
+@keyframes olh{0%{fill:rgba(255,226,176,.4)}100%{fill:rgba(255,226,176,0)}}
+@keyframes olb{50%{opacity:.55}}
+.rm #outl path{animation:none;opacity:.4}
+#hint{position:absolute;left:50%;bottom:2.4%;transform:translateX(-50%);padding:5px 10px;background:rgba(26,15,10,.78);border:2px solid var(--edge);font:400 8px/1.6 'Press Start 2P',monospace;letter-spacing:.06em;color:var(--ink2);text-transform:uppercase;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+#hint.gone{opacity:0}
 /* object card (shown on hover / tap) */
-#card{position:absolute;left:3%;bottom:4%;max-width:min(360px,70%);padding:12px 14px;background:var(--panel);border:4px solid var(--ink);box-shadow:0 0 0 4px #5a331c,6px 6px 0 4px rgba(0,0,0,.4);
+#card{position:absolute;left:3%;bottom:4%;max-width:min(340px,70%);padding:12px 14px;z-index:2;background:var(--panel);border:4px solid var(--ink);box-shadow:0 0 0 4px #5a331c,6px 6px 0 4px rgba(0,0,0,.4);
   opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}
 #card.on{opacity:1;transform:none}
+#card.pin{pointer-events:auto}
+#card .x{position:absolute;right:6px;top:4px;width:22px;height:22px;padding:0;border:0;background:none;color:var(--ink2);font:400 14px/1 'Press Start 2P',monospace;cursor:pointer}
+#card .x:hover,#card .x:focus-visible{color:var(--amber);outline:none}
+#card.pin b{padding-right:18px}
 #card small{display:block;font:400 8px/1.6 'Press Start 2P',monospace;letter-spacing:.06em;color:var(--ink2);text-transform:uppercase}
 #card b{display:block;margin:4px 0 6px;font:400 12px/1.5 'Press Start 2P',monospace;color:var(--rust)}
 #card span{display:block;font-size:13px;line-height:1.5}
 #note{position:absolute;left:50%;top:4%;transform:translate(-50%,-6px);padding:7px 12px;background:var(--panel);border:3px solid var(--amber);font:400 9px/1.6 'Press Start 2P',monospace;color:var(--amber);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap}
 #note.on{opacity:1;transform:translate(-50%,0)}
-/* "in this room" key: the readable list of everything in the hut */
-#key{flex:none;width:calc(300px + var(--rail,0px));overflow-y:auto;overscroll-behavior:contain;padding:calc(22px + var(--nav-h,0px)) calc(18px + var(--rail,0px)) 28px 18px;background:var(--panel);border-left:4px solid var(--edge);scrollbar-width:thin;scrollbar-color:#5a331c transparent}
-#key h2{margin:0 0 4px;font:400 11px/1.6 'Press Start 2P',monospace;color:var(--amber)}
-#key p.sub{margin:0 0 14px;color:var(--ink2);font-size:12px}
-#key ul{list-style:none;margin:0;padding:0}
-#key li{margin:0 0 8px}
-#key .it{display:block;width:100%;text-align:left;padding:9px 10px 10px;background:transparent;border:2px solid transparent;border-bottom:2px dotted #5a331c;cursor:pointer}
-#key .it:hover,#key .it:focus-visible,#key .it.on{border:2px solid var(--amber);background:#24150c;outline:none}
-#key .it .o{display:block;font:400 7px/1.6 'Press Start 2P',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
-#key .it b{display:block;margin:3px 0 3px;font:400 10px/1.5 'Press Start 2P',monospace;color:var(--rust)}
-#key .it .t{display:block;font-size:12.5px;line-height:1.5}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (max-width:900px) and (min-aspect-ratio:1/1){#key{width:calc(230px + var(--rail,0px));padding:calc(16px + var(--nav-h,0px)) calc(12px + var(--rail,0px)) 16px 12px}}
 @media (max-aspect-ratio:1/1){
-  #wrap{flex-direction:column}
-  #room{flex:none}
-  #frame{width:100vw}
-  #key{width:auto;flex:1;border-left:0;border-top:4px solid var(--edge);padding:16px 14px 24px}
-  #card{left:2%;bottom:3%;max-width:80%;padding:8px 10px}
+  #frame{width:100%}
+  #card{max-width:80%;padding:8px 10px}
   #card span{font-size:12px}
 }
 @media (prefers-reduced-motion:reduce){#card,#note{transition:none}}
@@ -60,15 +58,11 @@ button{font:inherit;color:inherit}
   <main id="room" aria-label="Inside the hut">
     <div id="frame">
       <canvas id="cv" width="616" height="470" aria-hidden="true"></canvas>
-      <div id="card" aria-hidden="true"><small></small><b></b><span></span></div>
+      <div id="card" role="status" aria-live="polite"><button type="button" class="x" aria-label="Close" hidden>×</button><small></small><b></b><span></span></div>
+      <div id="hint">Click the outlined things</div>
       <div id="note" role="status" aria-live="polite"></div>
     </div>
   </main>
-  <aside id="key" data-own-wheel aria-labelledby="keyT">
-    <h2 id="keyT">In the hut</h2>
-    <p class="sub">Hover or tap things in the room.</p>
-    <ul id="keyList"></ul>
-  </aside>
 </div>
 <script>
 'use strict';
@@ -156,7 +150,8 @@ const F35 = {
 
 function lakesHut(cfg) {
   const U = cfg.U, ZU = cfg.ZU, OX = cfg.OX, OY = cfg.OY, VW = cfg.VW, VH = cfg.VH, PX = !!cfg.px, BRAND = cfg.brand !== false, BK = cfg.bearK || 1;
-  const st = { door: 0, fog: 0, drift: 0, m: 0, mT: 0, hover: null, hintT: 0, strumT: 0, burstT: 0, pulse: null, pulseT: 0, headP: 0, armP: 0, bearOn: false, bearPose: 'thumb' };
+  const SK = id => st.skip === id;   // the outline pass draws the room once without one object, to find its exact shape
+  const st = { skip: null, door: 0, fog: 0, drift: 0, m: 0, mT: 0, hover: null, hintT: 0, strumT: 0, burstT: 0, pulse: null, pulseT: 0, headP: 0, armP: 0, bearOn: false, bearPose: 'thumb' };
   let g = null, bob = 0;
   // [lantern-lit dusk, candlelit night]
   const PAL0 = {
@@ -302,10 +297,12 @@ function lakesHut(cfg) {
       lr(4.52, 1.1, .82, .62, mixS('#efe4bf', '#6e6650', st.m)); g.strokeStyle = mixS('#b9a26a', '#4a4030', st.m); g.lineWidth = LW(.02, 1);
       for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(4.93, 1.41, .1 + k * .08, .07 + k * .05, .3, 0, 7); g.stroke(); }
       g.strokeStyle = red; g.lineWidth = LW(.03, 1); g.setLineDash(PX ? [] : [.06, .04]); g.beginPath(); g.moveTo(4.58, 1.15); g.quadraticCurveTo(4.8, 1.5, 5.25, 1.62); g.stroke(); g.setLineDash([]);
+      if (!SK('photo')) {
       lr(5.47, 1.04, .86, .74, mixS('#f4efe2', '#6c675c', st.m));
       const sk = g.createLinearGradient(0, 1.7, 0, 1.25); sk.addColorStop(0, mixS('#7aa5c4', '#2a3650', st.m)); sk.addColorStop(1, mixS('#f3c78a', '#4a3a3a', st.m)); g.fillStyle = sk; g.fillRect(5.53, 1.22, .74, .5);
       g.fillStyle = mixS('#3f5c42', '#18241a', st.m); g.beginPath(); g.moveTo(5.53, 1.42); g.lineTo(5.7, 1.56); g.lineTo(5.86, 1.46); g.lineTo(6.04, 1.6); g.lineTo(6.27, 1.44); g.lineTo(6.27, 1.22); g.lineTo(5.53, 1.22); g.fill();
       lr(5.53, 1.22, .74, .13, mixS('#4f84a2', '#223548', st.m)); g.fillStyle = mixS('#e0a43a', '#6a4a1c', st.m); g.beginPath(); g.moveTo(5.75, 1.33); g.lineTo(5.83, 1.45); g.lineTo(5.91, 1.33); g.fill();
+      }
       eli(5.9, 1.75, LW(.04, 1), LW(.04, 1), '#c0392b'); eli(4.93, 1.69, LW(.035, 1), LW(.035, 1), '#2d6fb0');
       // routed wooden sign above the windows
       if (BRAND) {
@@ -326,20 +323,24 @@ function lakesHut(cfg) {
       for (let i = 0; i < 5; i++) { const u = 2.0 + i * .5; lr(u - .14, 3.6, .28, .36, i % 2 ? rgb(C('steel')) : mixS('#b9803f', '#4a3018', st.m)); lr(u - .14, 3.88, .28, .05, 'rgba(0,0,0,.25)'); }
       lr(1.75, 4.55, 2.65, .05, CS('iron'));
       [[2.1, .26], [2.85, .2], [3.55, .3]].forEach(([u, r]) => { line([[u, 4.55], [u, 4.35]], CS('iron'), LW(.025, 1)); eli(u, 4.35 - r, r, r, CS('iron')); eli(u, 4.35 - r, r * .7, r * .7, CS('iron2')); });
-      // bunkroom wall: fencing sabre + mask on pegs, quiet-hours sign
+      // bunkroom wall: fencing epee + mask on pegs, quiet-hours sign
       const u = 6.6, v = 4.35;
+      if (!SK('sabre')) {
       g.strokeStyle = CS('steel'); g.lineWidth = LW(.06, 1); g.lineCap = 'round'; g.beginPath(); g.moveTo(5.25, 5.0); g.lineTo(7.7, 3.85); g.stroke(); g.lineCap = 'butt';
       g.strokeStyle = '#c9a24a'; g.lineWidth = LW(.09, 2); g.beginPath(); g.moveTo(7.55, 4.08); g.lineTo(7.8, 3.75); g.stroke(); g.strokeStyle = '#3a2414'; g.beginPath(); g.moveTo(7.75, 3.86); g.lineTo(8.0, 3.72); g.stroke();
       g.fillStyle = '#efe5cb'; g.beginPath(); g.moveTo(u - .4, v - .36); g.quadraticCurveTo(u, v - .7, u + .4, v - .36); g.lineTo(u + .5, v - .72); g.quadraticCurveTo(u, v - .86, u - .5, v - .72); g.fill();
       g.save(); g.beginPath(); g.ellipse(u, v + .04, .4, .5, 0, 0, 7); g.fillStyle = '#26231f'; g.fill(); g.clip(); g.strokeStyle = 'rgba(150,158,166,.8)'; g.lineWidth = LW(.014, 1);
       const stp = PX ? .14 : .08; for (let k = -.5; k <= .5; k += stp) { g.beginPath(); g.moveTo(u + k, v - .6); g.lineTo(u + k, v + .6); g.stroke(); g.beginPath(); g.moveTo(u - .5, v + k); g.lineTo(u + .5, v + k); g.stroke(); } g.restore();
       g.strokeStyle = '#9aa0a5'; g.lineWidth = LW(.04, 1); g.beginPath(); g.ellipse(u, v + .04, .4, .5, 0, 0, 7); g.stroke();
+      }
     });
     HIT.photo = hull([P(5.47, 0, 1.04), P(6.33, 0, 1.04), P(6.33, 0, 1.78), P(5.47, 0, 1.78)]);
     HIT.sabre = hull([P(0, 5.2, 3.7), P(0, 8.05, 3.7), P(0, 8.05, 5.05), P(0, 5.2, 5.05)]);
     // wall-mounted first-aid kit over the bunks
+    if (!SK('firstaid')) {
     box(0, 8.45, 3.72, .3, 1.0, .74, C('red'), EDGE, shade(C('red'), 1.15)); box(.08, 8.8, 4.46, .12, .3, .07, C('iron2'));
     planeX(.3, () => { lr(8.89, 3.9, .12, .4, CS('cream')); lr(8.77, 4.04, .36, .12, CS('cream')); });
+    }
     HIT.firstaid = hull(boxPts(0, 8.45, 3.72, .3, 1.0, .8));
     // sill + rafters (cut off where the roof would be)
     box(6.6, 0, 1.1, 4.4, .38, .12, C('trim'));
@@ -455,6 +456,7 @@ function lakesHut(cfg) {
 
   /* ---- guitar leaning by the last window ---- */
   function drawGuitar() {
+    if (SK('guitar')) return;
     const gc = PX ? shade(C('guit'), .8) : C('guit'), s = .82;
     planeY(.35, () => {
       g.translate(GX - 8.76 * s, 0); g.scale(s, s);
@@ -476,6 +478,7 @@ function lakesHut(cfg) {
   /* ---- croo kitchen: wood cookstove, shelves, pass-through counter ---- */
   function drawKitchen(rt) {
     const fire = Math.min(1.5, S.fire + S.flare * .5), ir = C('iron'), ir2 = C('iron2'), stl = C('steel');
+    if (!SK('stove')) {
     box(.3, .3, 0, 2.1, 1.05, 1.2, ir);
     planeY(1.35, () => {
       lr(.5, .3, .85, .75, rgb(ir2)); lr(.57, .37, .71, .61, '#140805');
@@ -495,6 +498,7 @@ function lakesHut(cfg) {
     box(1.95, .35, 1.97, .28, .28, WALLH - 1.97, ir); [2.9, 4.0].forEach(z => box(1.92, .32, z, .34, .34, .07, ir2));
     cyl(.8, .86, 1.28, .32, .46, stl); cyl(.8, .86, 1.72, .34, .04, shade(stl, .85), shade(stl, .6));
     cyl(1.5, .98, 1.28, .17, .2, [70, 80, 88]); box(1.66, .95, 1.36, .14, .05, .05, [70, 80, 88], false);
+    }
     if (!RM) for (let i = 0; i < 4; i++) { const p = ((rt * .3 + i * .25) % 1), q = P(.8, .86, 1.85 + p * 1.3); g.fillStyle = `rgba(255,255,255,${.35 * (1 - p)})`; g.beginPath(); g.arc(q[0] + Math.sin(rt * 2 + i) * U * .08, q[1], U * (.06 + p * .14), 0, 7); g.fill(); }
     // wool socks drying on a line over the stove
     planeY(1.55, () => {
@@ -573,18 +577,22 @@ function lakesHut(cfg) {
       if (ti === 0) {
         plate(a, 2.3); plate(b, 2.3); plate(a, 3.5); plate(b, 3.5); mug(b + .12, 2.75); mug(a - .1, 3.9, C('pack'));
         cyl(c, 4.4, ZT, .26, .14, C('bench'), C('green')); candle(c, 5.3, rt);
+        if (!SK('log')) {
         const bk = C('book'); box(6.42, 6.25, ZT, .86, .72, .26, bk); box(6.48, 6.3, ZT + .02, .78, .64, .22, C('cream'), false); box(6.42, 6.25, ZT, .86, .72, .26, bk, false);
         poly([P(6.6, 6.38, ZT + .265), P(7.12, 6.38, ZT + .265), P(7.12, 6.82, ZT + .265), P(6.6, 6.82, ZT + .265)], CS('cream'));
         poly([P(6.66, 6.48, ZT + .27), P(7.02, 6.48, ZT + .27), P(7.02, 6.51, ZT + .27), P(6.66, 6.51, ZT + .27)], 'rgba(60,35,15,.6)'); poly([P(6.66, 6.62, ZT + .27), P(6.95, 6.62, ZT + .27), P(6.95, 6.65, ZT + .27), P(6.66, 6.65, ZT + .27)], 'rgba(60,35,15,.6)');
         box(7.15, 6.9, ZT, .06, .4, .05, C('red'), false);
+        }
         HIT.log = hull(boxPts(6.42, 6.25, ZT, .86, .72, .3));
         plate(a, 7.9); plate(b, 7.9);
       } else if (ti === 1) {
         // the mead jug (BYOB is a real hut rule)
         const jx = c, jy = 3.0, jc = C('glass'), md = C('mead'), s = .82;
+        if (!SK('mead')) {
         cyl(jx, jy, ZT, .44 * s, .66 * s, shade(md, .95), shade(md, 1.25)); cyl(jx, jy, ZT + .66 * s, .3 * s, .14 * s, jc, shade(jc, 1.1)); cyl(jx, jy, ZT + .8 * s, .15 * s, .38 * s, jc, shade(jc, 1.1));
         g.globalAlpha = .14; cyl(jx, jy, ZT, .44 * s, .66 * s, [255, 250, 220], [255, 250, 220]); g.globalAlpha = 1;
         cyl(jx, jy, ZT + 1.18 * s, .18 * s, .1 * s, [74, 44, 24], [96, 62, 36]); cyl(jx, jy, ZT + 1.28 * s, .05 * s, .45 * s, [226, 240, 245], [226, 240, 245]);
+        }
         const sp = st.burstT > 0 ? 1.4 : .35;
         for (let i = 0; i < 6; i++) { const p = RM ? i / 6 : ((rt * sp + i * .17) % 1), q = P(jx + Math.sin(i * 2.3) * .18, jy + Math.cos(i * 1.7) * .12, ZT + .08 + p * .5); g.fillStyle = `rgba(255,244,205,${.85 * Math.sin(p * 3.14)})`; g.beginPath(); g.arc(q[0], q[1], Math.max(1, (2 + (i % 3)) * U / 48), 0, 7); g.fill(); }
         if (!RM && ((rt * 1.5) % 1) < .45) { const q = P(jx, jy, ZT + 1.78 * s); g.fillStyle = '#fff'; g.beginPath(); g.arc(q[0], q[1], Math.max(1, 3 * U / 48), 0, 7); g.fill(); }
@@ -605,11 +613,13 @@ function lakesHut(cfg) {
   function drawLantern(rt) {
     const lit = 1 - st.m, [lx, ly] = LP, a = P(lx, ly, 5.9), b = P(lx, ly, 4.06), x0 = lx - .28, y0 = ly - .28;
     const cg = g.createLinearGradient(0, a[1], 0, b[1]); cg.addColorStop(0, 'rgba(32,24,20,0)'); cg.addColorStop(.35, '#201814'); g.strokeStyle = cg; g.lineWidth = SW(2.5); g.setLineDash(PX ? [] : [5, 2]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]);
+    if (!SK('lantern')) {
     box(x0, y0, 4.0, .56, .56, .1, C('iron')); box(x0 + .08, y0 + .08, 4.1, .4, .4, .08, C('iron2'), false);
     const gl = mixC([60, 42, 28], [255, 214, 120], lit); box(x0 + .04, y0 + .04, 3.2, .48, .48, .8, gl, false);
     poly([P(x0 + .04, y0 + .52, 3.2), P(x0 + .52, y0 + .52, 3.2), P(x0 + .52, y0 + .52, 4.0), P(x0 + .04, y0 + .52, 4.0)], null, 'rgba(30,20,14,.9)', SW(2)); poly([P(x0 + .52, y0 + .04, 3.2), P(x0 + .52, y0 + .52, 3.2), P(x0 + .52, y0 + .52, 4.0), P(x0 + .52, y0 + .04, 4.0)], null, 'rgba(30,20,14,.9)', SW(2));
     box(x0 - .02, y0 - .02, 3.12, .6, .6, .1, C('iron'));
     if (lit > .4) { const k = U / 48, f = RM ? 0 : Math.sin(rt * 15) * .5, q = P(lx, ly, 3.62); g.fillStyle = `rgba(255,250,200,${lit})`; g.beginPath(); g.ellipse(q[0] + f * k, q[1], 4 * k, (11 + f * 2) * k, 0, 0, 7); g.fill(); g.fillStyle = `rgba(255,150,40,${lit * .8})`; g.beginPath(); g.ellipse(q[0] + f * k, q[1] + 3 * k, 6 * k, 14 * k, 0, 0, 7); g.globalCompositeOperation = 'screen'; g.fill(); g.globalCompositeOperation = 'source-over'; }
+    }
     HIT.lantern = hull(boxPts(x0 - .02, y0 - .02, 3.1, .6, .6, 1.2).concat([P(lx, ly, 4.8)]));
   }
 
@@ -632,7 +642,7 @@ function lakesHut(cfg) {
     // boot rack + the trail-worn boot
     box(4.1, 9.38, 0, 1.85, .55, .08, tr);
     bootAt(5.2, 9.45, .08, .5, shade(C('boot'), .7), shade(C('bootD'), .8));
-    bootAt(4.2, 9.43, .08, .6, C('boot'), C('bootD'));
+    if (!SK('boot')) bootAt(4.2, 9.43, .08, .6, C('boot'), C('bootD'));
     HIT.boot = hull(boxPts(4.18, 9.41, .08, .88, .48, .82));
   }
 
@@ -674,13 +684,11 @@ function lakesHut(cfg) {
   }
   function drawHover(rt) {
     const hv = st.hover;
-    if (hv && HIT[hv]) { g.save(); g.setLineDash(PX ? [2, 2] : [9, 7]); g.lineDashOffset = RM ? 0 : -rt * (PX ? 8 : 22); if (!PX) { g.shadowColor = 'rgba(255,200,120,.8)'; g.shadowBlur = 14; } poly(HIT[hv], null, '#ffe08a', SW(2.5)); g.restore(); }
-    if (st.pulseT > 0 && HIT[st.pulse]) { g.save(); g.globalAlpha = st.pulseT / .6 * .35; poly(HIT[st.pulse], '#ffe2b0'); g.restore(); }
     if (st.hintT > 0) { const L = P(LP[0], LP[1], 3.6), q = RM ? .5 : ((rt * 1.3) % 1); g.strokeStyle = `rgba(255,96,64,${1 - q})`; g.lineWidth = SW(4); g.beginPath(); g.arc(L[0], L[1], (30 + q * 90) * U / 48, 0, 7); g.stroke(); }
   }
 
   return {
-    st, HIT, ORD, cam,
+    st, HIT, ORD, cam, shift: () => [cam[0], cam[1] + bob],
     pick(p) { for (const id of ORD) if (HIT[id] && inPoly(p, HIT[id])) return id; return null; },
     lit(l, instant) { st.mT = l ? 0 : 1; if (instant) st.m = st.mT; },
     bear(p) { st.bearPose = p; st.bearOn = true; }, bearHide() { st.bearOn = false; },
@@ -748,7 +756,7 @@ function quantize(src, dst) {
 
 /* ---- DOM ---- */
 const $ = s => document.querySelector(s);
-const cv = $('#cv'), ctx = cv.getContext('2d'), frameEl = $('#frame'), card = $('#card'), note = $('#note'), keyList = $('#keyList');
+const cv = $('#cv'), ctx = cv.getContext('2d'), frameEl = $('#frame'), card = $('#card'), note = $('#note'), hint = $('#hint'), closeBtn = card.querySelector('.x');
 ctx.imageSmoothingEnabled = false;
 const off = document.createElement('canvas'); off.width = W; off.height = H0;
 /* the palette + Bayer dither runs as a tiny WebGL shader (same LUT, same thresholds, pixel-identical), so the room is
@@ -787,51 +795,139 @@ function makeGLQ() {
   let lost = false; c.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; GLQ = null; c.remove(); cv.style.opacity = ''; });
   return src => { if (lost) return; gl.activeTexture(gl.TEXTURE0); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
 }
-const btns = {}, items = {};
+const btns = {};
 
-let cardT = 0, noteT = 0;
-function showCard(id, sticky) {
+let cardT = 0, noteT = 0, pinned = false, cardId = null;
+/* the card sits beside the object it describes (flipped to stay inside the room); on a phone it parks at the bottom */
+function positionCard(id) {
+  const h = H.HIT[id], fw = frameEl.clientWidth, fh = frameEl.clientHeight;
+  if (!h || fw < 520) { card.style.left = '3%'; card.style.top = 'auto'; card.style.bottom = '4%'; return; }
+  let sx = 0, sy = 0; h.forEach(p => { sx += p[0]; sy += p[1]; }); sx = sx / h.length / W * fw; sy = sy / h.length / H0 * fh;
+  const cw = card.offsetWidth, ch = card.offsetHeight, gap = 20;
+  card.style.left = clamp(sx > fw * .55 ? sx - cw - gap : sx + gap, 8, fw - cw - 8) + 'px';
+  card.style.top = clamp(sy > fh * .5 ? sy - ch - gap : sy + gap, 8, fh - ch - 8) + 'px'; card.style.bottom = 'auto';
+}
+/* mode: 'pin' (a click: stays until you click away, press Esc or use the x), 'timed' (lantern, stove: a few seconds), or none (hover) */
+function showCard(id, mode) {
   const e = entryOf(id), small = card.querySelector('small'), b = card.querySelector('b'), sp = card.querySelector('span');
   const o = e ? e.object : '', t = e ? e.title : (UI[id] || ''), x = e ? e.text : '';
   if (!o && !t && !x) return hideCard(true);
   small.textContent = o || ''; small.hidden = !o || o === t; b.textContent = t || ''; b.hidden = !t; sp.textContent = x || ''; sp.hidden = !x;
-  card.classList.add('on'); clearTimeout(cardT); if (sticky) cardT = setTimeout(() => card.classList.remove('on'), 4200);
+  clearTimeout(cardT); pinned = mode === 'pin'; cardId = id;
+  card.classList.toggle('pin', pinned); closeBtn.hidden = !pinned;
+  for (const k in btns) btns[k].classList.toggle('sel', pinned && k === id);
+  positionCard(id); card.classList.add('on');
+  if (mode === 'timed') cardT = setTimeout(() => card.classList.remove('on'), 4200);
+  if (pinned) hint.classList.add('gone');
 }
-function hideCard(now) { clearTimeout(cardT); if (now) card.classList.remove('on'); else cardT = setTimeout(() => card.classList.remove('on'), 900); }
+function hideCard(now) {
+  clearTimeout(cardT);
+  if (now) { pinned = false; cardId = null; card.classList.remove('on', 'pin'); closeBtn.hidden = true; for (const k in btns) btns[k].classList.remove('sel'); }
+  else cardT = setTimeout(() => { if (!pinned) card.classList.remove('on'); }, 900);
+}
 function flash(msg) { note.textContent = msg; note.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => note.classList.remove('on'), 2600); }
-function setHover(id, fromKey) {
+function setHover(id) {
   if (H.st.hover === id) return;
   H.st.hover = id; cv.style.cursor = id ? 'pointer' : 'default';
-  Object.keys(items).forEach(k => items[k].classList.toggle('on', k === id));
-  if (id) { showCard(id); if (!fromKey && items[id] && items[id].scrollIntoView) items[id].scrollIntoView({ block: 'nearest' }); } else hideCard();
+  for (const k in btns) btns[k].classList.toggle('on', k === id);
 }
-
-/* the readable key: every hut entry, in content order */
-HUT.forEach(e => {
-  const li = document.createElement('li'), b = document.createElement('button'), sid = sceneId(e.id);
-  b.className = 'it'; b.type = 'button'; b.dataset.id = sid;
-  const add = (tag, cls, txt) => { if (!txt) return; const n = document.createElement(tag); if (cls) n.className = cls; n.textContent = txt; b.appendChild(n); };
-  add('span', 'o', e.object && e.object !== e.title ? e.object : ''); add('b', '', e.title); add('span', 't', e.text);
-  b.addEventListener('mouseenter', () => setHover(sid, true)); b.addEventListener('focus', () => setHover(sid, true));
-  b.addEventListener('mouseleave', () => setHover(null)); b.addEventListener('blur', () => setHover(null));
-  b.addEventListener('click', () => act(sid));
-  li.appendChild(b); keyList.appendChild(li); items[sid] = b;
-});
-/* keyboard / screen-reader hotspots over the canvas */
-H.ORD.forEach(id => {
+closeBtn.addEventListener('click', () => hideCard(true));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && pinned) hideCard(true); });
+/* keyboard / screen-reader hotspots over the canvas; each also gets the faint outline that says "click me" */
+const outl = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); outl.id = 'outl'; outl.setAttribute('viewBox', '0 0 ' + W + ' ' + H0); outl.setAttribute('preserveAspectRatio', 'none'); outl.setAttribute('aria-hidden', 'true'); frameEl.appendChild(outl);
+const pgs = {};
+H.ORD.forEach((id, n) => {
   if (!entryOf(id) && !UI[id]) return;               // object without content: decoration only
   const d = document.createElement('button'); d.type = 'button'; d.className = 'hs'; d.setAttribute('aria-label', LABEL(id)); frameEl.appendChild(d); btns[id] = d;
+  const pg = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pg.style.setProperty('--d', (-n * .6).toFixed(2) + 's'); pg.style.display = 'none'; outl.appendChild(pg); pgs[id] = pg;
   d.addEventListener('click', e => { e.stopPropagation(); act(id); });
   d.addEventListener('focus', () => setHover(id)); d.addEventListener('blur', () => setHover(null));
 });
 const live = id => !!btns[id];
 function toV(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H0]; }
-function pick(e) { const id = H.pick(toV(e)); return id && live(id) ? id : null; }
+function pick(e) { const id = pickAt(toV(e)); return id && live(id) ? id : null; }
+/* ---- outlines that hug the real shape of each thing ----
+   The scene is drawn in code, so the only exact outline is the one you get by drawing the room twice, once without the object,
+   and keeping the pixels that changed. That happens once, shortly after the room first shows, on an oversized canvas so
+   nothing is cut off; after that each outline is just moved with the camera. Until then (and if anything goes wrong) there are no outlines
+   and clicks use the old rough boxes. */
+const sil = {}; let silReady = false, silRef = [0, 0];
+function dilate(m, w, h, r) {
+  const t = new Uint8Array(w * h), o = new Uint8Array(w * h), ps = new Int32Array(Math.max(w, h) + 1);
+  for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) ps[x + 1] = ps[x] + m[y * w + x]; for (let x = 0; x < w; x++) t[y * w + x] = ps[Math.min(w, x + r + 1)] - ps[Math.max(0, x - r)] > 0 ? 1 : 0; }
+  for (let x = 0; x < w; x++) { for (let y = 0; y < h; y++) ps[y + 1] = ps[y] + t[y * w + x]; for (let y = 0; y < h; y++) o[y * w + x] = ps[Math.min(h, y + r + 1)] - ps[Math.max(0, y - r)] > 0 ? 1 : 0; }
+  return o;
+}
+function loopsOf(m, w, h) {            // outer boundaries of the filled pixels, as clockwise loops of corner points
+  const W1 = w + 1, next = new Map(), add = (a, b) => { const l = next.get(a); if (l) l.push(b); else next.set(a, [b]); };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[y * w + x]) {
+    if (y === 0 || !m[(y - 1) * w + x]) add(y * W1 + x, y * W1 + x + 1);
+    if (x === w - 1 || !m[y * w + x + 1]) add(y * W1 + x + 1, (y + 1) * W1 + x + 1);
+    if (y === h - 1 || !m[(y + 1) * w + x]) add((y + 1) * W1 + x + 1, (y + 1) * W1 + x);
+    if (x === 0 || !m[y * w + x - 1]) add((y + 1) * W1 + x, y * W1 + x);
+  }
+  const out = [];
+  while (next.size) {
+    const start = next.keys().next().value, pts = []; let cur = start, guard = 0;
+    do { pts.push([cur % W1, (cur / W1) | 0]); const l = next.get(cur); if (!l) break; const n = l.pop(); if (!l.length) next.delete(cur); cur = n; } while (cur !== start && ++guard < 200000);
+    let a = 0; for (let i = 0; i < pts.length; i++) { const q = pts[(i + 1) % pts.length]; a += pts[i][0] * q[1] - q[0] * pts[i][1]; }
+    if (a / 2 > 14) out.push(pts);       // clockwise = outer edge; holes run the other way and are dropped
+  }
+  return out;
+}
+function rdp(pts, eps) {
+  if (pts.length < 3) return pts;
+  const a = pts[0], b = pts[pts.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; let dm = 0, ix = 0;
+  for (let i = 1; i < pts.length - 1; i++) { const d = Math.abs(dy * pts[i][0] - dx * pts[i][1] + b[0] * a[1] - b[1] * a[0]) / L; if (d > dm) { dm = d; ix = i; } }
+  return dm > eps ? rdp(pts.slice(0, ix + 1), eps).slice(0, -1).concat(rdp(pts.slice(ix), eps)) : [a, b];
+}
+function buildSil() {
+  if (silReady) return;
+  const RW = W * 3, RH = H0 * 3, cvR = document.createElement('canvas'); cvR.width = RW; cvR.height = RH;
+  const c2 = cvR.getContext('2d', { willReadFrequently: true }), keep = [H.cam[0], H.cam[1]];
+  H.cam[0] += W; H.cam[1] += H0; const ref = H.shift();
+  const pass = id => { H.st.skip = id; c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, RW, RH); H.draw(c2, 0); };
+  try {
+    pass(null);
+    const area = {}, base = {};
+    for (const id of H.ORD) {
+      const h = H.HIT[id]; if (!h || !btns[id]) continue;
+      const xs = h.map(q => q[0]), ys = h.map(q => q[1]), pad = 24;
+      const x0 = Math.max(0, Math.floor(Math.min(...xs)) - pad), y0 = Math.max(0, Math.floor(Math.min(...ys)) - pad);
+      const w = Math.min(RW, Math.ceil(Math.max(...xs)) + pad) - x0, hh = Math.min(RH, Math.ceil(Math.max(...ys)) + pad) - y0;
+      area[id] = [x0, y0, w, hh]; base[id] = c2.getImageData(x0, y0, w, hh).data;
+    }
+    for (const id in area) {
+      pass(id); const [x0, y0, w, hh] = area[id], sk = c2.getImageData(x0, y0, w, hh).data, m = new Uint8Array(w * hh);
+      for (let i = 0; i < m.length; i++) { const k = i * 4; m[i] = Math.abs(sk[k] - base[id][k]) + Math.abs(sk[k + 1] - base[id][k + 1]) + Math.abs(sk[k + 2] - base[id][k + 2]) > 14 ? 1 : 0; }
+      const snug = dilate(m, w, hh, 1), loops = loopsOf(snug, w, hh);
+      if (!loops.length) continue;
+      const d = loops.map(l => { const k = l.reduce((b, q, i) => Math.hypot(q[0] - l[0][0], q[1] - l[0][1]) > Math.hypot(l[b][0] - l[0][0], l[b][1] - l[0][1]) ? i : b, 0);
+        const sp = rdp(l.slice(0, k + 1), .8).slice(0, -1).concat(rdp(l.slice(k).concat([l[0]]), .8).slice(0, -1));
+        return 'M' + sp.map(q => (q[0] + x0) + ' ' + (q[1] + y0)).join('L') + 'Z'; }).join('');
+      sil[id] = { d, x0, y0, w, h: hh, hit: dilate(m, w, hh, 3) };
+    }
+    silRef = ref; silReady = true;
+    for (const id in sil) { pgs[id].setAttribute('d', sil[id].d); pgs[id].style.display = ''; }
+  } catch (e) { console.warn('hut outlines', e); }
+  finally { H.st.skip = null; H.cam[0] = keep[0]; H.cam[1] = keep[1]; }
+}
+function pickAt(p) {
+  if (!silReady) return H.pick(p);
+  const cur = H.shift();
+  for (const id of H.ORD) {
+    const s = sil[id]; if (!s) continue;
+    const x = Math.round(p[0] - (cur[0] - silRef[0]) - s.x0), y = Math.round(p[1] - (cur[1] - silRef[1]) - s.y0);
+    if (x >= 0 && y >= 0 && x < s.w && y < s.h && s.hit[y * s.w + x]) return id;
+  }
+  return null;
+}
 cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') setHover(pick(e)); });
 cv.addEventListener('pointerleave', () => setHover(null));
-cv.addEventListener('click', e => { const id = pick(e); if (id) act(id); });
+cv.addEventListener('click', e => { const id = pick(e); if (id) act(id); else if (pinned) hideCard(true); });
 
 /* ---- actions ---- */
+function flashOutline(id) { const g = pgs[id]; if (!g) return; g.classList.remove('hit'); void g.getBoundingClientRect(); g.classList.add('hit'); setTimeout(() => g.classList.remove('hit'), 650); }
 function showBear(pose) { clearTimeout(S.bearOut); S.bear = pose; H.bear(pose); Aud.pop(); S.bearOut = setTimeout(hideBear, pose === 'thumb' ? 7500 : 5600); }
 function hideBear() { clearTimeout(S.bearOut); if (!S.bear) return; S.bear = null; H.bearHide(); }
 function toggleLantern() {
@@ -844,10 +940,10 @@ function toggleLantern() {
 }
 function act(id) {
   S.idleAt = performance.now();
-  if (id === 'lantern') { toggleLantern(); showCard(id, true); return; }
-  if (id === 'stove') { S.flare = 1; S.fireTarget = 1; S.bucketDone = false; Aud.crackle(); H.fx(id); showCard(id, true); return; }
+  if (id === 'lantern') { toggleLantern(); showCard(id, 'timed'); return; }
+  if (id === 'stove') { S.flare = 1; S.fireTarget = 1; S.bucketDone = false; Aud.crackle(); H.fx(id); showCard(id, 'timed'); return; }
   ({ guitar: () => Aud.strum(), mead: () => Aud.bloop(), sabre: () => Aud.ting(), boot: () => Aud.thud(), photo: () => Aud.tok(), log: () => Aud.page(), firstaid: () => Aud.tok() }[id] || (() => Aud.tok()))();
-  H.fx(id); showCard(id, true);
+  H.fx(id); showCard(id, 'pin'); flashOutline(id);
 }
 
 /* ---- render loop (only while visible) ---- */
@@ -858,12 +954,13 @@ function place() {
     let sx = 0, sy = 0; h.forEach(p => { sx += p[0]; sy += p[1]; }); sx /= h.length; sy /= h.length;
     const inside = sx > 4 && sx < W - 4 && sy > 4 && sy < H0 - 4; b.hidden = !inside;
     b.style.left = (sx / W * 100).toFixed(2) + '%'; b.style.top = (sy / H0 * 100).toFixed(2) + '%';
+    const g = pgs[id]; if (g && silReady && sil[id]) { const cur = H.shift(); g.setAttribute('transform', 'translate(' + (cur[0] - silRef[0]) + ' ' + (cur[1] - silRef[1]) + ')'); g.classList.toggle('on', b.classList.contains('on')); g.classList.toggle('sel', b.classList.contains('sel')); }
   }
 }
 function render(rt) {
   octx.setTransform(1, 0, 0, 1, 0, 0); H.draw(octx, rt);
   if (GLQ) GLQ(off); else { quantize(octx.getImageData(0, 0, W, H0), outImg); ctx.putImageData(outImg, 0, 0); }
-  place();
+  place(); if (pinned && cardId) positionCard(cardId);
 }
 function update(dt, ts) {
   S.flare = Math.max(0, S.flare - dt * .55); S.fire += (S.fireTarget - S.fire) * Math.min(1, dt * 1.4);
@@ -890,7 +987,7 @@ function loop(ts) {
 }
 function start() {
   if (running) return;
-  if (!ready) { buildLUT(); try { GLQ = makeGLQ(); } catch (e) { console.warn(e); GLQ = null; } H.lit(true, true); ready = true; update(0, performance.now()); render(performance.now() / 1000); }
+  if (!ready) { buildLUT(); try { GLQ = makeGLQ(); } catch (e) { console.warn(e); GLQ = null; } H.lit(true, true); ready = true; update(0, performance.now()); render(performance.now() / 1000); setTimeout(buildSil, 600); }
   running = true; last = performance.now(); raf = requestAnimationFrame(loop);
 }
 function stop() { running = false; cancelAnimationFrame(raf); }
