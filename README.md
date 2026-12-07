@@ -16,7 +16,6 @@ Two ways in:
 - `cloth-bg.js`: the background grid, redrawn as cloth that lifts under the mouse (click empty space for a ripple). Settings are in `CFG` at the top. Touch screens and reduced motion get the plain CSS grid instead, and the loop stops whenever the cloth is flat.
 - `data/hero-terrain.js`: its 64x43 heightmap, generated from the Climb's USGS elevation data by `node scripts/hero-terrain.js`.
 - The background grid lights up around the mouse and drifts slightly on scroll (off for touch screens and reduced motion).
-- When the site moves to its own domain, update the canonical and `og:` URLs at the top of `index.html` and `climb.html`.
 
 ## The Climb
 
