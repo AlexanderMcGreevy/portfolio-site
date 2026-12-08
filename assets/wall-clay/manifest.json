@@ -39,6 +39,10 @@
           "y": 0.83,
           "type": "foot"
         }
+      ],
+      "worldSize": [
+        335.0,
+        331.0
       ]
     },
     {
@@ -75,7 +79,11 @@
       "layers": {
         "back": "clast/saturn-ring-back.png",
         "front": "clast/saturn-ring-front.png"
-      }
+      },
+      "worldSize": [
+        536.0,
+        226.0
+      ]
     },
     {
       "id": "orbit-moon",
@@ -101,6 +109,10 @@
           "y": 0.57,
           "type": "both"
         }
+      ],
+      "worldSize": [
+        115.5,
+        117.0
       ]
     },
     {
@@ -127,6 +139,10 @@
           "y": 0.34,
           "type": "both"
         }
+      ],
+      "worldSize": [
+        405.0,
+        388.0
       ]
     },
     {
@@ -169,7 +185,11 @@
           0.23,
           0.18
         ]
-      }
+      },
+      "worldSize": [
+        365.0,
+        274.9
+      ]
     },
     {
       "id": "camera-lens",
@@ -207,6 +227,10 @@
           "y": 0.88,
           "type": "both"
         }
+      ],
+      "worldSize": [
+        190.0,
+        187.4
       ]
     },
     {
@@ -227,6 +251,10 @@
           "y": 0.39,
           "type": "trigger"
         }
+      ],
+      "worldSize": [
+        65.1,
+        69.0
       ]
     },
     {
@@ -253,6 +281,10 @@
           "y": 0.84,
           "type": "foot"
         }
+      ],
+      "worldSize": [
+        79.0,
+        69.6
       ]
     },
     {
@@ -303,6 +335,10 @@
           "y": 0.89,
           "type": "foot"
         }
+      ],
+      "worldSize": [
+        108.3,
+        290.0
       ]
     },
     {
@@ -335,6 +371,10 @@
           "y": 0.79,
           "type": "foot"
         }
+      ],
+      "worldSize": [
+        113.8,
+        186.0
       ]
     },
     {
@@ -355,6 +395,10 @@
           "y": 0.24,
           "type": "both"
         }
+      ],
+      "worldSize": [
+        108.0,
+        88.7
       ]
     },
     {
@@ -381,6 +425,10 @@
           "y": 0.86,
           "type": "foot"
         }
+      ],
+      "worldSize": [
+        63.0,
+        62.6
       ]
     },
     {
@@ -394,7 +442,11 @@
         0.5,
         0.5
       ],
-      "grabs": []
+      "grabs": [],
+      "worldSize": [
+        163.0,
+        128.3
+      ]
     },
     {
       "id": "reveal-crimp",
@@ -414,6 +466,10 @@
           "y": 0.24,
           "type": "hand"
         }
+      ],
+      "worldSize": [
+        34.0,
+        14.4
       ]
     },
     {
@@ -427,7 +483,11 @@
         0.5,
         0.68
       ],
-      "grabs": []
+      "grabs": [],
+      "worldSize": [
+        37.0,
+        25.4
+      ]
     },
     {
       "id": "clay-jug",
@@ -447,7 +507,2029 @@
           "y": 0.28,
           "type": "hand"
         }
+      ],
+      "worldSize": [
+        57.0,
+        38.2
       ]
+    },
+    {
+      "id": "orange-crescent-jug",
+      "file": "library/gym-classic/orange-crescent-jug.webp",
+      "size": [
+        493,
+        356
+      ],
+      "worldSize": [
+        59.0,
+        42.6
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "inner-lip",
+          "x": 0.5,
+          "y": 0.5,
+          "type": "hand"
+        }
+      ],
+      "use": "deep jug"
+    },
+    {
+      "id": "mauve-shelf-crimp",
+      "file": "library/gym-classic/mauve-shelf-crimp.webp",
+      "size": [
+        479,
+        159
+      ],
+      "worldSize": [
+        42.0,
+        13.9
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "shelf-edge",
+          "x": 0.46,
+          "y": 0.23,
+          "type": "hand"
+        }
+      ],
+      "use": "finger edge"
+    },
+    {
+      "id": "moss-dome-sloper",
+      "file": "library/gym-classic/moss-dome-sloper.webp",
+      "size": [
+        479,
+        364
+      ],
+      "worldSize": [
+        73.0,
+        55.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "crown",
+          "x": 0.5,
+          "y": 0.26,
+          "type": "hand"
+        }
+      ],
+      "use": "rounded sloper"
+    },
+    {
+      "id": "lime-split-pinch",
+      "file": "library/gym-classic/lime-split-pinch.webp",
+      "size": [
+        299,
+        431
+      ],
+      "worldSize": [
+        36.1,
+        52.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "waist",
+          "x": 0.5,
+          "y": 0.53,
+          "type": "hand"
+        }
+      ],
+      "use": "vertical pinch"
+    },
+    {
+      "id": "blue-double-pocket",
+      "file": "library/gym-classic/blue-double-pocket.webp",
+      "size": [
+        462,
+        322
+      ],
+      "worldSize": [
+        45.0,
+        31.4
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "left-pocket-rim",
+          "x": 0.31,
+          "y": 0.4,
+          "type": "hand"
+        },
+        {
+          "id": "right-pocket-rim",
+          "x": 0.66,
+          "y": 0.42,
+          "type": "hand"
+        }
+      ],
+      "use": "two-finger pocket"
+    },
+    {
+      "id": "brick-toe-wedge",
+      "file": "library/gym-classic/brick-toe-wedge.webp",
+      "size": [
+        386,
+        316
+      ],
+      "worldSize": [
+        18.0,
+        14.7
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "toe-edge",
+          "x": 0.48,
+          "y": 0.74,
+          "type": "foot"
+        }
+      ],
+      "use": "small foothold"
+    },
+    {
+      "id": "lemon-foot-chip",
+      "file": "library/gym-shapes/lemon-foot-chip.webp",
+      "size": [
+        250,
+        235
+      ],
+      "worldSize": [
+        10.0,
+        9.4
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "top-edge",
+          "x": 0.47,
+          "y": 0.27,
+          "type": "foot"
+        }
+      ],
+      "use": "tiny screw-on foothold"
+    },
+    {
+      "id": "mint-shell-undercling",
+      "file": "library/gym-shapes/mint-shell-undercling.webp",
+      "size": [
+        432,
+        313
+      ],
+      "worldSize": [
+        65.0,
+        47.1
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "lower-lip",
+          "x": 0.39,
+          "y": 0.73,
+          "type": "hand"
+        }
+      ],
+      "use": "undercling"
+    },
+    {
+      "id": "plum-sidepull",
+      "file": "library/gym-shapes/plum-sidepull.webp",
+      "size": [
+        350,
+        442
+      ],
+      "worldSize": [
+        65.7,
+        83.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "hook",
+          "x": 0.7,
+          "y": 0.34,
+          "type": "hand"
+        }
+      ],
+      "use": "hooked sidepull"
+    },
+    {
+      "id": "blue-match-rail",
+      "file": "library/gym-shapes/blue-match-rail.webp",
+      "size": [
+        476,
+        242
+      ],
+      "worldSize": [
+        142.0,
+        72.2
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "left-wave",
+          "x": 0.31,
+          "y": 0.32,
+          "type": "hand"
+        },
+        {
+          "id": "right-wave",
+          "x": 0.69,
+          "y": 0.31,
+          "type": "hand"
+        }
+      ],
+      "use": "two-hand match rail"
+    },
+    {
+      "id": "coral-flange-pinch",
+      "file": "library/gym-shapes/coral-flange-pinch.webp",
+      "size": [
+        409,
+        414
+      ],
+      "worldSize": [
+        55.3,
+        56.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "left-flange",
+          "x": 0.24,
+          "y": 0.51,
+          "type": "hand"
+        },
+        {
+          "id": "right-flange",
+          "x": 0.72,
+          "y": 0.55,
+          "type": "hand"
+        }
+      ],
+      "use": "pinch with two sides"
+    },
+    {
+      "id": "gray-faceted-volume",
+      "file": "library/gym-shapes/gray-faceted-volume.webp",
+      "size": [
+        464,
+        434
+      ],
+      "worldSize": [
+        208.0,
+        194.6
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "top-edge",
+          "x": 0.43,
+          "y": 0.18,
+          "type": "both"
+        },
+        {
+          "id": "lower-tip",
+          "x": 0.49,
+          "y": 0.8,
+          "type": "foot"
+        }
+      ],
+      "use": "large route-setting volume"
+    },
+    {
+      "id": "ecoprompt-greenhouse",
+      "file": "library/landmarks/ecoprompt-greenhouse.webp",
+      "size": [
+        492,
+        481
+      ],
+      "worldSize": [
+        425.0,
+        415.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "roof-ridge",
+          "x": 0.5,
+          "y": 0.13,
+          "type": "hand"
+        },
+        {
+          "id": "left-planter",
+          "x": 0.17,
+          "y": 0.78,
+          "type": "foot"
+        },
+        {
+          "id": "right-planter",
+          "x": 0.83,
+          "y": 0.78,
+          "type": "foot"
+        }
+      ],
+      "use": "large greenhouse landmark"
+    },
+    {
+      "id": "spring-vine",
+      "file": "library/landmarks/spring-vine.webp",
+      "size": [
+        471,
+        483
+      ],
+      "worldSize": [
+        287.7,
+        295.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "low-leaf",
+          "x": 0.16,
+          "y": 0.78,
+          "type": "both"
+        },
+        {
+          "id": "high-leaf",
+          "x": 0.75,
+          "y": 0.16,
+          "type": "hand"
+        }
+      ],
+      "use": "flexing approach vine"
+    },
+    {
+      "id": "whoosh-wheel",
+      "file": "library/landmarks/whoosh-wheel.webp",
+      "size": [
+        492,
+        489
+      ],
+      "worldSize": [
+        280.0,
+        278.3
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "upper-tread",
+          "x": 0.5,
+          "y": 0.1,
+          "type": "hand"
+        },
+        {
+          "id": "left-tread",
+          "x": 0.11,
+          "y": 0.52,
+          "type": "hand"
+        },
+        {
+          "id": "right-tread",
+          "x": 0.89,
+          "y": 0.52,
+          "type": "hand"
+        },
+        {
+          "id": "lower-tread",
+          "x": 0.5,
+          "y": 0.91,
+          "type": "both"
+        }
+      ],
+      "use": "rotating spoked wheel"
+    },
+    {
+      "id": "summit-crag",
+      "file": "library/landmarks/summit-crag.webp",
+      "size": [
+        497,
+        474
+      ],
+      "worldSize": [
+        480.0,
+        457.8
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "lower-step",
+          "x": 0.24,
+          "y": 0.73,
+          "type": "both"
+        },
+        {
+          "id": "middle-step",
+          "x": 0.49,
+          "y": 0.53,
+          "type": "both"
+        },
+        {
+          "id": "upper-step",
+          "x": 0.72,
+          "y": 0.33,
+          "type": "both"
+        }
+      ],
+      "use": "large rocky summit with staggered ledges"
+    },
+    {
+      "id": "summit-windsock",
+      "file": "library/landmarks/summit-windsock.webp",
+      "size": [
+        495,
+        462
+      ],
+      "worldSize": [
+        108.0,
+        100.8
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "gust direction cue"
+    },
+    {
+      "id": "dock-ladder",
+      "file": "library/landmarks/dock-ladder.webp",
+      "size": [
+        392,
+        497
+      ],
+      "worldSize": [
+        186.1,
+        236.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "upper-rung",
+          "x": 0.5,
+          "y": 0.22,
+          "type": "both"
+        },
+        {
+          "id": "middle-rung",
+          "x": 0.5,
+          "y": 0.57,
+          "type": "both"
+        },
+        {
+          "id": "lower-rung",
+          "x": 0.5,
+          "y": 0.82,
+          "type": "both"
+        }
+      ],
+      "use": "four-rung climbable ladder"
+    },
+    {
+      "id": "marina-cleat",
+      "file": "library/project-bits/marina-cleat.webp",
+      "size": [
+        442,
+        282
+      ],
+      "worldSize": [
+        91.0,
+        58.1
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "left-horn",
+          "x": 0.26,
+          "y": 0.25,
+          "type": "hand"
+        },
+        {
+          "id": "right-horn",
+          "x": 0.75,
+          "y": 0.24,
+          "type": "hand"
+        }
+      ],
+      "use": "two-horn pinch"
+    },
+    {
+      "id": "looksmith-volume",
+      "file": "library/project-bits/looksmith-volume.webp",
+      "size": [
+        438,
+        428
+      ],
+      "worldSize": [
+        195.0,
+        190.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "low-facet",
+          "x": 0.4,
+          "y": 0.78,
+          "type": "both"
+        },
+        {
+          "id": "high-facet",
+          "x": 0.65,
+          "y": 0.38,
+          "type": "both"
+        }
+      ],
+      "use": "faceted climbing volume"
+    },
+    {
+      "id": "south-peak-ridge",
+      "file": "library/project-bits/south-peak-ridge.webp",
+      "size": [
+        497,
+        335
+      ],
+      "worldSize": [
+        345.0,
+        232.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "low-ridge",
+          "x": 0.25,
+          "y": 0.66,
+          "type": "both"
+        },
+        {
+          "id": "upper-ridge",
+          "x": 0.72,
+          "y": 0.41,
+          "type": "both"
+        }
+      ],
+      "use": "snowy ridge traverse"
+    },
+    {
+      "id": "gofundtree-branch",
+      "file": "library/project-bits/gofundtree-branch.webp",
+      "size": [
+        478,
+        391
+      ],
+      "worldSize": [
+        195.0,
+        159.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "underside-lip",
+          "x": 0.52,
+          "y": 0.73,
+          "type": "hand"
+        }
+      ],
+      "use": "branch jug"
+    },
+    {
+      "id": "brake-lever",
+      "file": "library/project-bits/brake-lever.webp",
+      "size": [
+        496,
+        386
+      ],
+      "worldSize": [
+        113.0,
+        87.9
+      ],
+      "pivot": [
+        0.29,
+        0.57
+      ],
+      "grabs": [
+        {
+          "id": "lever-tip",
+          "x": 0.86,
+          "y": 0.17,
+          "type": "trigger"
+        }
+      ],
+      "use": "wheel brake trigger"
+    },
+    {
+      "id": "bluetooth-beacon",
+      "file": "library/project-bits/bluetooth-beacon.webp",
+      "size": [
+        416,
+        470
+      ],
+      "worldSize": [
+        108.0,
+        122.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "signal-knob",
+          "x": 0.51,
+          "y": 0.13,
+          "type": "trigger"
+        }
+      ],
+      "use": "signal-triggering prop"
+    },
+    {
+      "id": "spring-platform",
+      "file": "library/kinetic/spring-platform.webp",
+      "size": [
+        403,
+        450
+      ],
+      "worldSize": [
+        141.5,
+        158.0
+      ],
+      "pivot": [
+        0.5,
+        0.89
+      ],
+      "grabs": [
+        {
+          "id": "top-cap",
+          "x": 0.55,
+          "y": 0.17,
+          "type": "both"
+        }
+      ],
+      "use": "spring-mounted platform"
+    },
+    {
+      "id": "balance-beam",
+      "file": "library/kinetic/balance-beam.webp",
+      "size": [
+        543,
+        232
+      ],
+      "worldSize": [
+        290.0,
+        123.9
+      ],
+      "pivot": [
+        0.5,
+        0.52
+      ],
+      "grabs": [
+        {
+          "id": "left-pad",
+          "x": 0.16,
+          "y": 0.26,
+          "type": "both"
+        },
+        {
+          "id": "right-pad",
+          "x": 0.82,
+          "y": 0.25,
+          "type": "both"
+        }
+      ],
+      "use": "weight-shift platform"
+    },
+    {
+      "id": "trapeze",
+      "file": "library/kinetic/trapeze.webp",
+      "size": [
+        410,
+        430
+      ],
+      "worldSize": [
+        173.5,
+        182.0
+      ],
+      "pivot": [
+        0.5,
+        0.14
+      ],
+      "grabs": [
+        {
+          "id": "lower-bar",
+          "x": 0.54,
+          "y": 0.86,
+          "type": "hand"
+        }
+      ],
+      "use": "swinging overhead transfer"
+    },
+    {
+      "id": "clay-cog",
+      "file": "library/kinetic/clay-cog.webp",
+      "size": [
+        440,
+        438
+      ],
+      "worldSize": [
+        132.0,
+        131.4
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "crown-tooth",
+          "x": 0.53,
+          "y": 0.12,
+          "type": "hand"
+        },
+        {
+          "id": "right-tooth",
+          "x": 0.84,
+          "y": 0.45,
+          "type": "hand"
+        }
+      ],
+      "use": "rotating gear"
+    },
+    {
+      "id": "pendulum-bob",
+      "file": "library/kinetic/pendulum-bob.webp",
+      "size": [
+        291,
+        491
+      ],
+      "worldSize": [
+        139.3,
+        235.0
+      ],
+      "pivot": [
+        0.5,
+        0.12
+      ],
+      "grabs": [
+        {
+          "id": "lower-weight",
+          "x": 0.51,
+          "y": 0.8,
+          "type": "hand"
+        }
+      ],
+      "use": "swinging weighted hold"
+    },
+    {
+      "id": "bounce-pad",
+      "file": "library/kinetic/bounce-pad.webp",
+      "size": [
+        505,
+        288
+      ],
+      "worldSize": [
+        155.0,
+        88.4
+      ],
+      "pivot": [
+        0.5,
+        0.9
+      ],
+      "grabs": [
+        {
+          "id": "pad",
+          "x": 0.51,
+          "y": 0.3,
+          "type": "foot"
+        }
+      ],
+      "use": "soft rebound platform"
+    },
+    {
+      "id": "backpack-jug",
+      "file": "library/camp-bits/backpack-jug.webp",
+      "size": [
+        465,
+        471
+      ],
+      "worldSize": [
+        118.5,
+        120.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "bag-lip",
+          "x": 0.5,
+          "y": 0.83,
+          "type": "hand"
+        }
+      ],
+      "use": "underneath grab"
+    },
+    {
+      "id": "guitar-pick-chip",
+      "file": "library/camp-bits/guitar-pick-chip.webp",
+      "size": [
+        427,
+        399
+      ],
+      "worldSize": [
+        21.0,
+        19.6
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "toe-edge",
+          "x": 0.5,
+          "y": 0.75,
+          "type": "foot"
+        }
+      ],
+      "use": "foothold"
+    },
+    {
+      "id": "epee-guard",
+      "file": "library/camp-bits/epee-guard.webp",
+      "size": [
+        460,
+        439
+      ],
+      "worldSize": [
+        70.0,
+        66.8
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "guard-rim",
+          "x": 0.3,
+          "y": 0.47,
+          "type": "hand"
+        }
+      ],
+      "use": "guard-rim pinch"
+    },
+    {
+      "id": "treaded-boot",
+      "file": "library/camp-bits/treaded-boot.webp",
+      "size": [
+        514,
+        456
+      ],
+      "worldSize": [
+        186.0,
+        165.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "cuff",
+          "x": 0.32,
+          "y": 0.18,
+          "type": "hand"
+        },
+        {
+          "id": "toe-tread",
+          "x": 0.75,
+          "y": 0.85,
+          "type": "foot"
+        }
+      ],
+      "use": "tread ladder"
+    },
+    {
+      "id": "trail-cairn",
+      "file": "library/camp-bits/trail-cairn.webp",
+      "size": [
+        432,
+        465
+      ],
+      "worldSize": [
+        89.2,
+        96.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "middle-stone",
+          "x": 0.41,
+          "y": 0.5,
+          "type": "both"
+        }
+      ],
+      "use": "stepped volume"
+    },
+    {
+      "id": "first-aid-kit",
+      "file": "library/camp-bits/first-aid-kit.webp",
+      "size": [
+        503,
+        454
+      ],
+      "worldSize": [
+        79.0,
+        71.3
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "handle",
+          "x": 0.5,
+          "y": 0.17219,
+          "type": "hand"
+        }
+      ],
+      "use": "box sloper"
+    },
+    {
+      "id": "harbor-lighthouse",
+      "file": "library/project-catalog-a/harbor-lighthouse.webp",
+      "size": [
+        334,
+        520
+      ],
+      "worldSize": [
+        256.9,
+        400.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "low-gallery",
+          "x": 0.5,
+          "y": 0.69,
+          "type": "both"
+        },
+        {
+          "id": "top-gallery",
+          "x": 0.5,
+          "y": 0.34,
+          "type": "both"
+        }
+      ],
+      "use": "lighthouse with gallery ledges"
+    },
+    {
+      "id": "archive-cabinet",
+      "file": "library/project-catalog-a/archive-cabinet.webp",
+      "size": [
+        370,
+        479
+      ],
+      "worldSize": [
+        216.3,
+        280.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "lower-pull",
+          "x": 0.5,
+          "y": 0.75,
+          "type": "both"
+        },
+        {
+          "id": "middle-pull",
+          "x": 0.5,
+          "y": 0.51,
+          "type": "hand"
+        },
+        {
+          "id": "upper-pull",
+          "x": 0.5,
+          "y": 0.29,
+          "type": "hand"
+        }
+      ],
+      "use": "drawer-pull ladder"
+    },
+    {
+      "id": "payment-abacus",
+      "file": "library/project-catalog-a/payment-abacus.webp",
+      "size": [
+        507,
+        458
+      ],
+      "worldSize": [
+        180.0,
+        162.6
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "mid-counter",
+          "x": 0.49209,
+          "y": 0.49015,
+          "type": "hand"
+        },
+        {
+          "id": "bottom-rail",
+          "x": 0.5,
+          "y": 0.82,
+          "type": "foot"
+        }
+      ],
+      "use": "sliding-counter volume"
+    },
+    {
+      "id": "seo-letterpress",
+      "file": "library/project-catalog-a/seo-letterpress.webp",
+      "size": [
+        487,
+        480
+      ],
+      "worldSize": [
+        233.0,
+        229.7
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "front-ledge",
+          "x": 0.53,
+          "y": 0.72,
+          "type": "both"
+        },
+        {
+          "id": "upper-handle",
+          "x": 0.51,
+          "y": 0.14,
+          "type": "hand"
+        }
+      ],
+      "use": "press rails"
+    },
+    {
+      "id": "moovie-clapperboard",
+      "file": "library/project-catalog-a/moovie-clapperboard.webp",
+      "size": [
+        442,
+        481
+      ],
+      "worldSize": [
+        143.4,
+        156.0
+      ],
+      "pivot": [
+        0.14,
+        0.33
+      ],
+      "grabs": [
+        {
+          "id": "raised-bar",
+          "x": 0.65,
+          "y": 0.13,
+          "type": "hand"
+        },
+        {
+          "id": "lower-rail",
+          "x": 0.51,
+          "y": 0.88,
+          "type": "foot"
+        }
+      ],
+      "use": "hinged overhead bar"
+    },
+    {
+      "id": "petaid-paw",
+      "file": "library/project-catalog-a/petaid-paw.webp",
+      "size": [
+        487,
+        466
+      ],
+      "worldSize": [
+        82.0,
+        78.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "paw-pad",
+          "x": 0.5,
+          "y": 0.68,
+          "type": "hand"
+        },
+        {
+          "id": "top-pad",
+          "x": 0.52,
+          "y": 0.24,
+          "type": "hand"
+        }
+      ],
+      "use": "raised-pad hold"
+    },
+    {
+      "id": "cardinal-card-stack",
+      "file": "library/project-catalog-b/cardinal-card-stack.webp",
+      "size": [
+        470,
+        394
+      ],
+      "worldSize": [
+        99.0,
+        83.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "card-edge",
+          "x": 0.5,
+          "y": 0.68,
+          "type": "both"
+        }
+      ],
+      "use": "stacked ledge"
+    },
+    {
+      "id": "outfit-fabric-swatches",
+      "file": "library/project-catalog-b/outfit-fabric-swatches.webp",
+      "size": [
+        489,
+        465
+      ],
+      "worldSize": [
+        128.0,
+        121.7
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "stitch-row",
+          "x": 0.52,
+          "y": 0.31,
+          "type": "both"
+        },
+        {
+          "id": "ribbed-edge",
+          "x": 0.51,
+          "y": 0.55,
+          "type": "both"
+        },
+        {
+          "id": "dotted-edge",
+          "x": 0.5,
+          "y": 0.79,
+          "type": "both"
+        }
+      ],
+      "use": "three tactile shelf edges"
+    },
+    {
+      "id": "shipping-scale-parcel",
+      "file": "library/project-catalog-b/shipping-scale-parcel.webp",
+      "size": [
+        475,
+        468
+      ],
+      "worldSize": [
+        164.0,
+        161.6
+      ],
+      "pivot": [
+        0.5,
+        0.91
+      ],
+      "grabs": [
+        {
+          "id": "scale-ledge",
+          "x": 0.48,
+          "y": 0.63,
+          "type": "foot"
+        },
+        {
+          "id": "parcel-top",
+          "x": 0.51,
+          "y": 0.19,
+          "type": "hand"
+        }
+      ],
+      "use": "weight-triggering ledge"
+    },
+    {
+      "id": "obscurafy-film-canister",
+      "file": "library/project-catalog-b/obscurafy-film-canister.webp",
+      "size": [
+        392,
+        502
+      ],
+      "worldSize": [
+        115.6,
+        148.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "top-cap",
+          "x": 0.48,
+          "y": 0.19,
+          "type": "hand"
+        },
+        {
+          "id": "lower-groove",
+          "x": 0.39,
+          "y": 0.68,
+          "type": "both"
+        }
+      ],
+      "use": "rotating drum"
+    },
+    {
+      "id": "clast-moon-timer",
+      "file": "library/project-catalog-b/clast-moon-timer.webp",
+      "size": [
+        475,
+        458
+      ],
+      "worldSize": [
+        133.0,
+        128.2
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "moon-dial",
+          "x": 0.49,
+          "y": 0.5,
+          "type": "trigger"
+        }
+      ],
+      "use": "turnable moon-shaped dial"
+    },
+    {
+      "id": "whoosh-radar-light",
+      "file": "library/project-catalog-b/whoosh-radar-light.webp",
+      "size": [
+        512,
+        430
+      ],
+      "worldSize": [
+        73.0,
+        61.3
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "lower-rail",
+          "x": 0.50098,
+          "y": 0.75291,
+          "type": "hand"
+        }
+      ],
+      "use": "small rail trigger"
+    },
+    {
+      "id": "presidential-ridge",
+      "file": "library/oversize/presidential-ridge.webp",
+      "size": [
+        989,
+        295
+      ],
+      "worldSize": [
+        680.0,
+        202.8
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "left-ledge",
+          "x": 0.16,
+          "y": 0.67,
+          "type": "both"
+        },
+        {
+          "id": "center-ledge",
+          "x": 0.5,
+          "y": 0.72,
+          "type": "both"
+        },
+        {
+          "id": "right-ledge",
+          "x": 0.81,
+          "y": 0.59,
+          "type": "both"
+        }
+      ],
+      "use": "long mountain traverse"
+    },
+    {
+      "id": "clay-fire-tower",
+      "file": "library/oversize/clay-fire-tower.webp",
+      "size": [
+        257,
+        598
+      ],
+      "worldSize": [
+        232.1,
+        540.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "platform-rail",
+          "x": 0.49,
+          "y": 0.28,
+          "type": "hand"
+        },
+        {
+          "id": "middle-landing",
+          "x": 0.52344,
+          "y": 0.50251,
+          "type": "both"
+        },
+        {
+          "id": "low-stair",
+          "x": 0.55,
+          "y": 0.74,
+          "type": "both"
+        }
+      ],
+      "use": "narrow vertical landmark"
+    },
+    {
+      "id": "scooped-overhang",
+      "file": "library/oversize/scooped-overhang.webp",
+      "size": [
+        701,
+        446
+      ],
+      "worldSize": [
+        380.0,
+        241.8
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "undercling",
+          "x": 0.44,
+          "y": 0.36,
+          "type": "hand"
+        },
+        {
+          "id": "left-step",
+          "x": 0.2,
+          "y": 0.63,
+          "type": "both"
+        }
+      ],
+      "use": "large bracket with an underside"
+    },
+    {
+      "id": "canoe-launch-dock",
+      "file": "library/oversize/canoe-launch-dock.webp",
+      "size": [
+        853,
+        305
+      ],
+      "worldSize": [
+        490.0,
+        175.2
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "left-post",
+          "x": 0.16,
+          "y": 0.17,
+          "type": "hand"
+        },
+        {
+          "id": "plank-edge",
+          "x": 0.51,
+          "y": 0.61,
+          "type": "both"
+        },
+        {
+          "id": "right-post",
+          "x": 0.84,
+          "y": 0.23,
+          "type": "hand"
+        }
+      ],
+      "use": "wide plank traverse"
+    },
+    {
+      "id": "baby-head-mint",
+      "file": "library/baby-head-ref/baby-head-mint.webp",
+      "size": [
+        369,
+        476
+      ],
+      "worldSize": [
+        69.0,
+        89.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "forehead-sloper",
+          "x": 0.53,
+          "y": 0.25,
+          "type": "hand"
+        },
+        {
+          "id": "left-cheek",
+          "x": 0.2,
+          "y": 0.7,
+          "type": "hand"
+        },
+        {
+          "id": "right-cheek",
+          "x": 0.79,
+          "y": 0.72,
+          "type": "hand"
+        }
+      ],
+      "use": "mint front-facing baby-head sloper",
+      "scalePresets": {
+        "giant": [
+          240.3,
+          310.0
+        ]
+      }
+    },
+    {
+      "id": "baby-head-quarter-left",
+      "file": "library/baby-head-ref/baby-head-quarter-left.webp",
+      "size": [
+        379,
+        473
+      ],
+      "worldSize": [
+        71.3,
+        89.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "left three-quarter view",
+      "variantOf": "baby-head-mint"
+    },
+    {
+      "id": "baby-head-quarter-right",
+      "file": "library/baby-head-ref/baby-head-quarter-right.webp",
+      "size": [
+        366,
+        474
+      ],
+      "worldSize": [
+        68.7,
+        89.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "right three-quarter view",
+      "variantOf": "baby-head-mint"
+    },
+    {
+      "id": "baby-head-blue",
+      "file": "library/baby-head-ref/baby-head-blue.webp",
+      "size": [
+        379,
+        490
+      ],
+      "worldSize": [
+        68.8,
+        89.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "forehead-sloper",
+          "x": 0.53,
+          "y": 0.25,
+          "type": "hand"
+        },
+        {
+          "id": "left-cheek",
+          "x": 0.2,
+          "y": 0.7,
+          "type": "hand"
+        },
+        {
+          "id": "right-cheek",
+          "x": 0.79,
+          "y": 0.72,
+          "type": "hand"
+        }
+      ],
+      "use": "blue front-facing clay",
+      "variantOf": "baby-head-mint",
+      "colorway": "blue"
+    },
+    {
+      "id": "baby-head-yellow",
+      "file": "library/baby-head-ref/baby-head-yellow.webp",
+      "size": [
+        382,
+        491
+      ],
+      "worldSize": [
+        69.2,
+        89.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "forehead-sloper",
+          "x": 0.53,
+          "y": 0.25,
+          "type": "hand"
+        },
+        {
+          "id": "left-cheek",
+          "x": 0.2,
+          "y": 0.7,
+          "type": "hand"
+        },
+        {
+          "id": "right-cheek",
+          "x": 0.79,
+          "y": 0.72,
+          "type": "hand"
+        }
+      ],
+      "use": "yellow front-facing clay",
+      "variantOf": "baby-head-mint",
+      "colorway": "yellow"
+    },
+    {
+      "id": "baby-head-magenta",
+      "file": "library/baby-head-ref/baby-head-magenta.webp",
+      "size": [
+        381,
+        492
+      ],
+      "worldSize": [
+        68.9,
+        89.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "forehead-sloper",
+          "x": 0.53,
+          "y": 0.25,
+          "type": "hand"
+        },
+        {
+          "id": "left-cheek",
+          "x": 0.2,
+          "y": 0.7,
+          "type": "hand"
+        },
+        {
+          "id": "right-cheek",
+          "x": 0.79,
+          "y": 0.72,
+          "type": "hand"
+        }
+      ],
+      "use": "magenta front-facing clay",
+      "variantOf": "baby-head-mint",
+      "colorway": "magenta"
+    },
+    {
+      "id": "planet-lavender-yaw-left",
+      "file": "angles/planet-lavender/planet-lavender-yaw-left.webp",
+      "size": [
+        544,
+        558
+      ],
+      "worldSize": [
+        326.6,
+        335.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "left-facing study",
+      "variantOf": "planet-lavender"
+    },
+    {
+      "id": "planet-lavender-yaw-right",
+      "file": "angles/planet-lavender/planet-lavender-yaw-right.webp",
+      "size": [
+        555,
+        555
+      ],
+      "worldSize": [
+        335.0,
+        335.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "right-facing study",
+      "variantOf": "planet-lavender"
+    },
+    {
+      "id": "planet-lavender-pole",
+      "file": "angles/planet-lavender/planet-lavender-pole.webp",
+      "size": [
+        551,
+        568
+      ],
+      "worldSize": [
+        325.0,
+        335.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "pole-facing study",
+      "variantOf": "planet-lavender"
+    },
+    {
+      "id": "planet-lavender-rear",
+      "file": "angles/planet-lavender/planet-lavender-rear.webp",
+      "size": [
+        560,
+        563
+      ],
+      "worldSize": [
+        333.2,
+        335.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "back-facing study",
+      "variantOf": "planet-lavender"
+    },
+    {
+      "id": "camera-body-quarter-left",
+      "file": "angles/camera-body/camera-body-quarter-left.webp",
+      "size": [
+        519,
+        463
+      ],
+      "worldSize": [
+        365.0,
+        325.6
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "left three-quarter study",
+      "variantOf": "camera-body"
+    },
+    {
+      "id": "camera-body-quarter-right",
+      "file": "angles/camera-body/camera-body-quarter-right.webp",
+      "size": [
+        509,
+        471
+      ],
+      "worldSize": [
+        365.0,
+        337.8
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "right three-quarter study",
+      "variantOf": "camera-body"
+    },
+    {
+      "id": "camera-body-elevated",
+      "file": "angles/camera-body/camera-body-elevated.webp",
+      "size": [
+        580,
+        510
+      ],
+      "worldSize": [
+        365.0,
+        320.9
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "elevated front study",
+      "variantOf": "camera-body"
+    },
+    {
+      "id": "camera-body-rear",
+      "file": "angles/camera-body/camera-body-rear.webp",
+      "size": [
+        593,
+        476
+      ],
+      "worldSize": [
+        365.0,
+        293.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "rear study",
+      "variantOf": "camera-body"
+    },
+    {
+      "id": "canoe-hull-quarter-port",
+      "file": "angles/canoe-hull/canoe-hull-quarter-port.webp",
+      "size": [
+        372,
+        645
+      ],
+      "worldSize": [
+        167.3,
+        290.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "port three-quarter study",
+      "variantOf": "canoe-hull"
+    },
+    {
+      "id": "canoe-hull-quarter-starboard",
+      "file": "angles/canoe-hull/canoe-hull-quarter-starboard.webp",
+      "size": [
+        392,
+        641
+      ],
+      "worldSize": [
+        177.3,
+        290.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "starboard three-quarter study",
+      "variantOf": "canoe-hull"
+    },
+    {
+      "id": "canoe-hull-profile",
+      "file": "angles/canoe-hull/canoe-hull-profile.webp",
+      "size": [
+        654,
+        218
+      ],
+      "worldSize": [
+        290.0,
+        96.7
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "side profile study",
+      "variantOf": "canoe-hull"
+    },
+    {
+      "id": "canoe-hull-stern",
+      "file": "angles/canoe-hull/canoe-hull-stern.webp",
+      "size": [
+        329,
+        519
+      ],
+      "worldSize": [
+        183.8,
+        290.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "foreshortened stern study",
+      "variantOf": "canoe-hull"
     }
-  ]
+  ],
+  "worldSize": "Suggested game sizing with the full standing climber height set to 100 units. Keep the file aspect ratio.",
+  "projects": {
+    "obscurafy": [
+      "camera-body",
+      "camera-lens",
+      "shutter-button",
+      "shield-pinch",
+      "obscurafy-film-canister",
+      "flash-burst",
+      "reveal-crimp"
+    ],
+    "ecoprompt": [
+      "ecoprompt-greenhouse",
+      "spring-vine"
+    ],
+    "fbm": [
+      "marina-cleat",
+      "dock-ladder"
+    ],
+    "southpeak": [
+      "south-peak-ridge"
+    ],
+    "harborlights": [
+      "harbor-lighthouse"
+    ],
+    "platform": [
+      "archive-cabinet"
+    ],
+    "clearinghouse": [
+      "payment-abacus"
+    ],
+    "clast": [
+      "planet-lavender",
+      "saturn-ring",
+      "orbit-moon",
+      "planet-coral",
+      "clast-moon-timer"
+    ],
+    "looksmith": [
+      "looksmith-volume"
+    ],
+    "blescanner": [
+      "bluetooth-beacon"
+    ],
+    "hilabels": [
+      "seo-letterpress"
+    ],
+    "whoosh": [
+      "whoosh-wheel",
+      "brake-lever",
+      "whoosh-radar-light"
+    ],
+    "moovie": [
+      "moovie-clapperboard"
+    ],
+    "petaid": [
+      "petaid-paw"
+    ],
+    "cardinal": [
+      "cardinal-card-stack"
+    ],
+    "gofundtree": [
+      "gofundtree-branch"
+    ],
+    "outfitmatcher": [
+      "outfit-fabric-swatches"
+    ],
+    "hilabelsship": [
+      "shipping-scale-parcel"
+    ]
+  }
 }

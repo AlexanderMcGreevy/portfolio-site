@@ -1,14 +1,28 @@
 # The Wall clay asset pack
 
-Three original climbing obstacles for a handmade stop-motion look. Each PNG is a separate, tightly cropped sprite with transparency. This pack supplies the artwork and suggested rig points.
+The Wall's handmade clay sprite library spans tiny footholds, gym holds, tabletop contraptions, and landmarks. Every portfolio project has an asset entry.
 
-![Sprite index with yellow grab points and cyan pivot and mount markers](rig-preview.jpg)
+- [Library contact sheet](library-preview.jpg) shows the expansion, including the baby-head hold, its clay colors, and angled views.
+- [Angle studies](angles-preview.jpg) show the planet, camera, and canoe from different sides.
+- [Scale lineup](scale-preview.jpg) compares handholds, footholds, and oversized objects at their proposed in-game sizes.
+- [Project index](project-index.md) links each portfolio project to its pieces.
+- [Starter rig preview](rig-preview.jpg) shows the first three obstacles with their grab, pivot, and mount markers.
 
 ## Using the sprites
 
-[manifest.json](manifest.json) lists each image, its native size, a pivot, and suggested grab points. Coordinates are normalized to the corresponding PNG, with origin at the upper-left. Convert each grab point to object-local pixels, then apply the same transform you use to draw its sprite. An attached hand should follow that transformed point as the object moves.
+[manifest.json](manifest.json) lists each image, its native size, suggested world size, a pivot, and any suggested grab points. The first set uses PNG; the expansion uses transparent WebP. Coordinates are normalized to the corresponding PNG, with origin at the upper-left. Convert each grab point to object-local pixels, then apply the same transform you use to draw its sprite. An attached hand should follow that transformed point as the object moves.
 
-Set the relative sizes of the pieces before tuning jump distances. The PNG dimensions are export sizes and do not define world scale. The grab types describe intended hand or foot contact. The points and timings are starting values for playtesting.
+Use `worldSize` as the proposed width and height with the standing climber set to 100 game units tall. The toe chip is 10 units across and the Presidential Ridge is 680 units wide. Image dimensions describe the source files. Tune jump distances after choosing the world scale. The grab types describe intended hand or foot contact. The points and timings are starting values for playtesting.
+
+## Alternate views
+
+A `variantOf` entry points to the original sprite. Use the views for fixed perspectives or discrete pose swaps. For continuous motion, rotate or translate the rigged sprite and its grab points together. Place view-specific grabs when using an alternate silhouette for gameplay.
+
+The baby-head set includes a reference-matched mint sprite, two three-quarter views, and blue, yellow, and magenta colorways. Use the forehead as a sloper and the cheeks as pinches. Use the mint sprite’s `scalePresets.giant` to make a climbable landmark.
+
+## Extra moving pieces
+
+Start the wheel and cog at their center pivots. Use the beam's axle for weight shifts and the trapeze and pendulum's upper pivots for swings. The brake lever can act as the wheel's stop trigger. Treat each piece as a rigid sprite with object-local grab points. For spring and bounce props, squash around the lower pivot before the rebound.
 
 ## Clast · orbiting transfer
 
