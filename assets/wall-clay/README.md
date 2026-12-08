@@ -2,6 +2,7 @@
 
 The Wall's handmade clay sprite library spans tiny footholds, gym holds, tabletop contraptions, and landmarks. Every portfolio project has an asset entry.
 
+- [Clay lettering](lettering/README.md) has three alphabets with sprite coordinates, spacing, and baseline metrics.
 - [Library contact sheet](library-preview.jpg) shows the expansion, including the baby-head hold, its clay colors, and angled views.
 - [Portfolio mechanisms sheet](mechanisms-preview.jpg) shows the second set of project obstacles and moving parts.
 - [Angle studies](angles-preview.jpg) show the planet, camera, and canoe from different sides.

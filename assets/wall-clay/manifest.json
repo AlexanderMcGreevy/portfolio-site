@@ -3693,5 +3693,9 @@
       ],
       "cue": "Climb the pylon and transfer to the suspended cabin as it passes."
     }
+  },
+  "lettering": {
+    "manifest": "lettering/manifest.json",
+    "preview": "lettering/preview.jpg"
   }
 }
