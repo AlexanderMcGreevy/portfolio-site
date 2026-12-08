@@ -56,7 +56,15 @@
           "grab_middle_crater_lip",
           "grab_high_crater_lip",
           "grab_lower_edge"
-        ]
+        ],
+        "baseColor": {
+          "source": "embedded PNG",
+          "size": [
+            1024,
+            512
+          ],
+          "tint": "lavender"
+        }
       }
     },
     {

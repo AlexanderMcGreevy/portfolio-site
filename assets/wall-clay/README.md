@@ -29,7 +29,7 @@ Start the wheel and cog at their center pivots. Use the beam's axle for weight s
 
 [Download the lavender planet GLB](models/clast-lavender.glb) · [Front and three-quarter renders](models/clast-lavender-preview.jpg)
 
-The model has its pivot at the planet center, a nominal diameter of 2 model units, and a +Z front. The three handholds and lower foothold are named children of the `clast_planet` root. Rotate that root to carry the handholds with the mesh. The rear surface and crater depths are sculpted estimates based on the sprite.
+The GLB embeds a lavender base-color texture and material tint. The model has its pivot at the planet center, a nominal diameter of 2 model units, and a +Z front. The three handholds and lower foothold are named children of the `clast_planet` root. Rotate that root to carry the handholds with the mesh. The rear surface and crater depths are sculpted estimates based on the sprite.
 
 Use the lavender planet as the first platform and the coral planet as the destination. Start with the ring at 1.6× the lavender planet's width and the moon at about 0.35× that planet's width. Put the Saturn ring around the lavender planet. For depth, draw the upper half of the ring behind the planet and the lower half in front. Both halves share the complete ring's dimensions and pivot, so they rotate together. Treat the grab points on the complete ring as the shared rig.
 
