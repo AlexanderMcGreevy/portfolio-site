@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="github-pages-redirect.js"></script>
+<title>The Wall · Alexander McGreevy</title>
+<meta name="description" content="A playable bouldering wall built into Alexander McGreevy’s portfolio. Climb one limb at a time.">
+<meta name="theme-color" content="#161917">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="wall.css">
+<script src="content.js" defer></script>
+<script src="wall.js" defer></script>
+</head>
+<body>
+<header class="sitebar">
+  <a class="back" href="index.html#play"><span aria-hidden="true">←</span> Portfolio</a>
+  <a class="wordmark" href="index.html">Alexander McGreevy</a>
+</header>
+<main class="layout">
+  <header class="intro">
+    <p class="kicker"><span></span> Interactive portfolio</p>
+    <h1>The Wall<span>.</span></h1>
+    <p>Climb one limb at a time. Take a high step to reach the finish.</p>
+  </header>
+  <section class="game" aria-label="Bouldering game">
+    <div class="wall-head">
+      <div><span class="route-dot"></span><strong>The Warm-Up</strong></div>
+      <button id="reset" type="button"><span aria-hidden="true">↺</span> Reset</button>
+    </div>
+    <div class="wall" id="wall" role="group" aria-label="Climbing wall" aria-describedby="controls-help">
+      <canvas id="scene" width="600" height="630" aria-hidden="true"></canvas>
+      <div class="holds" id="holds"></div>
+      <div id="finish" class="finish" hidden>
+        <div>
+          <p class="kicker">Both hands matched</p>
+          <h2>Top out!</h2>
+          <button type="button" id="again">Climb again <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="limbs" role="group" aria-label="Choose a limb">
+        <button type="button" data-limb="0" aria-pressed="false"><kbd>Q</kbd><span>L hand</span></button>
+        <button type="button" data-limb="1" aria-pressed="true"><kbd>W</kbd><span>R hand</span></button>
+        <button type="button" data-limb="2" aria-pressed="false"><kbd>A</kbd><span>L foot</span></button>
+        <button type="button" data-limb="3" aria-pressed="false"><kbd>S</kbd><span>R foot</span></button>
+      </div>
+      <button class="release" id="release" type="button"><kbd>X</kbd> Release</button>
+    </div>
+    <div class="game-status">
+      <span role="status" id="status">Right hand selected. Try the highlighted hold.</span>
+      <a href="#project-heading" id="discovery-link" hidden>See project ↓</a>
+    </div>
+  </section>
+  <aside class="sidebar" aria-label="Route and projects">
+    <section class="route-info">
+      <h2>How to climb</h2>
+      <p id="controls-help">Pick a hand or foot, then tap a highlighted hold. You can also drag across the wall to aim.</p>
+      <p class="keyboard-help"><kbd>Q</kbd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd> select a limb. Press an arrow key to jump to a hold, then <kbd>Enter</kbd> to grab.</p>
+      <div class="legend"><span><i class="legend-grip"></i> Reachable</span><span><i class="legend-project"></i> Project hold</span></div>
+    </section>
+    <section class="projects" aria-labelledby="project-heading">
+      <div class="project-head"><h2 id="project-heading">Project holds</h2><span id="project-count">0 / 2</span></div>
+      <div id="projects"></div>
+      <a class="all-projects" href="index.html#projects">Browse all projects <span aria-hidden="true">↗</span></a>
+    </section>
+  </aside>
+  <noscript><p>Turn on JavaScript to play, or <a href="index.html">open the portfolio</a>.</p></noscript>
+</main>
+</body>
+</html>

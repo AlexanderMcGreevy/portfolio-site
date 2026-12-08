@@ -300,7 +300,7 @@ window.CONTENT = {
   experiences: [
     { id: 'climb', title: 'The Climb', href: 'climb.html', img: 'img/og.jpg', tags: ['3D', 'scroll story', 'WebGL'],
       blurb: 'Hike up Mt. Washington through my story: eight stops from the trailhead to the summit, a phone with my GitHub stats, and a tilt-shift diorama of the whole range.' },
-    { id: 'next', title: 'Something new', soon: true, tags: ['in the works'],
-      blurb: 'The next experiment is being built. Check back soon.' }
+    { id: 'wall', title: 'The Wall', href: 'wall.html', img: 'img/wall-preview.jpg', tags: ['bouldering', 'game'],
+      blurb: 'Climb an indoor bouldering problem one limb at a time. Grab the taped holds to uncover projects along the route.' }
   ]
 };
