@@ -457,7 +457,7 @@
       const points = [base, elbow, end];
       const active = index === selected && !fallen && !won;
       line(ctx, points, '#2c2724', index < 2 ? 19 : 21);
-      line(ctx, points, index < 2 ? '#b77e5e' : '#414b4a', index < 2 ? 13 : 15);
+      line(ctx, points, index < 2 ? '#cf9c7a' : '#414b4a', index < 2 ? 13 : 15);
       if (index >= 2) line(ctx, [end,{ x:end.x + (index === 2 ? -10 : 10), y:end.y + 1 }], '#272923', 12);
       if (active) {
         ctx.strokeStyle = '#e3f88b'; ctx.lineWidth = 2.5;
@@ -469,12 +469,49 @@
     polygon(ctx,torso.map(([a,b])=>[x+(a-x)*.87,y+(b-y)*.91]),'#e8e1bb');
     polygon(ctx,[[x-12,y-41],[x+19,y-42],[x+16,y-12],[x-4,y-10]],'#f9efc8');
     line(ctx,[{x:x-11,y:y-17},{x:x+10,y:y-18}],'#66857c',3);
-    ctx.fillStyle = '#302b2a';
-    ctx.beginPath(); ctx.ellipse(x+1,y-57,16,18,-.1,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#907fae';
-    ctx.beginPath(); ctx.ellipse(x,y-62,14,12,-.14,Math.PI,Math.PI*2); ctx.fill();
-    line(ctx,[{x:x-11,y:y-63},{x:x+12,y:y-66}],'#ac96c2',2.5);
-    line(ctx,[{x:x-13,y:y-60},{x:x+13,y:y-61}],'#6f5c88',4);
+
+    ctx.save();
+    ctx.translate(x, y);
+    // The head faces the wall: neck, ears, and a swept-back, tapered haircut.
+    polygon(ctx,[[-8,-56],[8,-55],[9,-46],[4,-43],[-6,-44],[-9,-48]],'#aa7657');
+    ctx.fillStyle = '#322a25';
+    ctx.beginPath();
+    ctx.moveTo(-16,-59);
+    ctx.bezierCurveTo(-21,-70,-13,-79,-4,-80);
+    ctx.bezierCurveTo(6,-83,17,-76,18,-66);
+    ctx.bezierCurveTo(18,-54,12,-49,2,-48);
+    ctx.bezierCurveTo(-9,-48,-15,-53,-16,-59);
+    ctx.fill();
+    ctx.fillStyle = '#cf9c7a';
+    ctx.beginPath();
+    ctx.ellipse(-14,-58,4,6,-.23,0,Math.PI*2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(14,-58,4,5,.28,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#94704c';
+    ctx.beginPath();
+    ctx.moveTo(-13,-59);
+    ctx.bezierCurveTo(-18,-68,-11,-77,-3,-78);
+    ctx.bezierCurveTo(7,-80,15,-73,15,-65);
+    ctx.bezierCurveTo(15,-59,10,-56,9,-53);
+    ctx.lineTo(4,-51);
+    ctx.bezierCurveTo(1,-52,-1,-54,-4,-54);
+    ctx.bezierCurveTo(-9,-54,-11,-55,-13,-59);
+    ctx.fill();
+    ctx.fillStyle = '#bb9565';
+    ctx.beginPath();
+    ctx.moveTo(-14,-66);
+    ctx.bezierCurveTo(-14,-75,-5,-80,3,-77);
+    ctx.bezierCurveTo(9,-76,13,-72,14,-67);
+    ctx.bezierCurveTo(5,-73,-5,-67,-12,-62);
+    ctx.closePath();
+    ctx.fill();
+    line(ctx,[{x:-11,y:-67},{x:-5,y:-73},{x:2,y:-75},{x:7,y:-74}],'#dac096',1.5);
+    line(ctx,[{x:-7,y:-63},{x:1,y:-68},{x:9,y:-69}],'#a17a50',1.6);
+    line(ctx,[{x:-10,y:-60},{x:-5,y:-64},{x:0,y:-65}],'#b18b5e',1);
+    line(ctx,[{x:5,y:-56},{x:10,y:-59},{x:12,y:-63}],'#7f5c3d',1.2);
+    ctx.restore();
   }
 
   function draw() {
