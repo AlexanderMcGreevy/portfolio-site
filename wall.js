@@ -2,6 +2,7 @@
   'use strict';
 
   const width = 600, height = 630;
+  const hangLimit = 1.4;
   const limbs = [
     { name: 'Left hand', x: -25, y: -41, reach: 150 },
     { name: 'Right hand', x: 25, y: -41, reach: 150 },
@@ -42,15 +43,39 @@
   const discoveryLink = document.getElementById('discovery-link');
 
   let grips = [...start], selected = 1, reachable = new Set(), aimed = null, pointer = null;
-  let won = false, fallen = false, frameId = 0, lastTime = 0, fallSpeed = 0, frameScale = 1;
-  const pose = { ...stance(grips), ends: grips.map(hold => ({ x: hold.x, y: hold.y })) };
+  let won = false, fallen = false, frameId = 0, lastTime = 0, frameScale = 1;
+  let hangTime = 0, hangWarning = false;
+  const moves = new Array(limbs.length).fill(null);
+  const pose = {
+    ...stance(grips), vx: 0, vy: 0, angle: 0, spin: 0,
+    ends: grips.map(hold => ({ x: hold.x, y: hold.y, vx: 0, vy: 0 }))
+  };
 
   function distance(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
   function joint(body, index) {
-    return { x: body.x + limbs[index].x, y: body.y + limbs[index].y };
+    const { x, y } = limbs[index];
+    const angle = body.angle || 0;
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    return { x: body.x + x * cos - y * sin, y: body.y + x * sin + y * cos };
+  }
+
+  function projectToHolds(body, grabbed, passes, margin = 0) {
+    for (let pass = 0; pass < passes; pass++) {
+      grabbed.forEach((hold, index) => {
+        if (!hold) return;
+        const base = joint(body, index);
+        const length = distance(base, hold);
+        const reach = limbs[index].reach - margin;
+        if (length > reach) {
+          const excess = (length - reach) / length;
+          body.x += (hold.x - base.x) * excess;
+          body.y += (hold.y - base.y) * excess;
+        }
+      });
+    }
   }
 
   function stance(grabbed) {
@@ -63,20 +88,7 @@
       center.x = center.x * .59 + mean(feet, 'x') * .41;
       center.y = center.y * .57 + (mean(feet, 'y') - 59) * .43;
     }
-    // Project the resting hips back into each planted limb's reach.
-    for (let pass = 0; pass < 8; pass++) {
-      grabbed.forEach((hold, index) => {
-        if (!hold) return;
-        const base = joint(center, index);
-        const length = distance(base, hold);
-        const reach = limbs[index].reach - 2;
-        if (length > reach) {
-          const excess = (length - reach) / length;
-          center.x += (hold.x - base.x) * excess;
-          center.y += (hold.y - base.y) * excess;
-        }
-      });
-    }
+    projectToHolds(center, grabbed, 8, 2);
     center.y = Math.min(center.y, 559);
     return center;
   }
@@ -86,7 +98,11 @@
     if (!hold.finish && grips.includes(hold)) return false;
     const base = joint(body, selected);
     const matching = hold.finish && grips.includes(hold);
-    if (distance(base, hold) > limbs[selected].reach + (matching ? 22 : 0)) return false;
+    const reach = limbs[selected].reach + (matching ? 22 : 0);
+    const stretch = distance(base, hold);
+    if (stretch > reach) return false;
+    // A stretched move needs a stable stance. Short moves stay available while swinging.
+    if (!reduced.matches && stretch > reach * .83 && distance(joint(pose, selected), hold) > reach + 9) return false;
     const next = grips.map((grip, index) => index === selected ? hold : grip);
     const nextBody = stance(next);
     return next.every((grip, index) => !grip || distance(joint(nextBody, index), grip) <= limbs[index].reach + 4);
@@ -109,16 +125,16 @@
     hold.button = button;
   }
 
-  function updateReach() {
-    const body = stance(grips);
-    reachable = new Set(won || fallen ? [] : route.filter(hold => canGrab(hold, body)));
+  function updateReach(body = stance(grips)) {
+    const next = new Set(won || fallen ? [] : route.filter(hold => canGrab(hold, body)));
     for (const hold of route) {
-      const available = reachable.has(hold);
+      const available = next.has(hold);
+      if (hold.button.hasAttribute('aria-disabled') && available === reachable.has(hold)) continue;
       hold.button.tabIndex = available ? 0 : -1;
       hold.button.setAttribute('aria-disabled', String(!available));
     }
+    reachable = next;
     releaseButton.disabled = won || fallen || !grips[selected];
-    draw();
   }
 
   function select(index, announce = true) {
@@ -127,8 +143,9 @@
     buttons.forEach((button, id) => button.setAttribute('aria-pressed', String(id === index)));
     updateReach();
     if (announce) {
-      status.textContent = limbs[index].name + (reachable.size ? ' selected. Aim for a highlighted hold.' : ' selected. Move another limb to get within reach.');
+      status.textContent = limbs[index].name + (reachable.size ? ' selected. Aim for a highlighted hold.' : ' selected. Settle the swing or move another limb.');
     }
+    draw();
   }
 
   function renderProjects() {
@@ -185,10 +202,13 @@
 
   function grab(hold) {
     if (!reachable.has(hold)) {
-      if (!won && !fallen) status.textContent = 'Out of reach. Try a highlighted hold or move a foot.';
+      if (!won && !fallen) status.textContent = 'Out of reach. Settle the swing or move a foot.';
       draw();
       return;
     }
+    const end = pose.ends[selected];
+    const length = distance(end, hold);
+    moves[selected] = { x: end.x, y: end.y, elapsed: 0, duration: .13 + Math.min(length, 220) * .00065 };
     grips[selected] = hold;
     status.textContent = limbs[selected].name + ' placed on ' + hold.label.toLowerCase() + '.';
     if (hold.project && !found.has(hold.project)) {
@@ -210,14 +230,22 @@
     animate();
   }
 
+  function fall(message) {
+    fallen = true;
+    grips.fill(null);
+    moves.fill(null);
+    hangTime = 0;
+    hangWarning = false;
+    status.textContent = message;
+    document.getElementById('reset').focus({ preventScroll: true });
+  }
+
   function release() {
     if (releaseButton.disabled) return;
     grips[selected] = null;
-    fallen = !grips[0] && !grips[1];
-    if (fallen) {
-      grips.fill(null);
-      status.textContent = 'Back on the mat. Reset to try again.';
-      document.getElementById('reset').focus({ preventScroll: true });
+    moves[selected] = null;
+    if (!grips[0] && !grips[1]) {
+      fall('Back on the mat. Reset to try again.');
     } else {
       status.textContent = limbs[selected].name + ' released. Grab another hold when you’re ready.';
     }
@@ -228,7 +256,11 @@
   function reset(focusControls = false) {
     grips = [...start];
     won = fallen = false;
-    fallSpeed = 0;
+    moves.fill(null);
+    hangTime = 0;
+    hangWarning = false;
+    Object.assign(pose, stance(grips), { vx: 0, vy: 0, angle: 0, spin: 0 });
+    pose.ends.forEach((end, index) => Object.assign(end, { x: grips[index].x, y: grips[index].y, vx: 0, vy: 0 }));
     aimed = pointer = null;
     finish.hidden = true;
     select(1, false);
@@ -434,16 +466,20 @@
   }
 
   function restingEnd(body, hold, index) {
-    if (hold) return { x: hold.x, y: hold.y };
+    if (hold) return hold;
     const base = joint(body, index);
     const side = index % 2 ? 1 : -1;
-    return { x: base.x + side * (fallen ? 36 : 27), y: base.y + (index < 2 ? 47 : fallen ? 27 : 91) };
+    const trail = Math.max(-24, Math.min(24, body.vx * .075));
+    return {
+      x: base.x + side * (fallen ? 36 : index < 2 ? 24 : 12) - trail,
+      y: base.y + (index < 2 ? 54 : fallen ? 27 : 105)
+    };
   }
 
   function bend(base, end, sign, max) {
     const dx = end.x - base.x, dy = end.y - base.y;
     const length = Math.max(1, Math.hypot(dx, dy));
-    const offset = Math.min(36, Math.sqrt(Math.max(0, (max / 2) ** 2 - (length / 2) ** 2)));
+    const offset = Math.min(max * .32, Math.sqrt(Math.max(0, (max / 2) ** 2 - (length / 2) ** 2)));
     return { x: (base.x + end.x) / 2 - dy / length * offset * sign, y: (base.y + end.y) / 2 + dx / length * offset * sign };
   }
 
@@ -464,14 +500,15 @@
         ctx.beginPath(); ctx.arc(end.x,end.y,12,0,Math.PI * 2); ctx.stroke();
       }
     }
-    const torso = [[x-27,y-46],[x+24,y-47],[x+19,y-22],[x+16,y+6],[x-17,y+8],[x-24,y-20]];
-    polygon(ctx,torso,'#2f2b26');
-    polygon(ctx,torso.map(([a,b])=>[x+(a-x)*.87,y+(b-y)*.91]),'#e8e1bb');
-    polygon(ctx,[[x-12,y-41],[x+19,y-42],[x+16,y-12],[x-4,y-10]],'#f9efc8');
-    line(ctx,[{x:x-11,y:y-17},{x:x+10,y:y-18}],'#66857c',3);
-
     ctx.save();
     ctx.translate(x, y);
+    ctx.rotate(pose.angle);
+    const torso = [[-27,-46],[24,-47],[19,-22],[16,6],[-17,8],[-24,-20]];
+    polygon(ctx,torso,'#2f2b26');
+    polygon(ctx,torso.map(([a,b])=>[a*.87,b*.91]),'#e8e1bb');
+    polygon(ctx,[[-12,-41],[19,-42],[16,-12],[-4,-10]],'#f9efc8');
+    line(ctx,[{x:-11,y:-17},{x:10,y:-18}],'#66857c',3);
+
     // The head faces the wall: neck, ears, and a swept-back, tapered haircut.
     polygon(ctx,[[-8,-56],[8,-55],[9,-46],[4,-43],[-6,-44],[-9,-48]],'#aa7657');
     ctx.fillStyle = '#322a25';
@@ -531,6 +568,14 @@
       context.restore();
     }
     drawClimber(context);
+    if (hangTime > 0) {
+      const hand = grips[0] || grips[1];
+      context.strokeStyle = '#ffad7e';
+      context.lineWidth = 3;
+      context.beginPath();
+      context.arc(hand.x, hand.y, 19, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - hangTime / hangLimit));
+      context.stroke();
+    }
   }
 
   function animate(now) {
@@ -540,22 +585,91 @@
     }
     frameId = 0;
     const dt = lastTime ? Math.min(.04,(now-lastTime)/1000) : .016;
-    const goal = stance(grips);
-    const ease = reduced.matches ? 1 : 1 - Math.exp(-14 * dt);
-    if (fallen && !reduced.matches) {
-      fallSpeed += 1460 * dt;
-      pose.y = Math.min(goal.y, pose.y + fallSpeed * dt);
-    } else {
-      pose.y += (goal.y-pose.y) * ease;
+    const hanging = !won && !fallen && (!!grips[0] !== !!grips[1]) && !grips[2] && !grips[3];
+    hangTime = hanging ? hangTime + dt : 0;
+    if (!hanging) hangWarning = false;
+    if (hangTime > .45 && !hangWarning) {
+      status.textContent = 'Grip slipping. Get a foot back on or grab with your other hand.';
+      hangWarning = true;
     }
-    pose.x += (goal.x-pose.x) * ease;
-    let moving = distance(pose,goal) > .3;
-    pose.ends.forEach((end,index) => {
-      const next = restingEnd(pose,grips[index],index);
-      end.x += (next.x-end.x) * ease;
-      end.y += (next.y-end.y) * ease;
-      moving ||= distance(end,next) > .3;
+    if (hangTime >= hangLimit) fall('Your grip slipped. Reset to try again.');
+
+    const goal = stance(grips);
+    const flex = !reduced.matches;
+    const feet = Number(!!grips[2]) + Number(!!grips[3]);
+    const support = grips.map((hold, index) => moves[index] ? null : hold);
+    const braced = Number(!!support[2]) + Number(!!support[3]);
+    let resting = goal;
+    if (!flex) {
+      Object.assign(pose, goal, { vx: 0, vy: 0, angle: 0, spin: 0 });
+    } else if (fallen) {
+      pose.vx *= Math.exp(-6 * dt);
+      pose.vy += 1460 * dt;
+      pose.x = Math.max(34, Math.min(width - 34, pose.x + pose.vx * dt));
+      pose.y = Math.min(566, pose.y + pose.vy * dt);
+      if (pose.y >= 566) pose.vx = pose.vy = 0;
+      pose.angle *= Math.exp(-8 * dt);
+    } else {
+      const pivot = grips[0] && grips[1] ? (grips[0].x + grips[1].x) / 2 : (grips[0] || grips[1]).x;
+      // A planted foot damps the swing. With no foot support the hips pendulum under the hands.
+      const stiffness = 92 + 20 * braced;
+      const damping = 9 + 3.5 * braced;
+      for (let part = 0; part < 3; part++) {
+        const step = dt / 3;
+        const drag = Math.exp(-damping * step);
+        const lean = Math.max(-.26, Math.min(.26, (pose.x - pivot) * .0027 + pose.vx * .0011));
+        pose.spin = (pose.spin + (lean - pose.angle) * 104 * step) * drag;
+        pose.angle += pose.spin * step;
+        resting = { x: goal.x, y: goal.y + (feet - braced) * 4, angle: pose.angle };
+        projectToHolds(resting, support, 5);
+        pose.vx = (pose.vx + (resting.x - pose.x) * stiffness * step) * drag;
+        pose.vy = (pose.vy + (resting.y - pose.y) * stiffness * step) * drag;
+        const previousX = pose.x, previousY = pose.y;
+        pose.x += pose.vx * step;
+        pose.y += pose.vy * step;
+        projectToHolds(pose, support, 3);
+        pose.vx = (pose.x - previousX) / step;
+        pose.vy = (pose.y - previousY) / step;
+      }
+    }
+
+    let moving = distance(pose, resting) > .6 || Math.hypot(pose.vx, pose.vy) > 1.4 || Math.abs(pose.spin) > .025;
+    pose.ends.forEach((end, index) => {
+      const hold = grips[index];
+      const move = moves[index];
+      const next = restingEnd(pose, hold, index);
+      if (flex && move) {
+        move.elapsed += dt;
+        const phase = Math.min(1, move.elapsed / move.duration);
+        const progress = phase * phase * (3 - 2 * phase);
+        const bow = Math.sin(Math.PI * phase);
+        end.x = move.x + (next.x - move.x) * progress + (index % 2 ? 1 : -1) * bow * 11;
+        end.y = move.y + (next.y - move.y) * progress - bow * (index < 2 ? 15 : 21);
+        if (phase === 1) moves[index] = null;
+      } else if (hold || !flex) {
+        end.x = next.x;
+        end.y = next.y;
+        moves[index] = null;
+      } else {
+        const drag = Math.exp(-10 * dt);
+        end.vx = (end.vx + (next.x - end.x) * 98 * dt) * drag;
+        end.vy = (end.vy + (next.y - end.y) * 98 * dt) * drag;
+        end.x += end.vx * dt;
+        end.y += end.vy * dt;
+      }
+      if (flex && (moves[index] || !hold)) {
+        const base = joint(pose, index);
+        const length = distance(base, end), reach = limbs[index].reach;
+        if (length > reach) {
+          end.x = base.x + (end.x - base.x) * reach / length;
+          end.y = base.y + (end.y - base.y) * reach / length;
+        }
+      }
+      if (hold || !flex) end.vx = end.vy = 0;
+      moving ||= !!moves[index] || distance(end, next) > .6 || Math.hypot(end.vx, end.vy) > 1.4;
     });
+    moving ||= hangTime > 0;
+    updateReach(goal);
     draw();
     lastTime = moving ? now : 0;
     if (moving) frameId = requestAnimationFrame(animate);
