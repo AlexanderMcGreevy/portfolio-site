@@ -43,7 +43,21 @@
       "worldSize": [
         335.0,
         331.0
-      ]
+      ],
+      "model": {
+        "file": "models/clast-lavender.glb",
+        "preview": "models/clast-lavender-preview.jpg",
+        "root": "clast_planet",
+        "referenceDiameter": 2,
+        "up": "+Y",
+        "front": "+Z",
+        "grabs": [
+          "grab_low_crater_lip",
+          "grab_middle_crater_lip",
+          "grab_high_crater_lip",
+          "grab_lower_edge"
+        ]
+      }
     },
     {
       "id": "saturn-ring",
