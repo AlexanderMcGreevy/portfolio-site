@@ -1,0 +1,453 @@
+{
+  "version": 1,
+  "coordinates": "normalized image coordinates, top-left origin, x right and y down",
+  "dimensions": "native PNG width and height in pixels",
+  "assets": [
+    {
+      "id": "planet-lavender",
+      "file": "clast/planet-lavender.png",
+      "size": [
+        498,
+        492
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "low-crater-lip",
+          "x": 0.22,
+          "y": 0.65,
+          "type": "hand"
+        },
+        {
+          "id": "middle-crater-lip",
+          "x": 0.49,
+          "y": 0.44,
+          "type": "hand"
+        },
+        {
+          "id": "high-crater-lip",
+          "x": 0.73,
+          "y": 0.21,
+          "type": "hand"
+        },
+        {
+          "id": "lower-edge",
+          "x": 0.43,
+          "y": 0.83,
+          "type": "foot"
+        }
+      ]
+    },
+    {
+      "id": "saturn-ring",
+      "file": "clast/saturn-ring.png",
+      "size": [
+        683,
+        288
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "left-rim",
+          "x": 0.12,
+          "y": 0.52,
+          "type": "hand"
+        },
+        {
+          "id": "right-rim",
+          "x": 0.88,
+          "y": 0.56,
+          "type": "hand"
+        },
+        {
+          "id": "lower-rim",
+          "x": 0.48,
+          "y": 0.86,
+          "type": "both"
+        }
+      ],
+      "layers": {
+        "back": "clast/saturn-ring-back.png",
+        "front": "clast/saturn-ring-front.png"
+      }
+    },
+    {
+      "id": "orbit-moon",
+      "file": "clast/orbit-moon.png",
+      "size": [
+        381,
+        386
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "upper-lip",
+          "x": 0.3,
+          "y": 0.27,
+          "type": "hand"
+        },
+        {
+          "id": "lower-divot",
+          "x": 0.7,
+          "y": 0.57,
+          "type": "both"
+        }
+      ]
+    },
+    {
+      "id": "planet-coral",
+      "file": "clast/planet-coral.png",
+      "size": [
+        525,
+        503
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "low-ledge",
+          "x": 0.37,
+          "y": 0.66,
+          "type": "both"
+        },
+        {
+          "id": "high-ledge",
+          "x": 0.68,
+          "y": 0.34,
+          "type": "both"
+        }
+      ]
+    },
+    {
+      "id": "camera-body",
+      "file": "obscurafy/camera-body.png",
+      "size": [
+        648,
+        488
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "side-grip",
+          "x": 0.16,
+          "y": 0.47,
+          "type": "hand"
+        },
+        {
+          "id": "lower-casing",
+          "x": 0.43,
+          "y": 0.9,
+          "type": "foot"
+        },
+        {
+          "id": "top-edge",
+          "x": 0.52,
+          "y": 0.12,
+          "type": "hand"
+        }
+      ],
+      "mounts": {
+        "lens": [
+          0.64,
+          0.56
+        ],
+        "shutter": [
+          0.23,
+          0.18
+        ]
+      }
+    },
+    {
+      "id": "camera-lens",
+      "file": "obscurafy/camera-lens.png",
+      "size": [
+        516,
+        509
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "left-rim",
+          "x": 0.15,
+          "y": 0.52,
+          "type": "hand"
+        },
+        {
+          "id": "right-rim",
+          "x": 0.86,
+          "y": 0.46,
+          "type": "hand"
+        },
+        {
+          "id": "upper-rim",
+          "x": 0.5,
+          "y": 0.11,
+          "type": "hand"
+        },
+        {
+          "id": "lower-rim",
+          "x": 0.51,
+          "y": 0.88,
+          "type": "both"
+        }
+      ]
+    },
+    {
+      "id": "shutter-button",
+      "file": "obscurafy/shutter-button.png",
+      "size": [
+        348,
+        369
+      ],
+      "pivot": [
+        0.5,
+        0.84
+      ],
+      "grabs": [
+        {
+          "id": "flash-trigger",
+          "x": 0.51,
+          "y": 0.39,
+          "type": "trigger"
+        }
+      ]
+    },
+    {
+      "id": "shield-pinch",
+      "file": "obscurafy/shield-pinch.png",
+      "size": [
+        549,
+        484
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "upper-edge",
+          "x": 0.5,
+          "y": 0.19,
+          "type": "hand"
+        },
+        {
+          "id": "tip",
+          "x": 0.5,
+          "y": 0.84,
+          "type": "foot"
+        }
+      ]
+    },
+    {
+      "id": "canoe-hull",
+      "file": "mowglis/canoe-hull.png",
+      "size": [
+        245,
+        656
+      ],
+      "pivot": [
+        0.51,
+        0.54
+      ],
+      "grabs": [
+        {
+          "id": "bow",
+          "x": 0.5,
+          "y": 0.1,
+          "type": "hand"
+        },
+        {
+          "id": "upper-thwart",
+          "x": 0.53,
+          "y": 0.31,
+          "type": "both"
+        },
+        {
+          "id": "lower-thwart",
+          "x": 0.51,
+          "y": 0.67,
+          "type": "both"
+        },
+        {
+          "id": "left-gunwale",
+          "x": 0.14,
+          "y": 0.49,
+          "type": "hand"
+        },
+        {
+          "id": "right-gunwale",
+          "x": 0.91,
+          "y": 0.6,
+          "type": "hand"
+        },
+        {
+          "id": "stern",
+          "x": 0.51,
+          "y": 0.89,
+          "type": "foot"
+        }
+      ]
+    },
+    {
+      "id": "canoe-paddle",
+      "file": "mowglis/canoe-paddle.png",
+      "size": [
+        388,
+        634
+      ],
+      "pivot": [
+        0.49,
+        0.54
+      ],
+      "grabs": [
+        {
+          "id": "t-grip",
+          "x": 0.8,
+          "y": 0.09,
+          "type": "hand"
+        },
+        {
+          "id": "shaft",
+          "x": 0.59,
+          "y": 0.42,
+          "type": "hand"
+        },
+        {
+          "id": "blade-edge",
+          "x": 0.26,
+          "y": 0.79,
+          "type": "foot"
+        }
+      ]
+    },
+    {
+      "id": "rock-jug",
+      "file": "mowglis/rock-jug.png",
+      "size": [
+        553,
+        454
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "chalk-lip",
+          "x": 0.55,
+          "y": 0.24,
+          "type": "both"
+        }
+      ]
+    },
+    {
+      "id": "life-ring",
+      "file": "mowglis/life-ring.png",
+      "size": [
+        505,
+        502
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "top-strap",
+          "x": 0.5,
+          "y": 0.13,
+          "type": "hand"
+        },
+        {
+          "id": "bottom-strap",
+          "x": 0.51,
+          "y": 0.86,
+          "type": "foot"
+        }
+      ]
+    },
+    {
+      "id": "flash-burst",
+      "file": "effects/flash-burst.png",
+      "size": [
+        690,
+        543
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": []
+    },
+    {
+      "id": "reveal-crimp",
+      "file": "effects/reveal-crimp.png",
+      "size": [
+        693,
+        294
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "crimp-lip",
+          "x": 0.46,
+          "y": 0.24,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "chalk-puff",
+      "file": "effects/chalk-puff.png",
+      "size": [
+        645,
+        443
+      ],
+      "pivot": [
+        0.5,
+        0.68
+      ],
+      "grabs": []
+    },
+    {
+      "id": "clay-jug",
+      "file": "effects/clay-jug.png",
+      "size": [
+        711,
+        477
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "jug-lip",
+          "x": 0.57,
+          "y": 0.28,
+          "type": "hand"
+        }
+      ]
+    }
+  ]
+}
