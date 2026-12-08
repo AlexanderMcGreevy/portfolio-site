@@ -240,14 +240,17 @@ window.CONTENT = {
 
   branches: { wins: 'Wins', coop: 'Co-ops & Internships', projects: 'Projects' },
 
-  /* ⑤ HUT: life outside code. Each entry is an object in the room. `short` = the few words the classic page's list shows (blank = title only). */
+  /* ⑤ HUT: life outside code. Entries with an `id` represent room objects. `short` is an optional detail for the homepage list. */
   hut: [
     { id: 'sabre', short: 'competitive club epee', object: 'Fencing epee & mask', title: 'Fencing',
       text: 'Competitive club epee fencer. Taught it for four summers at Mowglis.' },
     { id: 'photo', object: 'Camp photo', title: 'Camp Mowglis',
       text: 'Summers on Newfound Lake in New Hampshire, first as a camper, then on staff.' },
-    { id: 'boot', short: 'White Mountains, with NUHOC', object: 'Trail-worn boot', title: 'Hiking, backpacking, climbing & mountaineering',
-      text: 'I hike and backpack in the White Mountains with NUHOC, Northeastern’s outing club. I’m also into climbing and mountaineering.' },
+    { id: 'boot', object: 'Trail-worn boot', title: 'Hiking',
+      text: 'I hike and backpack in the White Mountains.' },
+    { title: 'Backpacking' },
+    { title: 'Climbing' },
+    { title: 'Mountaineering' },
     { id: 'firstaid', short: 'WFA + CPR/AED certified', object: 'First-aid kit', title: 'Wilderness First Aid',
       text: 'WFA and CPR/AED certified, because the nearest road is usually a long way down.' },
     { id: 'guitar', object: 'Guitar by the window', title: 'Guitar', text: 'Strum it.' },
