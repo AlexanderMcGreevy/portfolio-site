@@ -292,8 +292,10 @@ window.addEventListener('message', e => {
   const s = STOPS.find(x => x.frame && x.frame.contentWindow === e.source); if (!s) return;
   switch (m.type) {
     case 'ready': s.ready = true; s.el.classList.add('ready'); s.lastP = -1; s.lastVis = null; frame(true); if (!s.el.classList.contains('on')) prepaint(s); break;
-    case 'scroll': setMenu(false); nudge(m.dy, !!m.touch); break;
-    case 'touchend': fling(); break;
+    case 'scroll': setMenu(false); nudge(m.dy, !!m.touch, m.time); break;
+    case 'touchstart': startTouch(m.time); break;
+    case 'touchend': fling(m.time); break;
+    case 'touchcancel': startTouch(); break;
     case 'key': nudge(m.screens * vh(), false); break;
     case 'patch': earn(m.stop || s.id); break;
     case 'goto': goto(m.stop, m.anchor, !!m.instant); break;
@@ -313,17 +315,49 @@ window.addEventListener('message', e => {
 });
 
 /* ---------- scrolling (smoothed, fed by native scroll + forwarded input) ---------- */
-let y = scrollY, target = scrollY, animating = false, vel = 0, lastT = 0;
+let y = scrollY, target = scrollY, animating = false;
+let touchVelocity = 0, lastTouchTime = null, flingFrame = 0;
 const maxY = () => TOTAL * vh();
-function nudge(dy, touch) {
-  target = Math.max(0, Math.min(maxY(), (animating ? target : scrollY) + dy));
-  if (touch || RM) { y = target; scrollTo(0, y); animating = false; const now = performance.now(); vel = dy / Math.max(8, now - lastT); lastT = now; return; }
+const touchClock = () => performance.timeOrigin + performance.now();
+
+function stopFling() {
+  cancelAnimationFrame(flingFrame);
+  flingFrame = 0;
+}
+function startTouch(time = touchClock()) {
+  stopFling();
+  touchVelocity = 0;
+  lastTouchTime = time;
+}
+function nudge(dy, touch, time = touchClock()) {
+  stopFling();
+  target = Math.max(0, Math.min(maxY(), (animating && !touch ? target : scrollY) + dy));
+  if (touch && !RM) {
+    const seconds = Math.max(.008, (time - (lastTouchTime ?? time - 16)) / 1000);
+    const speed = dy / vh() / seconds;
+    touchVelocity += (speed - touchVelocity) * -Math.expm1(-seconds / .035);
+    lastTouchTime = time;
+  }
+  if (touch || RM) { y = target; scrollTo(0, y); animating = false; return; }
   if (!animating) { animating = true; y = scrollY; requestAnimationFrame(tick); }
 }
-function fling() {
-  if (RM) return;
-  let v = vel * 16; const step = () => { if (Math.abs(v) < .5) return; nudge(v, true); v *= .94; requestAnimationFrame(step); };
-  requestAnimationFrame(step);
+function fling(time = touchClock()) {
+  const speed = lastTouchTime != null && time - lastTouchTime < 90 ? touchVelocity : 0;
+  startTouch(time);
+  if (RM || Math.abs(speed) < .1) return;
+
+  // Keep ordinary swipes responsive, then ease toward 2.6 screens/s.
+  const magnitude = Math.abs(speed), knee = 1, range = 1.6;
+  const capped = magnitude <= knee ? magnitude : knee - range * Math.expm1(-(magnitude - knee) / range);
+  const decay = .14, distance = Math.sign(speed) * capped * vh() * decay;
+  const origin = scrollY, start = performance.now();
+  const step = now => {
+    const progress = -Math.expm1(-(now - start) / (decay * 1000));
+    const next = Math.max(0, Math.min(maxY(), origin + distance * progress));
+    scrollTo(0, next);
+    flingFrame = progress < .99 && next > 0 && next < maxY() ? requestAnimationFrame(step) : 0;
+  };
+  flingFrame = requestAnimationFrame(step);
 }
 function tick() {
   if (!animating) return;
@@ -333,12 +367,14 @@ function tick() {
   if (animating) requestAnimationFrame(tick);
 }
 addEventListener('scroll', () => { lastScrollT = performance.now(); if (!animating) { y = target = scrollY; } frame(); }, { passive: true });
-addEventListener('resize', () => { sizeTrack(); frame(true); });
+addEventListener('resize', () => { stopFling(); sizeTrack(); frame(true); });
+addEventListener('touchstart', () => startTouch(), { passive: true });
 
 /* ---------- jumping ---------- */
 let pending = null;
 function goto(id, anchor, instant) {
   const s = byId[id]; if (!s) return;
+  startTouch();
   let p = 0;
   if (anchor) { if (s.anchors && s.anchors[anchor] != null) p = s.anchors[anchor]; else pending = { stop: id, anchor }; }
   const ty = (s.start + p * s.len) * vh() + 1;

@@ -88,12 +88,27 @@
     else setProgress(C.progress + dy / (innerHeight * LOCAL_SPAN));
   }, { passive: false });
   let ty = null;
-  window.addEventListener('touchstart', e => { ty = e.touches.length === 1 && !owned(e.target) ? e.touches[0].clientY : null; }, { passive: true });
-  window.addEventListener('touchmove', e => {
-    if (ty == null) return; const y = e.touches[0].clientY, dy = ty - y; ty = y;
-    if (embedded) post({ type: 'scroll', dy, touch: 1 }); else setProgress(C.progress + dy / (innerHeight * LOCAL_SPAN));
+  const touchTime = e => performance.timeOrigin + e.timeStamp;
+  window.addEventListener('touchstart', e => {
+    ty = e.touches.length === 1 && !owned(e.target) ? e.touches[0].clientY : null;
+    post({ type: 'touchstart', time: touchTime(e) });
   }, { passive: true });
-  window.addEventListener('touchend', () => { if (ty != null && embedded) post({ type: 'touchend' }); ty = null; }, { passive: true });
+  window.addEventListener('touchmove', e => {
+    if (ty == null) return;
+    const y = e.touches[0].clientY, dy = ty - y; ty = y;
+    if (embedded) {
+      if (e.cancelable) e.preventDefault();
+      post({ type: 'scroll', dy, touch: 1, time: touchTime(e) });
+    } else setProgress(C.progress + dy / (innerHeight * LOCAL_SPAN));
+  }, { passive: !embedded });
+  window.addEventListener('touchend', e => {
+    if (ty != null) post({ type: 'touchend', time: touchTime(e) });
+    ty = null;
+  }, { passive: true });
+  window.addEventListener('touchcancel', () => {
+    ty = null;
+    post({ type: 'touchcancel' });
+  }, { passive: true });
   const KEYS = { ArrowDown: .12, ArrowUp: -.12, PageDown: .9, PageUp: -.9, ' ': .9, End: 99, Home: -99 };
   window.addEventListener('keydown', e => {
     if (C.ownWheel || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
