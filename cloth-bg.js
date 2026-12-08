@@ -17,7 +17,7 @@
   // tuned in mockups/bg/cloth.html
   const CFG = { sp: 28, lift: 1.5, size: 180, K: 110, D: 13.5, T: 440 };
   const ACC = '124,242,154', BASE = '160,255,170', LIFT_PX = 24, PAR = .14;
-  const PAD = 3;   // cells of margin around the active patch: covers how far a lifted line can be displaced
+  const RIPPLE_KNEE = 3; // overlapping ripples add linearly up to this strength
 
   function mount() {
     if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return null;
@@ -61,16 +61,22 @@
       }
       F.row0 = r0; F.oy = r0 * sp - par - sp;   // screen y of row 0
       const sig2 = (CFG.size * .55) ** 2, amp = M.on, t = F.t;
+      const waves = ripples.map(r => {
+        const age = now - r.t;
+        return { x: r.x, y: r.y, radius: age * 520, strength: .75 * Math.exp(-age * 1.5) };
+      });
       for (let i = 0; i < R; i++) {
         const y = F.oy + i * sp;
         for (let j = 0; j < C; j++) {
           const x = F.ox + j * sp; let h = 0;
           if (amp > .002) { const dx = x - M.x, dy = y - M.y, d2 = dx * dx + dy * dy; if (d2 < 9 * sig2) h = amp * Math.exp(-d2 / (2 * sig2)); }
-          for (let q = 0; q < ripples.length; q++) {
-            const r = ripples[q], a = now - r.t, dx = x - r.x, dy = y - r.y, d = Math.sqrt(dx * dx + dy * dy) - a * 520;
-            if (d > -140 && d < 140) h += .75 * Math.exp(-d * d / 3000) * Math.exp(-a * 1.5);
+          let ripple = 0;
+          for (const wave of waves) {
+            const dx = x - wave.x, dy = y - wave.y, d = Math.sqrt(dx * dx + dy * dy) - wave.radius;
+            if (d > -140 && d < 140) ripple += wave.strength * Math.exp(-d * d / 3000);
           }
-          t[i * C + j] = h * CFG.lift;
+          if (ripple > RIPPLE_KNEE) ripple = RIPPLE_KNEE * (1 + Math.log1p((ripple - RIPPLE_KNEE) / RIPPLE_KNEE));
+          t[i * C + j] = (h + ripple) * CFG.lift;
         }
       }
       const hh = F.h, vv = F.v, K = CFG.K, Dm = CFG.D, Tn = CFG.T, n = C * R, sub = 2, hd = dt / sub;
@@ -86,11 +92,15 @@
         for (let k = 0; k < n; k++) hh[k] += vv[k] * hd;
       }
       // the patch that isn't flat: anything lifted, moving, or about to be pulled up
-      let i0 = R, i1 = -1, j0 = C, j1 = -1;
+      let i0 = R, i1 = -1, j0 = C, j1 = -1, maxHeight = 0;
       for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
         const k = i * C + j, h = hh[k], v = vv[k], tt = t[k];
+        maxHeight = Math.max(maxHeight, Math.abs(h));
         if (h > .0015 || h < -.0015 || v > .01 || v < -.01 || tt > .0015) { if (i < i0) i0 = i; if (i > i1) i1 = i; if (j < j0) j0 = j; if (j > j1) j1 = j; }
       }
+      // Include the tallest displacement and an adjacent cell when clearing and redrawing.
+      const maxShift = maxHeight * Math.max(LIFT_PX, (W / 2 + 3 * sp) * .018);
+      F.pad = Math.max(3, Math.ceil((maxShift + 2) / sp) + 1);
       F.box = i1 < 0 ? null : boxPx(i0, i1, j0, j1);
       // still moving if the cursor is, if the hill is fading in or out, if a ripple is out, or if any point is
       // moving or still being pushed (with the waves a point rests where its neighbours hold it, not at the target)
@@ -98,7 +108,7 @@
     }
     /* grid cells -> a rectangle in canvas pixels (canvas y has the scroll phase taken out), snapped to device pixels */
     function boxPx(i0, i1, j0, j1) {
-      const sp = CFG.sp, m = PAD * sp, snap = v => Math.floor(v * dpr) / dpr;
+      const sp = CFG.sp, m = F.pad * sp, snap = v => Math.floor(v * dpr) / dpr;
       const x0 = Math.max(0, snap(F.ox + j0 * sp - m)), x1 = Math.min(W, snap(F.ox + j1 * sp + m) + 1 / dpr);
       const y0 = Math.max(0, snap((i0 - 1) * sp - m)), y1 = Math.min(CH, snap((i1 - 1) * sp + m) + 1 / dpr);
       return x1 > x0 && y1 > y0 ? [x0, y0, x1, y1] : null;
@@ -116,8 +126,8 @@
       if (!r) return;
       const sp = CFG.sp, C = F.C, R = F.R, h = F.h, X = F.X, Y = F.Y, cx = W / 2;
       // only the rows and columns that can reach the patch
-      const ja = Math.max(0, Math.floor((r[0] - F.ox) / sp) - PAD), jb = Math.min(C - 1, Math.ceil((r[2] - F.ox) / sp) + PAD);
-      const ia = Math.max(0, Math.floor(r[1] / sp) + 1 - PAD), ib = Math.min(R - 1, Math.ceil(r[3] / sp) + 1 + PAD);
+      const ja = Math.max(0, Math.floor((r[0] - F.ox) / sp) - F.pad), jb = Math.min(C - 1, Math.ceil((r[2] - F.ox) / sp) + F.pad);
+      const ia = Math.max(0, Math.floor(r[1] / sp) + 1 - F.pad), ib = Math.min(R - 1, Math.ceil(r[3] / sp) + 1 + F.pad);
       for (let i = ia; i <= ib; i++) for (let j = ja; j <= jb; j++) {
         const k = i * C + j, x = F.ox + j * sp, hv = h[k];
         X[k] = x + (x - cx) * hv * .018; Y[k] = (i - 1) * sp - hv * LIFT_PX;
@@ -158,7 +168,7 @@
     addEventListener('pointerdown', e => {
       const el = e.target;
       if (e.pointerType !== 'mouse' || (el instanceof Element && el.closest('a,button,input,select,textarea,label,summary,dialog,canvas,[tabindex]'))) return;
-      ripples.push({ x: e.clientX, y: e.clientY, t: performance.now() / 1000 }); if (ripples.length > 6) ripples.shift(); wake();
+      ripples.push({ x: e.clientX, y: e.clientY, t: performance.now() / 1000 }); wake();
     });
     // scrolling slides the canvas straight away; the cloth only needs to run if something on it is lifted or
     // the cursor is over the page (the grid moving under a still cursor changes what it pushes up)
