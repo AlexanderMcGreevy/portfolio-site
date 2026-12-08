@@ -2473,6 +2473,1029 @@
       "grabs": [],
       "use": "foreshortened stern study",
       "variantOf": "canoe-hull"
+    },
+    {
+      "id": "clast-phone-gate",
+      "file": "library/clast-mechanisms/clast-phone-gate.webp",
+      "size": [
+        337,
+        508
+      ],
+      "worldSize": [
+        215.6,
+        325.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "lower-ledge",
+          "x": 0.49,
+          "y": 0.91,
+          "type": "both"
+        },
+        {
+          "id": "middle-ledge",
+          "x": 0.79,
+          "y": 0.62,
+          "type": "both"
+        },
+        {
+          "id": "upper-ledge",
+          "x": 0.8,
+          "y": 0.38,
+          "type": "hand"
+        }
+      ],
+      "use": "phone-shaped gate with ledges",
+      "mounts": {
+        "lock": [
+          0.72,
+          0.43
+        ]
+      }
+    },
+    {
+      "id": "clast-padlock",
+      "file": "library/clast-mechanisms/clast-padlock.webp",
+      "size": [
+        420,
+        505
+      ],
+      "worldSize": [
+        98.1,
+        118.0
+      ],
+      "pivot": [
+        0.18,
+        0.45
+      ],
+      "grabs": [
+        {
+          "id": "arch",
+          "x": 0.5,
+          "y": 0.13,
+          "type": "hand"
+        },
+        {
+          "id": "outer-ledge",
+          "x": 0.76,
+          "y": 0.84,
+          "type": "both"
+        }
+      ],
+      "use": "gate lock and overhand arch"
+    },
+    {
+      "id": "clast-gate-key",
+      "file": "library/clast-mechanisms/clast-gate-key.webp",
+      "size": [
+        299,
+        496
+      ],
+      "worldSize": [
+        52.4,
+        87.0
+      ],
+      "pivot": [
+        0.26,
+        0.2
+      ],
+      "grabs": [
+        {
+          "id": "crescent-edge",
+          "x": 0.23,
+          "y": 0.36,
+          "type": "hand"
+        },
+        {
+          "id": "key-bit",
+          "x": 0.75,
+          "y": 0.86,
+          "type": "trigger"
+        }
+      ],
+      "use": "swinging unlock key"
+    },
+    {
+      "id": "clast-progress-drum",
+      "file": "library/clast-mechanisms/clast-progress-drum.webp",
+      "size": [
+        451,
+        455
+      ],
+      "worldSize": [
+        172.5,
+        174.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "top-step",
+          "x": 0.5,
+          "y": 0.09,
+          "type": "both"
+        },
+        {
+          "id": "left-step",
+          "x": 0.18,
+          "y": 0.4,
+          "type": "hand"
+        },
+        {
+          "id": "right-step",
+          "x": 0.82,
+          "y": 0.56,
+          "type": "both"
+        },
+        {
+          "id": "bottom-step",
+          "x": 0.48,
+          "y": 0.84,
+          "type": "hand"
+        }
+      ],
+      "use": "rotating stepped drum"
+    },
+    {
+      "id": "clast-asteroid-ledge",
+      "file": "library/clast-mechanisms/clast-asteroid-ledge.webp",
+      "size": [
+        458,
+        456
+      ],
+      "worldSize": [
+        133.0,
+        132.4
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "large-ledgelip",
+          "x": 0.53,
+          "y": 0.48,
+          "type": "both"
+        }
+      ],
+      "use": "asteroid transfer hold"
+    },
+    {
+      "id": "clast-meteor-trail",
+      "file": "library/clast-mechanisms/clast-meteor-trail.webp",
+      "size": [
+        490,
+        339
+      ],
+      "worldSize": [
+        157.0,
+        108.6
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "motion cue"
+    },
+    {
+      "id": "obscurafy-film-ladder",
+      "file": "library/obscurafy-mechanisms/obscurafy-film-ladder.webp",
+      "size": [
+        281,
+        503
+      ],
+      "worldSize": [
+        175.4,
+        314.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "top-rung",
+          "x": 0.49,
+          "y": 0.1,
+          "type": "both"
+        },
+        {
+          "id": "upper-rung",
+          "x": 0.5,
+          "y": 0.31,
+          "type": "both"
+        },
+        {
+          "id": "lower-rung",
+          "x": 0.5,
+          "y": 0.52,
+          "type": "both"
+        },
+        {
+          "id": "bottom-rung",
+          "x": 0.5,
+          "y": 0.73,
+          "type": "both"
+        }
+      ],
+      "use": "film feed ladder",
+      "mounts": {
+        "reel": [
+          0.5,
+          0.08
+        ]
+      }
+    },
+    {
+      "id": "obscurafy-spoked-reel",
+      "file": "library/obscurafy-mechanisms/obscurafy-spoked-reel.webp",
+      "size": [
+        455,
+        472
+      ],
+      "worldSize": [
+        163.9,
+        170.0
+      ],
+      "pivot": [
+        0.5,
+        0.51
+      ],
+      "grabs": [
+        {
+          "id": "upper-rim",
+          "x": 0.49,
+          "y": 0.1,
+          "type": "hand"
+        },
+        {
+          "id": "lower-rim",
+          "x": 0.51,
+          "y": 0.89,
+          "type": "both"
+        }
+      ],
+      "use": "rotating reel"
+    },
+    {
+      "id": "obscurafy-privacy-slider",
+      "file": "library/obscurafy-mechanisms/obscurafy-privacy-slider.webp",
+      "size": [
+        501,
+        198
+      ],
+      "worldSize": [
+        143.0,
+        56.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "slider-tab",
+          "x": 0.51,
+          "y": 0.51,
+          "type": "trigger"
+        }
+      ],
+      "use": "privacy switch"
+    },
+    {
+      "id": "obscurafy-viewfinder-frame",
+      "file": "library/obscurafy-mechanisms/obscurafy-viewfinder-frame.webp",
+      "size": [
+        511,
+        403
+      ],
+      "worldSize": [
+        218.0,
+        171.9
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "top-frame",
+          "x": 0.53,
+          "y": 0.16,
+          "type": "hand"
+        },
+        {
+          "id": "lower-frame",
+          "x": 0.49,
+          "y": 0.83,
+          "type": "both"
+        }
+      ],
+      "use": "frame-shaped gap and ledges"
+    },
+    {
+      "id": "obscurafy-shutter-arm",
+      "file": "library/obscurafy-mechanisms/obscurafy-shutter-arm.webp",
+      "size": [
+        370,
+        343
+      ],
+      "worldSize": [
+        93.0,
+        86.2
+      ],
+      "pivot": [
+        0.28,
+        0.72
+      ],
+      "grabs": [
+        {
+          "id": "shutter-tip",
+          "x": 0.81,
+          "y": 0.2,
+          "type": "trigger"
+        }
+      ],
+      "use": "hinged capture trigger"
+    },
+    {
+      "id": "obscurafy-tile-stack",
+      "file": "library/obscurafy-mechanisms/obscurafy-tile-stack.webp",
+      "size": [
+        218,
+        489
+      ],
+      "worldSize": [
+        103.0,
+        231.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "top-corner",
+          "x": 0.76,
+          "y": 0.12,
+          "type": "hand"
+        },
+        {
+          "id": "middle-ledge",
+          "x": 0.52,
+          "y": 0.62,
+          "type": "both"
+        },
+        {
+          "id": "bottom-ledge",
+          "x": 0.52,
+          "y": 0.92,
+          "type": "both"
+        }
+      ],
+      "use": "faceted photo ledges"
+    },
+    {
+      "id": "marina-bridge-tower",
+      "file": "library/marina-transfer/marina-bridge-tower.webp",
+      "size": [
+        366,
+        497
+      ],
+      "worldSize": [
+        362.3,
+        492.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "base-step",
+          "x": 0.49,
+          "y": 0.92,
+          "type": "foot"
+        },
+        {
+          "id": "middle-step",
+          "x": 0.48,
+          "y": 0.77,
+          "type": "both"
+        },
+        {
+          "id": "upper-step",
+          "x": 0.51,
+          "y": 0.47,
+          "type": "both"
+        },
+        {
+          "id": "brick-cap",
+          "x": 0.48,
+          "y": 0.12,
+          "type": "hand"
+        }
+      ],
+      "use": "tall vertical transfer landmark",
+      "mounts": {
+        "hinge": [
+          0.84,
+          0.22
+        ],
+        "winch": [
+          0.57,
+          0.51
+        ]
+      }
+    },
+    {
+      "id": "marina-bridge-deck",
+      "file": "library/marina-transfer/marina-bridge-deck.webp",
+      "size": [
+        560,
+        142
+      ],
+      "worldSize": [
+        318.0,
+        80.6
+      ],
+      "pivot": [
+        0.11,
+        0.53
+      ],
+      "grabs": [
+        {
+          "id": "near-grip",
+          "x": 0.3,
+          "y": 0.27,
+          "type": "both"
+        },
+        {
+          "id": "middle-grip",
+          "x": 0.57,
+          "y": 0.27,
+          "type": "both"
+        },
+        {
+          "id": "far-grip",
+          "x": 0.88,
+          "y": 0.27,
+          "type": "both"
+        }
+      ],
+      "use": "pivoting bridge deck"
+    },
+    {
+      "id": "marina-winch-spool",
+      "file": "library/marina-transfer/marina-winch-spool.webp",
+      "size": [
+        402,
+        412
+      ],
+      "worldSize": [
+        131.7,
+        135.0
+      ],
+      "pivot": [
+        0.52,
+        0.54
+      ],
+      "grabs": [
+        {
+          "id": "winch-rim",
+          "x": 0.63,
+          "y": 0.14,
+          "type": "trigger"
+        }
+      ],
+      "use": "drawbridge trigger"
+    },
+    {
+      "id": "marina-fender-drum",
+      "file": "library/marina-transfer/marina-fender-drum.webp",
+      "size": [
+        429,
+        454
+      ],
+      "worldSize": [
+        165.4,
+        175.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "top-step",
+          "x": 0.5,
+          "y": 0.34,
+          "type": "both"
+        },
+        {
+          "id": "low-step",
+          "x": 0.53,
+          "y": 0.8,
+          "type": "both"
+        }
+      ],
+      "use": "short bobbing platform"
+    },
+    {
+      "id": "marina-tide-buoy",
+      "file": "library/marina-transfer/marina-tide-buoy.webp",
+      "size": [
+        372,
+        485
+      ],
+      "worldSize": [
+        109.7,
+        143.0
+      ],
+      "pivot": [
+        0.52,
+        0.68
+      ],
+      "grabs": [
+        {
+          "id": "top-loop",
+          "x": 0.52291,
+          "y": 0.10124,
+          "type": "hand"
+        },
+        {
+          "id": "middle-band",
+          "x": 0.61,
+          "y": 0.57,
+          "type": "both"
+        }
+      ],
+      "use": "bobbing buoy with loop"
+    },
+    {
+      "id": "marina-mooring-hook",
+      "file": "library/marina-transfer/marina-mooring-hook.webp",
+      "size": [
+        349,
+        434
+      ],
+      "worldSize": [
+        53.1,
+        66.0
+      ],
+      "pivot": [
+        0.3,
+        0.2
+      ],
+      "grabs": [
+        {
+          "id": "curled-hook",
+          "x": 0.81,
+          "y": 0.63,
+          "type": "hand"
+        }
+      ],
+      "use": "hinged sidepull"
+    },
+    {
+      "id": "ecoprompt-carbon-gauge",
+      "file": "library/portfolio-switches/ecoprompt-carbon-gauge.webp",
+      "size": [
+        460,
+        455
+      ],
+      "worldSize": [
+        192.0,
+        189.9
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "bottom-shelf",
+          "x": 0.47,
+          "y": 0.88,
+          "type": "hand"
+        },
+        {
+          "id": "top-rim",
+          "x": 0.53,
+          "y": 0.12,
+          "type": "hand"
+        }
+      ],
+      "use": "dial with ledge",
+      "mounts": {
+        "axle": [
+          0.51,
+          0.62
+        ]
+      }
+    },
+    {
+      "id": "ecoprompt-gauge-needle",
+      "file": "library/portfolio-switches/ecoprompt-gauge-needle.webp",
+      "size": [
+        217,
+        370
+      ],
+      "worldSize": [
+        42.2,
+        72.0
+      ],
+      "pivot": [
+        0.39,
+        0.78
+      ],
+      "grabs": [
+        {
+          "id": "needle-tip",
+          "x": 0.83,
+          "y": 0.17,
+          "type": "foot"
+        }
+      ],
+      "use": "separate pivoting pointer"
+    },
+    {
+      "id": "gofundtree-seed-pod",
+      "file": "library/portfolio-switches/gofundtree-seed-pod.webp",
+      "size": [
+        500,
+        406
+      ],
+      "worldSize": [
+        232.0,
+        188.4
+      ],
+      "pivot": [
+        0.52,
+        0.88
+      ],
+      "grabs": [
+        {
+          "id": "upper-knot",
+          "x": 0.87,
+          "y": 0.14,
+          "type": "hand"
+        },
+        {
+          "id": "middle-knot",
+          "x": 0.86,
+          "y": 0.41,
+          "type": "both"
+        },
+        {
+          "id": "lower-knot",
+          "x": 0.78,
+          "y": 0.68,
+          "type": "both"
+        }
+      ],
+      "use": "climbable seed volume"
+    },
+    {
+      "id": "whoosh-sensor-window",
+      "file": "library/portfolio-switches/whoosh-sensor-window.webp",
+      "size": [
+        478,
+        418
+      ],
+      "worldSize": [
+        104.0,
+        90.9
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "sensor-window",
+          "x": 0.62,
+          "y": 0.48,
+          "type": "trigger"
+        },
+        {
+          "id": "lower-ledge",
+          "x": 0.55,
+          "y": 0.86,
+          "type": "hand"
+        }
+      ],
+      "use": "proximity trigger"
+    },
+    {
+      "id": "cardinal-card-turnstile",
+      "file": "library/portfolio-switches/cardinal-card-turnstile.webp",
+      "size": [
+        499,
+        479
+      ],
+      "worldSize": [
+        182.0,
+        174.7
+      ],
+      "pivot": [
+        0.51,
+        0.4
+      ],
+      "grabs": [
+        {
+          "id": "left-paddle",
+          "x": 0.20884,
+          "y": 0.42469,
+          "type": "hand"
+        },
+        {
+          "id": "right-paddle",
+          "x": 0.79116,
+          "y": 0.43096,
+          "type": "hand"
+        },
+        {
+          "id": "bottom-paddle",
+          "x": 0.51,
+          "y": 0.64,
+          "type": "foot"
+        }
+      ],
+      "use": "rotating transfer paddles"
+    },
+    {
+      "id": "ble-relay-beacon",
+      "file": "library/portfolio-switches/ble-relay-beacon.webp",
+      "size": [
+        483,
+        463
+      ],
+      "worldSize": [
+        156.0,
+        149.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "signal-face",
+          "x": 0.58,
+          "y": 0.5,
+          "type": "trigger"
+        },
+        {
+          "id": "base-step",
+          "x": 0.46,
+          "y": 0.81,
+          "type": "both"
+        }
+      ],
+      "use": "tiered signal volume"
+    },
+    {
+      "id": "southpeak-lift-pylon",
+      "file": "library/portfolio-landmarks/southpeak-lift-pylon.webp",
+      "size": [
+        320,
+        506
+      ],
+      "worldSize": [
+        265.6,
+        420.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "lower-step",
+          "x": 0.43,
+          "y": 0.86,
+          "type": "both"
+        },
+        {
+          "id": "middle-step",
+          "x": 0.51,
+          "y": 0.61,
+          "type": "both"
+        },
+        {
+          "id": "upper-step",
+          "x": 0.51,
+          "y": 0.41,
+          "type": "both"
+        },
+        {
+          "id": "crossbar",
+          "x": 0.52,
+          "y": 0.13,
+          "type": "hand"
+        }
+      ],
+      "use": "vertical ski-lift support",
+      "mounts": {
+        "cable": [
+          0.49,
+          0.11
+        ]
+      }
+    },
+    {
+      "id": "southpeak-gondola-car",
+      "file": "library/portfolio-landmarks/southpeak-gondola-car.webp",
+      "size": [
+        405,
+        490
+      ],
+      "worldSize": [
+        171.1,
+        207.0
+      ],
+      "pivot": [
+        0.52,
+        0.1
+      ],
+      "grabs": [
+        {
+          "id": "cabin-rail",
+          "x": 0.52,
+          "y": 0.82,
+          "type": "both"
+        },
+        {
+          "id": "roof-edge",
+          "x": 0.5,
+          "y": 0.4,
+          "type": "hand"
+        }
+      ],
+      "use": "moving gondola"
+    },
+    {
+      "id": "petaid-clinic-front",
+      "file": "library/portfolio-landmarks/petaid-clinic-front.webp",
+      "size": [
+        500,
+        430
+      ],
+      "worldSize": [
+        307.0,
+        264.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "left-sill",
+          "x": 0.23,
+          "y": 0.81,
+          "type": "both"
+        },
+        {
+          "id": "right-sill",
+          "x": 0.79,
+          "y": 0.81,
+          "type": "both"
+        },
+        {
+          "id": "roof-ledge",
+          "x": 0.5,
+          "y": 0.17,
+          "type": "hand"
+        }
+      ],
+      "use": "clinic with sill footholds"
+    },
+    {
+      "id": "moovie-marquee-ladder",
+      "file": "library/portfolio-landmarks/moovie-marquee-ladder.webp",
+      "size": [
+        324,
+        491
+      ],
+      "worldSize": [
+        194.0,
+        294.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "low-step",
+          "x": 0.48,
+          "y": 0.85,
+          "type": "both"
+        },
+        {
+          "id": "middle-step",
+          "x": 0.51,
+          "y": 0.7,
+          "type": "both"
+        },
+        {
+          "id": "upper-step",
+          "x": 0.52,
+          "y": 0.54,
+          "type": "both"
+        },
+        {
+          "id": "clap-bar",
+          "x": 0.5387,
+          "y": 0.17347,
+          "type": "hand"
+        }
+      ],
+      "use": "marquee ladder"
+    },
+    {
+      "id": "hilabels-parcel-sorter",
+      "file": "library/portfolio-landmarks/hilabels-parcel-sorter.webp",
+      "size": [
+        537,
+        472
+      ],
+      "worldSize": [
+        267.0,
+        234.7
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "low-shelf",
+          "x": 0.7,
+          "y": 0.87,
+          "type": "both"
+        },
+        {
+          "id": "middle-shelf",
+          "x": 0.65,
+          "y": 0.71,
+          "type": "both"
+        },
+        {
+          "id": "upper-shelf",
+          "x": 0.59,
+          "y": 0.53,
+          "type": "both"
+        }
+      ],
+      "use": "parcel conveyor shelves"
+    },
+    {
+      "id": "outfit-sweater-rail",
+      "file": "library/portfolio-landmarks/outfit-sweater-rail.webp",
+      "size": [
+        498,
+        420
+      ],
+      "worldSize": [
+        206.0,
+        173.7
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "lower-rail",
+          "x": 0.53,
+          "y": 0.82,
+          "type": "both"
+        },
+        {
+          "id": "left-hanger",
+          "x": 0.28,
+          "y": 0.24,
+          "type": "hand"
+        },
+        {
+          "id": "top-rail",
+          "x": 0.51911,
+          "y": 0.11217,
+          "type": "hand"
+        }
+      ],
+      "use": "textured hanging grips"
     }
   ],
   "worldSize": "Suggested game sizing with the full standing climber height set to 100 units. Keep the file aspect ratio.",
@@ -2484,18 +3507,34 @@
       "shield-pinch",
       "obscurafy-film-canister",
       "flash-burst",
-      "reveal-crimp"
+      "reveal-crimp",
+      "obscurafy-film-ladder",
+      "obscurafy-spoked-reel",
+      "obscurafy-privacy-slider",
+      "obscurafy-viewfinder-frame",
+      "obscurafy-shutter-arm",
+      "obscurafy-tile-stack"
     ],
     "ecoprompt": [
       "ecoprompt-greenhouse",
-      "spring-vine"
+      "spring-vine",
+      "ecoprompt-carbon-gauge",
+      "ecoprompt-gauge-needle"
     ],
     "fbm": [
       "marina-cleat",
-      "dock-ladder"
+      "dock-ladder",
+      "marina-bridge-tower",
+      "marina-bridge-deck",
+      "marina-winch-spool",
+      "marina-fender-drum",
+      "marina-tide-buoy",
+      "marina-mooring-hook"
     ],
     "southpeak": [
-      "south-peak-ridge"
+      "south-peak-ridge",
+      "southpeak-lift-pylon",
+      "southpeak-gondola-car"
     ],
     "harborlights": [
       "harbor-lighthouse"
@@ -2511,13 +3550,20 @@
       "saturn-ring",
       "orbit-moon",
       "planet-coral",
-      "clast-moon-timer"
+      "clast-moon-timer",
+      "clast-phone-gate",
+      "clast-padlock",
+      "clast-gate-key",
+      "clast-progress-drum",
+      "clast-asteroid-ledge",
+      "clast-meteor-trail"
     ],
     "looksmith": [
       "looksmith-volume"
     ],
     "blescanner": [
-      "bluetooth-beacon"
+      "bluetooth-beacon",
+      "ble-relay-beacon"
     ],
     "hilabels": [
       "seo-letterpress"
@@ -2525,25 +3571,119 @@
     "whoosh": [
       "whoosh-wheel",
       "brake-lever",
-      "whoosh-radar-light"
+      "whoosh-radar-light",
+      "whoosh-sensor-window"
     ],
     "moovie": [
-      "moovie-clapperboard"
+      "moovie-clapperboard",
+      "moovie-marquee-ladder"
     ],
     "petaid": [
-      "petaid-paw"
+      "petaid-paw",
+      "petaid-clinic-front"
     ],
     "cardinal": [
-      "cardinal-card-stack"
+      "cardinal-card-stack",
+      "cardinal-card-turnstile"
     ],
     "gofundtree": [
-      "gofundtree-branch"
+      "gofundtree-branch",
+      "gofundtree-seed-pod"
     ],
     "outfitmatcher": [
-      "outfit-fabric-swatches"
+      "outfit-fabric-swatches",
+      "outfit-sweater-rail"
     ],
     "hilabelsship": [
-      "shipping-scale-parcel"
+      "shipping-scale-parcel",
+      "hilabels-parcel-sorter"
     ]
+  },
+  "assemblies": {
+    "clast-lock-gate": {
+      "projectId": "clast",
+      "body": "clast-phone-gate",
+      "parts": [
+        {
+          "asset": "clast-padlock",
+          "attachTo": "clast-phone-gate",
+          "mount": "lock",
+          "motion": "rotate"
+        },
+        {
+          "asset": "clast-gate-key",
+          "motion": "swing"
+        }
+      ],
+      "cue": "Bring the key to the lock, then rotate the lock to clear the phone opening."
+    },
+    "obscurafy-film-feed": {
+      "projectId": "obscurafy",
+      "body": "obscurafy-film-ladder",
+      "parts": [
+        {
+          "asset": "obscurafy-spoked-reel",
+          "attachTo": "obscurafy-film-ladder",
+          "mount": "reel",
+          "motion": "rotate"
+        },
+        {
+          "asset": "obscurafy-shutter-arm",
+          "motion": "rotate"
+        },
+        {
+          "asset": "obscurafy-tile-stack",
+          "motion": "translate"
+        }
+      ],
+      "cue": "Pull the shutter arm to advance the film one frame and shift the tile ledges."
+    },
+    "marina-drawbridge": {
+      "projectId": "fbm",
+      "body": "marina-bridge-tower",
+      "parts": [
+        {
+          "asset": "marina-bridge-deck",
+          "attachTo": "marina-bridge-tower",
+          "mount": "hinge",
+          "motion": "rotate"
+        },
+        {
+          "asset": "marina-winch-spool",
+          "attachTo": "marina-bridge-tower",
+          "mount": "winch",
+          "motion": "rotate"
+        },
+        {
+          "asset": "marina-tide-buoy",
+          "motion": "bob"
+        }
+      ],
+      "cue": "Turn the winch to lower the deck. The buoy is an optional timing-based transfer."
+    },
+    "ecoprompt-meter": {
+      "projectId": "ecoprompt",
+      "body": "ecoprompt-carbon-gauge",
+      "parts": [
+        {
+          "asset": "ecoprompt-gauge-needle",
+          "attachTo": "ecoprompt-carbon-gauge",
+          "mount": "axle",
+          "motion": "rotate"
+        }
+      ],
+      "cue": "Rotate the needle around the fixed axle to bring its tip within reach."
+    },
+    "southpeak-lift": {
+      "projectId": "southpeak",
+      "body": "southpeak-lift-pylon",
+      "parts": [
+        {
+          "asset": "southpeak-gondola-car",
+          "motion": "translate-and-sway"
+        }
+      ],
+      "cue": "Climb the pylon and transfer to the suspended cabin as it passes."
+    }
   }
 }

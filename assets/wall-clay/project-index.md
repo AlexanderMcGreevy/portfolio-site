@@ -4,21 +4,21 @@ Look up the portfolio project ID in [manifest.json](manifest.json) to get its sp
 
 | Portfolio project | ID | Clay pieces |
 |---|---|---|
-| Obscurafy | `obscurafy` | [camera body](obscurafy/camera-body.png), [camera lens](obscurafy/camera-lens.png), [shutter button](obscurafy/shutter-button.png), [shield pinch](obscurafy/shield-pinch.png), [obscurafy film canister](library/project-catalog-b/obscurafy-film-canister.webp), [flash burst](effects/flash-burst.png), [reveal crimp](effects/reveal-crimp.png) |
-| EcoPrompt | `ecoprompt` | [ecoprompt greenhouse](library/landmarks/ecoprompt-greenhouse.webp), [spring vine](library/landmarks/spring-vine.webp) |
-| Flying Bridge Marina | `fbm` | [marina cleat](library/project-bits/marina-cleat.webp), [dock ladder](library/landmarks/dock-ladder.webp) |
-| South Peak Resort | `southpeak` | [south peak ridge](library/project-bits/south-peak-ridge.webp) |
+| Obscurafy | `obscurafy` | [camera body](obscurafy/camera-body.png), [camera lens](obscurafy/camera-lens.png), [shutter button](obscurafy/shutter-button.png), [shield pinch](obscurafy/shield-pinch.png), [obscurafy film canister](library/project-catalog-b/obscurafy-film-canister.webp), [flash burst](effects/flash-burst.png), [reveal crimp](effects/reveal-crimp.png), [obscurafy film ladder](library/obscurafy-mechanisms/obscurafy-film-ladder.webp), [obscurafy spoked reel](library/obscurafy-mechanisms/obscurafy-spoked-reel.webp), [obscurafy privacy slider](library/obscurafy-mechanisms/obscurafy-privacy-slider.webp), [obscurafy viewfinder frame](library/obscurafy-mechanisms/obscurafy-viewfinder-frame.webp), [obscurafy shutter arm](library/obscurafy-mechanisms/obscurafy-shutter-arm.webp), [obscurafy tile stack](library/obscurafy-mechanisms/obscurafy-tile-stack.webp) |
+| EcoPrompt | `ecoprompt` | [ecoprompt greenhouse](library/landmarks/ecoprompt-greenhouse.webp), [spring vine](library/landmarks/spring-vine.webp), [ecoprompt carbon gauge](library/portfolio-switches/ecoprompt-carbon-gauge.webp), [ecoprompt gauge needle](library/portfolio-switches/ecoprompt-gauge-needle.webp) |
+| Flying Bridge Marina | `fbm` | [marina cleat](library/project-bits/marina-cleat.webp), [dock ladder](library/landmarks/dock-ladder.webp), [marina bridge tower](library/marina-transfer/marina-bridge-tower.webp), [marina bridge deck](library/marina-transfer/marina-bridge-deck.webp), [marina winch spool](library/marina-transfer/marina-winch-spool.webp), [marina fender drum](library/marina-transfer/marina-fender-drum.webp), [marina tide buoy](library/marina-transfer/marina-tide-buoy.webp), [marina mooring hook](library/marina-transfer/marina-mooring-hook.webp) |
+| South Peak Resort | `southpeak` | [south peak ridge](library/project-bits/south-peak-ridge.webp), [southpeak lift pylon](library/portfolio-landmarks/southpeak-lift-pylon.webp), [southpeak gondola car](library/portfolio-landmarks/southpeak-gondola-car.webp) |
 | Harbor Lights → cms-kit | `harborlights` | [harbor lighthouse](library/project-catalog-a/harbor-lighthouse.webp) |
 | Document Archive & Editor | `platform` | [archive cabinet](library/project-catalog-a/archive-cabinet.webp) |
 | CHIPS Simulation | `clearinghouse` | [payment abacus](library/project-catalog-a/payment-abacus.webp) |
-| Clast | `clast` | [planet lavender](clast/planet-lavender.png), [saturn ring](clast/saturn-ring.png), [orbit moon](clast/orbit-moon.png), [planet coral](clast/planet-coral.png), [clast moon timer](library/project-catalog-b/clast-moon-timer.webp) |
+| Clast | `clast` | [planet lavender](clast/planet-lavender.png), [saturn ring](clast/saturn-ring.png), [orbit moon](clast/orbit-moon.png), [planet coral](clast/planet-coral.png), [clast moon timer](library/project-catalog-b/clast-moon-timer.webp), [clast phone gate](library/clast-mechanisms/clast-phone-gate.webp), [clast padlock](library/clast-mechanisms/clast-padlock.webp), [clast gate key](library/clast-mechanisms/clast-gate-key.webp), [clast progress drum](library/clast-mechanisms/clast-progress-drum.webp), [clast asteroid ledge](library/clast-mechanisms/clast-asteroid-ledge.webp), [clast meteor trail](library/clast-mechanisms/clast-meteor-trail.webp) |
 | LookSmith | `looksmith` | [looksmith volume](library/project-bits/looksmith-volume.webp) |
-| BLE Scanner | `blescanner` | [bluetooth beacon](library/project-bits/bluetooth-beacon.webp) |
+| BLE Scanner | `blescanner` | [bluetooth beacon](library/project-bits/bluetooth-beacon.webp), [ble relay beacon](library/portfolio-switches/ble-relay-beacon.webp) |
 | AI SEO Content Platform | `hilabels` | [seo letterpress](library/project-catalog-a/seo-letterpress.webp) |
-| Whoosh | `whoosh` | [whoosh wheel](library/landmarks/whoosh-wheel.webp), [brake lever](library/project-bits/brake-lever.webp), [whoosh radar light](library/project-catalog-b/whoosh-radar-light.webp) |
-| Moovie | `moovie` | [moovie clapperboard](library/project-catalog-a/moovie-clapperboard.webp) |
-| PetAid | `petaid` | [petaid paw](library/project-catalog-a/petaid-paw.webp) |
-| CARDinal | `cardinal` | [cardinal card stack](library/project-catalog-b/cardinal-card-stack.webp) |
-| GoFundTree | `gofundtree` | [gofundtree branch](library/project-bits/gofundtree-branch.webp) |
-| Colorblind Outfit Matcher | `outfitmatcher` | [outfit fabric swatches](library/project-catalog-b/outfit-fabric-swatches.webp) |
-| HiLabels shipping rules | `hilabelsship` | [shipping scale parcel](library/project-catalog-b/shipping-scale-parcel.webp) |
+| Whoosh | `whoosh` | [whoosh wheel](library/landmarks/whoosh-wheel.webp), [brake lever](library/project-bits/brake-lever.webp), [whoosh radar light](library/project-catalog-b/whoosh-radar-light.webp), [whoosh sensor window](library/portfolio-switches/whoosh-sensor-window.webp) |
+| Moovie | `moovie` | [moovie clapperboard](library/project-catalog-a/moovie-clapperboard.webp), [moovie marquee ladder](library/portfolio-landmarks/moovie-marquee-ladder.webp) |
+| PetAid | `petaid` | [petaid paw](library/project-catalog-a/petaid-paw.webp), [petaid clinic front](library/portfolio-landmarks/petaid-clinic-front.webp) |
+| CARDinal | `cardinal` | [cardinal card stack](library/project-catalog-b/cardinal-card-stack.webp), [cardinal card turnstile](library/portfolio-switches/cardinal-card-turnstile.webp) |
+| GoFundTree | `gofundtree` | [gofundtree branch](library/project-bits/gofundtree-branch.webp), [gofundtree seed pod](library/portfolio-switches/gofundtree-seed-pod.webp) |
+| Colorblind Outfit Matcher | `outfitmatcher` | [outfit fabric swatches](library/project-catalog-b/outfit-fabric-swatches.webp), [outfit sweater rail](library/portfolio-landmarks/outfit-sweater-rail.webp) |
+| HiLabels shipping rules | `hilabelsship` | [shipping scale parcel](library/project-catalog-b/shipping-scale-parcel.webp), [hilabels parcel sorter](library/portfolio-landmarks/hilabels-parcel-sorter.webp) |

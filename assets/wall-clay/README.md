@@ -3,6 +3,7 @@
 The Wall's handmade clay sprite library spans tiny footholds, gym holds, tabletop contraptions, and landmarks. Every portfolio project has an asset entry.
 
 - [Library contact sheet](library-preview.jpg) shows the expansion, including the baby-head hold, its clay colors, and angled views.
+- [Portfolio mechanisms sheet](mechanisms-preview.jpg) shows the second set of project obstacles and moving parts.
 - [Angle studies](angles-preview.jpg) show the planet, camera, and canoe from different sides.
 - [Scale lineup](scale-preview.jpg) compares handholds, footholds, and oversized objects at their proposed in-game sizes.
 - [Project index](project-index.md) links each portfolio project to its pieces.
@@ -10,7 +11,7 @@ The Wall's handmade clay sprite library spans tiny footholds, gym holds, tableto
 
 ## Using the sprites
 
-[manifest.json](manifest.json) lists each image, its native size, suggested world size, a pivot, and any suggested grab points. The first set uses PNG; the expansion uses transparent WebP. Coordinates are normalized to the corresponding PNG, with origin at the upper-left. Convert each grab point to object-local pixels, then apply the same transform you use to draw its sprite. An attached hand should follow that transformed point as the object moves.
+[manifest.json](manifest.json) lists each image, its native size, suggested world size, a pivot, and any suggested grab points. The first set uses PNG; the expansion uses transparent WebP. Coordinates are normalized to the corresponding PNG, with origin at the upper-left. The same coordinates apply to the WebP sprites. Convert each grab point to object-local pixels, then apply the same transform you use to draw its sprite. An attached hand should follow that transformed point as the object moves.
 
 Use `worldSize` as the proposed width and height with the standing climber set to 100 game units tall. The toe chip is 10 units across and the Presidential Ridge is 680 units wide. Image dimensions describe the source files. Tune jump distances after choosing the world scale. The grab types describe intended hand or foot contact. The points and timings are starting values for playtesting.
 
@@ -41,6 +42,16 @@ Use the camera body's `lens` and `shutter` mounts from the manifest. Start with 
 ## Mowglis · weight-shift crossing
 
 Place the rock jug below the canoe as the entry hold and use the paddle and life ring as separate transitions. Rotate the canoe as a single rigid assembly around its pivot. Let its grab points rotate with it. Ease it toward the side the player's weight loads, about 18 degrees to either side to start. A small wobble before it tips helps players read the motion. Put one exit within reach near each end of the tilt.
+
+## Portfolio mechanisms
+
+The `assemblies` entries in [manifest.json](manifest.json) suggest how to attach separate 2D parts. Match the child sprite’s pivot to the named mount on the base, after applying its world size. Players holding the part should follow that part’s transform.
+
+- **Clast lock gate.** Hang the padlock across the phone frame and swing the key into reach. The stepped progress drum can serve as a separate rotating transfer.
+- **Obscurafy film feed.** Mount the reel over the film ladder. A pull of the shutter arm can move the tile stack exactly one frame height.
+- **Marina drawbridge.** Place the deck’s left pivot on the tower hinge and lower it with the separate winch. Use the fender drum and buoy for a route below the deck.
+- **EcoPrompt meter.** Attach the needle’s tail to the center axle of the gauge. Its tip can carry a temporary foothold as the dial moves.
+- **South Peak lift.** Sway the climbing cabin below its hanging bracket while translating it past the pylon’s ledges.
 
 ## Shared pieces
 
