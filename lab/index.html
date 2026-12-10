@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The Wall lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<main class="index">
+  <p class="kicker">The Wall · mechanics lab · not linked from the site</p>
+  <h1>Four ways<br>to fall<span>.</span></h1>
+  <p>Four Foddian prototypes that climb the same portfolio, from base camp through Obscurafy, Clast, Whoosh, EcoPrompt and Harbor Lights to South Peak. Each one uses the clay assets with sprite-accurate collision. The point is to compare how they <em>feel</em>. Art and level design come later.</p>
+  <div class="cards">
+    <a class="card" href="reach.html">
+      <span class="tag">A · limbs</span>
+      <h2>Reach</h2>
+      <p>One mouse button per hand. Close a hand and it grabs what it touches. Drag down to pull yourself up, then flick and release to dyno. Your other arm locks off and slowly straightens.</p>
+      <div class="ctl">LMB / RMB (or A / D) hands · mouse moves</div>
+    </a>
+    <a class="card" href="hammer.html">
+      <span class="tag">B · tool</span>
+      <h2>Axe</h2>
+      <p>Stuck in a chalk bag with an ice axe. The axe head bites anything solid, and then you move instead. Hook, haul, vault and fling. No checkpoints, and nothing catches you on the way down.</p>
+      <div class="ctl">mouse only</div>
+    </a>
+    <a class="card" href="jump.html">
+      <span class="tag">C · charge</span>
+      <h2>Charge</h2>
+      <p>Hold to charge, release to jump. No air control. Walls bounce you back and sloped clay slides you off. The camera cuts between fixed screens, so a missed jump can drop you several of them.</p>
+      <div class="ctl">← → walk · hold Space, release to jump</div>
+    </a>
+    <a class="card" href="swing.html">
+      <span class="tag">D · momentum</span>
+      <h2>Swing</h2>
+      <p>Hang from one hand, pump, pull up to whip faster, let go and time the catch. You can only grab at the moment you press. Moving holds include the Whoosh wheel, the Clast moon and the South Peak gondola.</p>
+      <div class="ctl">hold Space hang · ← → pump · ↑ pull</div>
+    </a>
+  </div>
+  <section class="notes">
+    <h3>In every mockup</h3>
+    <ul>
+      <li><kbd>T</kbd> opens a live tuning panel (gravity, reach, friction…). Values aren't saved, so note the ones that feel right.</li>
+      <li><kbd>⇧1</kbd>–<kbd>⇧7</kbd> skip to a section for testing. <kbd>R</kbd> restarts. <kbd>H</kbd> hides the help.</li>
+      <li>Climbing near a project's clay object reveals that project. Falls over about 3 m are counted and shown.</li>
+      <li>Routes are generated from a fixed seed, so each one is the same every time and you can learn it.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
