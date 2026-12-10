@@ -4008,6 +4008,930 @@
       ],
       "grabs": [],
       "use": "decorative effect"
+    },
+    {
+      "id": "gym-orange-bucket-jug",
+      "file": "library/procedural-jugs/gym-orange-bucket-jug.webp",
+      "size": [
+        338,
+        387
+      ],
+      "worldSize": [
+        57.6,
+        66.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.49852,
+          "y": 0.25907,
+          "type": "hand"
+        }
+      ],
+      "gripType": "jug"
+    },
+    {
+      "id": "gym-cyan-crescent-jug",
+      "file": "library/procedural-jugs/gym-cyan-crescent-jug.webp",
+      "size": [
+        401,
+        297
+      ],
+      "worldSize": [
+        56.0,
+        41.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.48,
+          "y": 0.32432,
+          "type": "hand"
+        }
+      ],
+      "gripType": "jug"
+    },
+    {
+      "id": "gym-red-scoop-jug",
+      "file": "library/procedural-jugs/gym-red-scoop-jug.webp",
+      "size": [
+        373,
+        389
+      ],
+      "worldSize": [
+        69.0,
+        72.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.5,
+          "y": 0.26031,
+          "type": "hand"
+        }
+      ],
+      "gripType": "jug"
+    },
+    {
+      "id": "gym-yellow-bar-jug",
+      "file": "library/procedural-jugs/gym-yellow-bar-jug.webp",
+      "size": [
+        409,
+        208
+      ],
+      "worldSize": [
+        82.0,
+        41.7
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.5,
+          "y": 0.26087,
+          "type": "hand"
+        }
+      ],
+      "gripType": "jug"
+    },
+    {
+      "id": "gym-lavender-horn-jug",
+      "file": "library/procedural-jugs/gym-lavender-horn-jug.webp",
+      "size": [
+        371,
+        283
+      ],
+      "worldSize": [
+        53.0,
+        40.4
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.5,
+          "y": 0.25887,
+          "type": "hand"
+        }
+      ],
+      "gripType": "jug"
+    },
+    {
+      "id": "gym-green-match-rail",
+      "file": "library/procedural-jugs/gym-green-match-rail.webp",
+      "size": [
+        477,
+        139
+      ],
+      "worldSize": [
+        126.0,
+        36.7
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.27101,
+          "y": 0.28986,
+          "type": "hand"
+        },
+        {
+          "id": "grip-2",
+          "x": 0.7395,
+          "y": 0.28986,
+          "type": "hand"
+        }
+      ],
+      "gripType": "rail"
+    },
+    {
+      "id": "gym-navy-rounded-rail",
+      "file": "library/procedural-jugs/gym-navy-rounded-rail.webp",
+      "size": [
+        408,
+        147
+      ],
+      "worldSize": [
+        91.0,
+        32.8
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.27027,
+          "y": 0.28767,
+          "type": "hand"
+        },
+        {
+          "id": "grip-2",
+          "x": 0.73956,
+          "y": 0.28767,
+          "type": "hand"
+        }
+      ],
+      "gripType": "rail"
+    },
+    {
+      "id": "gym-cream-stepped-rail",
+      "file": "library/procedural-jugs/gym-cream-stepped-rail.webp",
+      "size": [
+        384,
+        223
+      ],
+      "worldSize": [
+        104.0,
+        60.4
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.26893,
+          "y": 0.41441,
+          "type": "hand"
+        },
+        {
+          "id": "grip-2",
+          "x": 0.7389,
+          "y": 0.28829,
+          "type": "hand"
+        }
+      ],
+      "gripType": "rail"
+    },
+    {
+      "id": "gym-coral-ledge-rail",
+      "file": "library/procedural-jugs/gym-coral-ledge-rail.webp",
+      "size": [
+        447,
+        230
+      ],
+      "worldSize": [
+        75.0,
+        38.6
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.26906,
+          "y": 0.28821,
+          "type": "hand"
+        },
+        {
+          "id": "grip-2",
+          "x": 0.73991,
+          "y": 0.28821,
+          "type": "hand"
+        }
+      ],
+      "gripType": "rail"
+    },
+    {
+      "id": "gym-pink-flat-crimp",
+      "file": "library/procedural-technical/gym-pink-flat-crimp.webp",
+      "size": [
+        322,
+        156
+      ],
+      "worldSize": [
+        30.0,
+        14.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.50156,
+          "y": 0.25806,
+          "type": "hand"
+        }
+      ],
+      "gripType": "crimp"
+    },
+    {
+      "id": "gym-violet-rib-crimp",
+      "file": "library/procedural-technical/gym-violet-rib-crimp.webp",
+      "size": [
+        352,
+        219
+      ],
+      "worldSize": [
+        41.0,
+        25.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.49858,
+          "y": 0.26147,
+          "type": "hand"
+        }
+      ],
+      "gripType": "crimp"
+    },
+    {
+      "id": "gym-ochre-angle-crimp",
+      "file": "library/procedural-technical/gym-ochre-angle-crimp.webp",
+      "size": [
+        356,
+        226
+      ],
+      "worldSize": [
+        39.0,
+        24.8
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.54085,
+          "y": 0.30667,
+          "type": "hand"
+        }
+      ],
+      "gripType": "crimp"
+    },
+    {
+      "id": "gym-blue-vertical-pinch",
+      "file": "library/procedural-technical/gym-blue-vertical-pinch.webp",
+      "size": [
+        257,
+        400
+      ],
+      "worldSize": [
+        39.2,
+        61.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.35156,
+          "y": 0.4812,
+          "type": "hand"
+        }
+      ],
+      "gripType": "pinch"
+    },
+    {
+      "id": "gym-olive-block-pinch",
+      "file": "library/procedural-technical/gym-olive-block-pinch.webp",
+      "size": [
+        402,
+        302
+      ],
+      "worldSize": [
+        69.0,
+        51.8
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.34913,
+          "y": 0.47841,
+          "type": "hand"
+        }
+      ],
+      "gripType": "pinch"
+    },
+    {
+      "id": "gym-salmon-flare-pinch",
+      "file": "library/procedural-technical/gym-salmon-flare-pinch.webp",
+      "size": [
+        371,
+        352
+      ],
+      "worldSize": [
+        55.0,
+        52.2
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.34865,
+          "y": 0.47863,
+          "type": "hand"
+        }
+      ],
+      "gripType": "pinch"
+    },
+    {
+      "id": "gym-purple-offset-sidepull",
+      "file": "library/procedural-technical/gym-purple-offset-sidepull.webp",
+      "size": [
+        383,
+        350
+      ],
+      "worldSize": [
+        57.0,
+        52.1
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.7199,
+          "y": 0.40115,
+          "type": "hand"
+        }
+      ],
+      "gripType": "sidepull"
+    },
+    {
+      "id": "gym-orange-hook-sidepull",
+      "file": "library/procedural-technical/gym-orange-hook-sidepull.webp",
+      "size": [
+        369,
+        375
+      ],
+      "worldSize": [
+        48.2,
+        49.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.70924,
+          "y": 0.39305,
+          "type": "hand"
+        }
+      ],
+      "gripType": "sidepull"
+    },
+    {
+      "id": "gym-green-shell-undercling",
+      "file": "library/procedural-technical/gym-green-shell-undercling.webp",
+      "size": [
+        402,
+        321
+      ],
+      "worldSize": [
+        64.0,
+        51.1
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.46883,
+          "y": 0.75,
+          "type": "hand"
+        }
+      ],
+      "gripType": "undercling"
+    },
+    {
+      "id": "gym-teal-dome-sloper",
+      "file": "library/procedural-slopers/gym-teal-dome-sloper.webp",
+      "size": [
+        354,
+        338
+      ],
+      "worldSize": [
+        79.0,
+        75.4
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.50142,
+          "y": 0.26113,
+          "type": "hand"
+        }
+      ],
+      "gripType": "sloper"
+    },
+    {
+      "id": "gym-gray-oval-sloper",
+      "file": "library/procedural-slopers/gym-gray-oval-sloper.webp",
+      "size": [
+        400,
+        274
+      ],
+      "worldSize": [
+        88.0,
+        60.3
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.50125,
+          "y": 0.26007,
+          "type": "hand"
+        }
+      ],
+      "gripType": "sloper"
+    },
+    {
+      "id": "gym-lilac-blob-sloper",
+      "file": "library/procedural-slopers/gym-lilac-blob-sloper.webp",
+      "size": [
+        426,
+        330
+      ],
+      "worldSize": [
+        73.0,
+        56.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.49882,
+          "y": 0.2614,
+          "type": "hand"
+        }
+      ],
+      "gripType": "sloper"
+    },
+    {
+      "id": "gym-coral-one-pocket",
+      "file": "library/procedural-slopers/gym-coral-one-pocket.webp",
+      "size": [
+        281,
+        310
+      ],
+      "worldSize": [
+        39.0,
+        43.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.5,
+          "y": 0.2589,
+          "type": "hand"
+        }
+      ],
+      "gripType": "pocket"
+    },
+    {
+      "id": "gym-yellow-two-pocket",
+      "file": "library/procedural-slopers/gym-yellow-two-pocket.webp",
+      "size": [
+        367,
+        307
+      ],
+      "worldSize": [
+        51.0,
+        42.7
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.5,
+          "y": 0.26144,
+          "type": "hand"
+        }
+      ],
+      "gripType": "pocket"
+    },
+    {
+      "id": "gym-blue-three-pocket",
+      "file": "library/procedural-slopers/gym-blue-three-pocket.webp",
+      "size": [
+        443,
+        300
+      ],
+      "worldSize": [
+        65.0,
+        44.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.5,
+          "y": 0.26087,
+          "type": "hand"
+        }
+      ],
+      "gripType": "pocket"
+    },
+    {
+      "id": "gym-cream-triangle-volume",
+      "file": "library/procedural-slopers/gym-cream-triangle-volume.webp",
+      "size": [
+        364,
+        339
+      ],
+      "worldSize": [
+        152.0,
+        141.6
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.50138,
+          "y": 0.26036,
+          "type": "both"
+        }
+      ],
+      "gripType": "volume"
+    },
+    {
+      "id": "gym-plum-trapezoid-volume",
+      "file": "library/procedural-slopers/gym-plum-trapezoid-volume.webp",
+      "size": [
+        445,
+        281
+      ],
+      "worldSize": [
+        188.0,
+        118.7
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.5,
+          "y": 0.26071,
+          "type": "both"
+        }
+      ],
+      "gripType": "volume"
+    },
+    {
+      "id": "gym-green-facet-volume",
+      "file": "library/procedural-slopers/gym-green-facet-volume.webp",
+      "size": [
+        461,
+        339
+      ],
+      "worldSize": [
+        205.0,
+        150.7
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.5,
+          "y": 0.26036,
+          "type": "both"
+        }
+      ],
+      "gripType": "volume"
+    },
+    {
+      "id": "gym-orange-screw-foothold",
+      "file": "library/procedural-feet/gym-orange-screw-foothold.webp",
+      "size": [
+        293,
+        201
+      ],
+      "worldSize": [
+        12.0,
+        8.2
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.5,
+          "y": 0.26,
+          "type": "foot"
+        }
+      ],
+      "gripType": "foothold"
+    },
+    {
+      "id": "gym-pink-wedge-foothold",
+      "file": "library/procedural-feet/gym-pink-wedge-foothold.webp",
+      "size": [
+        262,
+        189
+      ],
+      "worldSize": [
+        17.0,
+        12.3
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.51341,
+          "y": 0.2766,
+          "type": "foot"
+        }
+      ],
+      "gripType": "foothold"
+    },
+    {
+      "id": "gym-red-nub-foothold",
+      "file": "library/procedural-feet/gym-red-nub-foothold.webp",
+      "size": [
+        286,
+        271
+      ],
+      "worldSize": [
+        14.0,
+        13.3
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.49825,
+          "y": 0.25926,
+          "type": "foot"
+        }
+      ],
+      "gripType": "foothold"
+    },
+    {
+      "id": "gym-white-ledge-foothold",
+      "file": "library/procedural-feet/gym-white-ledge-foothold.webp",
+      "size": [
+        376,
+        177
+      ],
+      "worldSize": [
+        24.0,
+        11.3
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.50133,
+          "y": 0.26136,
+          "type": "foot"
+        }
+      ],
+      "gripType": "foothold"
+    },
+    {
+      "id": "gym-blue-triangle-foothold",
+      "file": "library/procedural-feet/gym-blue-triangle-foothold.webp",
+      "size": [
+        291,
+        255
+      ],
+      "worldSize": [
+        19.0,
+        16.6
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.5,
+          "y": 0.25984,
+          "type": "foot"
+        }
+      ],
+      "gripType": "foothold"
+    },
+    {
+      "id": "gym-yellow-step-foothold",
+      "file": "library/procedural-feet/gym-yellow-step-foothold.webp",
+      "size": [
+        329,
+        243
+      ],
+      "worldSize": [
+        21.0,
+        15.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.5,
+          "y": 0.26033,
+          "type": "foot"
+        }
+      ],
+      "gripType": "foothold"
+    },
+    {
+      "id": "gym-purple-dish-foothold",
+      "file": "library/procedural-feet/gym-purple-dish-foothold.webp",
+      "size": [
+        332,
+        255
+      ],
+      "worldSize": [
+        23.0,
+        17.7
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.49849,
+          "y": 0.25984,
+          "type": "foot"
+        }
+      ],
+      "gripType": "foothold"
+    },
+    {
+      "id": "gym-teal-rail-foothold",
+      "file": "library/procedural-feet/gym-teal-rail-foothold.webp",
+      "size": [
+        362,
+        127
+      ],
+      "worldSize": [
+        29.0,
+        10.2
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.49861,
+          "y": 0.2619,
+          "type": "foot"
+        }
+      ],
+      "gripType": "foothold"
+    },
+    {
+      "id": "gym-gray-ramp-foothold",
+      "file": "library/procedural-feet/gym-gray-ramp-foothold.webp",
+      "size": [
+        374,
+        249
+      ],
+      "worldSize": [
+        27.0,
+        18.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip-1",
+          "x": 0.49866,
+          "y": 0.25806,
+          "type": "foot"
+        }
+      ],
+      "gripType": "foothold"
     }
   ],
   "worldSize": "Suggested game sizing with the full standing climber height set to 100 units. Keep the file aspect ratio.",
@@ -4309,5 +5233,63 @@
       ],
       "placement": "repeat"
     }
-  ]
+  ],
+  "proceduralHoldPool": {
+    "jug": [
+      "gym-orange-bucket-jug",
+      "gym-cyan-crescent-jug",
+      "gym-red-scoop-jug",
+      "gym-yellow-bar-jug",
+      "gym-lavender-horn-jug"
+    ],
+    "rail": [
+      "gym-green-match-rail",
+      "gym-navy-rounded-rail",
+      "gym-cream-stepped-rail",
+      "gym-coral-ledge-rail"
+    ],
+    "crimp": [
+      "gym-pink-flat-crimp",
+      "gym-violet-rib-crimp",
+      "gym-ochre-angle-crimp"
+    ],
+    "pinch": [
+      "gym-blue-vertical-pinch",
+      "gym-olive-block-pinch",
+      "gym-salmon-flare-pinch"
+    ],
+    "sidepull": [
+      "gym-purple-offset-sidepull",
+      "gym-orange-hook-sidepull"
+    ],
+    "undercling": [
+      "gym-green-shell-undercling"
+    ],
+    "sloper": [
+      "gym-teal-dome-sloper",
+      "gym-gray-oval-sloper",
+      "gym-lilac-blob-sloper"
+    ],
+    "pocket": [
+      "gym-coral-one-pocket",
+      "gym-yellow-two-pocket",
+      "gym-blue-three-pocket"
+    ],
+    "volume": [
+      "gym-cream-triangle-volume",
+      "gym-plum-trapezoid-volume",
+      "gym-green-facet-volume"
+    ],
+    "foothold": [
+      "gym-orange-screw-foothold",
+      "gym-pink-wedge-foothold",
+      "gym-red-nub-foothold",
+      "gym-white-ledge-foothold",
+      "gym-blue-triangle-foothold",
+      "gym-yellow-step-foothold",
+      "gym-purple-dish-foothold",
+      "gym-teal-rail-foothold",
+      "gym-gray-ramp-foothold"
+    ]
+  }
 }

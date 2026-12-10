@@ -69,3 +69,7 @@ The ticket booth, lantern cage, and camp bell have suggested long edges of 520, 
 ## Repeating walls
 
 The `wallTiles` entries point to 512-pixel square materials that repeat horizontally and vertically. Keep the route and handholds on top as separate objects. [Tiled wall preview](wall-tiles-preview.jpg)
+
+## Procedural gym holds
+
+The `proceduralHoldPool` in the manifest groups ordinary climbing grips by type. Each ID resolves to a transparent sprite, a suggested world size, and one or more grab points. The sizes range from small toe chips to large volumes. Treat the points as placement hints and rotate them with the sprite. For a reachable route, place a sequence of hand and foot contacts first, then choose artwork from the matching pools. [Gym hold contact sheet](procedural-holds-preview.jpg)
