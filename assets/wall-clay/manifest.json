@@ -3504,6 +3504,510 @@
         }
       ],
       "use": "textured hanging grips"
+    },
+    {
+      "id": "harbor-lantern-cage",
+      "file": "library/fresh-studio/harbor-lantern-cage.webp",
+      "size": [
+        437,
+        500
+      ],
+      "worldSize": [
+        358.3,
+        410.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.47936,
+          "y": 0.18036,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "harbor-fresnel-lens",
+      "file": "library/fresh-studio/harbor-fresnel-lens.webp",
+      "size": [
+        389,
+        478
+      ],
+      "worldSize": [
+        72.4,
+        89.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.47938,
+          "y": 0.55975,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "looksmith-turntable",
+      "file": "library/fresh-studio/looksmith-turntable.webp",
+      "size": [
+        448,
+        401
+      ],
+      "worldSize": [
+        210.0,
+        188.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.49888,
+          "y": 0.25,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "looksmith-open-polyhedron",
+      "file": "library/fresh-studio/looksmith-open-polyhedron.webp",
+      "size": [
+        465,
+        490
+      ],
+      "worldSize": [
+        144.2,
+        152.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.49353,
+          "y": 0.14519,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "moovie-popcorn-rim",
+      "file": "library/fresh-studio/moovie-popcorn-rim.webp",
+      "size": [
+        454,
+        499
+      ],
+      "worldSize": [
+        94.6,
+        104.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.4989,
+          "y": 0.22088,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "moovie-ticket-booth",
+      "file": "library/fresh-studio/moovie-ticket-booth.webp",
+      "size": [
+        417,
+        502
+      ],
+      "worldSize": [
+        432.0,
+        520.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.5,
+          "y": 0.66068,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "summit-raven-vane",
+      "file": "library/fresh-trails/summit-raven-vane.webp",
+      "size": [
+        434,
+        503
+      ],
+      "worldSize": [
+        120.8,
+        140.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.51039,
+          "y": 0.21912,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "folded-trail-map",
+      "file": "library/fresh-trails/folded-trail-map.webp",
+      "size": [
+        487,
+        406
+      ],
+      "worldSize": [
+        200.0,
+        166.7
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.47942,
+          "y": 0.52099,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "mowglis-camp-bell",
+      "file": "library/fresh-trails/mowglis-camp-bell.webp",
+      "size": [
+        456,
+        437
+      ],
+      "worldSize": [
+        390.0,
+        373.8
+      ],
+      "pivot": [
+        0.5,
+        0.12
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.4989,
+          "y": 0.47936,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "mowglis-rope-knot",
+      "file": "library/fresh-trails/mowglis-rope-knot.webp",
+      "size": [
+        368,
+        464
+      ],
+      "worldSize": [
+        60.3,
+        76.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.50136,
+          "y": 0.52052,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "ice-axe-hold",
+      "file": "library/fresh-trails/ice-axe-hold.webp",
+      "size": [
+        368,
+        501
+      ],
+      "worldSize": [
+        91.8,
+        125.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.46866,
+          "y": 0.25,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "climbing-chalk-bag",
+      "file": "library/fresh-trails/climbing-chalk-bag.webp",
+      "size": [
+        389,
+        469
+      ],
+      "worldSize": [
+        60.5,
+        73.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.47938,
+          "y": 0.27991,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "petaid-stethoscope-loop",
+      "file": "library/fresh-devices/petaid-stethoscope-loop.webp",
+      "size": [
+        467,
+        484
+      ],
+      "worldSize": [
+        127.4,
+        132.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.51717,
+          "y": 0.77847,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "cardinal-dispenser",
+      "file": "library/fresh-devices/cardinal-dispenser.webp",
+      "size": [
+        423,
+        476
+      ],
+      "worldSize": [
+        142.2,
+        160.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.51896,
+          "y": 0.53053,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "ble-signal-dish",
+      "file": "library/fresh-devices/ble-signal-dish.webp",
+      "size": [
+        400,
+        486
+      ],
+      "worldSize": [
+        118.5,
+        144.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.49123,
+          "y": 0.23093,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "gofundtree-sapling-basket",
+      "file": "library/fresh-devices/gofundtree-sapling-basket.webp",
+      "size": [
+        378,
+        508
+      ],
+      "worldSize": [
+        126.5,
+        170.0
+      ],
+      "pivot": [
+        0.5,
+        0.12
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.51989,
+          "y": 0.57002,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "southpeak-groomer-tread",
+      "file": "library/fresh-devices/southpeak-groomer-tread.webp",
+      "size": [
+        645,
+        409
+      ],
+      "worldSize": [
+        227.0,
+        143.9
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.5295,
+          "y": 0.44118,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "ecoprompt-leaf-counterweight",
+      "file": "library/fresh-devices/ecoprompt-leaf-counterweight.webp",
+      "size": [
+        378,
+        503
+      ],
+      "worldSize": [
+        88.7,
+        118.0
+      ],
+      "pivot": [
+        0.5,
+        0.12
+      ],
+      "grabs": [
+        {
+          "id": "grip",
+          "x": 0.51989,
+          "y": 0.6494,
+          "type": "hand"
+        }
+      ]
+    },
+    {
+      "id": "clay-wind-gust",
+      "file": "library/fresh-fx/clay-wind-gust.webp",
+      "size": [
+        518,
+        274
+      ],
+      "worldSize": [
+        390.0,
+        206.3
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "decorative effect"
+    },
+    {
+      "id": "harbor-lighthouse-beam",
+      "file": "library/fresh-fx/harbor-lighthouse-beam.webp",
+      "size": [
+        669,
+        435
+      ],
+      "worldSize": [
+        720.0,
+        468.2
+      ],
+      "pivot": [
+        0.1,
+        0.51
+      ],
+      "grabs": [],
+      "use": "decorative effect"
+    },
+    {
+      "id": "harbor-water-splash",
+      "file": "library/fresh-fx/harbor-water-splash.webp",
+      "size": [
+        699,
+        380
+      ],
+      "worldSize": [
+        285.0,
+        154.9
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "decorative effect"
+    },
+    {
+      "id": "clay-impact-burst",
+      "file": "library/fresh-fx/clay-impact-burst.webp",
+      "size": [
+        527,
+        476
+      ],
+      "worldSize": [
+        162.0,
+        146.3
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "grabs": [],
+      "use": "decorative effect"
     }
   ],
   "worldSize": "Suggested game sizing with the full standing climber height set to 100 units. Keep the file aspect ratio.",
@@ -3527,7 +4031,8 @@
       "ecoprompt-greenhouse",
       "spring-vine",
       "ecoprompt-carbon-gauge",
-      "ecoprompt-gauge-needle"
+      "ecoprompt-gauge-needle",
+      "ecoprompt-leaf-counterweight"
     ],
     "fbm": [
       "marina-cleat",
@@ -3542,10 +4047,15 @@
     "southpeak": [
       "south-peak-ridge",
       "southpeak-lift-pylon",
-      "southpeak-gondola-car"
+      "southpeak-gondola-car",
+      "southpeak-groomer-tread"
     ],
     "harborlights": [
-      "harbor-lighthouse"
+      "harbor-lighthouse",
+      "harbor-lantern-cage",
+      "harbor-fresnel-lens",
+      "harbor-lighthouse-beam",
+      "harbor-water-splash"
     ],
     "platform": [
       "archive-cabinet"
@@ -3567,11 +4077,14 @@
       "clast-meteor-trail"
     ],
     "looksmith": [
-      "looksmith-volume"
+      "looksmith-volume",
+      "looksmith-turntable",
+      "looksmith-open-polyhedron"
     ],
     "blescanner": [
       "bluetooth-beacon",
-      "ble-relay-beacon"
+      "ble-relay-beacon",
+      "ble-signal-dish"
     ],
     "hilabels": [
       "seo-letterpress"
@@ -3584,19 +4097,24 @@
     ],
     "moovie": [
       "moovie-clapperboard",
-      "moovie-marquee-ladder"
+      "moovie-marquee-ladder",
+      "moovie-popcorn-rim",
+      "moovie-ticket-booth"
     ],
     "petaid": [
       "petaid-paw",
-      "petaid-clinic-front"
+      "petaid-clinic-front",
+      "petaid-stethoscope-loop"
     ],
     "cardinal": [
       "cardinal-card-stack",
-      "cardinal-card-turnstile"
+      "cardinal-card-turnstile",
+      "cardinal-dispenser"
     ],
     "gofundtree": [
       "gofundtree-branch",
-      "gofundtree-seed-pod"
+      "gofundtree-seed-pod",
+      "gofundtree-sapling-basket"
     ],
     "outfitmatcher": [
       "outfit-fabric-swatches",
@@ -3697,5 +4215,99 @@
   "lettering": {
     "manifest": "lettering/manifest.json",
     "preview": "lettering/preview.jpg"
-  }
+  },
+  "backgrounds": [
+    {
+      "id": "white-mountains-dawn",
+      "file": "backgrounds/white-mountains-dawn.webp",
+      "size": [
+        1672,
+        941
+      ],
+      "placement": "cover"
+    },
+    {
+      "id": "harbor-lights-dusk",
+      "file": "backgrounds/harbor-lights-dusk.webp",
+      "size": [
+        1672,
+        941
+      ],
+      "placement": "cover"
+    }
+  ],
+  "wallTiles": [
+    {
+      "id": "layered-sandstone",
+      "file": "wall-tiles/layered-sandstone.webp",
+      "size": [
+        512,
+        512
+      ],
+      "placement": "repeat"
+    },
+    {
+      "id": "blue-slate",
+      "file": "wall-tiles/blue-slate.webp",
+      "size": [
+        512,
+        512
+      ],
+      "placement": "repeat"
+    },
+    {
+      "id": "chalked-granite",
+      "file": "wall-tiles/chalked-granite.webp",
+      "size": [
+        512,
+        512
+      ],
+      "placement": "repeat"
+    },
+    {
+      "id": "red-conglomerate",
+      "file": "wall-tiles/red-conglomerate.webp",
+      "size": [
+        512,
+        512
+      ],
+      "placement": "repeat"
+    },
+    {
+      "id": "pale-plywood",
+      "file": "wall-tiles/pale-plywood.webp",
+      "size": [
+        512,
+        512
+      ],
+      "placement": "repeat"
+    },
+    {
+      "id": "sage-gym-panel",
+      "file": "wall-tiles/sage-gym-panel.webp",
+      "size": [
+        512,
+        512
+      ],
+      "placement": "repeat"
+    },
+    {
+      "id": "harbor-planks",
+      "file": "wall-tiles/harbor-planks.webp",
+      "size": [
+        512,
+        512
+      ],
+      "placement": "repeat"
+    },
+    {
+      "id": "terracotta-concrete",
+      "file": "wall-tiles/terracotta-concrete.webp",
+      "size": [
+        512,
+        512
+      ],
+      "placement": "repeat"
+    }
+  ]
 }

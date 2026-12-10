@@ -5,6 +5,8 @@ The Wall's handmade clay sprite library spans tiny footholds, gym holds, tableto
 - [Clay lettering](lettering/README.md) has three alphabets with sprite coordinates, spacing, and baseline metrics.
 - [Library contact sheet](library-preview.jpg) shows the expansion, including the baby-head hold, its clay colors, and angled views.
 - [Portfolio mechanisms sheet](mechanisms-preview.jpg) shows the second set of project obstacles and moving parts.
+- [Studio, trail, and device props](studio-trail-preview.jpg) shows the new project holds and large landmarks.
+- [White Mountains dawn](backgrounds/white-mountains-dawn.webp) and [Harbor Lights dusk](backgrounds/harbor-lights-dusk.webp) are full-screen scene backgrounds.
 - [Angle studies](angles-preview.jpg) show the planet, camera, and canoe from different sides.
 - [Scale lineup](scale-preview.jpg) compares handholds, footholds, and oversized objects at their proposed in-game sizes.
 - [Project index](project-index.md) links each portfolio project to its pieces.
@@ -57,3 +59,13 @@ The `assemblies` entries in [manifest.json](manifest.json) suggest how to attach
 ## Shared pieces
 
 Use the clay jug as ordinary route filler. The chalk puff can mark a grab, a foot slip, or a landing. Keep these effects small enough that the underlying holds stay visible.
+
+## Backgrounds and screen effects
+
+The `backgrounds` array lists full-screen images. Size them to cover the viewport and place the climbing route on top. The lighthouse beam, wind gust, splash, and impact burst are transparent overlays with suggested placement sizes and pivots. The beam's offset pivot sits near its narrow end for a lighthouse sweep. Draw these effects separately so they can move or fade without changing the wall.
+
+The ticket booth, lantern cage, and camp bell have suggested long edges of 520, 410, and 390 game units. Use them as landmarks alongside smaller handholds. The scale reference is a 100-unit standing climber.
+
+## Repeating walls
+
+The `wallTiles` entries point to 512-pixel square materials that repeat horizontally and vertically. Keep the route and handholds on top as separate objects. [Tiled wall preview](wall-tiles-preview.jpg)
