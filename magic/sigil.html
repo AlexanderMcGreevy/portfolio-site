@@ -1,0 +1,1433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Alexander McGreevy · Sigil</title>
+<meta name="description" content="Alexander McGreevy's portfolio as a grimoire: draw glyphs to open each chapter.">
+<meta name="theme-color" content="#06040f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Crect x='-16' y='-16' width='32' height='32' rx='7' fill='%2306040f'/%3E%3Ccircle r='10' fill='none' stroke='%237fe9ff' stroke-width='1.6'/%3E%3Cpath d='M0 -8 L7 5 L-7 5 Z' fill='none' stroke='%23c49bff' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Sans+Runic&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg0: #04030b;
+  --bg1: #0b0820;
+  --bg2: #1a1240;
+  --ink: #eee8ff;
+  --muted: #bdb3de;
+  --faint: #8d84b3;
+  --gold: #f3cf86;
+  --cyan: #7fe9ff;
+  --violet: #b48cff;
+  --line: rgba(196, 170, 255, .18);
+  --panel: rgba(11, 8, 27, .9);
+  --c: #7fe9ff;
+  --legend-h: 96px;
+  --serif: 'EB Garamond', 'Iowan Old Style', Georgia, serif;
+  --display: 'Cinzel', 'Trajan Pro', 'Iowan Old Style', Georgia, serif;
+  --runic: 'Noto Sans Runic', 'Segoe UI Historic', 'Apple Symbols', sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  overflow: hidden;
+  background: radial-gradient(1200px 820px at 50% 42%, var(--bg2) 0%, var(--bg1) 42%, var(--bg0) 100%) fixed, var(--bg0);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- the void ---------- */
+.nebula { position: fixed; inset: -20%; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(40% 30% at 22% 30%, rgba(120, 70, 255, .16), transparent 70%),
+    radial-gradient(35% 28% at 78% 62%, rgba(40, 200, 255, .10), transparent 70%),
+    radial-gradient(30% 25% at 60% 18%, rgba(255, 120, 200, .06), transparent 70%),
+    radial-gradient(45% 35% at 40% 80%, rgba(90, 40, 200, .12), transparent 70%);
+  filter: blur(20px);
+  animation: drift 60s ease-in-out infinite alternate;
+}
+@keyframes drift { from { transform: translate3d(-2%, -1%, 0) rotate(0deg); } to { transform: translate3d(2%, 1.5%, 0) rotate(6deg); } }
+.vignette { position: fixed; inset: 0; pointer-events: none; z-index: 3;
+  background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, .55) 100%); }
+#ink { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; touch-action: none; cursor: crosshair; display: block; }
+body.drawing #ink { cursor: none; }
+#flash { position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: 0;
+  background: radial-gradient(circle at var(--fx, 50%) var(--fy, 50%), rgba(var(--frgb, 255,255,255), .32), transparent 55%); }
+#flash.on { animation: flash .9s ease-out; }
+@keyframes flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+
+/* idle sigil behind everything */
+#idle { position: fixed; left: 50%; top: calc((100% - var(--legend-h)) / 2); width: min(92vmin, 760px); aspect-ratio: 1; transform: translate(-50%, -50%);
+  z-index: 1; pointer-events: none; opacity: .13; transition: opacity 1.2s ease; }
+#idle svg { width: 100%; height: 100%; display: block; }
+body.open #idle { opacity: 0; }
+
+/* ---------- top bar ---------- */
+.topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: max(10px, env(safe-area-inset-top)) 16px 10px; pointer-events: none; }
+.topbar > * { pointer-events: auto; }
+.escapes { display: flex; gap: 6px; flex-wrap: wrap; }
+.escapes a { font-family: var(--display); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; color: var(--muted);
+  padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(8, 6, 20, .55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: color .2s, border-color .2s; }
+.escapes a:hover { color: var(--ink); border-color: rgba(243, 207, 134, .5); }
+.brand { position: absolute; left: 50%; transform: translateX(-50%); font-family: var(--display); font-size: 12px; letter-spacing: .32em; text-transform: uppercase; color: var(--muted); white-space: nowrap; opacity: 0; transition: opacity .6s; pointer-events: none; }
+body.open .brand, body.cast-once .brand { opacity: .85; }
+.tally { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 11px; letter-spacing: .14em; color: var(--muted);
+  padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(8, 6, 20, .55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.tally i { width: 7px; height: 7px; transform: rotate(45deg); border: 1px solid rgba(190, 170, 240, .45); display: inline-block; transition: background .4s, box-shadow .4s, border-color .4s; }
+.tally i.lit { background: var(--c); border-color: var(--c); box-shadow: 0 0 8px var(--c); }
+.tally.archmage { color: var(--gold); border-color: rgba(243, 207, 134, .55); }
+.tally .am { display: none; }
+.tally.archmage .am { display: inline; }
+
+/* ---------- first-visit hint ---------- */
+#hint { position: fixed; left: 50%; top: calc((100% - var(--legend-h)) / 2); transform: translate(-50%, -50%); z-index: 5; text-align: center; pointer-events: none;
+  width: min(92vw, 560px); transition: opacity .6s ease, transform .6s ease; }
+#hint h1 { font-family: var(--display); font-weight: 600; font-size: clamp(26px, 5.4vw, 46px); letter-spacing: .08em; margin: 0; line-height: 1.1;
+  background: linear-gradient(180deg, #fff6dc, var(--gold) 60%, #b98a3c); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 18px rgba(243, 207, 134, .25)); }
+#hint .tag { font-family: var(--display); font-size: clamp(11px, 2.4vw, 13px); letter-spacing: .4em; text-transform: uppercase; color: var(--muted); margin: 10px 0 0; }
+#hint .ghost { width: min(46vw, 200px); aspect-ratio: 1; margin: clamp(18px, 4vh, 34px) auto clamp(14px, 3vh, 24px); display: block; overflow: visible; }
+#hint .ghost .g-base { fill: none; stroke: rgba(127, 233, 255, .12); stroke-width: 1.4; stroke-dasharray: 3 7; }
+#hint .ghost .g-run { fill: none; stroke: var(--cyan); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: .22 .78; filter: drop-shadow(0 0 6px var(--cyan));
+  animation: ghost 2.6s linear infinite; }
+@keyframes ghost { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+#hint .say { font-family: var(--display); font-size: clamp(17px, 3.6vw, 22px); letter-spacing: .12em; color: var(--ink); margin: 0; text-shadow: 0 0 20px rgba(127, 233, 255, .35); }
+#hint .or { font-style: italic; color: var(--muted); font-size: 16px; margin: 8px 0 0; }
+body.drawing #hint { opacity: .18; }
+body.open #hint, #hint.gone { opacity: 0; transform: translate(-50%, -46%); }
+
+/* ---------- whisper (toast) ---------- */
+#whisper { position: fixed; left: 50%; bottom: calc(var(--legend-h) + 18px); transform: translate(-50%, 10px); z-index: 30; pointer-events: none;
+  max-width: min(90vw, 520px); text-align: center; font-style: italic; font-size: 17px; color: var(--ink);
+  background: rgba(10, 7, 24, .82); border: 1px solid var(--line); border-radius: 14px; padding: 10px 18px; opacity: 0; transition: opacity .35s, transform .35s;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+#whisper.on { opacity: 1; transform: translate(-50%, 0); }
+body.open.narrow #whisper { bottom: auto; top: 58px; }
+
+/* ---------- grimoire (legend) ---------- */
+#grimoire { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; padding: 8px 16px max(10px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent, rgba(4, 3, 11, .78) 32%, rgba(4, 3, 11, .94)); }
+#grimoire .cap { text-align: center; font-family: var(--display); font-size: 10px; letter-spacing: .34em; text-transform: uppercase; color: var(--faint); margin: 0 0 6px; }
+#grimoire .cap b { color: var(--muted); font-weight: 600; }
+#grimoire ol { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; max-width: 600px; }
+.glyph-btn { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 5px; border-radius: 12px; cursor: pointer;
+  background: rgba(20, 14, 44, .5); border: 1px solid rgba(190, 170, 240, .14); transition: background .25s, border-color .25s, transform .2s; position: relative; }
+.glyph-btn:hover { background: rgba(40, 28, 84, .6); border-color: rgba(190, 170, 240, .35); transform: translateY(-2px); }
+.glyph-btn.current { border-color: var(--c); background: rgba(40, 28, 84, .7); }
+.glyph-btn svg { width: 38px; height: 38px; overflow: visible; }
+.glyph-btn .gb-base { fill: none; stroke: rgba(200, 185, 255, .22); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.glyph-btn .gb-trace { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: trace 5.4s ease-in-out infinite; animation-delay: var(--d, 0s); opacity: .9; }
+.glyph-btn.cast .gb-trace { stroke: var(--c); filter: drop-shadow(0 0 4px var(--c)); }
+.glyph-btn.cast .gb-base { stroke: var(--c); opacity: .45; }
+@keyframes trace { 0% { stroke-dashoffset: 1; opacity: 0; } 6% { opacity: 1; } 40% { stroke-dashoffset: 0; opacity: 1; } 80% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.glyph-btn .gb-label { font-family: var(--display); font-size: 11px; letter-spacing: .08em; color: var(--muted); line-height: 1.1; }
+.glyph-btn .gb-key { position: absolute; top: 4px; right: 6px; font-family: var(--display); font-size: 9px; color: var(--faint); }
+.glyph-btn.cast .gb-label { color: var(--ink); }
+body.archmage .glyph-btn { border-color: rgba(243, 207, 134, .28); }
+
+/* ---------- the magic circle ---------- */
+#circles { position: fixed; z-index: 6; pointer-events: none; left: 0; top: 0; width: 300px; height: 300px; }
+#circles .mc { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; transform-origin: 50% 50%; }
+.mc.bloom { animation: bloom 1.25s cubic-bezier(.16, .9, .24, 1) both; }
+.mc.out { animation: unbloom .6s ease-in both; }
+@keyframes bloom { 0% { opacity: 0; transform: scale(.18) rotate(-120deg); filter: blur(8px); } 60% { opacity: 1; filter: blur(0); } 100% { opacity: 1; transform: scale(1) rotate(0deg); } }
+@keyframes unbloom { to { opacity: 0; transform: scale(1.18); filter: blur(4px); } }
+.mc .ln { fill: none; stroke: var(--c); stroke-width: 1.2; opacity: .55; }
+.mc .ln.b { stroke-width: 2; opacity: .8; }
+.mc .ln.d { stroke-dasharray: 2 7; opacity: .5; }
+.mc .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawln 1.6s cubic-bezier(.5, 0, .2, 1) forwards; animation-delay: var(--d, 0s); }
+@keyframes drawln { to { stroke-dashoffset: 0; } }
+.mc .tick { stroke: var(--c); stroke-width: 1; opacity: .5; fill: none; }
+.mc .node { fill: var(--bg0); stroke: var(--c); stroke-width: 1.4; }
+.mc text { fill: var(--c); }
+.mc .rune-t { font-family: var(--runic); font-size: 17px; opacity: .85; }
+.mc .word-t { font-family: var(--display); font-size: 12.5px; letter-spacing: 1px; opacity: .75; text-transform: uppercase; }
+.mc .fade { opacity: 0; animation: fadein 1.2s ease forwards; animation-delay: var(--d, .4s); }
+@keyframes fadein { to { opacity: 1; } }
+.mc .core-bg { fill: rgba(6, 4, 16, .72); stroke: var(--c); stroke-width: 1.5; }
+.mc .core-glyph { fill: none; stroke: var(--c); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; filter: url(#glow); }
+.mc .core-label { font-family: var(--display); font-size: 17px; letter-spacing: 1px; text-anchor: middle; fill: var(--ink); opacity: 0; transition: opacity .25s; }
+.mc .core-sub { font-family: var(--serif); font-style: italic; font-size: 13px; text-anchor: middle; fill: var(--muted); opacity: 0; transition: opacity .25s; }
+.mc.hovering .core-glyph { opacity: .12; }
+.mc.hovering .core-label, .mc.hovering .core-sub { opacity: 1; }
+.mc .orb .hit { fill: rgba(6, 4, 16, .55); stroke: var(--c); stroke-width: 1; transition: fill .2s, stroke-width .2s; }
+.mc .orb.hot .hit { fill: rgba(60, 200, 255, .2); stroke-width: 2; }
+body.over-orb #ink { cursor: pointer; }
+.sg-ring { fill: none; stroke: currentColor; opacity: .55; }
+.sg-ring2 { fill: none; stroke: currentColor; opacity: .3; }
+.sg-line { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.sg-dot { fill: currentColor; }
+.mc .orb .sg { color: var(--c); }
+.mc .orb .sg-line { stroke-width: 1.6; }
+.mc .orb .sg-ring, .mc .orb .sg-ring2 { stroke-width: .8; }
+
+/* ---------- the chapter panel ---------- */
+#panel { position: fixed; z-index: 10; right: 20px; top: 64px; bottom: calc(var(--legend-h) + 14px); width: min(580px, 46vw);
+  background: var(--panel); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); border-radius: 20px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 30px 80px rgba(0, 0, 0, .55), 0 0 60px color-mix(in srgb, var(--c) 12%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  display: flex; flex-direction: column; opacity: 0; transform: translateX(30px) scale(.98); visibility: hidden;
+  transition: opacity .55s ease, transform .55s cubic-bezier(.2, .9, .2, 1), visibility 0s .55s; touch-action: pan-y; -webkit-user-select: text; user-select: text; }
+#panel.open { opacity: 1; transform: none; visibility: visible; transition: opacity .55s ease, transform .55s cubic-bezier(.2, .9, .2, 1), visibility 0s; }
+.p-head { padding: 18px 22px 14px; border-bottom: 1px solid var(--line); position: relative; flex: none; }
+.p-eyebrow { font-family: var(--display); font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--c); margin: 0; }
+.p-title { font-family: var(--display); font-weight: 600; font-size: 28px; letter-spacing: .06em; margin: 4px 0 2px; color: var(--ink); line-height: 1.15; outline: none; }
+.p-runes { font-family: var(--runic); color: var(--faint); font-size: 14px; letter-spacing: .25em; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+.p-close { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); cursor: pointer; display: grid; place-items: center; color: var(--muted); }
+.p-close:hover { color: var(--ink); border-color: var(--c); }
+.p-body { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 18px 22px 26px; flex: 1; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: rgba(190, 170, 240, .3) transparent; }
+.p-body h3 { font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: .24em; text-transform: uppercase; color: var(--gold); margin: 28px 0 12px; display: flex; align-items: center; gap: 10px; }
+.p-body h3::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(243, 207, 134, .35), transparent); }
+.p-body h3:first-child { margin-top: 4px; }
+.p-body p { margin: 0 0 12px; }
+.lead { font-size: 21px; line-height: 1.45; color: var(--ink); }
+.muted { color: var(--muted); }
+.m { animation: mat .8s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 55ms + 120ms); }
+@keyframes mat { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 8px 0 0; list-style: none; }
+.chips li { font-size: 14px; line-height: 1.2; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(190, 170, 240, .22); color: var(--muted); background: rgba(255, 255, 255, .025); }
+.ghost-btn { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-family: var(--display); font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--c); background: transparent; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius: 999px; padding: 7px 14px; text-decoration: none; transition: background .2s, color .2s; }
+.ghost-btn:hover { background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--ink); }
+.ghost-btn svg { width: 16px; height: 16px; }
+
+/* self */
+.name-big { font-family: var(--display); font-weight: 700; font-size: clamp(28px, 4vw, 36px); line-height: 1.1; letter-spacing: .04em; margin: 0 0 4px;
+  background: linear-gradient(180deg, #fff7e2, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tagline { font-family: var(--display); letter-spacing: .3em; text-transform: uppercase; font-size: 12px; color: var(--muted); margin: 0 0 16px !important; }
+.facts { display: grid; gap: 10px; margin: 18px 0 0; }
+.facts div { display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.facts dt { font-family: var(--display); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--faint); padding-top: 4px; }
+.facts dd { margin: 0; }
+.relics { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.relic { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: rgba(255, 255, 255, .02); }
+.relic h4 { margin: 0; font-family: var(--display); font-size: 15px; letter-spacing: .06em; font-weight: 600; }
+.relic .obj { font-style: italic; font-size: 14px; color: var(--faint); margin: 0 0 6px; }
+.relic p { font-size: 16px; margin: 0; color: var(--muted); }
+
+/* works */
+.works-group { margin-top: 6px; }
+.work-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.work { width: 100%; text-align: left; display: grid; grid-template-columns: 58px 1fr; gap: 14px; align-items: center; padding: 10px 12px; cursor: pointer;
+  border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .02); transition: border-color .2s, background .2s, transform .2s; }
+.work:hover { border-color: color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 7%, transparent); transform: translateX(3px); }
+.work svg { width: 58px; height: 58px; color: var(--c); }
+.work svg .sg-line { stroke-width: 2.2; }
+.work svg .sg-ring, .work svg .sg-ring2 { stroke-width: 1.1; }
+.work:hover svg { animation: spin 9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.work .w-title { font-family: var(--display); font-weight: 600; font-size: 16px; letter-spacing: .04em; display: block; }
+.work .w-award { font-size: 14px; color: var(--gold); display: block; }
+.work .w-one { font-size: 16px; color: var(--muted); display: block; line-height: 1.4; margin-top: 2px; }
+
+/* arts */
+.levels { display: flex; flex-wrap: wrap; gap: 14px; list-style: none; padding: 0; margin: 4px 0 4px; font-size: 15px; color: var(--muted); }
+.levels li { display: flex; align-items: center; gap: 6px; }
+.runes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.rune { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .02); }
+.rune svg { width: 22px; height: 28px; flex: none; overflow: visible; }
+.rune svg path { fill: none; stroke: var(--c); stroke-width: .17; stroke-linecap: round; stroke-linejoin: round; }
+.rune .r-name { font-size: 15.5px; line-height: 1.2; }
+.rune .r-lv { display: block; font-size: 13.5px; font-style: italic; color: var(--faint); line-height: 1.2; margin-top: 1px; }
+.rune.lv3 svg path { stroke: #fff; filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 7px var(--c)); }
+.rune.lv3 { border-color: color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 8%, transparent); }
+.rune.lv2 svg path { opacity: .85; filter: drop-shadow(0 0 2px var(--c)); }
+.rune.lv1 svg path { opacity: .38; }
+.rune.lv1 .r-name { color: var(--muted); }
+.lv-ico { width: 14px; height: 18px; }
+.lv-ico path { fill: none; stroke: var(--c); stroke-width: .2; stroke-linecap: round; }
+.used { font-size: 15px; color: var(--muted); margin: 10px 0 0 !important; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.linkish { background: none; border: none; padding: 0 2px; cursor: pointer; color: var(--c); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--c) 40%, transparent); text-underline-offset: 3px; font-size: inherit; }
+.linkish:hover { color: var(--ink); }
+
+/* path */
+.thread { list-style: none; margin: 0; padding: 0 0 0 4px; position: relative; }
+.thread::before { content: ''; position: absolute; left: 25px; top: 10px; bottom: 10px; width: 2px; background: linear-gradient(180deg, transparent, var(--c), transparent); opacity: .5; }
+.station { display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding: 6px 0 18px; position: relative; }
+.mark { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #0b0820; border: 1.5px solid var(--c); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 40%, transparent); overflow: hidden; position: relative; z-index: 1; }
+.mark img { width: 30px; height: 30px; object-fit: contain; }
+.mark span { font-family: var(--display); font-size: 13px; color: var(--c); }
+.station h4 { margin: 0; font-family: var(--display); font-size: 17px; letter-spacing: .04em; font-weight: 600; line-height: 1.3; }
+.station .role { margin: 2px 0 2px !important; font-size: 16px; color: var(--ink); }
+.station .meta { font-size: 14px; color: var(--faint); margin: 0 0 6px !important; letter-spacing: .02em; }
+.station .line { color: var(--muted); font-size: 16.5px; }
+.peaks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.peak { padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 7%, transparent), transparent 70%); }
+.peak h4 { margin: 0 0 4px; font-family: var(--display); font-size: 15px; letter-spacing: .08em; }
+.peak p { font-size: 16px; color: var(--muted); margin: 0 0 6px !important; }
+.peak small { font-style: italic; color: var(--faint); font-size: 13px; }
+
+/* trials */
+.trials { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.trial { display: grid; grid-template-columns: 52px 1fr; gap: 14px; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .02); }
+.trial.win, .trial.podium { border-color: color-mix(in srgb, var(--gold) 45%, transparent); background: linear-gradient(150deg, rgba(243, 207, 134, .08), transparent 60%); }
+.trial .t-logo { width: 52px; height: 52px; border-radius: 12px; background: #0e0a24; border: 1px solid var(--line); overflow: hidden; display: grid; place-items: center; }
+.trial .t-logo img { width: 100%; height: 100%; object-fit: cover; }
+.trial .meta { font-size: 13.5px; color: var(--faint); margin: 0 !important; letter-spacing: .02em; }
+.trial h4 { margin: 2px 0 2px; font-family: var(--display); font-size: 16px; font-weight: 600; letter-spacing: .04em; }
+.trial .award { color: var(--gold); font-size: 15px; margin: 0 0 4px !important; }
+.trial .one { color: var(--muted); font-size: 16px; margin: 0 0 6px !important; }
+.trial .ghost-btn { margin-top: 10px; }
+
+/* seal */
+.seals { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 8px; }
+.seal-link { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 14px; border-radius: 14px; border: 1px solid var(--line); text-decoration: none;
+  background: rgba(255, 255, 255, .02); transition: border-color .2s, background .2s, transform .2s; }
+.seal-link:hover { border-color: var(--c); background: color-mix(in srgb, var(--c) 8%, transparent); transform: translateY(-2px); }
+.seal-link svg { width: 44px; height: 44px; color: var(--c); }
+.seal-link b { font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: .1em; display: block; }
+.seal-link small { color: var(--muted); font-size: 15px; overflow-wrap: anywhere; display: block; line-height: 1.3; }
+.signoff { font-family: var(--display); font-size: 18px; letter-spacing: .1em; color: var(--gold); margin-top: 20px !important; }
+
+/* footer: uncast glyphs */
+.p-foot { margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line); }
+.p-foot p { font-size: 15px; color: var(--faint); font-style: italic; margin: 0 0 8px !important; }
+.p-foot .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.p-foot .ghost-btn { color: var(--sc); border-color: color-mix(in srgb, var(--sc) 45%, transparent); }
+
+/* ---------- project card (tome page) ---------- */
+#card { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgba(3, 2, 9, .72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; }
+#card.open { opacity: 1; visibility: visible; transition: opacity .35s, visibility 0s; }
+.tome { position: relative; width: min(760px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+  background: linear-gradient(170deg, rgba(24, 17, 52, .97), rgba(9, 6, 22, .98)); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); border-radius: 22px;
+  box-shadow: 0 40px 120px rgba(0, 0, 0, .7), 0 0 80px color-mix(in srgb, var(--c) 14%, transparent); padding: 26px 26px 30px; transform: translateY(16px) scale(.97); transition: transform .45s cubic-bezier(.2, .9, .2, 1);
+  -webkit-user-select: text; user-select: text; }
+#card.open .tome { transform: none; }
+.tome-head { display: grid; grid-template-columns: 96px 1fr; gap: 18px; align-items: center; padding-right: 40px; }
+.tome-head svg { width: 96px; height: 96px; color: var(--c); animation: spin 40s linear infinite; }
+.tome-head svg .sg-line { stroke-width: 1.8; }
+.tome-head svg .sg-ring, .tome-head svg .sg-ring2 { stroke-width: 1; }
+.tome .kicker { font-family: var(--display); font-size: 11px; letter-spacing: .28em; text-transform: uppercase; color: var(--c); margin: 0; }
+.tome h2 { font-family: var(--display); font-weight: 700; font-size: clamp(24px, 4vw, 32px); letter-spacing: .04em; margin: 4px 0; line-height: 1.15; outline: none; }
+.tome .award { color: var(--gold); margin: 0; font-size: 17px; }
+.tome .meta { color: var(--faint); font-size: 15px; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.tome .meta b { font-family: var(--display); font-weight: 400; font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--faint); margin-right: 6px; }
+.tome .meta span { color: var(--muted); }
+.tome .one { font-size: 21px; line-height: 1.45; margin: 18px 0 10px; }
+.tome .what { color: var(--muted); font-size: 17.5px; margin: 0 0 12px; }
+.tome h3 { font-family: var(--display); font-weight: 600; font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: var(--gold); margin: 22px 0 8px; }
+.shots { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; padding: 4px 2px 12px; scroll-snap-type: x mandatory; margin: 18px -4px 0; touch-action: pan-x pan-y; scrollbar-width: thin; scrollbar-color: rgba(190, 170, 240, .3) transparent; }
+.shots figure { margin: 0; flex: none; scroll-snap-align: start; display: grid; grid-template-columns: min-content; align-content: start; gap: 6px; max-width: 100%; }
+.shots img { display: block; border-radius: 12px; border: 1px solid var(--line); background: #0d0a20; height: 300px; width: auto; max-width: min(640px, 76vw); object-fit: contain; }
+.shots .phone img { height: 360px; border-radius: 20px; }
+.shots .logo img { height: 120px; width: 120px; border-radius: 26px; object-fit: cover; }
+.shots figcaption { font-size: 13px; color: var(--faint); font-style: italic; line-height: 1.35; min-width: 120px; }
+.tome .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.sealed { font-style: italic; color: var(--faint); margin-top: 16px; }
+.tome-close { position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); cursor: pointer; color: var(--muted); display: grid; place-items: center; }
+.tome-close:hover { color: var(--ink); border-color: var(--c); }
+
+/* ---------- archmage ---------- */
+#archmage { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; text-align: center; opacity: 0; visibility: hidden;
+  background: radial-gradient(circle at 50% 42%, rgba(34, 24, 14, .93), rgba(3, 2, 9, .95) 62%); transition: opacity .6s, visibility 0s .6s; }
+#archmage .am-ring { transform-box: fill-box; transform-origin: center; animation: spin 48s linear infinite; }
+#archmage.open { opacity: 1; visibility: visible; transition: opacity .6s, visibility 0s; }
+#archmage .crown { width: min(70vw, 300px); aspect-ratio: 1; margin: 0 auto; display: block; overflow: visible; }
+#archmage h2 { font-family: var(--display); font-weight: 700; font-size: clamp(34px, 8vw, 58px); letter-spacing: .2em; margin: 10px 0 4px;
+  background: linear-gradient(180deg, #fffbe9, var(--gold) 55%, #a8772c); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 22px rgba(243, 207, 134, .45)); outline: none; }
+#archmage p { color: var(--ink); font-size: 19px; font-style: italic; max-width: 440px; margin: 0 auto 18px; }
+#archmage .ghost-btn { --c: var(--gold); }
+
+/* ---------- small screens ---------- */
+@media (max-width: 899px) {
+  #panel { left: 0; right: 0; width: auto; top: var(--sheet-top, 38%); bottom: var(--legend-h); border-radius: 22px 22px 0 0; transform: translateY(40px); border-bottom: none; }
+  .p-head { padding: 14px 18px 10px; }
+  .p-title { font-size: 23px; }
+  .p-body { padding: 14px 18px 30px; }
+  .brand { display: none; }
+}
+@media (max-width: 560px) {
+  body { font-size: 17px; }
+  :root { --legend-h: 84px; }
+  .escapes a { font-size: 10px; padding: 5px 8px; letter-spacing: .08em; }
+  .tally { font-size: 10px; padding: 5px 8px; gap: 5px; }
+  .tally .tx, .tally .am { display: none !important; }
+  .tally.archmage { box-shadow: 0 0 14px rgba(243, 207, 134, .35); }
+  #grimoire { padding: 6px 10px max(8px, env(safe-area-inset-bottom)); }
+  #grimoire .cap { display: none; }
+  #grimoire ol { gap: 4px; }
+  .glyph-btn { padding: 5px 0 4px; border-radius: 10px; }
+  .glyph-btn svg { width: 30px; height: 30px; }
+  .glyph-btn .gb-label { font-size: 9.5px; letter-spacing: .02em; }
+  .glyph-btn .gb-key { display: none; }
+  .lead { font-size: 19px; }
+  .facts div { grid-template-columns: 1fr; gap: 2px; }
+  .tome { padding: 20px 18px 24px; border-radius: 18px; }
+  .tome-head { grid-template-columns: 64px 1fr; gap: 12px; }
+  .tome-head svg { width: 64px; height: 64px; }
+  .shots img { height: 220px; }
+  .shots .phone img { height: 300px; }
+  .work { grid-template-columns: 46px 1fr; gap: 10px; }
+  .work svg { width: 46px; height: 46px; }
+}
+
+@media (hover: none) { .kbd-only { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .nebula, #hint .ghost .g-run, .work:hover svg, .tome-head svg, #archmage .am-ring { animation: none !important; }
+  #hint .ghost .g-run { stroke-dasharray: none; }
+  .glyph-btn .gb-trace { animation: none; stroke-dashoffset: 0; }
+  .mc.bloom { animation: fadein .6s ease both; }
+  .mc .draw { animation: none; stroke-dashoffset: 0; }
+  .m { animation: fadein .4s ease both; animation-delay: 0s; }
+  #panel, .tome { transform: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="nebula" aria-hidden="true"></div>
+<div id="idle" aria-hidden="true"></div>
+<canvas id="ink" aria-hidden="true"></canvas>
+<div id="flash" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <nav class="escapes" aria-label="Other versions">
+    <a href="index.html">← all six</a>
+    <a href="../index.html">plain portfolio</a>
+  </nav>
+  <div class="brand" id="brand"></div>
+  <div class="tally" id="tally" role="status" aria-label="Glyphs cast"><span class="am">Archmage ·</span><span id="tally-dots"></span><span class="tx" id="tally-tx">0 / 6</span></div>
+</header>
+
+<div id="hint">
+  <h1 id="h-name"></h1>
+  <p class="tag" id="h-tag"></p>
+  <svg class="ghost" id="h-ghost" viewBox="-60 -60 120 120" aria-hidden="true"></svg>
+  <p class="say" id="h-say">Draw a circle to begin</p>
+  <p class="or" id="h-or">Hold and trace it anywhere in the dark. Or tap a glyph below<span class="kbd-only">, or press 1–6</span>.</p>
+</div>
+<p class="sr-only">This page is a spell book. Each chapter opens by drawing its glyph on the screen with a mouse or finger. Every glyph is also a button in the grimoire at the bottom of the page, and the number keys 1 to 6 cast them too. Escape closes what is open.</p>
+
+<div id="circles" aria-hidden="true"></div>
+
+<section id="panel" aria-labelledby="p-title" aria-hidden="true">
+  <div class="p-head">
+    <p class="p-eyebrow" id="p-eyebrow"></p>
+    <h2 class="p-title" id="p-title" tabindex="-1"></h2>
+    <p class="p-runes" id="p-runes" aria-hidden="true"></p>
+    <button class="p-close" id="p-close" aria-label="Close chapter (Escape)">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 L13 13 M13 3 L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="p-body" id="p-body"></div>
+</section>
+
+<nav id="grimoire" aria-label="Grimoire of glyphs">
+  <p class="cap"><b>Grimoire</b> · draw a glyph · tap one · or press 1–6</p>
+  <ol id="glyphs"></ol>
+</nav>
+
+<div id="whisper" role="status" aria-live="polite"></div>
+
+<div id="card" role="dialog" aria-modal="true" aria-labelledby="t-title">
+  <article class="tome" id="tome"></article>
+</div>
+
+<div id="archmage" role="dialog" aria-modal="true" aria-labelledby="am-title">
+  <div>
+    <svg class="crown" id="am-crown" viewBox="-160 -160 320 320" aria-hidden="true"></svg>
+    <h2 id="am-title" tabindex="-1">Archmage</h2>
+    <p>All six glyphs answer to you now. Nothing in this grimoire is hidden any longer.</p>
+    <button class="ghost-btn" id="am-close">Return to the void</button>
+  </div>
+</div>
+
+<script src="../content.js"></script>
+<script>
+/* ---------- RECOGNIZER START ---------- */
+/* $1 Unistroke Recognizer (Wobbrock, Wilson & Li, 2007), written from the paper's pseudocode.
+   Steps: resample to N points, rotate so the centroid->first point angle is 0, scale to a square,
+   translate centroid to origin, then compare with golden-section search over rotation.
+   One extension: when a stroke starts near its own centroid (spirals drawn from the middle), the
+   "indicative angle" is unstable, so we also search from several rotation seeds. */
+const Unistroke = (() => {
+  const N = 64, SIZE = 250, HALF_DIAG = 0.5 * Math.sqrt(2 * SIZE * SIZE);
+  const RANGE = Math.PI / 4, PREC = Math.PI / 90, PHI = 0.5 * (Math.sqrt(5) - 1);
+
+  const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+  function pathLength(pts) { let d = 0; for (let i = 1; i < pts.length; i++) d += dist(pts[i - 1], pts[i]); return d; }
+  function centroid(pts) { let x = 0, y = 0; for (const p of pts) { x += p.x; y += p.y; } return { x: x / pts.length, y: y / pts.length }; }
+  function bbox(pts) {
+    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+    for (const p of pts) { if (p.x < a) a = p.x; if (p.y < b) b = p.y; if (p.x > c) c = p.x; if (p.y > d) d = p.y; }
+    return { x: a, y: b, w: c - a, h: d - b };
+  }
+  function resample(input, n) {
+    const pts = input.map(p => ({ x: p.x, y: p.y }));
+    const I = pathLength(pts) / (n - 1);
+    let D = 0; const out = [{ x: pts[0].x, y: pts[0].y }];
+    for (let i = 1; i < pts.length; i++) {
+      const d = dist(pts[i - 1], pts[i]);
+      if (d > 0 && D + d >= I) {
+        const t = (I - D) / d;
+        const q = { x: pts[i - 1].x + t * (pts[i].x - pts[i - 1].x), y: pts[i - 1].y + t * (pts[i].y - pts[i - 1].y) };
+        out.push(q); pts.splice(i, 0, q); D = 0;
+      } else D += d;
+    }
+    while (out.length < n) out.push({ x: pts[pts.length - 1].x, y: pts[pts.length - 1].y });
+    out.length = n;
+    return out;
+  }
+  function rotateBy(pts, a) {
+    const c = centroid(pts), cos = Math.cos(a), sin = Math.sin(a);
+    return pts.map(p => ({ x: (p.x - c.x) * cos - (p.y - c.y) * sin + c.x, y: (p.x - c.x) * sin + (p.y - c.y) * cos + c.y }));
+  }
+  function indicativeAngle(pts) { const c = centroid(pts); return Math.atan2(c.y - pts[0].y, c.x - pts[0].x); }
+  function scaleTo(pts, size) { const b = bbox(pts); const w = b.w || 1e-6, h = b.h || 1e-6; return pts.map(p => ({ x: p.x * size / w, y: p.y * size / h })); }
+  function translateToOrigin(pts) { const c = centroid(pts); return pts.map(p => ({ x: p.x - c.x, y: p.y - c.y })); }
+  function pathDistance(a, b) { let d = 0; for (let i = 0; i < a.length; i++) d += dist(a[i], b[i]); return d / a.length; }
+  function distanceAtAngle(pts, T, a) { return pathDistance(rotateBy(pts, a), T); }
+  function distanceAtBestAngle(pts, T, from, to, prec) {
+    let x1 = PHI * from + (1 - PHI) * to, f1 = distanceAtAngle(pts, T, x1);
+    let x2 = (1 - PHI) * from + PHI * to, f2 = distanceAtAngle(pts, T, x2);
+    while (Math.abs(to - from) > prec) {
+      if (f1 < f2) { to = x2; x2 = x1; f2 = f1; x1 = PHI * from + (1 - PHI) * to; f1 = distanceAtAngle(pts, T, x1); }
+      else { from = x1; x1 = x2; f1 = f2; x2 = (1 - PHI) * from + PHI * to; f2 = distanceAtAngle(pts, T, x2); }
+    }
+    return Math.min(f1, f2);
+  }
+  /* full pipeline; also reports whether the start sits near the centroid (unstable angle) */
+  function normalize(raw) {
+    let pts = resample(raw, N);
+    const c = centroid(pts), b = bbox(pts);
+    const unstable = dist(pts[0], c) < 0.18 * Math.max(b.w, b.h);
+    pts = rotateBy(pts, -indicativeAngle(pts));
+    pts = translateToOrigin(scaleTo(pts, SIZE));
+    return { pts, unstable };
+  }
+
+  const templates = [];
+  function addTemplate(name, raw) { templates.push({ name, pts: normalize(raw).pts }); }
+
+  /* Corner count, used only to break near-ties between closed shapes, where $1's scores sit close
+     together (a circle scores ~0.87 against a perfect square). Cyclic when the stroke closes. */
+  function corners(raw) {
+    const p = resample(raw, N), b = bbox(p), diag = Math.hypot(b.w, b.h) || 1;
+    const closed = dist(p[0], p[N - 1]) < 0.2 * diag, k = 3, turn = [];
+    for (let i = 0; i < N; i++) {
+      let a, c;
+      if (closed) { a = p[(i - k + N - 1) % (N - 1)]; c = p[(i + k) % (N - 1)]; }
+      else { if (i < k || i >= N - k) { turn.push(0); continue; } a = p[i - k]; c = p[i + k]; }
+      const v1x = p[i].x - a.x, v1y = p[i].y - a.y, v2x = c.x - p[i].x, v2y = c.y - p[i].y;
+      const t = Math.abs(Math.atan2(v1x * v2y - v1y * v2x, v1x * v2x + v1y * v2y));
+      turn.push(t);
+    }
+    const n = closed ? N - 1 : N; let count = 0;
+    for (let i = 0; i < n; i++) {
+      if (turn[i] < 0.95) continue;               /* ~55 degrees over a short window */
+      let peak = true;
+      for (let j = -k; j <= k; j++) { if (!j) continue; const q = closed ? (i + j + n) % n : i + j; if (q < 0 || q >= n) continue; if (turn[q] > turn[i] || (turn[q] === turn[i] && j < 0)) { peak = false; break; } }
+      if (peak) count++;
+    }
+    return count;
+  }
+  const CLOSED = { circle: 0, triangle: 3, square: 4 };
+
+  /* returns { name, score, second: {name, score}, flat } */
+  function recognize(raw) {
+    if (raw.length < 6) return null;
+    const b0 = bbox(raw);
+    const flat = Math.min(b0.w, b0.h) / Math.max(b0.w, b0.h, 1e-6) < 0.14;
+    const { pts, unstable } = normalize(raw);
+    const best = {};
+    for (const t of templates) {
+      let d = distanceAtBestAngle(pts, t.pts, -RANGE, RANGE, PREC);
+      if (unstable) {
+        for (let k = 1; k < 8; k++) {
+          const s = k * Math.PI / 4;
+          d = Math.min(d, distanceAtBestAngle(pts, t.pts, s - Math.PI / 8, s + Math.PI / 8, PREC));
+        }
+      }
+      const score = 1 - d / HALF_DIAG;
+      if (!(t.name in best) || score > best[t.name]) best[t.name] = score;
+    }
+    let ranked = Object.entries(best).sort((a, b) => b[1] - a[1]);
+    const [a, b] = ranked;
+    if (b && a[0] in CLOSED && b[0] in CLOSED && (a[0] === 'circle' || b[0] === 'circle') && a[1] - b[1] < 0.08) {
+      const c = corners(raw), round = a[0] === 'circle';
+      if ((round && c >= 3) || (!round && c <= 1)) ranked = [[b[0], a[1]], [a[0], b[1]], ...ranked.slice(2)];
+    }
+    return { name: ranked[0][0], score: ranked[0][1], second: ranked[1] ? { name: ranked[1][0], score: ranked[1][1] } : null, flat };
+  }
+  return { addTemplate, recognize, resample, bbox, centroid, pathLength };
+})();
+
+/* Glyph shapes in unit space (y down). The first one listed per glyph is the "true form" that
+   the legend traces and strokes snap to; the rest are template variants. */
+const GlyphShapes = (() => {
+  const TAU = Math.PI * 2;
+  const circle = (dir) => { const p = []; for (let i = 0; i <= 64; i++) { const a = -Math.PI / 2 + dir * TAU * i / 64; p.push({ x: Math.cos(a), y: Math.sin(a) }); } return p; };
+  const poly = (verts, start, dir) => {
+    const n = verts.length, out = [];
+    for (let i = 0; i <= n; i++) out.push(verts[((start + dir * i) % n + n) % n]);
+    return densify(out, 16);
+  };
+  function densify(v, per) {
+    const out = [];
+    for (let i = 0; i < v.length - 1; i++) for (let k = 0; k < per; k++) { const t = k / per; out.push({ x: v[i].x + (v[i + 1].x - v[i].x) * t, y: v[i].y + (v[i + 1].y - v[i].y) * t }); }
+    out.push({ ...v[v.length - 1] });
+    return out;
+  }
+  const rev = p => p.slice().reverse();
+  const mir = p => p.map(q => ({ x: -q.x, y: q.y }));
+  const spiral = (dir, turns) => { const p = []; const n = 120; for (let i = 0; i <= n; i++) { const t = i / n; const r = 0.12 + 0.88 * t; const a = dir * t * turns * TAU; p.push({ x: r * Math.cos(a), y: r * Math.sin(a) }); } return p; };
+
+  const TRI = [{ x: 0, y: -0.95 }, { x: 0.95, y: 0.72 }, { x: -0.95, y: 0.72 }];
+  const SQ = [{ x: -0.8, y: -0.8 }, { x: 0.8, y: -0.8 }, { x: 0.8, y: 0.8 }, { x: -0.8, y: 0.8 }];
+  const BOLT = densify([{ x: 0.38, y: -1 }, { x: -0.42, y: 0.08 }, { x: 0.42, y: -0.08 }, { x: -0.38, y: 1 }], 16);
+  const ZED = densify([{ x: -0.85, y: -0.75 }, { x: 0.85, y: -0.75 }, { x: -0.85, y: 0.75 }, { x: 0.85, y: 0.75 }], 16);
+  const ZIG = densify([{ x: -1, y: 0.4 }, { x: -0.5, y: -0.4 }, { x: 0, y: 0.4 }, { x: 0.5, y: -0.4 }, { x: 1, y: 0.4 }], 12);
+  const CHECK = densify([{ x: -0.7, y: 0.05 }, { x: -0.2, y: 0.6 }, { x: 0.75, y: -0.65 }], 20);
+  const VEE = densify([{ x: -0.65, y: -0.6 }, { x: 0, y: 0.65 }, { x: 0.65, y: -0.6 }], 20);
+
+  const shapes = {
+    circle: { closed: true, forms: [circle(-1), circle(1)] },
+    triangle: { closed: true, forms: [poly(TRI, 0, 1), poly(TRI, 0, -1), poly(TRI, 1, 1), poly(TRI, 1, -1), poly(TRI, 2, 1), poly(TRI, 2, -1)] },
+    bolt: { closed: false, forms: [BOLT, rev(BOLT), mir(BOLT), rev(mir(BOLT)), ZED, rev(ZED), mir(ZED), rev(mir(ZED)), ZIG, rev(ZIG)] },
+    spiral: { closed: false, forms: [spiral(-1, 2.25), spiral(1, 2.25), rev(spiral(-1, 2.25)), rev(spiral(1, 2.25)), spiral(-1, 1.75), spiral(1, 1.75), rev(spiral(-1, 1.75)), rev(spiral(1, 1.75))] },
+    check: { closed: false, forms: [CHECK, rev(CHECK), mir(CHECK), rev(mir(CHECK)), VEE, rev(VEE)] },
+    square: { closed: true, forms: [0, 1, 2, 3].flatMap(s => [poly(SQ, s, 1), poly(SQ, s, -1)]) }
+  };
+  /* closed shapes can be started anywhere: add the true forms re-started at eighths of the loop */
+  const shift = (p, k) => { const loop = p.slice(0, -1), j = Math.round(loop.length * k / 16) % loop.length; const q = loop.slice(j).concat(loop.slice(0, j)); q.push({ ...q[0] }); return q; };
+  for (const [name, s] of Object.entries(shapes)) {
+    const base = s.closed ? s.forms.slice(0, 2) : [];
+    for (const f of s.forms) Unistroke.addTemplate(name, f);
+    if (name !== 'circle') for (const f of base) for (let k = 1; k < 16; k++) Unistroke.addTemplate(name, shift(f, k));
+  }
+  return shapes;
+})();
+/* ---------- RECOGNIZER END ---------- */
+
+(() => {
+'use strict';
+const C = window.CONTENT;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const TAU = Math.PI * 2;
+const mq = matchMedia('(prefers-reduced-motion: reduce)');
+let RM = mq.matches;
+if (mq.addEventListener) mq.addEventListener('change', e => { RM = e.matches; });
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
+};
+function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+/* ---------- runes ---------- */
+const RUNE = { a: 'ᚨ', b: 'ᛒ', c: 'ᚲ', d: 'ᛞ', e: 'ᛖ', f: 'ᚠ', g: 'ᚷ', h: 'ᚺ', i: 'ᛁ', j: 'ᛃ', k: 'ᚲ', l: 'ᛚ', m: 'ᛗ', n: 'ᚾ', o: 'ᛟ', p: 'ᛈ', q: 'ᚲ', r: 'ᚱ', s: 'ᛊ', t: 'ᛏ', u: 'ᚢ', v: 'ᚹ', w: 'ᚹ', x: 'ᛉ', y: 'ᛃ', z: 'ᛉ' };
+function runify(str) {
+  return String(str).toLowerCase().replace(/th/g, 'ᚦ').replace(/ng/g, 'ᛜ').replace(/[a-z]/g, c => RUNE[c])
+    .replace(/[^ᚠ-ᛰ\s]/g, '').trim().replace(/\s+/g, ' ᛫ ');
+}
+
+/* ---------- the six chapters ---------- */
+const SECTIONS = [
+  { id: 'self',   glyph: 'circle',   glyphName: 'Circle',   plain: 'About',      title: 'The Self',   num: 'I',   color: '#ffd27a', rgb: [255, 210, 122], star: [12, 5] },
+  { id: 'works',  glyph: 'triangle', glyphName: 'Triangle', plain: 'Projects',   title: 'The Works',  num: 'II',  color: '#7fe9ff', rgb: [127, 233, 255], star: [6, 2] },
+  { id: 'arts',   glyph: 'bolt',     glyphName: 'Bolt',     plain: 'Skills',     title: 'The Arts',   num: 'III', color: '#c49bff', rgb: [196, 155, 255], star: [7, 3] },
+  { id: 'path',   glyph: 'spiral',   glyphName: 'Spiral',   plain: 'Journey',    title: 'The Path',   num: 'IV',  color: '#7dffc4', rgb: [125, 255, 196], star: [9, 4] },
+  { id: 'trials', glyph: 'check',    glyphName: 'Check',    plain: 'Hackathons', title: 'The Trials', num: 'V',   color: '#ffa474', rgb: [255, 164, 116], star: [5, 2] },
+  { id: 'seal',   glyph: 'square',   glyphName: 'Square',   plain: 'Contact',    title: 'The Seal',   num: 'VI',  color: '#ff9ad5', rgb: [255, 154, 213], star: [8, 3] }
+];
+const BY_GLYPH = Object.fromEntries(SECTIONS.map(s => [s.glyph, s]));
+const BY_ID = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
+const formOf = s => GlyphShapes[s.glyph].forms[0];
+const PROJ = Object.fromEntries(C.projects.map(p => [p.id, p]));
+
+function glyphD(pts, half, cx = 0, cy = 0) {
+  return pts.map((p, i) => (i ? 'L' : 'M') + (cx + p.x * half).toFixed(2) + ' ' + (cy + p.y * half).toFixed(2)).join(' ');
+}
+/* the true forms, simplified to their corners for crisp SVG */
+function cleanD(s, half) {
+  const f = formOf(s);
+  if (s.glyph === 'circle' || s.glyph === 'spiral') return glyphD(f, half);
+  const keep = [f[0]];
+  for (let i = 1; i < f.length - 1; i++) {
+    const a = f[i - 1], b = f[i], c = f[i + 1];
+    const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+    if (Math.abs(cross) > 1e-6) keep.push(b);
+  }
+  keep.push(f[f.length - 1]);
+  return glyphD(keep, half);
+}
+
+/* ---------- procedural sigils ---------- */
+/* Classic sigil method: drop vowels and repeated letters, place each letter on a 26-point wheel,
+   join them in order, open with a ring and close with a bar. */
+function sigilPoints(title) {
+  const L = String(title).toUpperCase().replace(/[^A-Z]/g, '');
+  let cons = L.replace(/[AEIOU]/g, '');
+  if (cons.length < 3) cons = L;
+  const seen = new Set(), out = [];
+  for (const ch of cons) if (!seen.has(ch)) { seen.add(ch); out.push(ch); }
+  return out.map(ch => { const a = -Math.PI / 2 + (ch.charCodeAt(0) - 65) / 26 * TAU; return { x: Math.cos(a), y: Math.sin(a) }; });
+}
+function sigilInner(title, R) {
+  const pts = sigilPoints(title), h = hash(title), rr = R * 0.74;
+  const P = pts.map(p => ({ x: p.x * rr, y: p.y * rr }));
+  let d = '';
+  P.forEach((p, i) => {
+    if (!i) { d += `M${p.x.toFixed(1)} ${p.y.toFixed(1)}`; return; }
+    const q = P[i - 1];
+    if ((h >> i) & 1 && i % 2) { /* some segments bow toward the centre */
+      const mx = (p.x + q.x) / 2 * 0.35, my = (p.y + q.y) / 2 * 0.35;
+      d += ` Q${mx.toFixed(1)} ${my.toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+    } else d += ` L${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+  });
+  const a = P[P.length - 1], b = P[P.length - 2] || { x: 0, y: 0 };
+  const len = Math.hypot(a.x - b.x, a.y - b.y) || 1, nx = -(a.y - b.y) / len * R * 0.16, ny = (a.x - b.x) / len * R * 0.16;
+  const bar = `M${(a.x + nx).toFixed(1)} ${(a.y + ny).toFixed(1)} L${(a.x - nx).toFixed(1)} ${(a.y - ny).toFixed(1)}`;
+  let ticks = '';
+  const nt = 3 + (h % 5);
+  for (let i = 0; i < nt; i++) {
+    const ang = ((h >>> (i * 3)) % 64) / 64 * TAU;
+    ticks += `M${(Math.cos(ang) * R).toFixed(1)} ${(Math.sin(ang) * R).toFixed(1)} L${(Math.cos(ang) * R * 1.12).toFixed(1)} ${(Math.sin(ang) * R * 1.12).toFixed(1)} `;
+  }
+  return `<g class="sg"><circle r="${R}" class="sg-ring"/><circle r="${(R * 0.88).toFixed(1)}" class="sg-ring2" stroke-dasharray="${(R * .08).toFixed(1)} ${(R * .12).toFixed(1)}"/>` +
+    `<path d="${ticks}" class="sg-line" opacity=".6"/><path d="${d}" class="sg-line"/><path d="${bar}" class="sg-line"/>` +
+    `<circle cx="${P[0].x.toFixed(1)}" cy="${P[0].y.toFixed(1)}" r="${(R * 0.075).toFixed(1)}" class="sg-ring" opacity="1" stroke-width="1.4"/></g>`;
+}
+const sigilSVG = (title, cls = '') => `<svg viewBox="-56 -56 112 112" class="${cls}" aria-hidden="true">${sigilInner(title, 46)}</svg>`;
+
+/* skill runes: a stave plus two or three branches picked from the name */
+const BRANCH = ['M0 -1 L.62 -.55', 'M0 -.45 L.62 0', 'M0 .1 L.62 .55', 'M0 -1 L-.62 -.55', 'M0 -.45 L-.62 0', 'M0 .1 L-.62 .55', 'M0 .45 L.62 1', 'M0 .45 L-.62 1',
+  'M0 -.62 L.55 -.12 L0 .38', 'M0 -.62 L-.55 -.12 L0 .38', 'M-.6 -.25 L.6 .2', 'M-.6 .2 L.6 -.25', 'M0 -1 L.55 -1.25', 'M0 1 L-.55 1.25'];
+function runeD(name) {
+  const h = hash(name), n = BRANCH.length;
+  const a = h % n; let b = (h >>> 7) % n; if (b === a) b = (b + 5) % n;
+  let d = 'M0 -1 L0 1 ' + BRANCH[a] + ' ' + BRANCH[b];
+  const c = (h >>> 15) % n;
+  if ((h >>> 22) % 3 === 0 && c !== a && c !== b) d += ' ' + BRANCH[c];
+  return d;
+}
+const runeSVG = (name, cls = '') => `<svg viewBox="-.8 -1.35 1.6 2.7" class="${cls}" aria-hidden="true"><path d="${runeD(name)}"/></svg>`;
+
+/* ---------- ring words: what each magic circle is inscribed with ---------- */
+function ringWords(sec) {
+  switch (sec.id) {
+    case 'self': return [C.person.name, C.person.tagline, ...C.hut.map(h => h.title)];
+    case 'works': return C.projects.map(p => p.short || p.title);
+    case 'arts': return C.skills.flatMap(g => g.items.map(i => i[0]));
+    case 'path': return C.journey.map(j => j.place.split(':')[0]).concat([C.summit.peaks.map(p => p.title).join(' · ')]);
+    case 'trials': return C.hackathons.items.map(h => h.event);
+    case 'seal': return ['GitHub', 'LinkedIn', 'Email', C.links.resume ? 'Resume' : '', C.contact.headline, C.contact.signoff].filter(Boolean);
+  }
+  return [];
+}
+function fillRing(words, r, fontSize, charW, sep) {
+  const circ = TAU * r; let s = '', i = 0;
+  if (!words.length) return { s: '', len: circ };
+  while ((s.length + (words[i % words.length].length + sep.length)) * fontSize * charW < circ * 1.02 && i < 400) { s += words[i % words.length] + sep; i++; }
+  return { s, len: circ - fontSize * 0.6 };
+}
+const circlePath = r => `M0 ${-r} A${r} ${r} 0 1 1 0 ${r} A${r} ${r} 0 1 1 0 ${-r}`;
+function starPath(n, k, r, rot = -Math.PI / 2) {
+  const g = (function gcd(a, b) { return b ? gcd(b, a % b) : a; })(n, k);
+  let d = '';
+  for (let s = 0; s < g; s++) {
+    let i = s, first = true;
+    do { const a = rot + i * TAU / n; d += (first ? 'M' : 'L') + (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1) + ' '; first = false; i = (i + k) % n; } while (i !== s);
+    d += 'Z ';
+  }
+  return d;
+}
+function ticks(r1, r2, n, every, r3) {
+  let d = '';
+  for (let i = 0; i < n; i++) { const a = i * TAU / n, rr = i % every ? r2 : r3; d += `M${(Math.cos(a) * r1).toFixed(1)} ${(Math.sin(a) * r1).toFixed(1)} L${(Math.cos(a) * rr).toFixed(1)} ${(Math.sin(a) * rr).toFixed(1)} `; }
+  return d;
+}
+
+let uidN = 0;
+function buildCircle(sec, opts = {}) {
+  const u = 'mc' + (++uidN);
+  const words = ringWords(sec).map(w => w.toUpperCase());
+  const runeWords = [sec.title, sec.glyphName, C.person.name, sec.plain, 'sigil'].map(runify);
+  const rr = fillRing(runeWords, 270, 17, 0.62, ' ᛬ ');
+  const wr = fillRing(words, 200, 12.5, 0.78, ' · ');
+  const [sn, sk] = sec.star;
+  const isWorks = sec.id === 'works' && !opts.idle;
+  let s = `<svg class="mc ${opts.idle ? '' : 'bloom'}" viewBox="-300 -300 600 600" style="--c:${sec.color}" aria-hidden="true">`;
+  s += `<defs><path id="${u}a" d="${circlePath(270)}"/><path id="${u}b" d="${circlePath(200)}"/>` +
+    `<radialGradient id="${u}g"><stop offset="0" stop-color="${sec.color}" stop-opacity=".2"/><stop offset=".55" stop-color="${sec.color}" stop-opacity=".05"/><stop offset="1" stop-color="${sec.color}" stop-opacity="0"/></radialGradient></defs>`;
+  s += `<circle r="298" fill="url(#${u}g)"/>`;
+  /* outer runic band */
+  s += `<g data-spin="4">` +
+    `<circle r="292" class="ln draw" pathLength="1" style="--d:.05s"/><circle r="284" class="ln d"/><circle r="258" class="ln b draw" pathLength="1" style="--d:.15s"/>` +
+    `<path class="tick fade" style="--d:.5s" d="${ticks(258, 250, 120, 5, 244)}"/>` +
+    `<text class="rune-t fade" style="--d:.6s"><textPath href="#${u}a" textLength="${rr.len.toFixed(0)}" lengthAdjust="spacingAndGlyphs">${esc(rr.s)}</textPath></text></g>`;
+  /* star polygon band (or the orbit of works) */
+  if (isWorks) {
+    s += `<g data-spin="-3" class="orbit">${orbitSigils(236)}</g>`;
+  } else {
+    s += `<g data-spin="-7"><circle r="232" class="ln draw" pathLength="1" style="--d:.3s"/>` +
+      `<path class="ln b draw" pathLength="1" style="--d:.45s" d="${starPath(sn, sk, 232)}"/>` +
+      Array.from({ length: sn }, (_, i) => { const a = -Math.PI / 2 + i * TAU / sn; return `<circle class="node fade" style="--d:.9s" cx="${(Math.cos(a) * 232).toFixed(1)}" cy="${(Math.sin(a) * 232).toFixed(1)}" r="6"/>`; }).join('') + `</g>`;
+  }
+  /* latin word ring */
+  s += `<g data-spin="9"><circle r="${isWorks ? 196 : 214}" class="ln draw" pathLength="1" style="--d:.5s"/><circle r="186" class="ln draw" pathLength="1" style="--d:.6s"/>` +
+    `<text class="word-t fade" style="--d:.9s" dy="4"><textPath href="#${u}b" textLength="${wr.len.toFixed(0)}" lengthAdjust="spacingAndGlyphs">${esc(wr.s)}</textPath></text></g>`;
+  /* inner geometry */
+  s += `<g data-spin="-5"><circle r="150" class="ln d"/><path class="ln draw" pathLength="1" style="--d:.7s" d="${starPath(4, 1, 150, -Math.PI / 4)} ${starPath(4, 1, 150, 0)}"/>` +
+    `<path class="tick fade" style="--d:1s" d="${ticks(122, 128, 48, 4, 134)}"/></g>`;
+  /* core */
+  s += `<g><circle r="112" class="core-bg"/><path class="core-glyph draw" pathLength="1" style="--d:.2s" d="${cleanD(sec, 62)}"/>` +
+    (isWorks ? `<text class="core-label" y="-4"></text><text class="core-sub" y="20"></text>` : '') + `</g>`;
+  s += `</svg>`;
+  return s;
+}
+function orbitSigils(r) {
+  const ps = C.projects, n = ps.length;
+  return `<circle r="${r}" class="ln d"/>` + ps.map((p, i) => {
+    const a = -Math.PI / 2 + i * TAU / n, x = Math.cos(a) * r, y = Math.sin(a) * r;
+    return `<g class="orb fade" style="--d:${(.6 + i * .04).toFixed(2)}s" data-proj="${esc(p.id)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="counter"><circle r="29" class="hit"/>${sigilInner(p.title, 22)}</g></g>`;
+  }).join('');
+}
+
+/* ---------- DOM refs ---------- */
+const cv = $('#ink'), ctx = cv.getContext('2d');
+const panel = $('#panel'), pBody = $('#p-body'), circles = $('#circles');
+const hint = $('#hint'), whisperEl = $('#whisper'), cardEl = $('#card'), tome = $('#tome'), amEl = $('#archmage');
+
+/* ---------- static UI ---------- */
+$('#h-name').textContent = C.person.name;
+$('#h-tag').textContent = C.person.tagline;
+$('#brand').textContent = C.person.name + ' · Sigil';
+$('#h-ghost').innerHTML = `<path class="g-base" d="${cleanD(SECTIONS[0], 50)}"/><path class="g-run" pathLength="1" d="${cleanD(SECTIONS[0], 50)}"/>`;
+$('#idle').innerHTML = buildCircle({ ...SECTIONS[0], id: 'idle', title: C.person.name, glyphName: 'Sigil', plain: C.person.tagline, color: '#b9a4ff', star: [12, 5] }, { idle: true });
+/* idle ring words: everything */
+(() => {
+  const t = $('#idle .word-t textPath');
+  if (t) t.textContent = fillRing(SECTIONS.map(s => s.title.toUpperCase()).concat(SECTIONS.map(s => s.plain.toUpperCase())), 200, 12.5, 0.78, ' · ').s;
+})();
+
+$('#glyphs').innerHTML = SECTIONS.map((s, i) => `<li><button class="glyph-btn" data-sec="${s.id}" style="--c:${s.color};--d:${(i * .55).toFixed(2)}s" aria-label="Cast the ${s.glyphName.toLowerCase()}: ${s.plain} (key ${i + 1})">
+  <span class="gb-key" aria-hidden="true">${i + 1}</span>
+  <svg viewBox="-30 -30 60 60" aria-hidden="true"><path class="gb-base" d="${cleanD(s, 22)}"/><path class="gb-trace" pathLength="1" d="${cleanD(s, 22)}"/></svg>
+  <span class="gb-label">${esc(s.plain)}</span></button></li>`).join('');
+$('#tally-dots').innerHTML = SECTIONS.map(s => `<i style="--c:${s.color}" data-sec="${s.id}"></i>`).join(' ');
+
+/* ---------- cast tracking ---------- */
+const cast = new Set((store.get('sigil.cast') || []).filter(id => BY_ID[id]));
+let archmageShown = !!store.get('sigil.archmage');
+function refreshTally() {
+  $$('#tally-dots i').forEach(i => i.classList.toggle('lit', cast.has(i.dataset.sec)));
+  $('#tally-tx').textContent = cast.size + ' / 6';
+  $('#tally').setAttribute('aria-label', `${cast.size} of 6 glyphs cast`);
+  $$('.glyph-btn').forEach(b => b.classList.toggle('cast', cast.has(b.dataset.sec)));
+  const am = cast.size === SECTIONS.length;
+  $('#tally').classList.toggle('archmage', am);
+  document.body.classList.toggle('archmage', am);
+}
+refreshTally();
+if (cast.size) {
+  document.body.classList.add('cast-once');
+  $('#h-say').textContent = 'Draw any glyph from the grimoire';
+  $('#h-or').innerHTML = `${cast.size} of 6 already known. Tap a glyph below<span class="kbd-only">, or press 1–6</span>.`;
+}
+
+/* ---------- canvas ---------- */
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  layout();
+}
+const spriteCache = new Map();
+function sprite(rgb, soft) {
+  const key = rgb.join(',') + (soft ? 's' : '');
+  if (spriteCache.has(key)) return spriteCache.get(key);
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  if (soft) { gr.addColorStop(0, `rgba(${key.replace('s', '')},.55)`); gr.addColorStop(.5, `rgba(${rgb.join(',')},.18)`); gr.addColorStop(1, `rgba(${rgb.join(',')},0)`); }
+  else { gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.18, `rgba(${rgb.join(',')},.9)`); gr.addColorStop(.45, `rgba(${rgb.join(',')},.22)`); gr.addColorStop(1, `rgba(${rgb.join(',')},0)`); }
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  spriteCache.set(key, c); return c;
+}
+const INK_OUT = [170, 120, 255], INK_IN = [127, 233, 255], SMOKE = [150, 138, 185], GOLD = [243, 207, 134];
+const mixRGB = (a, b, t) => [Math.round(lerp(a[0], b[0], t)), Math.round(lerp(a[1], b[1], t)), Math.round(lerp(a[2], b[2], t))];
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
+
+/* particles */
+const parts = [];
+const MAXP = () => RM ? 120 : 420;
+function spawn(p) { if (parts.length < MAXP()) parts.push(p); }
+function spark(x, y, rgb, speed = 80, life = .7, size = 10) {
+  const a = Math.random() * TAU, v = speed * (.3 + Math.random() * .9);
+  spawn({ k: 0, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 10, life: life * (.5 + Math.random() * .7), age: 0, size: size * (.5 + Math.random() * .8), rgb, g: -18 + Math.random() * 60 });
+}
+function smoke(x, y) {
+  spawn({ k: 1, x: x + (Math.random() - .5) * 8, y: y + (Math.random() - .5) * 8, vx: (Math.random() - .5) * 18, vy: -14 - Math.random() * 26, life: 1.3 + Math.random() * 1.1, age: 0, size: 14 + Math.random() * 22, rgb: SMOKE, g: -6 });
+}
+const motes = [];
+function seedMotes() {
+  motes.length = 0;
+  const n = W < 600 ? 28 : 56;
+  for (let i = 0; i < n; i++) motes.push({ x: Math.random() * W, y: Math.random() * H, r: .6 + Math.random() * 1.6, s: 4 + Math.random() * 10, ph: Math.random() * TAU, rgb: Math.random() < .5 ? INK_IN : (Math.random() < .5 ? INK_OUT : GOLD) });
+}
+const rings = [];
+
+/* glow polyline: a few widths of the same path, additively */
+function tracePath(pts) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
+    ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+  }
+  ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+}
+function glowLine(pts, outer, inner, alpha, w = 1) {
+  if (pts.length < 2 || alpha <= 0) return;
+  tracePath(pts);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = rgba(outer, .06 * alpha); ctx.lineWidth = 26 * w; ctx.stroke();
+  ctx.strokeStyle = rgba(outer, .14 * alpha); ctx.lineWidth = 12 * w; ctx.stroke();
+  ctx.strokeStyle = rgba(inner, .5 * alpha); ctx.lineWidth = 5 * w; ctx.stroke();
+  ctx.strokeStyle = rgba(mixRGB(inner, [255, 255, 255], .7), .95 * alpha); ctx.lineWidth = 1.8 * w; ctx.stroke();
+}
+
+/* ---------- strokes & effects ---------- */
+let stroke = null, hover = null;
+const effects = [];
+const M = 96;
+
+function finishStroke() {
+  const s = stroke; stroke = null;
+  document.body.classList.remove('drawing');
+  if (!s) return;
+  const pts = s.pts;
+  const len = Unistroke.pathLength(pts);
+  if (pts.length < 6 || len < 40) {
+    const orb = len < 14 ? orbAt(pts[0].x, pts[0].y) : null;
+    if (orb) { openCard(orb.dataset.proj); return; }
+    for (let i = 0; i < 8; i++) spark(pts[0].x, pts[0].y, INK_IN, 60, .5, 8);
+    if (!cast.size) whisper('Hold and drag to draw. A circle opens the first chapter.');
+    return;
+  }
+  const r = Unistroke.recognize(pts);
+  const ok = r && !r.flat && r.score >= 0.78 && (!r.second || r.score - r.second.score >= 0.02);
+  if (ok) castFromStroke(BY_GLYPH[r.name], pts);
+  else fizzle(pts, r);
+}
+function fitForm(sec, cx, cy, half) { return Unistroke.resample(formOf(sec).map(p => ({ x: cx + p.x * half, y: cy + p.y * half })), M); }
+/* line the clean glyph's points up with the stroke (direction, and start point for closed shapes) so the snap morphs naturally */
+function align(user, clean, closed) {
+  const cands = [clean, clean.slice().reverse()];
+  let best = clean, bestD = Infinity;
+  for (const c of cands) {
+    const loop = closed ? c.slice(0, -1) : null, shifts = closed ? loop.length : 1;
+    for (let k = 0; k < shifts; k++) {
+      let arr = c;
+      if (closed) { arr = loop.slice(k).concat(loop.slice(0, k)); arr.push(arr[0]); }
+      let d = 0;
+      for (let i = 0; i < M; i += 3) { const dx = arr[i].x - user[i].x, dy = arr[i].y - user[i].y; d += dx * dx + dy * dy; if (d > bestD) break; }
+      if (d < bestD) { bestD = d; best = arr; }
+    }
+  }
+  return best;
+}
+function castFromStroke(sec, pts) {
+  const user = Unistroke.resample(pts, M), b = Unistroke.bbox(pts);
+  const half = clamp(Math.max(b.w, b.h) / 2, 40, Math.min(W, H) * .36);
+  const clean = align(user, fitForm(sec, b.x + b.w / 2, b.y + b.h / 2, half), GlyphShapes[sec.glyph].closed);
+  effects.push({ kind: 'cast', sec, from: user, to: clean, t: 0, snap: RM ? .12 : .34, hold: RM ? .4 : .6, fly: RM ? .3 : .65, opened: false, flared: false, target: null, cx: b.x + b.w / 2, cy: b.y + b.h / 2 });
+}
+function castDirect(sec) {
+  openSection(sec);
+  const box = circleBox();
+  const half = box.size / 600 * 62 * 1.9;
+  const clean = fitForm(sec, box.cx, box.cy, half);
+  effects.push({ kind: 'cast', sec, from: null, to: clean, t: 0, snap: 0, hold: RM ? .3 : .45, fly: RM ? .25 : .55, opened: true, flared: false, target: null, cx: box.cx, cy: box.cy });
+}
+function fizzle(pts, r) {
+  effects.push({ kind: 'fizzle', pts: pts.map(p => ({ x: p.x, y: p.y })), t: 0 });
+  const step = Math.max(1, Math.floor(pts.length / (RM ? 12 : 40)));
+  for (let i = 0; i < pts.length; i += step) smoke(pts[i].x, pts[i].y);
+  let msg;
+  if (r && r.flat) msg = 'A straight line holds no spell. Glyphs need a shape.';
+  else if (r && r.score > 0.68) msg = `So close. It almost read as a ${BY_GLYPH[r.name].glyphName.toLowerCase()}. Try once more, a little slower.`;
+  else msg = 'The ink fizzles into smoke. Trace one of the glyphs in the grimoire below.';
+  if (!cast.size) msg += ' A circle opens the first chapter.';
+  whisper(msg);
+}
+let whisperT = 0;
+function whisper(text, ms = 3600) {
+  whisperEl.textContent = text; whisperEl.classList.add('on');
+  clearTimeout(whisperT); whisperT = setTimeout(() => whisperEl.classList.remove('on'), ms);
+}
+function flare(e) {
+  const rgb = e.sec.rgb;
+  const n = RM ? 1 : 2;
+  for (let i = 0; i < e.to.length; i += 2) for (let k = 0; k < n; k++) {
+    const p = e.to[i], dx = p.x - e.cx, dy = p.y - e.cy, l = Math.hypot(dx, dy) || 1, v = 40 + Math.random() * 140;
+    spawn({ k: 0, x: p.x, y: p.y, vx: dx / l * v + (Math.random() - .5) * 40, vy: dy / l * v + (Math.random() - .5) * 40, life: .5 + Math.random() * .8, age: 0, size: 6 + Math.random() * 12, rgb: Math.random() < .3 ? [255, 255, 255] : rgb, g: 30 });
+  }
+  rings.push({ x: e.cx, y: e.cy, r: 10, vr: RM ? 260 : 520, life: .9, age: 0, rgb });
+  if (!RM) rings.push({ x: e.cx, y: e.cy, r: 4, vr: 300, life: 1.1, age: 0, rgb: [255, 255, 255] });
+  const f = $('#flash');
+  f.style.setProperty('--fx', (e.cx / W * 100).toFixed(1) + '%');
+  f.style.setProperty('--fy', (e.cy / H * 100).toFixed(1) + '%');
+  f.style.setProperty('--frgb', rgb.join(','));
+  f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+}
+
+function update(dt, now) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.age += dt;
+    if (p.age >= p.life) { parts.splice(i, 1); continue; }
+    const drag = p.k ? .985 : .94;
+    p.vx *= Math.pow(drag, dt * 60); p.vy *= Math.pow(drag, dt * 60);
+    p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+  for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.age += dt; r.r += r.vr * dt * (1 - r.age / r.life); if (r.age >= r.life) rings.splice(i, 1); }
+  for (let i = effects.length - 1; i >= 0; i--) {
+    const e = effects[i]; e.t += dt;
+    if (e.kind === 'fizzle') { if (e.t > 1) effects.splice(i, 1); continue; }
+    if (!e.flared && e.t >= e.snap) { e.flared = true; flare(e); }
+    if (!e.opened && e.t >= e.snap + .12) { e.opened = true; openSection(e.sec); }
+    if (!e.target && e.t >= e.snap + e.hold) {
+      const box = circleBox(), k = (box.size / 600 * 62) / (Math.max(...e.to.map(p => Math.abs(p.x - e.cx)), ...e.to.map(p => Math.abs(p.y - e.cy))) || 1);
+      e.target = e.to.map(p => ({ x: box.cx + (p.x - e.cx) * k, y: box.cy + (p.y - e.cy) * k }));
+    }
+    if (e.t > e.snap + e.hold + e.fly) effects.splice(i, 1);
+  }
+  if (stroke && !RM && Math.random() < .5) { const p = stroke.pts[stroke.pts.length - 1]; spark(p.x, p.y, Math.random() < .5 ? INK_IN : INK_OUT, 30, .6, 7); }
+  for (const m of motes) { if (!RM) { m.y -= m.s * dt; m.x += Math.sin(now / 3000 + m.ph) * 4 * dt; } if (m.y < -4) { m.y = H + 4; m.x = Math.random() * W; } }
+}
+
+function draw(now) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const m of motes) {
+    const tw = .35 + .35 * Math.sin(now / 900 + m.ph * 3);
+    ctx.globalAlpha = tw * .6;
+    const sz = m.r * 6;
+    ctx.drawImage(sprite(m.rgb), m.x - sz / 2, m.y - sz / 2, sz, sz);
+  }
+  ctx.globalAlpha = 1;
+  if (hover && !stroke) { ctx.globalAlpha = .35; ctx.drawImage(sprite(INK_IN), hover.x - 22, hover.y - 22, 44, 44); ctx.globalAlpha = 1; }
+
+  /* rings */
+  for (const r of rings) {
+    const a = 1 - r.age / r.life;
+    ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU);
+    ctx.strokeStyle = rgba(r.rgb, .5 * a); ctx.lineWidth = 2 + 10 * a; ctx.stroke();
+    ctx.strokeStyle = rgba([255, 255, 255], .4 * a); ctx.lineWidth = 1.2; ctx.stroke();
+  }
+
+  /* live stroke: dried ink is dimmer than the wet tip */
+  if (stroke && stroke.pts.length > 1) {
+    const pts = stroke.pts, n = pts.length;
+    glowLine(pts, INK_OUT, INK_IN, .7);
+    const wet = pts.filter(p => now - p.t < 260);
+    if (wet.length > 1) glowLine(wet, INK_IN, [255, 255, 255], .7, 1.15);
+    const tip = pts[n - 1];
+    ctx.drawImage(sprite(INK_IN), tip.x - 30, tip.y - 30, 60, 60);
+  }
+
+  /* effects */
+  for (const e of effects) {
+    if (e.kind === 'fizzle') {
+      const a = 1 - e.t;
+      const col = mixRGB(INK_OUT, SMOKE, Math.min(1, e.t * 3));
+      glowLine(e.pts, col, mixRGB(INK_IN, SMOKE, Math.min(1, e.t * 3)), a * a * .8, 1 - e.t * .4);
+      continue;
+    }
+    let pts, alpha = 1, w = 1, col = e.sec.rgb, inner = mixRGB(e.sec.rgb, [255, 255, 255], .35);
+    if (e.t < e.snap) {
+      const u = easeOut(e.t / e.snap);
+      pts = e.from.map((p, i) => ({ x: lerp(p.x, e.to[i].x, u), y: lerp(p.y, e.to[i].y, u) }));
+      col = mixRGB(INK_OUT, e.sec.rgb, u); inner = mixRGB(INK_IN, inner, u);
+    } else if (e.t < e.snap + e.hold) {
+      const u = (e.t - e.snap) / e.hold;
+      pts = e.to; w = 1 + 1.1 * Math.sin(Math.min(1, u * 1.6) * Math.PI) ; alpha = 1;
+    } else {
+      const u = easeInOut(clamp((e.t - e.snap - e.hold) / e.fly, 0, 1));
+      pts = e.to.map((p, i) => ({ x: lerp(p.x, e.target[i].x, u), y: lerp(p.y, e.target[i].y, u) }));
+      alpha = 1 - u * .85; w = 1 - u * .45;
+    }
+    glowLine(pts, col, inner, alpha, w);
+  }
+
+  /* particles */
+  for (const p of parts) {
+    const a = 1 - p.age / p.life;
+    if (p.k === 1) {
+      ctx.globalCompositeOperation = 'source-over';
+      const sz = p.size * (1 + p.age * 1.6);
+      ctx.globalAlpha = a * .32;
+      ctx.drawImage(sprite(p.rgb, true), p.x - sz / 2, p.y - sz / 2, sz, sz);
+      ctx.globalCompositeOperation = 'lighter';
+    } else {
+      ctx.globalAlpha = a;
+      const sz = p.size * (.4 + a * .6);
+      ctx.drawImage(sprite(p.rgb), p.x - sz / 2, p.y - sz / 2, sz, sz);
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* magic circle rotation (JS, so it pauses with the loop and honours reduced motion) */
+const spinState = new WeakMap();
+function spinCircles(dt) {
+  if (RM) return;
+  $$('#circles [data-spin], #idle [data-spin]').forEach(g => {
+    const a = (spinState.get(g) || 0) + parseFloat(g.dataset.spin) * dt * (g.closest('#idle') ? .5 : 1);
+    spinState.set(g, a);
+    g.setAttribute('transform', `rotate(${a.toFixed(2)})`);
+    if (g.classList.contains('orbit')) g.querySelectorAll('.counter').forEach(c => c.setAttribute('transform', `rotate(${(-a).toFixed(2)})`));
+  });
+}
+
+let raf = 0, last = 0;
+function frame(now) {
+  raf = requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  update(dt, now); draw(now); spinCircles(dt);
+}
+function start() { if (!raf && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else start(); });
+
+/* ---------- pointer input ---------- */
+cv.addEventListener('pointerdown', e => {
+  if (stroke || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  stroke = { id: e.pointerId, pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }] };
+  setHotOrb(null);
+  document.body.classList.add('drawing');
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') { hover = { x: e.clientX, y: e.clientY }; if (!stroke) setHotOrb(orbAt(e.clientX, e.clientY)); }
+  if (!stroke || e.pointerId !== stroke.id) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  const now = performance.now();
+  for (const ev of (evs.length ? evs : [e])) {
+    const last = stroke.pts[stroke.pts.length - 1], x = ev.clientX, y = ev.clientY;
+    const d = Math.hypot(x - last.x, y - last.y);
+    if (d < 1.5) continue;
+    stroke.pts.push({ x, y, t: now });
+    if (stroke.pts.length > 2000) stroke.pts.splice(0, 1);
+    const n = Math.min(3, Math.floor(d / 10) + (Math.random() < .5 ? 1 : 0));
+    for (let k = 0; k < (RM ? 0 : n); k++) spark(x, y, Math.random() < .55 ? INK_IN : (Math.random() < .5 ? INK_OUT : [255, 255, 255]), 50 + d * 2, .7, 9);
+  }
+});
+cv.addEventListener('pointerup', e => { if (stroke && e.pointerId === stroke.id) finishStroke(); });
+cv.addEventListener('pointercancel', e => { if (stroke && e.pointerId === stroke.id) { effects.push({ kind: 'fizzle', pts: stroke.pts, t: 0 }); stroke = null; document.body.classList.remove('drawing'); } });
+cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = null; setHotOrb(null); } });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- layout: where the magic circle blooms ---------- */
+let openSec = null, box = { cx: 0, cy: 0, size: 300 };
+function legendH() { return $('#grimoire').offsetHeight; }
+function circleBox() { return box; }
+function layout() {
+  const lh = legendH();
+  document.documentElement.style.setProperty('--legend-h', lh + 'px');
+  const narrow = W < 900;
+  document.body.classList.toggle('narrow', narrow);
+  let st;
+  if (!openSec) st = { x: 0, y: 50, w: W, h: H - lh - 50 };
+  else if (!narrow) { const pr = panel.getBoundingClientRect(); st = { x: 0, y: 56, w: Math.max(200, pr.left - 10), h: H - lh - 56 }; }
+  else {
+    const top = Math.round(H * (H < 640 ? .34 : .38));
+    document.documentElement.style.setProperty('--sheet-top', top + 'px');
+    st = { x: 0, y: 46, w: W, h: Math.max(110, top - 50) };
+  }
+  const size = clamp(Math.min(st.w, st.h) * .94, 120, 700);
+  box = { cx: st.x + st.w / 2, cy: st.y + st.h / 2, size };
+  Object.assign(circles.style, { left: (box.cx - size / 2) + 'px', top: (box.cy - size / 2) + 'px', width: size + 'px', height: size + 'px' });
+  if (!motes.length) seedMotes();
+}
+window.addEventListener('resize', () => { resize(); seedMotes(); });
+
+/* ---------- opening a chapter ---------- */
+let lastFocus = null;
+function openSection(sec) {
+  const first = !cast.has(sec.id);
+  cast.add(sec.id); store.set('sigil.cast', [...cast]); refreshTally();
+  document.body.classList.add('open', 'cast-once');
+  hint.classList.add('gone');
+  const same = openSec === sec;
+  openSec = sec;
+  panel.style.setProperty('--c', sec.color);
+  panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false');
+  $$('.glyph-btn').forEach(b => b.classList.toggle('current', b.dataset.sec === sec.id));
+  if (!same) {
+    $('#p-eyebrow').textContent = `Glyph ${sec.num} · ${sec.glyphName} · ${sec.plain}`;
+    $('#p-title').textContent = sec.title;
+    $('#p-runes').textContent = runify(sec.title + ' ' + sec.plain + ' ' + C.person.name);
+    pBody.innerHTML = BUILD[sec.id]() + footer(sec);
+    $$('.m', pBody).forEach((el, i) => el.style.setProperty('--i', Math.min(i, 16)));
+    pBody.scrollTop = 0;
+    layout();
+    $$('#circles .mc').forEach(old => { old.classList.remove('bloom'); old.classList.add('out'); setTimeout(() => old.remove(), 650); });
+    circles.insertAdjacentHTML('beforeend', buildCircle(sec));
+  }
+  try { history.replaceState(null, '', '#' + sec.id); } catch (e) { /* file:// */ }
+  $('#p-title').focus({ preventScroll: true });
+  if (first && cast.size === SECTIONS.length && !archmageShown) setTimeout(archmage, RM ? 600 : 1700);
+}
+function closeSection() {
+  if (!openSec) return;
+  openSec = null;
+  panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('open');
+  $$('.glyph-btn').forEach(b => b.classList.remove('current'));
+  $$('#circles .mc').forEach(old => { old.classList.remove('bloom'); old.classList.add('out'); setTimeout(() => old.remove(), 650); });
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+  layout();
+  whisper(cast.size < 6 ? `The void listens. ${6 - cast.size} glyph${6 - cast.size === 1 ? '' : 's'} left to find.` : 'The void listens. Draw any glyph.', 2600);
+}
+/* The orbiting sigils never take the pointer (so a stroke can start anywhere on the circle);
+   the canvas hit-tests them for hover and for taps instead. */
+function orbAt(x, y) {
+  if (!openSec || openSec.id !== 'works') return null;
+  const svg = circles.lastElementChild;
+  if (!svg || svg.classList.contains('out')) return null;
+  for (const o of $$('.orb', svg)) {
+    const r = $('.hit', o).getBoundingClientRect();
+    if (Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) <= r.width / 2) return o;
+  }
+  return null;
+}
+let hotOrb = null;
+function setHotOrb(o) {
+  if (o === hotOrb) return;
+  if (hotOrb) hotOrb.classList.toggle('hot', false);
+  hotOrb = o;
+  const svg = circles.lastElementChild;
+  document.body.classList.toggle('over-orb', !!o);
+  if (!svg) return;
+  svg.classList.toggle('hovering', !!o);
+  if (o) {
+    o.classList.add('hot');
+    const p = PROJ[o.dataset.proj];
+    $('.core-label', svg).textContent = p.short || p.title;
+    $('.core-sub', svg).textContent = p.award || p.when || '';
+  }
+}
+
+/* ---------- chapter contents ---------- */
+const BUILD = {
+  self() {
+    const p = C.person;
+    const withText = C.hut.filter(h => h.text), bare = C.hut.filter(h => !h.text);
+    return `
+      <p class="m name-big">${esc(p.name)}</p>
+      <p class="m tagline">${esc(p.tagline)}</p>
+      <p class="m lead">${esc(p.oneLiner)}</p>
+      ${p.why ? `<p class="m">${esc(p.why)}</p>` : ''}
+      <dl class="m facts">
+        <div><dt>Based in</dt><dd>${esc(p.based)}</dd></div>
+        <div><dt>Work authorization</dt><dd>${esc(p.workAuth)}</dd></div>
+        <div><dt>Hackathons</dt><dd>${esc(p.hackathons)}</dd></div>
+      </dl>
+      <h3 class="m">Relics of a life outside code</h3>
+      <div class="relics">${withText.map(h => `<div class="m relic">${h.object ? `<p class="obj">${esc(h.object)}</p>` : ''}<h4>${esc(h.title)}</h4><p>${esc(h.text)}</p>${h.short ? `<p class="muted" style="font-size:14px;margin-top:4px">${esc(h.short)}</p>` : ''}</div>`).join('')}</div>
+      ${bare.length ? `<p class="m muted" style="margin-top:12px">Also: ${bare.map(h => esc(h.title)).join(' · ')}</p>` : ''}
+      ${(C.softSkills || []).length ? `<h3 class="m">Lesser enchantments</h3><ul class="m chips">${C.softSkills.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}`;
+  },
+  works() {
+    const order = Object.keys(C.branches);
+    const groups = order.map(b => [b, C.projects.filter(p => p.branch === b)]).filter(g => g[1].length);
+    return `
+      <p class="m lead">${C.projects.length} works, each bound into its own sigil. The letters of every name are set on a wheel and joined in order. Choose one to open it.</p>
+      <p class="m muted" style="font-size:15px">They also orbit the circle. Hover to read them, click to open.</p>
+      ${groups.map(([b, ps]) => `<section class="works-group" id="branch-${esc(b)}"><h3 class="m">${esc(C.branches[b])}</h3><ul class="work-list">${ps.map(p => `
+        <li class="m"><button class="work" data-proj="${esc(p.id)}">${sigilSVG(p.title)}<span><span class="w-title">${esc(p.title)}</span>${p.award ? `<span class="w-award">${esc(p.award)}</span>` : `<span class="w-award" style="color:var(--faint)">${esc(p.when || '')}</span>`}<span class="w-one">${esc(p.one)}</span></span></button></li>`).join('')}</ul></section>`).join('')}`;
+  },
+  arts() {
+    const LV = { 3: 'every day', 2: 'comfortable', 1: 'have used' };
+    const ico = lv => `<svg class="lv-ico" viewBox="-.8 -1.35 1.6 2.7" aria-hidden="true"><path d="M0 -1 L0 1 M0 -.45 L.62 0" style="opacity:${[0, .38, .85, 1][lv]};${lv === 3 ? 'stroke:#fff;filter:drop-shadow(0 0 3px var(--c))' : ''}"/></svg>`;
+    return `
+      <p class="m lead">Every craft is a rune. The brighter it burns, the more often it is worked.</p>
+      <ul class="m levels" aria-label="Legend">${[3, 2, 1].map(l => `<li>${ico(l)} ${LV[l]}</li>`).join('')}</ul>
+      ${C.skills.map(g => `<section><h3 class="m">${esc(g.group)}</h3>
+        <ul class="runes">${g.items.map(([n, lv]) => `<li class="m rune lv${lv}">${runeSVG(n)}<span><span class="r-name">${esc(n)}</span><span class="r-lv">${LV[lv] || ''}</span></span></li>`).join('')}</ul>
+        ${(g.used || []).filter(id => PROJ[id]).length ? `<p class="m used">Wielded in ${g.used.filter(id => PROJ[id]).map(id => `<button class="linkish" data-proj="${esc(id)}">${esc(PROJ[id].short || PROJ[id].title)}</button>`).join(' · ')}</p>` : ''}
+      </section>`).join('')}`;
+  },
+  path() {
+    const initials = s => s.split(/[\s:]+/).filter(w => /^[A-Z]/.test(w)).slice(0, 2).map(w => w[0]).join('');
+    const S = C.summit;
+    return `
+      <p class="m lead">The road so far, from the first lantern to the newest.</p>
+      <ol class="thread">${C.journey.map(j => `
+        <li class="m station"><div class="mark">${j.logo ? `<img src="../${esc(j.logo)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${esc(initials(j.place))}'}))">` : `<span>${esc(initials(j.place))}</span>`}</div>
+          <div><h4>${esc(j.place)}</h4><p class="role">${esc(j.role)}</p><p class="meta">${esc(j.dates)} · ${esc(j.where)}</p><p class="line">${esc(j.line)}</p>
+          ${j.trail ? (PROJ[j.trail] ? `<button class="ghost-btn" data-proj="${esc(j.trail)}">Open the work →</button>` : (C.branches[j.trail] ? `<button class="ghost-btn" data-branch="${esc(j.trail)}">See the works from here →</button>` : '')) : ''}</div></li>`).join('')}
+      </ol>
+      <h3 class="m">Where the path leads</h3>
+      ${S.sub ? `<p class="m muted" style="font-style:italic">${esc(S.sub)}</p>` : ''}
+      <p class="m lead">${esc(S.lookingFor)}</p>
+      <div class="peaks">${S.peaks.map(k => `<div class="m peak"><h4>${esc(k.title)}</h4><p>${esc(k.text)}</p>${k.peak ? `<small>under ${esc(k.peak)}</small>` : ''}</div>`).join('')}</div>`;
+  },
+  trials() {
+    const items = C.hackathons.items.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    return `
+      <p class="m lead">${esc(C.person.hackathons)}. Each a weekend-long trial by caffeine and the 3 a.m. hour; these are the ones on record.</p>
+      <ol class="trials">${items.map(h => `
+        <li class="m trial ${esc(h.place || '')}"><div class="t-logo">${h.logo ? `<img src="../${esc(h.logo)}" alt="" loading="lazy">` : ''}</div>
+          <div><p class="meta">${esc(h.event)} · ${esc(h.when)} · ${esc(h.city)}, ${esc(h.st)}</p>
+          <h4>${esc(h.title)}</h4>
+          ${h.award ? `<p class="award">${h.place === 'win' ? '✦ ' : '✧ '}${esc(h.award)}${h.track ? ' · ' + esc(h.track) : ''}</p>` : ''}
+          <p class="one">${esc(h.one)}</p>
+          ${(h.stack || []).length ? `<ul class="chips">${h.stack.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
+          ${h.proj && PROJ[h.proj] ? `<button class="ghost-btn" data-proj="${esc(h.proj)}">Open its sigil →</button>` : ''}</div></li>`).join('')}
+      </ol>`;
+  },
+  seal() {
+    const L = C.links, K = C.contact;
+    const mini = s => `<svg viewBox="-30 -30 60 60" aria-hidden="true"><circle r="27" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${sigilInner(s, 18).replace('<g class="sg">', '<g>')}</g></svg>`;
+    const links = [
+      L.github && { label: 'GitHub', sub: L.github.replace(/^https?:\/\/(www\.)?/, ''), href: L.github, ext: true },
+      L.linkedin && { label: 'LinkedIn', sub: L.linkedin.replace(/^https?:\/\/(www\.)?/, ''), href: L.linkedin, ext: true },
+      L.email && { label: 'Email', sub: L.email, href: 'mailto:' + L.email },
+      L.resume && { label: 'Resume', sub: 'PDF', href: '../' + L.resume, ext: true }
+    ].filter(Boolean);
+    return `
+      <p class="m name-big" style="font-size:30px">${esc(K.headline)}</p>
+      <p class="m lead">${esc(K.line)}</p>
+      <div class="seals">${links.map(l => `<a class="m seal-link" href="${esc(l.href)}"${l.ext ? ' target="_blank" rel="noopener"' : ''}>${mini(l.label)}<span><b>${esc(l.label)}</b><small>${esc(l.sub)}</small></span></a>`).join('')}</div>
+      ${K.signoff ? `<p class="m signoff">— ${esc(K.signoff)}</p>` : ''}`;
+  }
+};
+function footer(sec) {
+  const left = SECTIONS.filter(s => !cast.has(s.id) && s !== sec);
+  const others = left.length ? left : SECTIONS.filter(s => s !== sec);
+  return `<div class="p-foot m"><p>${left.length ? `Glyphs not yet cast. Draw one in the dark, or:` : `All six glyphs are known to you. Turn to another chapter:`}</p>
+    <div class="row">${others.map(s => `<button class="ghost-btn" style="--sc:${s.color}" data-cast="${s.id}"><svg viewBox="-30 -30 60 60" aria-hidden="true"><path d="${cleanD(s, 22)}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(s.plain)}</button>`).join('')}</div></div>`;
+}
+
+/* ---------- the tome page (project card) ---------- */
+function openCard(id) {
+  const p = PROJ[id]; if (!p) return;
+  lastFocus = document.activeElement;
+  const sec = BY_ID.works;
+  const shots = p.public === false ? [] : (p.shots || (p.shot ? [p.shot] : []));
+  tome.style.setProperty('--c', sec.color);
+  cardEl.style.setProperty('--c', sec.color);
+  const typeName = { work: 'Commission', hackathon: 'Hackathon', side: 'Side work' }[p.type] || p.type || '';
+  tome.innerHTML = `
+    <button class="tome-close" id="t-close" aria-label="Close (Escape)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 L13 13 M13 3 L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    <div class="tome-head">${sigilSVG(p.title)}<div>
+      <p class="kicker">${esc(C.branches[p.branch] || '')}${typeName ? ' · ' + esc(typeName) : ''}</p>
+      <h2 id="t-title" tabindex="-1">${esc(p.title)}</h2>
+      ${p.award ? `<p class="award">✦ ${esc(p.award)}</p>` : ''}</div></div>
+    <div class="meta">${p.when ? `<div><b>When</b><span>${esc(p.when)}</span></div>` : ''}${p.role ? `<div><b>Role</b><span>${esc(p.role)}</span></div>` : ''}</div>
+    <p class="one">${esc(p.one)}</p>
+    ${p.what ? `<p class="what">${esc(p.what)}</p>` : ''}
+    ${shots.length ? `<div class="shots">${shots.map(s => `<figure class="${esc(s.kind || 'browser')}"><img src="../${esc(s.src)}" alt="${esc(s.alt || p.title)}" loading="lazy"><figcaption>${esc(s.alt || '')}</figcaption></figure>`).join('')}</div>` : ''}
+    ${(p.stack || []).length ? `<h3>Reagents</h3><ul class="chips">${p.stack.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
+    ${(p.links || []).length && p.public !== false ? `<div class="links">${p.links.map(([l, u]) => `<a class="ghost-btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ↗</a>`).join('')}</div>` : ''}
+    ${p.public === false ? `<p class="sealed">This one is sealed: internal work, described but not shown.</p>` : ''}`;
+  cardEl.classList.add('open');
+  tome.scrollTop = 0;
+  $('#t-close').addEventListener('click', closeCard);
+  $('#t-title').focus({ preventScroll: true });
+}
+function closeCard() {
+  if (!cardEl.classList.contains('open')) return;
+  cardEl.classList.remove('open');
+  if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+}
+cardEl.addEventListener('click', e => { if (e.target === cardEl) closeCard(); });
+
+/* ---------- archmage ---------- */
+function archmage() {
+  archmageShown = true; store.set('sigil.archmage', true);
+  const crown = $('#am-crown');
+  crown.innerHTML = `<g class="am-ring"><circle r="150" fill="none" stroke="${'#f3cf86'}" stroke-width="1" opacity=".5"/><circle r="138" fill="none" stroke="#f3cf86" stroke-width="2" opacity=".8"/>
+    <path d="${starPath(6, 2, 138)}" fill="none" stroke="#f3cf86" stroke-width="1.4" opacity=".7"/></g>` +
+    SECTIONS.map((s, i) => { const a = -Math.PI / 2 + i * TAU / 6, x = Math.cos(a) * 108, y = Math.sin(a) * 108;
+      return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="24" fill="#0b0820" stroke="${s.color}" stroke-width="1.4"/><path d="${cleanD(s, 14)}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/></g>`; }).join('') +
+    `<path d="${starPath(8, 3, 50)}" fill="none" stroke="#fff6dc" stroke-width="2" filter="url(#glow)"/><circle r="8" fill="#fff6dc" filter="url(#glow)"/>`;
+  amEl.classList.add('open');
+  $('#am-title').focus({ preventScroll: true });
+  const cx = W / 2, cy = H * .4;
+  for (let i = 0; i < (RM ? 30 : 220); i++) { const a = Math.random() * TAU, v = 80 + Math.random() * 420; spawn({ k: 0, x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1 + Math.random() * 1.4, age: 0, size: 6 + Math.random() * 14, rgb: Math.random() < .7 ? GOLD : SECTIONS[i % 6].rgb, g: 40 }); }
+  [0, 250, 500].forEach((d, k) => setTimeout(() => rings.push({ x: cx, y: cy, r: 10, vr: 700 - k * 120, life: 1.4, age: 0, rgb: k === 1 ? [255, 255, 255] : GOLD }), RM ? 0 : d));
+  whisperEl.classList.remove('on');
+}
+function closeArchmage() { amEl.classList.remove('open'); if (openSec) $('#p-title').focus({ preventScroll: true }); }
+$('#am-close').addEventListener('click', closeArchmage);
+amEl.addEventListener('click', e => { if (e.target === amEl) closeArchmage(); });
+
+/* ---------- clicks, keys ---------- */
+function castById(id) { const s = BY_ID[id]; if (!s) return; closeCard(); castDirect(s); }
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-sec],[data-cast],[data-proj],[data-branch]');
+  if (!t) return;
+  if (t.matches('.glyph-btn')) castById(t.dataset.sec);
+  else if (t.dataset.cast) castById(t.dataset.cast);
+  else if (t.dataset.proj) openCard(t.dataset.proj);
+  else if (t.dataset.branch) { castById('works'); setTimeout(() => { const g = document.getElementById('branch-' + t.dataset.branch); if (g) g.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); }, 80); }
+});
+$('#p-close').addEventListener('click', closeSection);
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Escape') {
+    if (amEl.classList.contains('open')) closeArchmage();
+    else if (cardEl.classList.contains('open')) closeCard();
+    else closeSection();
+    return;
+  }
+  if (cardEl.classList.contains('open') || amEl.classList.contains('open')) {
+    if (e.key === 'Tab') { /* keep focus inside the open dialog */
+      const root = cardEl.classList.contains('open') ? tome : amEl;
+      const f = $$('a[href],button', root); if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      else if (!root.contains(document.activeElement)) { e.preventDefault(); f[0].focus(); }
+    }
+    return;
+  }
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 6) { e.preventDefault(); castById(SECTIONS[n - 1].id); }
+});
+
+/* ---------- go ---------- */
+resize();
+seedMotes();
+start();
+const fromHash = location.hash.slice(1);
+if (BY_ID[fromHash]) setTimeout(() => castById(fromHash), 400);
+window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (BY_ID[id] && (!openSec || openSec.id !== id)) castById(id); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layout());
+})();
+</script>
+</body>
+</html>

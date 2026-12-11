@@ -1,0 +1,1445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alexander McGreevy · Scrying Pool</title>
+<meta name="description" content="A still pool in a stone basin. Drop a rune stone, or ask the water a question.">
+<meta name="theme-color" content="#030809">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Marcellus&family=Spectral+SC:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#dfe8e5; --dim:#93a8a3; --faint:rgba(223,232,229,.46);
+  --aqua:#7ef5d6; --aqua2:#3fd1b2; --aquaGlow:rgba(126,245,214,.35);
+  --serif:'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --carve:'Marcellus', 'Cormorant Garamond', Georgia, serif;
+  --sc:'Spectral SC', 'Cormorant Garamond', Georgia, serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#030809;color:var(--ink);font-family:var(--serif)}
+body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+a{color:var(--aqua)}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+
+#pool{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#rim{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#app{position:fixed;inset:0;pointer-events:none}
+#app > *{pointer-events:auto}
+.layer{position:absolute;inset:0;pointer-events:none!important}
+.layer > *{pointer-events:auto}
+
+/* carved rim text + runes (SVG) */
+#rim .name text{font-family:var(--carve);letter-spacing:.2em}
+#rim .nhi{fill:rgba(214,228,220,.30)}
+#rim .ndk{fill:rgba(7,15,12,.86)}
+#rim .rn path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#rim .hi path{stroke:rgba(214,228,220,.26)}
+#rim .rn .dk{stroke:rgba(6,13,11,.88)}
+#rim .rn .g1{stroke:rgba(126,245,214,.16)}
+#rim .rn .g2{stroke:rgba(140,255,226,.95)}
+#rim .glow{opacity:.3;animation:pulse 7s ease-in-out infinite;transition:opacity .4s}
+@keyframes pulse{0%,100%{opacity:.14}50%{opacity:.95}}
+#rim.flare .glow{animation:none;opacity:1}
+#rim.flare .g1{stroke:rgba(126,245,214,.45)}
+#sigil{opacity:.2;transition:opacity .4s}
+#sigil circle{fill:none;stroke:var(--aqua)}
+#sigil path{fill:none;stroke:var(--aqua);stroke-linecap:round;stroke-linejoin:round}
+#sigil.hot{opacity:.95}
+#sigil.hot circle{stroke-width:1.6}
+
+/* escape hatches + rune index */
+.hatch{position:fixed;top:10px;left:10px;display:flex;gap:6px;z-index:5}
+.chip{display:inline-block;font:500 12px/1 var(--sc);letter-spacing:.06em;color:var(--ink);text-decoration:none;padding:8px 11px;border-radius:999px;
+  background:rgba(4,12,12,.66);border:1px solid rgba(160,190,180,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);cursor:pointer}
+.chip:hover,.chip:focus-visible{border-color:rgba(126,245,214,.6);color:#fff;outline:none;box-shadow:0 0 14px rgba(126,245,214,.25)}
+.menu{position:fixed;top:10px;right:10px;z-index:6;text-align:right}
+#menuList{list-style:none;margin:8px 0 0;padding:8px;border-radius:14px;background:rgba(3,11,12,.92);border:1px solid rgba(126,245,214,.2);
+  box-shadow:0 18px 40px rgba(0,0,0,.6);min-width:210px;text-align:left}
+#menuList button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 10px;border-radius:9px;cursor:pointer;text-align:left}
+#menuList button:hover,#menuList button:focus-visible{background:rgba(126,245,214,.09);outline:none}
+#menuList svg{width:12px;height:18px;flex:none;stroke:var(--aqua);stroke-width:1.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#menuList b{font:400 16px var(--carve);letter-spacing:.06em;font-weight:400}
+#menuList i{font:italic 14px var(--serif);color:var(--dim);margin-left:auto;padding-left:8px}
+
+/* rune stones */
+.stone{position:absolute;left:0;top:0;width:var(--sz);height:var(--sz);padding:0;border:0;background:none;cursor:grab;touch-action:none;
+  will-change:transform,opacity;opacity:0;-webkit-user-select:none;user-select:none}
+.stone:active{cursor:grabbing}
+.stone .peb{position:absolute;inset:0;background:radial-gradient(circle at 34% 28%,#9aa69c 0%,#626e65 34%,#3b453f 70%,#222a26 100%);
+  box-shadow:0 8px 16px rgba(0,0,0,.55),0 2px 4px rgba(0,0,0,.6),inset -5px -7px 12px rgba(0,0,0,.5),inset 3px 4px 7px rgba(255,255,255,.14),0 0 26px rgba(126,245,214,.16);
+  transition:box-shadow .3s}
+.stone .peb::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:.35;mix-blend-mode:overlay;
+  background:radial-gradient(circle at 70% 70%,rgba(60,90,50,.9),transparent 45%),radial-gradient(circle at 20% 80%,rgba(0,0,0,.6),transparent 30%)}
+.stone .rg{position:absolute;left:31%;top:20%;width:38%;height:60%;fill:none;stroke:#b5fff0;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible;
+  filter:drop-shadow(0 0 2px var(--aqua)) drop-shadow(0 0 7px rgba(126,245,214,.7));animation:runeglow 4.8s ease-in-out infinite}
+@keyframes runeglow{0%,100%{opacity:.72}50%{opacity:1}}
+.stone .lbl{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:5px;font:500 13px/1 var(--sc);letter-spacing:.09em;color:var(--ink);
+  white-space:nowrap;text-shadow:0 0 6px #000,0 1px 2px #000,0 0 14px rgba(0,0,0,.9);pointer-events:none}
+.stone:hover .peb,.stone:focus-visible .peb{box-shadow:0 8px 16px rgba(0,0,0,.55),inset -5px -7px 12px rgba(0,0,0,.5),inset 3px 4px 7px rgba(255,255,255,.18),0 0 0 2px rgba(126,245,214,.75),0 0 30px rgba(126,245,214,.45)}
+.stone:focus{outline:none}
+.stone .lbl{transition:opacity .4s}
+#stones.parked .stone .lbl{opacity:0}
+#stones.parked .stone:focus-visible .lbl{opacity:1}
+.stone:focus-visible .lbl{color:var(--aqua)}
+
+/* reflections (search results) */
+.orb{position:absolute;left:0;top:0;width:150px;margin-left:-75px;margin-top:-13px;padding:0;border:0;background:none;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;text-align:center;will-change:transform,opacity;opacity:0}
+.orb .ball{width:26px;height:26px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 38% 34%,#fff 0%,#c9fff1 16%,var(--aqua) 34%,rgba(63,209,178,.35) 62%,rgba(63,209,178,0) 72%);
+  box-shadow:0 0 18px 6px rgba(126,245,214,.28)}
+.orb.top .ball{width:34px;height:34px}
+.orb .ol{margin-top:5px;font:italic 500 18px/1.08 var(--serif);color:#eef6f3;text-shadow:0 0 8px #000,0 0 3px #000,0 0 18px rgba(0,0,0,.9);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.orb .ok{font:400 11px/1.2 var(--sc);letter-spacing:.1em;color:var(--aqua);opacity:.8;text-shadow:0 0 6px #000}
+.orb:hover .ball,.orb:focus-visible .ball{box-shadow:0 0 22px 10px rgba(126,245,214,.5)}
+.orb:focus{outline:none}
+.orb:focus-visible .ol{text-decoration:underline;text-decoration-color:var(--aqua);text-underline-offset:3px}
+.orb.ask{width:230px;margin-left:-115px}
+.orb.ask .ball{display:none}
+.orune{width:8px;height:13px;stroke:var(--aqua);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-right:7px;vertical-align:-1px;overflow:visible}
+.orb.ask .ol{font-size:17px;color:#bff7e8;text-shadow:0 0 10px rgba(126,245,214,.55),0 0 3px #000}
+
+/* the voice of the pool */
+#whisper{position:absolute;left:50%;transform:translateX(-50%);width:min(600px,94vw);text-align:center;font:italic 500 18px/1.3 var(--serif);
+  color:#cfe6df;text-shadow:0 0 10px #000,0 0 3px #000;opacity:0;transition:opacity .8s;pointer-events:none!important}
+#whisper.on{opacity:.95}
+#app.speaking #sugg{opacity:0;pointer-events:none}
+#sugg{transition:opacity .6s}
+#hint{position:absolute;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none!important;transition:opacity 1.2s;width:min(320px,70vw)}
+#hint p{margin:0;font:italic 500 19px/1.3 var(--serif);color:rgba(223,232,229,.62);text-shadow:0 0 10px #000}
+#hint small{display:block;margin-top:4px;font:400 12px var(--sc);letter-spacing:.12em;color:rgba(126,245,214,.55)}
+#hint.gone{opacity:0}
+
+/* carved input */
+#ask{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;border-radius:999px;
+  background:linear-gradient(180deg,#0a1311 0%,#16201c 100%);
+  box-shadow:inset 0 3px 9px rgba(0,0,0,.85),inset 0 -1px 0 rgba(220,235,228,.14),0 1px 0 rgba(220,235,228,.1),0 0 0 1px rgba(0,0,0,.35);transition:box-shadow .3s}
+#ask:focus-within{box-shadow:inset 0 3px 9px rgba(0,0,0,.85),0 0 0 1px rgba(126,245,214,.55),0 0 22px rgba(126,245,214,.28)}
+#q{flex:1;min-width:0;height:100%;background:transparent;border:0;outline:none;color:var(--ink);font:italic 500 18px var(--serif);padding:0 4px 0 18px;caret-color:var(--aqua)}
+#q::placeholder{color:rgba(190,215,207,.5)}
+#askGo{flex:none;width:38px;height:100%;border:0;background:none;cursor:pointer;display:grid;place-items:center;border-radius:0 999px 999px 0}
+#askGo svg{width:11px;height:17px;stroke:var(--aqua);stroke-width:1.6;fill:none;stroke-linecap:round;filter:drop-shadow(0 0 4px var(--aqua))}
+#askGo:focus-visible{outline:1px solid var(--aqua);outline-offset:-4px}
+#sugg{position:absolute;left:50%;transform:translateX(-50%);width:min(560px,94vw);text-align:center;font:italic 15px/1.5 var(--serif);color:var(--faint)}
+#sugg button{border:0;background:none;padding:2px 5px;cursor:pointer;color:var(--faint);font:inherit}
+#sugg button:hover,#sugg button:focus-visible{color:var(--aqua);outline:none;text-shadow:0 0 8px rgba(126,245,214,.5)}
+#sugg span{opacity:.5}
+
+/* the vision */
+#vision{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+#vision[hidden]{display:none}
+.vwrap{width:min(680px,100%);max-height:calc(100% - 8px);display:flex;will-change:transform,opacity,filter}
+.panel{position:relative;width:100%;max-height:min(82vh,calc(100dvh - 40px));overflow:auto;overscroll-behavior:contain;border-radius:22px;
+  background:radial-gradient(120% 80% at 50% 0%,rgba(14,46,46,.9) 0%,rgba(4,17,19,.94) 55%,rgba(2,9,10,.96) 100%);
+  border:1px solid rgba(126,245,214,.2);box-shadow:0 0 70px rgba(126,245,214,.09),0 30px 80px rgba(0,0,0,.7),inset 0 0 50px rgba(0,0,0,.45);
+  scrollbar-width:thin;scrollbar-color:rgba(126,245,214,.3) transparent}
+.vbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:12px 14px 10px;
+  background:linear-gradient(180deg,rgba(5,20,21,.97) 60%,rgba(5,20,21,0));}
+.vcrumb{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:400 12px var(--sc);letter-spacing:.16em;color:var(--aqua);opacity:.8;text-align:center}
+.vbtn{border:1px solid rgba(160,200,190,.22);background:rgba(255,255,255,.03);color:var(--ink);border-radius:999px;padding:7px 12px;cursor:pointer;font:500 12px var(--sc);letter-spacing:.06em}
+.vbtn:hover,.vbtn:focus-visible{border-color:var(--aqua);outline:none;color:#fff}
+.vbtn[hidden]{visibility:hidden;display:inline-block}
+.vbody{padding:4px clamp(18px,5vw,40px) 34px}
+.vbody h2{font:400 clamp(28px,5.4vw,40px)/1.08 var(--carve);letter-spacing:.03em;margin:4px 0 6px;color:#f1f7f5;text-shadow:0 0 24px rgba(126,245,214,.18)}
+.vbody h2:focus{outline:none}
+.vbody h3{font:400 21px/1.2 var(--carve);letter-spacing:.03em;margin:0 0 2px;color:#eef5f2}
+.vbody p{font-size:19px;line-height:1.48;margin:8px 0}
+.eye{font:400 12.5px/1.3 var(--sc);letter-spacing:.14em;color:var(--aqua);margin:0;opacity:.9}
+.sub{color:var(--dim);font-style:italic}
+.lede{font-size:23px!important;font-style:italic;line-height:1.35!important;color:#eaf3f0}
+.meta{color:var(--dim);font-size:16px!important;font-style:italic}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 22px;margin:18px 0}
+.facts div{border-left:1px solid rgba(126,245,214,.3);padding-left:12px}
+.facts dt{font:400 12px var(--sc);letter-spacing:.12em;color:var(--aqua);opacity:.85}
+.facts dd{margin:3px 0 0;font-size:18px;line-height:1.35}
+.chips{list-style:none;padding:0;margin:10px 0;display:flex;flex-wrap:wrap;gap:6px}
+.chips li{font:400 12.5px/1 var(--sc);letter-spacing:.05em;padding:6px 10px;border-radius:999px;border:1px solid rgba(126,245,214,.22);color:#cfe9e2;background:rgba(126,245,214,.04)}
+.go{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.gob{border:1px solid rgba(126,245,214,.35);background:rgba(126,245,214,.06);color:#dffbf3;border-radius:999px;padding:8px 14px;cursor:pointer;font:italic 500 16px var(--serif)}
+.gob:hover,.gob:focus-visible{background:rgba(126,245,214,.16);outline:none;box-shadow:0 0 14px rgba(126,245,214,.25)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px;padding:0;list-style:none}
+.links a{display:inline-block;font:500 13px var(--sc);letter-spacing:.06em;color:#081413;background:var(--aqua);padding:8px 14px;border-radius:999px;text-decoration:none;box-shadow:0 0 16px rgba(126,245,214,.3)}
+.links a:hover,.links a:focus-visible{background:#b9fff0;outline:none}
+.links a.ghost{background:transparent;color:var(--aqua);border:1px solid rgba(126,245,214,.45);box-shadow:none}
+.note{font-style:italic;color:var(--dim)}
+.list{list-style:none;padding:0;margin:14px 0 0}
+.list > li{position:relative;padding:14px 0 14px 22px;border-top:1px solid rgba(126,245,214,.1)}
+.list > li::before{content:"";position:absolute;left:2px;top:22px;width:8px;height:8px;border-radius:50%;background:var(--aqua);box-shadow:0 0 10px var(--aqua);opacity:.8}
+.list > li.focus{background:linear-gradient(90deg,rgba(126,245,214,.08),transparent 70%)}
+.when{font:400 12.5px var(--sc);letter-spacing:.1em;color:var(--dim);margin:0 0 3px}
+.chron li{display:flex;gap:14px;padding-left:0}
+.chron li::before{display:none}
+.seal{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#76837a,#38423c 70%);
+  box-shadow:inset -3px -4px 8px rgba(0,0,0,.5),0 0 14px rgba(126,245,214,.15);overflow:hidden;font:400 15px var(--carve);color:#d9efe8}
+.seal img{width:70%;height:70%;object-fit:contain;filter:grayscale(.3) brightness(1.05)}
+.badge{display:inline-block;margin-left:6px;font:500 11px/1 var(--sc);letter-spacing:.08em;padding:4px 8px;border-radius:999px;vertical-align:middle;
+  border:1px solid rgba(126,245,214,.4);color:var(--aqua)}
+.badge.win{background:var(--aqua);color:#06110f;border-color:transparent;box-shadow:0 0 12px rgba(126,245,214,.45)}
+.branch{margin:26px 0 4px!important;font:400 13px var(--sc)!important;letter-spacing:.18em!important;color:var(--aqua)!important}
+.refl{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.refl button{display:block;width:100%;text-align:left;cursor:pointer;padding:12px 14px 12px 40px;position:relative;border-radius:14px;
+  border:1px solid rgba(126,245,214,.12);background:linear-gradient(90deg,rgba(126,245,214,.06),rgba(126,245,214,.01));transition:background .25s,border-color .25s}
+.refl button::before{content:"";position:absolute;left:14px;top:18px;width:12px;height:12px;border-radius:50%;
+  background:radial-gradient(circle at 38% 34%,#fff,var(--aqua) 40%,rgba(63,209,178,.2) 75%);box-shadow:0 0 10px rgba(126,245,214,.5)}
+.refl button:hover,.refl button:focus-visible{background:rgba(126,245,214,.12);border-color:rgba(126,245,214,.45);outline:none}
+.refl .t{font:400 19px/1.2 var(--carve);letter-spacing:.02em;color:#f0f7f4}
+.refl .a{display:block;font:400 12px/1.3 var(--sc);letter-spacing:.08em;color:var(--aqua);margin-top:2px}
+.refl .o{display:block;font:italic 17px/1.35 var(--serif);color:#c3d6d1;margin-top:3px}
+.shot{margin:16px 0 4px}
+.shot .frame{display:flex;justify-content:center;align-items:center;border-radius:16px;padding:12px;min-height:120px;
+  background:radial-gradient(60% 70% at 50% 50%,rgba(126,245,214,.09),rgba(0,0,0,0) 75%)}
+.shot img{display:block;max-width:100%;max-height:340px;border-radius:10px;object-fit:contain;box-shadow:0 12px 34px rgba(0,0,0,.65)}
+.shot.phone img{max-height:440px;border-radius:18px}
+.shot.logo img{max-height:130px;border-radius:26px}
+.shot figcaption{font:italic 15px/1.35 var(--serif);color:var(--dim);text-align:center;margin-top:4px}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:thin}
+.th{flex:none;width:54px;height:54px;padding:0;border-radius:10px;overflow:hidden;cursor:pointer;border:1px solid rgba(126,245,214,.2);background:#061214;opacity:.55;transition:opacity .2s}
+.th.on,.th:hover,.th:focus-visible{opacity:1;border-color:var(--aqua);outline:none}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+.sg{border:1px solid rgba(126,245,214,.13);border-radius:16px;padding:14px 16px;background:rgba(126,245,214,.025)}
+.sg ul{list-style:none;padding:0;margin:8px 0 0}
+.sg li{display:flex;justify-content:space-between;gap:10px;font-size:18px;padding:3px 0;border-bottom:1px dashed rgba(126,245,214,.08)}
+.dots{letter-spacing:3px;color:var(--aqua);text-shadow:0 0 6px var(--aqua);font-size:13px;white-space:nowrap}
+.dots i{font-style:normal;opacity:.2;text-shadow:none}
+.used{margin-top:8px!important;font-size:15px!important;color:var(--dim)}
+.used button{border:0;background:none;padding:0 2px;color:var(--aqua);cursor:pointer;font:italic 15px var(--serif);text-decoration:underline;text-decoration-color:rgba(126,245,214,.35);text-underline-offset:3px}
+.legend{font:italic 15px var(--serif);color:var(--dim)}
+.peaks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}
+.peaks article{border:1px solid rgba(126,245,214,.15);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(126,245,214,.06),transparent)}
+.peaks p{font-size:17.5px!important}
+.sign{font:italic 22px var(--serif);color:#eaf3f0;margin-top:18px!important}
+
+@media (max-width:640px){
+  .orb{width:124px;margin-left:-62px}
+  .orb .ol{font-size:16px}
+  .stone .lbl{font-size:12px}
+  #whisper{font-size:16.5px}
+  .vbody p{font-size:18px}
+  .lede{font-size:21px!important}
+  #sugg{font-size:14px}
+  .chip{padding:7px 9px;font-size:11px}
+  #vision{padding:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  #rim .glow{animation:none;opacity:.55}
+  .stone .rg{animation:none}
+  #whisper,#hint,#sigil{transition:none}
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:2rem;font-size:20px">The pool needs JavaScript to stir. The <a href="../index.html">plain portfolio</a> works without it.</p></noscript>
+
+<canvas id="pool" aria-hidden="true"></canvas>
+<svg id="rim" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+
+<div id="app">
+  <h1 class="sr" id="h1"></h1>
+  <nav class="hatch" aria-label="Leave the pool">
+    <a class="chip" href="index.html">← all six</a>
+    <a class="chip" href="../index.html">plain portfolio</a>
+  </nav>
+  <div class="menu">
+    <button class="chip" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuList"><svg class="orune" viewBox="-1 -1 12 18" aria-hidden="true"><path d="M3 15V1L7.5 4L3 7.5L7.5 15"/></svg>rune index</button>
+    <ul id="menuList" hidden></ul>
+  </div>
+
+  <div class="layer" id="stones" role="group" aria-label="Rune stones floating on the pool. Each opens a vision."></div>
+  <div class="layer" id="orbs" role="group" aria-label="Reflections answering your question"></div>
+  <div class="layer">
+    <div id="hint"><p>Draw a rune stone into the deep</p><small>or ask the pool below</small></div>
+    <div id="whisper" role="status" aria-live="polite"></div>
+  </div>
+
+  <form id="ask" role="search" autocomplete="off">
+    <label class="sr" for="q">Ask the pool a question, for example swift, ai, hackathon or boston</label>
+    <input id="q" name="q" type="text" placeholder="Ask the pool…" enterkeyhint="search" spellcheck="false" autocapitalize="off">
+    <button id="askGo" type="submit" aria-label="Speak to the pool"><svg viewBox="-1 -1 12 18" aria-hidden="true"><path d="M5 1V15M5 7L1.5 2M5 7L8.5 2"/></svg></button>
+  </form>
+  <div id="sugg" aria-label="Suggested questions"></div>
+</div>
+
+<div id="vision" hidden>
+  <div class="vwrap" id="vwrap">
+    <div class="panel" id="vpanel" role="dialog" aria-modal="true" aria-labelledby="vt">
+      <div class="vbar">
+        <button class="vbtn" id="vback" type="button" hidden>← back</button>
+        <span class="vcrumb" id="vcrumb"></span>
+        <button class="vbtn" id="vclose" type="button" aria-label="Close the vision (Esc)">✕ close</button>
+      </div>
+      <div class="vbody" id="vbody"></div>
+    </div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false">
+  <filter id="ripple" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
+    <feTurbulence id="turb" type="fractalNoise" baseFrequency="0.008 0.03" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap id="disp" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<script src="../content.js"></script>
+<script>
+(() => {
+'use strict';
+const C = window.CONTENT;
+const $ = s => document.querySelector(s);
+if (!C) { $('#app').innerHTML = '<p style="padding:2rem;font-size:20px">The pool is dry: content.js did not load. <a href="../index.html">Plain portfolio</a></p>'; return; }
+
+/* ---------------------------------------------------------------- utils */
+const RMQ = matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = RMQ.matches;
+if (RMQ.addEventListener) RMQ.addEventListener('change', e => { reduced = e.matches; });
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeIO = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const P = id => C.projects.find(p => p.id === id);
+const shotsOf = p => p.public === false ? [] : (p.shots || (p.shot ? [p.shot] : []));
+const now = () => performance.now();
+
+document.title = C.person.name + ' · Scrying Pool';
+$('#h1').textContent = C.person.name + ', ' + C.person.tagline + ': a scrying pool';
+
+/* ---------------------------------------------------------------- runes (10 x 16 unit box) */
+const RUNES = {
+  fehu:'M3 1V15M3 5.5L8 2M3 9.5L8 6', uruz:'M2.5 15V1L8 5.5V15', thurisaz:'M3 1V15M3 4.5L7.5 8L3 11.5',
+  ansuz:'M3 1V15M3 1.5L8 5M3 6L8 9.5', raidho:'M3 15V1L7.5 4L3 7.5L7.5 15', kenaz:'M7.5 2L3 8L7.5 14',
+  gebo:'M2 2L8 14M8 2L2 14', wunjo:'M3 15V1L7.5 4.5L3 8', hagalaz:'M2 1V15M8 1V15M2 6L8 10',
+  naudiz:'M5 1V15M2 6L8 10', isa:'M5 1V15', jera:'M5.5 2L2 5.5L5.5 9M4.5 7L8 10.5L4.5 14',
+  eihwaz:'M5 1V15M5 1L8 4M5 15L2 12', perthro:'M3 1V15M3 1L7 4V6M3 15L7 12V10', algiz:'M5 1V15M5 7L1.5 2M5 7L8.5 2',
+  sowilo:'M7 1.5L3 6L7 10L3 14.5', tiwaz:'M5 1V15M1.5 5L5 1L8.5 5', berkano:'M3 1V15M3 1L7.5 4.5L3 8L7.5 11.5L3 15',
+  ehwaz:'M2 15V1L5 5L8 1V15', mannaz:'M2 15V1L8 7M8 15V1L2 7', laguz:'M3 15V1L8 5',
+  ingwaz:'M5 2L8.5 8L5 14L1.5 8Z', dagaz:'M2 2V14L8 2V14Z', othala:'M2 15L7.5 8.5L5 4L2.5 8.5L8 15'
+};
+const RUNE_KEYS = Object.keys(RUNES);
+const runeSvg = (k, cls) => `<svg class="${cls || ''}" viewBox="-1 -1 12 18" aria-hidden="true" focusable="false"><path d="${RUNES[k]}"/></svg>`;
+
+const SECTIONS = [
+  { id:'self',        name:'Self',        rune:'mannaz', whisper:'who gazes back' },
+  { id:'chronicle',   name:'Chronicle',   rune:'raidho', whisper:'the road walked' },
+  { id:'works',       name:'Works',       rune:'kenaz',  whisper:'what was made' },
+  { id:'disciplines', name:'Disciplines', rune:'tiwaz',  whisper:'the crafts practised' },
+  { id:'trials',      name:'Trials',      rune:'sowilo', whisper:'weekends of fire' },
+  { id:'hearth',      name:'Hearth',      rune:'othala', whisper:'life beyond the code' },
+  { id:'horizon',     name:'Horizon',     rune:'dagaz',  whisper:'where the path leads' },
+  { id:'call',        name:'Call',        rune:'ansuz',  whisper:'send word' }
+];
+const SEC = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
+const KIND_SEC = { project:'works', journey:'chronicle', hack:'trials', skill:'disciplines', hut:'hearth', peak:'horizon' };
+
+/* ---------------------------------------------------------------- geometry */
+let G = null;
+function computeGeometry() {
+  const W = innerWidth, H = innerHeight;
+  const small = W < 640, tall = W / H < 0.9;
+  const rim = small ? 26 : clamp(Math.min(W, H) * 0.05, 34, 50);
+  const topM = small ? 50 : (tall ? 56 : 22);
+  const botM = small ? 76 : 72;
+  const availH = H - topM - botM;
+  let rx, ry;
+  if (tall) { rx = W / 2 - (small ? 10 : 26) - rim; ry = availH / 2 - rim; }
+  else { const r = Math.min(availH / 2 - rim, W / 2 - 30 - rim); rx = ry = r; }
+  rx = Math.max(rx, 70); ry = Math.max(ry, 70);
+  const g = { W, H, small, tall, rim, rx, ry, cx: W / 2, cy: topM + availH / 2 };
+  g.minR = Math.min(rx, ry);
+  g.sz = small ? 50 : clamp(g.minR * 0.15, 56, 80);
+  g.sigR = Math.max(34, g.minR * 0.19);
+  g.moonX = g.cx - rx * (tall ? 0.3 : 0.34);
+  g.moonY = g.cy - ry * (tall ? 0.42 : 0.34);
+  g.moonR = Math.max(15, g.minR * 0.085);
+  g.iw = Math.min(small ? W - 60 : 340, Math.max(220, rx * 1.15));
+  g.ih = Math.round(rim + (small ? 10 : 6));
+  return g;
+}
+
+/* ---------------------------------------------------------------- water simulation (CPU, two buffers) */
+let S = 4, GW = 0, GH = 0, A, B, MASK, PIXC, PIX8, STATIC2D = null;
+function allocSim() {
+  S = Math.max(3, Math.round(Math.sqrt(G.W * G.H / 120000)));
+  GW = Math.ceil(G.W / S) + 2; GH = Math.ceil(G.H / S) + 2;
+  const n = GW * GH;
+  A = new Float32Array(n); B = new Float32Array(n); MASK = new Uint8Array(n);
+  PIXC = new Uint8ClampedArray(n * 4); PIXC.fill(128); PIX8 = new Uint8Array(PIXC.buffer);
+  for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++) {
+    const px = (x + .5) * S, py = (y + .5) * S;
+    const qx = (px - G.cx) / G.rx, qy = (py - G.cy) / G.ry;
+    if (qx * qx + qy * qy < 1) MASK[y * GW + x] = 1;
+  }
+}
+function simStep() {
+  const a = A, b = B, m = MASK, w = GW, d = reduced ? 0.972 : 0.984;
+  for (let y = 1; y < GH - 1; y++) {
+    let i = y * w + 1;
+    for (let x = 1; x < w - 1; x++, i++) {
+      if (m[i]) b[i] = ((a[i - 1] + a[i + 1] + a[i - w] + a[i + w]) * 0.5 - b[i]) * d;
+    }
+  }
+  A = b; B = a;
+}
+function disturb(x, y, rad, str) {
+  if (!A) return;
+  if (reduced) str *= 0.35;
+  const gx = x / S - .5, gy = y / S - .5, r = Math.max(1.2, rad / S);
+  const x0 = Math.max(1, Math.floor(gx - r)), x1 = Math.min(GW - 2, Math.ceil(gx + r));
+  const y0 = Math.max(1, Math.floor(gy - r)), y1 = Math.min(GH - 2, Math.ceil(gy + r));
+  for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) {
+    const dd = Math.hypot(xx - gx, yy - gy) / r;
+    if (dd < 1) { const i = yy * GW + xx; if (MASK[i]) A[i] += str * (0.5 + 0.5 * Math.cos(Math.PI * dd)); }
+  }
+}
+const SMP = { h: 0, gx: 0, gy: 0 };
+function sample(x, y) {
+  const cx = Math.round(x / S - .5), cy = Math.round(y / S - .5);
+  if (cx < 1 || cy < 1 || cx > GW - 2 || cy > GH - 2) { SMP.h = SMP.gx = SMP.gy = 0; return SMP; }
+  const i = cy * GW + cx;
+  SMP.h = A[i]; SMP.gx = A[i + 1] - A[i - 1]; SMP.gy = A[i + GW] - A[i - GW];
+  return SMP;
+}
+function pack() {
+  const a = A, w = GW, px = PIXC;
+  for (let y = 1; y < GH - 1; y++) {
+    let i = y * w + 1, j = i * 4;
+    for (let x = 1; x < w - 1; x++, i++, j += 4) {
+      const h = a[i];
+      px[j] = 128 + h * 40;
+      px[j + 1] = 128 + (a[i + 1] - a[i - 1]) * 50;
+      px[j + 2] = 128 + (a[i + w] - a[i - w]) * 50;
+      px[j + 3] = 128 + (a[i - 1] + a[i + 1] + a[i - w] + a[i + w] - 4 * h) * 60;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------- renderer: WebGL, with a Canvas 2D fallback */
+let cv = $('#pool'), gl = null, prog = null, tex = null, U = {}, ctx2d = null, off = null, offCtx = null, IMG = null, dpr = 1, glLost = false;
+const VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uH;
+uniform vec2 uRes; uniform float uDpr;
+uniform vec2 uC; uniform vec2 uR; uniform float uRim;
+uniform vec2 uGrid; uniform float uS;
+uniform float uT, uDark, uGlow, uMoonBoost, uMoonR;
+uniform vec2 uMoon;
+float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x), mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x), u.y); }
+float fbm(vec2 p){ float v=0., a=.5; for(int k=0;k<4;k++){ v+=a*noise(p); p=p*2.03+vec2(17.1,9.2); a*=.5; } return v; }
+vec2 voro(vec2 p){ vec2 i=floor(p), f=fract(p); float m1=8., m2=8.;
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y));
+    vec2 o=vec2(hash(i+g), hash(i+g+vec2(19.7,3.1))); vec2 r=g+o-f; float d=dot(r,r);
+    if(d<m1){ m2=m1; m1=d; } else if(d<m2){ m2=d; } }
+  return vec2(sqrt(m1), sqrt(m2)); }
+void main(){
+  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uDpr;
+  vec2 rel = p - uC;
+  vec2 q = rel / uR;
+  float e = length(q);
+  float rad = length(rel) / max(e, 1e-4);
+  float d = (e - 1.0) * rad;
+  vec3 L = normalize(vec3(-0.55, -0.65, 0.75));
+  float mist = fbm(p*0.0032 + vec2(uT*0.018, uT*0.007))*0.65 + 0.35*fbm(p*0.0071 - vec2(uT*0.011, -uT*0.006));
+  mist = smoothstep(0.42, 0.82, mist);
+  vec3 wc = vec3(0.); vec3 sc = vec3(0.);
+  if (d < 1.0) {
+    vec4 t = texture2D(uH, p / uS / uGrid);
+    float h = (t.r*255.-128.)/40.;
+    vec2 g = (t.gb*255.-128.)/50.;
+    float lap = (t.a*255.-128.)/60.;
+    vec3 n = normalize(vec3(-g*0.6, 1.0));
+    float depth = clamp(1.0 - e, 0.0, 1.0);
+    vec2 rp = p + n.xy*26.0;
+    vec2 vv = voro(rp*0.03);
+    float peb = smoothstep(0.75, 0.2, vv.x) * smoothstep(0.0, 0.12, vv.y - vv.x);
+    float fl = fbm(rp*0.012);
+    vec3 shallow = vec3(0.04,0.105,0.10), deep = vec3(0.003,0.02,0.024);
+    vec3 fcol = mix(shallow*(0.55+0.6*fl), deep, smoothstep(0.0, 0.62, depth));
+    fcol += vec3(0.03,0.065,0.06) * peb * (1.0 - smoothstep(0.0, 0.55, depth));
+    fcol += vec3(0.06,0.18,0.16) * clamp(-lap, 0.0, 1.5) * (1.0 - depth*0.5) * 0.55;
+    vec2 sp = p + n.xy*70.0;
+    vec3 sky = vec3(0.012,0.03,0.042) + vec3(0.02,0.03,0.04)*fbm(sp*0.004);
+    vec2 sc2 = floor(sp/2.5);
+    float star = step(0.9988, hash(sc2)) * (0.55 + 0.45*sin(uT*1.7 + hash(sc2+3.0)*40.0));
+    sky += vec3(0.6,0.7,0.75) * star * 0.4;
+    wc = mix(fcol, sky, 0.5);
+    vec2 mp = p + n.xy*55.0 - uMoon;
+    float md = length(mp);
+    float disc = smoothstep(uMoonR, uMoonR*0.55, md);
+    float mtex = 0.82 + 0.18*fbm(mp*0.06 + 5.0);
+    wc += vec3(0.70,0.80,0.86) * disc * mtex * (0.5 + uMoonBoost*0.5);
+    wc += vec3(0.30,0.40,0.46) * exp(-md/(uMoonR*2.8)) * (0.3 + uMoonBoost*0.6);
+    wc += vec3(0.20,0.28,0.32) * exp(-md/(uMoonR*9.0)) * 0.18;
+    vec3 Hh = normalize(L + vec3(0.,0.,1.));
+    float nh = max(dot(n, Hh), 0.0);
+    wc += vec3(0.78,0.88,0.92) * (pow(nh, 90.0)*1.5 + pow(nh, 14.0)*0.05);
+    wc *= 1.0 - 0.55*smoothstep(-50.0, 0.0, d);
+    wc *= mix(1.0, 0.3, uDark);
+    float cd = length(rel) / min(uR.x, uR.y);
+    wc += vec3(0.07,0.40,0.34) * uGlow * exp(-cd*cd*5.0) * (0.75 + 0.35*h);
+    wc += vec3(0.55,0.66,0.67) * mist * 0.11 * (1.0 - 0.45*uDark);
+    wc += vec3(0.28,0.36,0.36) * exp(-abs(d + 1.5)*0.5) * 0.22;
+  }
+  if (d > -1.0) {
+    float fb = fbm(p*0.045);
+    float fb2 = fbm(p*0.011 + 4.0);
+    float u = d / uRim;
+    if (u < 1.0) {
+      float uu = clamp(u, 0.0, 1.0);
+      float dh = cos(uu*3.14159);
+      vec2 rdir = normalize(rel/(uR*uR) + vec2(1e-6));
+      vec2 bump = vec2(fbm(p*0.09), fbm(p*0.09 + 3.0)) - 0.5;
+      vec3 nr = normalize(vec3(-rdir*dh*0.9 + bump*0.6, 1.0));
+      vec3 base = mix(vec3(0.26,0.30,0.27), vec3(0.46,0.50,0.45), fb);
+      float moss = smoothstep(0.52, 0.78, fb2 + 0.18*fbm(p*0.09)) * smoothstep(0.45, 1.0, uu);
+      base = mix(base, vec3(0.18,0.28,0.14)*(0.7+0.6*fb), moss*0.85);
+      float dif = 0.32 + 0.9*max(dot(nr, L), 0.0);
+      sc = base * dif;
+      float ang = atan(q.y, q.x);
+      float seg = fract(ang/6.28318*24.0);
+      float arcPx = 6.28318*(rad + d)/24.0;
+      float s = min(seg, 1.0 - seg) * arcPx;
+      sc *= 1.0 - 0.55*smoothstep(2.2, 0.4, s);
+      sc *= 0.55 + 0.45*smoothstep(0.0, 0.07, uu);
+      sc *= 0.7 + 0.3*smoothstep(1.0, 0.85, uu);
+      float crack = smoothstep(0.018, 0.0, abs(fbm(p*0.03 + 9.0) - 0.5));
+      sc *= 1.0 - 0.35*crack;
+    } else {
+      float dd = d - uRim;
+      vec2 vv = voro(p*0.011);
+      float seam = smoothstep(0.0, 0.07, vv.y - vv.x);
+      vec3 base = mix(vec3(0.06,0.072,0.066), vec3(0.13,0.15,0.138), fb);
+      base *= 0.55 + 0.45*seam;
+      base = mix(base, vec3(0.09,0.16,0.07)*(0.7+0.6*fb), (1.0 - seam*0.6)*0.6*smoothstep(0.42, 0.72, fb2));
+      sc = base * (0.45 + 0.55*smoothstep(0.0, 46.0, dd));
+    }
+    sc += vec3(0.55,0.66,0.67) * mist * 0.05;
+  }
+  vec3 col = mix(wc, sc, smoothstep(-1.0, 1.0, d));
+  vec2 sv = p / (uRes / uDpr) - 0.5;
+  col *= 0.4 + 0.6*(1.0 - smoothstep(0.42, 0.95, length(sv*vec2(1.15, 1.0))));
+  col += (hash(gl_FragCoord.xy + fract(uT)) - 0.5) / 255.0;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function initGL() {
+  try {
+    gl = cv.getContext('webgl', { antialias:false, alpha:false, depth:false, stencil:false, premultipliedAlpha:false, powerPreference:'high-performance' })
+      || cv.getContext('experimental-webgl');
+  } catch (e) { gl = null; }
+  if (!gl) return false;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; } return s; };
+  const vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
+  if (!vs || !fs) return false;
+  prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+  gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  ['uH','uRes','uDpr','uC','uR','uRim','uGrid','uS','uT','uDark','uGlow','uMoonBoost','uMoonR','uMoon'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+  tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.uniform1i(U.uH, 0);
+  return true;
+}
+if (!initGL()) {
+  gl = null;
+  const fresh = document.createElement('canvas'); fresh.id = 'pool'; fresh.setAttribute('aria-hidden', 'true');
+  cv.replaceWith(fresh); cv = fresh;
+  ctx2d = cv.getContext('2d');
+  off = document.createElement('canvas'); offCtx = off.getContext('2d');
+} else {
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); glLost = true; });
+  cv.addEventListener('webglcontextrestored', () => { if (initGL()) { glLost = false; uploadStatic(); } });
+}
+function uploadStatic() {
+  if (!gl) return;
+  gl.useProgram(prog);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, PIX8);
+  gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform1f(U.uDpr, dpr);
+  gl.uniform2f(U.uC, G.cx, G.cy); gl.uniform2f(U.uR, G.rx, G.ry); gl.uniform1f(U.uRim, G.rim);
+  gl.uniform2f(U.uGrid, GW, GH); gl.uniform1f(U.uS, S);
+  gl.uniform2f(U.uMoon, G.moonX, G.moonY); gl.uniform1f(U.uMoonR, G.moonR);
+  gl.viewport(0, 0, cv.width, cv.height);
+}
+function sizeCanvas() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const budget = gl ? 4.2e6 : 1e6;
+  if (G.W * G.H * dpr * dpr > budget) dpr = Math.max(1, Math.sqrt(budget / (G.W * G.H)));
+  if (!gl) dpr = Math.min(dpr, 1);
+  cv.width = Math.round(G.W * dpr); cv.height = Math.round(G.H * dpr);
+  cv.style.width = G.W + 'px'; cv.style.height = G.H + 'px';
+}
+/* 2D fallback: precomputed basin colours per cell, shaded from the height gradient */
+function build2DStatic() {
+  off.width = GW; off.height = GH; IMG = offCtx.createImageData(GW, GH);
+  STATIC2D = new Uint8ClampedArray(GW * GH * 3);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const i = y * GW + x, px = (x + .5) * S, py = (y + .5) * S;
+    const qx = (px - G.cx) / G.rx, qy = (py - G.cy) / G.ry, e = Math.hypot(qx, qy);
+    const rad = Math.hypot(px - G.cx, py - G.cy) / Math.max(e, 1e-4), d = (e - 1) * rad;
+    const n = (Math.sin(px * .11) * Math.cos(py * .093) + Math.sin(px * .031 + py * .047)) * .25 + .5;
+    let r, g, b;
+    if (d < 0) { const dep = clamp(1 - e, 0, 1); r = lerp(10, 2, dep); g = lerp(28, 8, dep); b = lerp(28, 9, dep); }
+    else if (d < G.rim) { const u = d / G.rim, lit = 0.6 + 0.5 * Math.cos(u * Math.PI) * -(qx + qy) * 0.7; r = (62 + n * 40) * lit; g = (70 + n * 40) * lit; b = (64 + n * 38) * lit; }
+    else { r = 18 + n * 18; g = 22 + n * 20; b = 20 + n * 18; }
+    STATIC2D[i * 3] = r; STATIC2D[i * 3 + 1] = g; STATIC2D[i * 3 + 2] = b;
+  }
+}
+function render2D() {
+  const w = GW, d = IMG.data, a = A, st = STATIC2D, dark = 1 - 0.65 * vis.dark;
+  for (let y = 0; y < GH; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, j = i * 4, k = i * 3;
+    if (!MASK[i]) { d[j] = st[k]; d[j + 1] = st[k + 1]; d[j + 2] = st[k + 2]; d[j + 3] = 255; continue; }
+    const gx = a[i + 1] - a[i - 1], gy = a[i + w] - a[i - w];
+    const px = (x + .5) * S + gx * 40, py = (y + .5) * S + gy * 40;
+    const md = Math.hypot(px - G.moonX, py - G.moonY);
+    const moon = md < G.moonR ? 190 : md < G.moonR * 3.2 ? 40 * (1 - (md - G.moonR) / (G.moonR * 2.2)) : 0;
+    const sh = clamp((-gx - gy) * 45, -25, 110);
+    d[j] = (st[k] + sh * .75 + moon * .95) * dark;
+    d[j + 1] = (st[k + 1] + sh * .9 + moon) * dark + vis.glow * 18;
+    d[j + 2] = (st[k + 2] + sh + moon) * dark + vis.glow * 16;
+    d[j + 3] = 255;
+  }
+  offCtx.putImageData(IMG, 0, 0);
+  ctx2d.imageSmoothingEnabled = true;
+  ctx2d.drawImage(off, 0, 0, GW * S * dpr, GH * S * dpr);
+}
+
+/* ---------------------------------------------------------------- the carved rim (SVG) */
+const rimSvg = $('#rim');
+function buildRim() {
+  const { W, H, cx, cy, rx, ry, rim } = G;
+  const mx = rx + rim / 2, my = ry + rim / 2;
+  const d = `M ${cx - mx} ${cy} A ${mx} ${my} 0 1 1 ${cx + mx} ${cy} A ${mx} ${my} 0 1 1 ${cx - mx} ${cy}`;
+  rimSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let fs = Math.max(11, rim * 0.42);
+  const label = (C.person.name + '   ·   ' + C.person.tagline).toUpperCase();
+  const tp = `<textPath href="#rimPath" startOffset="25%" text-anchor="middle">${esc(label)}</textPath>`;
+  rimSvg.innerHTML = `<defs><path id="rimPath" d="${d}"/></defs>
+    <g class="name" font-size="${fs}"><text class="nhi" dy="0.36em" transform="translate(0.6 1.1)">${tp}</text><text class="ndk" dy="0.36em">${tp}</text></g>
+    <g class="hi" id="runesHi"></g><g id="runes"></g><g id="sigil"></g>`;
+  const path = rimSvg.querySelector('#rimPath');
+  const Lp = path.getTotalLength();
+  let T = 0;
+  try { T = rimSvg.querySelector('.ndk').getComputedTextLength(); } catch (e) { T = label.length * fs * 0.85; }
+  if (T > Lp * 0.42) { const k = (Lp * 0.42) / T; fs *= k; T *= k; rimSvg.querySelector('.name').setAttribute('font-size', fs); }
+  const skip = [[Lp * .25 - T / 2 - rim * .7, Lp * .25 + T / 2 + rim * .7], [Lp * .75 - G.iw * .66 - rim * .6, Lp * .75 + G.iw * .66 + rim * .6]];
+  const sp = rim * 1.05, gh = rim * 0.52, k = gh / 16;
+  let hi = '', dk = '', idx = 0;
+  for (let s = sp / 2; s < Lp; s += sp) {
+    if (skip.some(([a, b]) => s > a && s < b)) continue;
+    const p1 = path.getPointAtLength(s), p2 = path.getPointAtLength(Math.min(Lp, s + 1));
+    const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI;
+    const key = RUNE_KEYS[(idx * 7 + 3) % RUNE_KEYS.length];
+    const tf = `rotate(${ang.toFixed(1)}) scale(${k.toFixed(3)}) translate(-5 -8)`;
+    const dpath = RUNES[key];
+    hi += `<g transform="translate(${(p1.x + .7).toFixed(1)} ${(p1.y + 1.1).toFixed(1)}) ${tf}"><path d="${dpath}" stroke-width="1.7"/></g>`;
+    dk += `<g class="rn" transform="translate(${p1.x.toFixed(1)} ${p1.y.toFixed(1)}) ${tf}"><path class="dk" d="${dpath}" stroke-width="1.7"/>` +
+          `<g class="glow" style="animation-delay:${(-idx * 0.23).toFixed(2)}s"><path class="g1" d="${dpath}" stroke-width="3.4"/><path class="g2" d="${dpath}" stroke-width="0.55"/></g></g>`;
+    idx++;
+  }
+  rimSvg.querySelector('#runesHi').innerHTML = hi;
+  rimSvg.querySelector('#runes').innerHTML = dk;
+  /* the drop sigil at the centre */
+  const R = G.sigR;
+  let sg = `<circle cx="${cx}" cy="${cy}" r="${R}" stroke-width="1"/><circle cx="${cx}" cy="${cy}" r="${R * 0.78}" stroke-width=".7" stroke-dasharray="2 6"/>`;
+  SECTIONS.forEach((s, i) => {
+    const a = -Math.PI / 2 + i * Math.PI * 2 / SECTIONS.length, rr = R * 1.22, kk = (R * 0.2) / 16;
+    sg += `<g transform="translate(${(cx + Math.cos(a) * rr).toFixed(1)} ${(cy + Math.sin(a) * rr).toFixed(1)}) rotate(${(a * 180 / Math.PI + 90).toFixed(1)}) scale(${kk.toFixed(3)}) translate(-5 -8)"><path d="${RUNES[s.rune]}" stroke-width="${(1.1 / kk * 0.9).toFixed(2)}"/></g>`;
+  });
+  rimSvg.querySelector('#sigil').innerHTML = sg;
+}
+function flare(ms) {
+  rimSvg.classList.add('flare');
+  clearTimeout(flare.t); flare.t = setTimeout(() => rimSvg.classList.remove('flare'), ms || 2400);
+}
+
+/* ---------------------------------------------------------------- layout */
+const app = $('#app'), stonesEl = $('#stones'), orbsEl = $('#orbs'), hintEl = $('#hint'), whisperEl = $('#whisper');
+const askEl = $('#ask'), qEl = $('#q'), suggEl = $('#sugg');
+function layout() {
+  G = computeGeometry();
+  sizeCanvas();
+  allocSim();
+  if (gl) uploadStatic(); else build2DStatic();
+  buildRim();
+  askEl.style.left = G.cx + 'px'; askEl.style.top = (G.cy + G.ry + G.rim / 2) + 'px';
+  askEl.style.width = G.iw + 'px'; askEl.style.height = G.ih + 'px';
+  suggEl.style.top = (G.cy + G.ry + G.rim + (G.small ? 6 : 8)) + 'px';
+  hintEl.style.left = G.cx + 'px'; hintEl.style.top = G.cy + 'px';
+  whisperEl.style.left = G.cx + 'px'; whisperEl.style.top = (G.cy + G.ry + G.rim + (G.small ? 6 : 8)) + 'px';
+  stonesEl.style.setProperty('--sz', G.sz + 'px');
+}
+
+/* ---------------------------------------------------------------- rune stones */
+const SHAPES = ['46% 54% 50% 50% / 55% 48% 52% 45%', '52% 48% 44% 56% / 47% 53% 47% 53%', '50% 50% 56% 44% / 58% 50% 50% 42%',
+  '44% 56% 52% 48% / 50% 44% 56% 50%', '55% 45% 48% 52% / 46% 56% 44% 54%', '48% 52% 46% 54% / 52% 46% 54% 48%',
+  '53% 47% 55% 45% / 49% 55% 45% 51%', '47% 53% 49% 51% / 56% 47% 53% 44%'];
+const STONES = SECTIONS.map((s, i) => {
+  const el = document.createElement('button');
+  el.type = 'button'; el.className = 'stone'; el.dataset.sec = s.id;
+  el.setAttribute('aria-label', `${s.name}, ${s.whisper}. Sink this stone to see its vision.`);
+  el.innerHTML = `<span class="peb" style="border-radius:${SHAPES[i]}"></span>${runeSvg(s.rune, 'rg')}<span class="lbl">${esc(s.name)}</span>`;
+  stonesEl.appendChild(el);
+  const base = -Math.PI / 2 + i * Math.PI * 2 / SECTIONS.length;
+  return { sec: s, i, el, base, slot: base, x: 0, y: 0, ox: 0, oy: 0, vx: 0, vy: 0, state: 'float', scale: 1, alpha: 0, born: 0, t0: 0, nextDrip: 0, dragEnd: 0 };
+});
+let orbK = 0.66, orbKT = 0.66, phase = 0, drag = null, park = 0, parkT = 0;
+function homeOf(st) {
+  const a = st.base + phase;
+  return [G.cx + Math.cos(a) * G.rx * orbK, G.cy + Math.sin(a) * G.ry * orbK];
+}
+function placeStonesInitially() {
+  const t = now();
+  STONES.forEach(st => { const [hx, hy] = homeOf(st); st.x = hx; st.y = hy; st.born = t + 350 + st.i * (reduced ? 0 : 150); });
+}
+function updateStones(t, steps) {
+  orbK += (orbKT - orbK) * 0.04;
+  park += (parkT - park) * 0.06;
+  phase = reduced ? 0 : t * 0.000016;
+  const ts = t * 0.001;
+  for (const st of STONES) {
+    let d = st.slot - st.base; d = Math.atan2(Math.sin(d), Math.cos(d)); st.base += d * 0.004;
+    const [hx, hy] = homeOf(st);
+    const s = sample(st.x, st.y);
+    let p;
+    switch (st.state) {
+      case 'float':
+        for (let k = 0; k < steps; k++) {
+          st.vx += -st.ox * 0.012 - s.gx * 0.45; st.vy += -st.oy * 0.012 - s.gy * 0.45;
+          st.vx *= 0.88; st.vy *= 0.88; st.ox += st.vx; st.oy += st.vy;
+        }
+        st.x = hx + st.ox; st.y = hy + st.oy;
+        if (t > st.born) {
+          const a = clamp((t - st.born) / 700, 0, 1);
+          if (st.alpha < 1 && a > 0 && st.alpha === 0) disturb(st.x, st.y, G.sz * 0.5, 1.6);
+          st.alpha = a; st.scale = 0.6 + 0.4 * easeOut(a);
+        }
+        if (t > st.nextDrip && st.alpha >= 1) { disturb(st.x, st.y + G.sz * .15, 7, 0.32); st.nextDrip = t + 2600 + Math.random() * 4200; }
+        break;
+      case 'tocenter':
+        p = clamp((t - st.t0) / (reduced ? 300 : 560), 0, 1);
+        st.x = lerp(st.fx, G.cx, easeIO(p)); st.y = lerp(st.fy, G.cy, easeIO(p));
+        disturb(st.x, st.y, 8, 0.4);
+        if (p >= 1) beginSink(st, t);
+        break;
+      case 'sinking':
+        p = clamp((t - st.t0) / 760, 0, 1);
+        st.x = G.cx; st.y = G.cy; st.scale = 1 - 0.62 * easeOut(p); st.alpha = 1 - p;
+        if (p >= 1) st.state = 'sunk';
+        break;
+      case 'sunk':
+        st.x = G.cx; st.y = G.cy; st.alpha = 0;
+        break;
+      case 'rising':
+        p = clamp((t - st.t0) / 900, 0, 1);
+        st.x = G.cx; st.y = G.cy; st.scale = 0.4 + 0.6 * easeOut(p); st.alpha = easeOut(p);
+        if (p >= 1) { st.state = 'float'; st.ox = G.cx - hx; st.oy = G.cy - hy; st.vx = st.vy = 0; }
+        break;
+    }
+    const floating = st.state === 'float' || st.state === 'drag';
+    const bob = floating ? clamp(-s.h * 7, -10, 10) + (reduced ? 0 : Math.sin(ts * 1.1 + st.i) * 1.6) : 0;
+    const tilt = floating ? clamp(s.gx * 11, -16, 16) + (reduced ? 0 : Math.sin(ts * .8 + st.i * 1.7) * 3) : 0;
+    const sc = st.scale * (1 - 0.38 * park) * (floating ? 1 + clamp(s.h, -1, 1) * 0.05 : 1) * (st.state === 'drag' ? 1.08 : 1);
+    st.el.style.transform = `translate3d(${(st.x - G.sz / 2).toFixed(1)}px,${(st.y - G.sz / 2 + bob).toFixed(1)}px,0) rotate(${tilt.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+    st.el.style.opacity = st.alpha.toFixed(3);
+    st.el.style.visibility = st.alpha < 0.01 && (st.state === 'sunk' || st.state === 'sinking') ? 'hidden' : '';
+  }
+}
+function sinkStone(st) {
+  if (vis.open || !(st.state === 'float' || st.state === 'drag')) return;
+  hideHint();
+  st.alpha = 1; st.scale = 1;
+  st.fx = st.x; st.fy = st.y; st.t0 = now();
+  st.state = Math.hypot(st.x - G.cx, st.y - G.cy) < 10 ? 'sinking' : 'tocenter';
+  if (st.state === 'sinking') beginSink(st, now());
+  vis.returnFocus = st.el;
+}
+function beginSink(st, t) {
+  st.state = 'sinking'; st.t0 = t;
+  disturb(G.cx, G.cy, G.sz * 0.7, -5.5);
+  setTimeout(() => disturb(G.cx, G.cy, G.sz * 0.28, 3.2), 110);
+  vis.darkT = 1; vis.glowT = 1;
+  setTimeout(() => openVision('sec', st.sec.id, { stone: st }), reduced ? 120 : 300);
+}
+STONES.forEach(st => {
+  const el = st.el;
+  el.addEventListener('pointerdown', e => {
+    if (vis.open || st.state !== 'float' || (e.button && e.button !== 0)) return;
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    drag = { st, id: e.pointerId, sx: e.clientX, sy: e.clientY, offx: st.x - e.clientX, offy: st.y - e.clientY, moved: false, lx: e.clientX, ly: e.clientY };
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag || drag.st !== st || drag.id !== e.pointerId) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 7) { drag.moved = true; st.state = 'drag'; hideHint(); }
+    if (drag.moved) {
+      st.x = e.clientX + drag.offx; st.y = e.clientY + drag.offy;
+      const sp = Math.min(1, Math.hypot(e.clientX - drag.lx, e.clientY - drag.ly) / 25);
+      disturb(st.x, st.y, 9, 0.25 + sp * 0.6);
+      $('#sigil').classList.toggle('hot', Math.hypot(st.x - G.cx, st.y - G.cy) < G.sigR * 1.45);
+    }
+    drag.lx = e.clientX; drag.ly = e.clientY;
+  });
+  const end = e => {
+    if (!drag || drag.st !== st || drag.id !== e.pointerId) return;
+    const moved = drag.moved; drag = null;
+    $('#sigil').classList.remove('hot');
+    if (!moved) return;
+    st.dragEnd = now();
+    if (Math.hypot(st.x - G.cx, st.y - G.cy) < G.sigR * 1.45) { st.state = 'float'; sinkStone(st); return; }
+    st.state = 'float';
+    const a = Math.atan2((st.y - G.cy) / (G.ry * orbK), (st.x - G.cx) / (G.rx * orbK));
+    st.base = a - phase;
+    const [hx, hy] = homeOf(st); st.ox = st.x - hx; st.oy = st.y - hy; st.vx = st.vy = 0;
+    disturb(st.x, st.y, G.sz * 0.4, 1.4);
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('click', () => { if (now() - st.dragEnd < 400) return; sinkStone(st); });
+});
+
+/* ---------------------------------------------------------------- pointer on water */
+let lastP = null;
+window.addEventListener('pointermove', e => {
+  if (drag) { lastP = null; return; }
+  if (e.pointerType !== 'mouse' && e.buttons === 0) { lastP = null; return; }
+  const x = e.clientX, y = e.clientY;
+  if (lastP) {
+    const dx = x - lastP.x, dy = y - lastP.y, dist = Math.hypot(dx, dy);
+    if (dist > 1) {
+      const n = Math.min(10, Math.ceil(dist / (S * 1.5)));
+      const str = Math.min(1, dist / 30) * 0.55;
+      for (let k = 1; k <= n; k++) disturb(lastP.x + dx * k / n, lastP.y + dy * k / n, 7, str / Math.sqrt(n));
+    }
+  }
+  lastP = { x, y };
+}, { passive: true });
+window.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') lastP = null; });
+document.addEventListener('pointerleave', () => { lastP = null; });
+function droplet(x, y, big) {
+  disturb(x, y, big ? 16 : 10, big ? 5 : 3.4);
+  setTimeout(() => disturb(x, y, 5, -1.4), 70);
+}
+cv.addEventListener('pointerdown', e => {
+  lastP = { x: e.clientX, y: e.clientY };
+  droplet(e.clientX, e.clientY);
+  if (menuOpen) toggleMenu(false);
+});
+
+/* ---------------------------------------------------------------- the vision */
+const visionEl = $('#vision'), vwrap = $('#vwrap'), vpanel = $('#vpanel'), vbody = $('#vbody'), vback = $('#vback'), vcrumb = $('#vcrumb');
+const turb = $('#turb'), disp = $('#disp');
+const vis = { open: false, closing: false, stack: [], stone: null, returnFocus: null, dark: 0, darkT: 0, glow: 0, glowT: 0, moon: 0, moonT: 0, anim: null };
+const LV = { 3: 'every day', 2: 'comfortable', 1: 'have used' };
+
+function linkRow(links, ghostFrom) {
+  if (!links || !links.length) return '';
+  return `<ul class="links">${links.map(([label, url], i) => {
+    const ext = !/^mailto:/.test(url);
+    return `<li><a class="${ghostFrom != null && i >= ghostFrom ? 'ghost' : ''}" href="${esc(url)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${esc(label)}</a></li>`;
+  }).join('')}</ul>`;
+}
+function contactLinks() {
+  const L = C.links, out = [];
+  if (L.email) out.push([L.email, 'mailto:' + L.email]);
+  if (L.github) out.push(['GitHub', L.github]);
+  if (L.linkedin) out.push(['LinkedIn', L.linkedin]);
+  if (L.resume) out.push(['Résumé (PDF)', '../' + L.resume]);
+  return out;
+}
+const goBtn = (go, label) => `<button type="button" class="gob" data-go="${esc(go)}">${esc(label)}</button>`;
+const chips = arr => arr && arr.length ? `<ul class="chips">${arr.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : '';
+const head = (eye, title, sub) => `<p class="eye">${esc(eye)}</p><h2 id="vt" tabindex="-1">${esc(title)}</h2>${sub ? `<p class="sub">${esc(sub)}</p>` : ''}`;
+
+function projectCard(p) {
+  const shots = shotsOf(p);
+  let fig = '';
+  if (shots.length) {
+    const s0 = shots[0];
+    fig = `<figure class="shot ${esc(s0.kind)}" data-pid="${esc(p.id)}"><div class="frame"><img src="${esc('../' + s0.src)}" alt="${esc(s0.alt)}" decoding="async"></div>
+      <figcaption>${esc(s0.alt)}</figcaption>
+      ${shots.length > 1 ? `<div class="thumbs" role="group" aria-label="More reflections of ${esc(p.title)}">${shots.map((s, i) =>
+        `<button type="button" class="th${i ? '' : ' on'}" data-shot="${i}" aria-label="Show: ${esc(s.alt)}" aria-pressed="${i ? 'false' : 'true'}"><img src="${esc('../' + s.src)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>` : ''}
+    </figure>`;
+  }
+  const meta = [p.when, p.role].filter(Boolean).join(' · ');
+  const at = p.at ? C.journey.find(j => j.id === p.at) : null;
+  return `${head(p.award || C.branches[p.branch] || 'A work', p.title)}
+    ${meta ? `<p class="meta">${esc(meta)}</p>` : ''}
+    ${fig}
+    <p class="lede">${esc(p.one)}</p>
+    ${p.what ? `<p>${esc(p.what)}</p>` : ''}
+    ${chips(p.stack)}
+    ${p.public === false ? '<p class="note">Private work: the pool may describe it, but shows no images or links.</p>' : ''}
+    ${linkRow(p.links, 1)}
+    <div class="go">${at ? goBtn('journey:' + at.id, 'Made at ' + at.place) : ''}${goBtn('sec:works', 'All works')}</div>`;
+}
+function journeyItem(j, focus) {
+  const works = C.projects.filter(p => p.at === j.id);
+  const initials = j.place.split(/\s+/).filter(w => /^[A-Z]/.test(w)).slice(0, 2).map(w => w[0]).join('');
+  return `<li class="${focus ? 'focus' : ''}"><div class="seal">${j.logo ? `<img src="${esc('../' + j.logo)}" alt="" loading="lazy">` : esc(initials)}</div><div>
+    <p class="when">${esc(j.dates)} · ${esc(j.where)}</p><h3>${esc(j.place)}</h3><p class="meta">${esc(j.role)}</p><p>${esc(j.line)}</p>
+    ${works.length ? `<p class="used">Works from here: ${works.map(p => `<button type="button" data-go="project:${esc(p.id)}">${esc(p.title)}</button>`).join(', ')}</p>` : ''}
+  </div></li>`;
+}
+function hackItem(h, focus) {
+  const badge = h.place === 'win' ? '<span class="badge win">victory</span>' : h.place === 'podium' ? '<span class="badge">podium</span>' : '';
+  const award = [h.award, h.track].filter(Boolean).join(' · ');
+  return `<li class="${focus ? 'focus' : ''}"><p class="when">${esc(h.when)} · ${esc(h.city)}, ${esc(h.st)}</p>
+    <h3>${esc(h.event)}${badge}</h3>
+    <p class="meta">${esc(h.title)}${award ? ' · ' + esc(award) : ''}</p>
+    <p>${esc(h.one)}</p>${chips(h.stack)}
+    ${h.proj && P(h.proj) ? `<div class="go">${goBtn('project:' + h.proj, 'See the full reflection of ' + P(h.proj).title)}</div>` : ''}</li>`;
+}
+function skillGroup(s) {
+  return `<section class="sg"><p class="eye">${esc(s.group)}</p><ul>${s.items.map(([n, l]) =>
+    `<li><span>${esc(n)}</span><span class="dots" role="img" aria-label="${esc(LV[l] || '')}">${'●'.repeat(l)}<i>${'●'.repeat(3 - l)}</i></span></li>`).join('')}</ul>
+    ${s.used && s.used.length ? `<p class="used">Seen in: ${s.used.filter(P).map(id => `<button type="button" data-go="project:${esc(id)}">${esc(P(id).title)}</button>`).join(', ')}</p>` : ''}</section>`;
+}
+function hutItem(h, i) {
+  return `<li><p class="when">${esc(h.object || 'beside the fire')}</p><h3>${esc(h.title)}</h3>${h.text ? `<p>${esc(h.text)}</p>` : ''}</li>`;
+}
+function peakCard(pk) {
+  return `<article><p class="eye">${esc(pk.peak)}</p><h3>${esc(pk.title)}</h3><p>${esc(pk.text)}</p></article>`;
+}
+const SEC_RENDER = {
+  self() {
+    const p = C.person;
+    const facts = [['Dwells', p.based], ['Authorized', p.workAuth], ['Trials', p.hackathons], ['Home hills', p.place]].filter(f => f[1]);
+    return `${head('Vision · Self', p.name, p.tagline)}
+      <p class="lede">${esc(p.oneLiner)}</p>
+      ${p.why ? `<p>${esc(p.why)}</p>` : ''}
+      <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      ${C.softSkills && C.softSkills.length ? `<p class="eye">Unwritten disciplines</p>${chips(C.softSkills)}` : ''}
+      <div class="go">${goBtn('sec:chronicle', 'Follow the Chronicle')}${goBtn('sec:works', 'See the Works')}${goBtn('sec:call', 'Send word')}</div>`;
+  },
+  chronicle() {
+    return `${head('Vision · Chronicle', 'The road walked', 'Every place, oldest first')}<ol class="list chron">${C.journey.map(j => journeyItem(j)).join('')}</ol>`;
+  },
+  works() {
+    const order = Object.keys(C.branches);
+    const groups = order.map(b => {
+      const ps = C.projects.filter(p => p.branch === b).sort((a, z) => (z.date || '').localeCompare(a.date || ''));
+      if (!ps.length) return '';
+      return `<p class="branch">${esc(C.branches[b])}</p><ul class="refl">${ps.map(p =>
+        `<li><button type="button" data-go="project:${esc(p.id)}"><span class="t">${esc(p.title)}</span>${p.award ? `<span class="a">${esc(p.award)}</span>` : (p.when ? `<span class="a">${esc(p.when)}</span>` : '')}<span class="o">${esc(p.one)}</span></button></li>`).join('')}</ul>`;
+    }).join('');
+    return `${head('Vision · Works', 'What was made', C.projects.length + ' reflections rest in the deep. Touch one to draw it up.')}${groups}`;
+  },
+  disciplines() {
+    return `${head('Vision · Disciplines', 'The crafts practised')}
+      <p class="legend">●●● ${LV[3]} &nbsp; ●●<span style="opacity:.25">●</span> ${LV[2]} &nbsp; ●<span style="opacity:.25">●●</span> ${LV[1]}</p>
+      <div class="skills">${C.skills.map(skillGroup).join('')}</div>
+      ${C.softSkills && C.softSkills.length ? `<p class="eye" style="margin-top:20px">And the unwritten ones</p>${chips(C.softSkills)}` : ''}`;
+  },
+  trials() {
+    const items = C.hackathons.items.slice().sort((a, z) => (z.date || '').localeCompare(a.date || ''));
+    return `${head('Vision · Trials', 'Weekends of fire', C.person.hackathons)}<ul class="list">${items.map(h => hackItem(h)).join('')}</ul>`;
+  },
+  hearth() {
+    const full = C.hut.filter(h => h.text), bare = C.hut.filter(h => !h.text);
+    return `${head('Vision · Hearth', 'Life beyond the code')}<ul class="list">${full.map(hutItem).join('')}</ul>
+      ${bare.length ? `<p class="eye" style="margin-top:18px">Also, beyond the treeline</p>${chips(bare.map(h => h.title))}` : ''}`;
+  },
+  horizon() {
+    const s = C.summit;
+    return `${head('Vision · Horizon', s.headline, s.sub)}<p class="lede">${esc(s.lookingFor)}</p><div class="peaks">${s.peaks.map(peakCard).join('')}</div>
+      <div class="go">${goBtn('sec:call', 'Send word')}</div>`;
+  },
+  call() {
+    const c = C.contact;
+    return `${head('Vision · Call', c.headline)}<p class="lede">${esc(c.line)}</p>${linkRow(contactLinks(), 1)}
+      <dl class="facts"><div><dt>Dwells</dt><dd>${esc(C.person.based)}</dd></div><div><dt>Authorized</dt><dd>${esc(C.person.workAuth)}</dd></div></dl>
+      ${c.signoff ? `<p class="sign">— ${esc(c.signoff)}</p>` : ''}`;
+  }
+};
+function renderVision(kind, id) {
+  let html = '', crumb = '';
+  if (kind === 'sec') { html = SEC_RENDER[id](); crumb = SEC[id].name; }
+  else if (kind === 'project') { const p = P(id); html = projectCard(p); crumb = 'Works · ' + p.title; }
+  else if (kind === 'journey') {
+    const j = C.journey.find(x => x.id === id);
+    html = `${head('Vision · Chronicle', j.place)}<ol class="list chron">${journeyItem(j, true)}</ol><div class="go">${goBtn('sec:chronicle', 'The whole Chronicle')}</div>`;
+    crumb = 'Chronicle';
+  } else if (kind === 'hack') {
+    const h = C.hackathons.items.find(x => x.id === id);
+    html = `${head('Vision · Trials', h.event)}<ul class="list">${hackItem(h, true)}</ul><div class="go">${goBtn('sec:trials', 'Every trial')}</div>`;
+    crumb = 'Trials';
+  } else if (kind === 'skill') {
+    const s = C.skills.find(x => x.id === id);
+    html = `${head('Vision · Disciplines', s.group)}<div class="skills">${skillGroup(s)}</div><div class="go">${goBtn('sec:disciplines', 'All disciplines')}</div>`;
+    crumb = 'Disciplines';
+  } else if (kind === 'hut') {
+    const h = C.hut[+id];
+    html = `${head('Vision · Hearth', h.title, h.object)}${h.text ? `<p class="lede">${esc(h.text)}</p>` : ''}<div class="go">${goBtn('sec:hearth', 'The whole Hearth')}</div>`;
+    crumb = 'Hearth';
+  } else if (kind === 'peak') {
+    const pk = C.summit.peaks.find(x => x.id === id);
+    html = `${head('Vision · Horizon', pk.title, pk.peak)}<p class="lede">${esc(pk.text)}</p><p>${esc(C.summit.lookingFor)}</p><div class="go">${goBtn('sec:horizon', 'The whole Horizon')}</div>`;
+    crumb = 'Horizon';
+  }
+  vbody.innerHTML = html;
+  vcrumb.textContent = 'Vision · ' + crumb;
+  vback.hidden = vis.stack.length < 2;
+  vpanel.scrollTop = 0;
+}
+function startVisionAnim(type) {
+  if (reduced) {
+    vpanel.style.filter = ''; vwrap.style.filter = ''; vwrap.style.transform = '';
+    vwrap.style.transition = 'opacity .3s'; vwrap.style.opacity = type === 'out' ? '0' : '1';
+    vis.anim = { type, t0: now(), dur: type === 'out' ? 300 : 1, from: 0, plain: true };
+    return;
+  }
+  vwrap.style.transition = '';
+  const dur = type === 'rise' ? 1900 : type === 'shift' ? 700 : 520;
+  const from = type === 'rise' ? 90 : type === 'shift' ? 34 : 0;
+  vis.anim = { type, t0: now(), dur, from };
+  vpanel.style.filter = 'url(#ripple)';
+}
+function tickVisionAnim(t) {
+  const a = vis.anim; if (!a) return;
+  const p = clamp((t - a.t0) / a.dur, 0, 1);
+  if (!a.plain) {
+    const e = easeOut(p);
+    let sc;
+    if (a.type === 'out') sc = 60 * p * p; else sc = a.from * Math.pow(1 - p, 2.2);
+    disp.setAttribute('scale', sc.toFixed(2));
+    const ts = t * 0.001;
+    turb.setAttribute('baseFrequency', `${(0.008 + 0.002 * Math.sin(ts * 1.3)).toFixed(4)} ${(0.03 + 0.006 * Math.sin(ts * 0.9 + 1)).toFixed(4)}`);
+    if (a.type === 'rise') {
+      vwrap.style.opacity = clamp(p * 1.6, 0, 1).toFixed(3);
+      vwrap.style.transform = `translateY(${(1 - e) * 40}px) scale(${(0.95 + 0.05 * e).toFixed(4)})`;
+      vwrap.style.filter = p < 0.85 ? `blur(${((1 - p / 0.85) * 5).toFixed(2)}px)` : '';
+    } else if (a.type === 'shift') {
+      vbody.style.opacity = (0.35 + 0.65 * e).toFixed(3);
+    } else if (a.type === 'out') {
+      vwrap.style.opacity = (1 - p).toFixed(3);
+      vwrap.style.transform = `translateY(${p * 30}px) scale(${(1 - 0.04 * p).toFixed(4)})`;
+      vwrap.style.filter = `blur(${(p * 4).toFixed(2)}px)`;
+    }
+  }
+  if (p >= 1) {
+    vis.anim = null;
+    if (!a.plain) { vpanel.style.filter = ''; vwrap.style.filter = ''; vbody.style.opacity = ''; if (a.type !== 'out') { vwrap.style.transform = ''; vwrap.style.opacity = '1'; } }
+    if (a.type === 'out') finishClose();
+  }
+}
+function openVision(kind, id, opts) {
+  opts = opts || {};
+  if (vis.open && !vis.closing) { navVision(kind, id); return; }
+  hideHint();
+  vis.open = true; vis.closing = false;
+  vis.stone = opts.stone || null;
+  if (opts.from) vis.returnFocus = opts.from;
+  if (!vis.stone && !opts.from && !vis.returnFocus) vis.returnFocus = document.activeElement;
+  vis.darkT = 1; vis.glowT = 1;
+  vis.stack = [{ kind, id }];
+  renderVision(kind, id);
+  visionEl.hidden = false;
+  app.inert = true; app.setAttribute('aria-hidden', 'true');
+  vwrap.style.opacity = '0';
+  startVisionAnim('rise');
+  if (toggleMenu) toggleMenu(false);
+  requestAnimationFrame(() => { const h = $('#vt'); if (h) h.focus({ preventScroll: true }); });
+}
+function navVision(kind, id, isBack) {
+  if (!isBack) vis.stack.push({ kind, id });
+  renderVision(kind, id);
+  startVisionAnim('shift');
+  disturb(G.cx, G.cy, G.sz * 0.4, -2.2);
+  const h = $('#vt'); if (h) h.focus({ preventScroll: true });
+}
+function closeVision() {
+  if (!vis.open || vis.closing) return;
+  vis.closing = true;
+  startVisionAnim('out');
+  vis.darkT = 0; vis.glowT = 0;
+}
+function finishClose() {
+  visionEl.hidden = true;
+  vis.open = false; vis.closing = false;
+  app.inert = false; app.removeAttribute('aria-hidden');
+  vwrap.style.opacity = ''; vwrap.style.transform = ''; vwrap.style.filter = ''; vwrap.style.transition = '';
+  const st = vis.stone;
+  if (st && st.state === 'sunk' || st && st.state === 'sinking') {
+    st.state = 'rising'; st.t0 = now(); st.alpha = 0.02; st.el.style.visibility = '';
+    disturb(G.cx, G.cy, G.sz * 0.45, 2.4);
+    setTimeout(() => disturb(G.cx, G.cy, G.sz * 0.8, -1.2), 160);
+  }
+  vis.stone = null;
+  const f = vis.returnFocus; vis.returnFocus = null;
+  if (f && document.contains(f)) { try { f.focus({ preventScroll: true }); } catch (e) {} }
+}
+vbody.addEventListener('click', e => {
+  const th = e.target.closest('[data-shot]');
+  if (th) {
+    const fig = th.closest('figure'), p = P(fig.dataset.pid), s = shotsOf(p)[+th.dataset.shot];
+    const img = fig.querySelector('.frame img');
+    img.src = '../' + s.src; img.alt = s.alt; fig.querySelector('figcaption').textContent = s.alt;
+    fig.className = 'shot ' + s.kind;
+    fig.querySelectorAll('.th').forEach(b => { const on = b === th; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    return;
+  }
+  const go = e.target.closest('[data-go]');
+  if (go) { const [k, id] = go.dataset.go.split(':'); navVision(k, id); }
+});
+vback.addEventListener('click', () => { if (vis.stack.length > 1) { vis.stack.pop(); const top = vis.stack[vis.stack.length - 1]; navVision(top.kind, top.id, true); } });
+$('#vclose').addEventListener('click', closeVision);
+visionEl.addEventListener('click', e => { if (e.target === visionEl || e.target === vwrap) closeVision(); });
+
+/* ---------------------------------------------------------------- speaking to the pool: search */
+const ENTRIES = [];
+function addE(type, id, title, fields, date) {
+  ENTRIES.push({ type, id, title, date: date || '', fields: fields.filter(f => f[0]).map(([t, w]) => [String(t).toLowerCase(), w]) });
+}
+C.projects.forEach(p => addE('project', p.id, p.title, [[p.title, 6], [p.short, 5], [(p.stack || []).join(' · '), 4], [p.award, 3], [(p.when || '') + ' ' + (p.date || ''), 3],
+  [p.one, 2], [p.what, 1], [p.role, 2], [p.type + ' ' + (C.branches[p.branch] || ''), 1.5]], p.date));
+C.journey.forEach(j => addE('journey', j.id, j.place, [[j.place, 6], [j.role, 3], [j.dates, 3], [j.where, 4], [j.line, 2]], (j.dates.match(/\d{4}/g) || []).pop()));
+C.skills.forEach(s => addE('skill', s.id, s.group, [[s.group, 6], [s.items.map(i => i[0]).join(' · '), 5]]));
+C.hackathons.items.forEach(h => addE('hack', h.id, h.event, [[h.event, 6], [h.title, 5], [h.when + ' ' + h.date, 3], [h.city + ' ' + h.st, 4], [h.award, 3], [h.track, 3], [h.one, 2], [(h.stack || []).join(' · '), 3], ['hackathon', 2]], h.date));
+C.hut.forEach((h, i) => addE('hut', String(i), h.title, [[h.title, 6], [h.object, 3], [h.text, 2], [h.short, 2]]));
+C.summit.peaks.forEach(pk => addE('peak', pk.id, pk.title, [[pk.title, 6], [pk.peak, 4], [pk.text, 2]]));
+addE('sec', 'self', C.person.name, [[C.person.name, 6], [C.person.short, 6], [C.person.tagline, 4], [C.person.oneLiner, 2], [C.person.based, 4], [C.person.workAuth, 3], [C.person.place, 3], [(C.softSkills || []).join(' · '), 3], [C.person.why, 2]]);
+addE('sec', 'horizon', C.summit.headline, [[C.summit.headline, 3], [C.summit.sub, 2], [C.summit.lookingFor, 3]]);
+addE('sec', 'call', C.contact.headline, [[C.contact.headline, 3], [C.contact.line, 2], [C.links.email, 4], ['github linkedin email resume', 3]]);
+
+const STOP = new Set(('the a an of in on at and or to what whats which who whom did do does done you your yours is are was were with for from show me about have has had any tell ' +
+  'i my can could would please something anything things thing there their it its that this these those by as be been into how use used using know').split(' '));
+const SYN = { ios:['swift','swiftui'], iphone:['ios','swift'], ai:['claude','gemini','rag','llm'], llm:['claude','gemini'], ml:['core ml','yolo','vision'],
+  web:['next.js','react','site'], db:['supabase','postgresql'], database:['supabase','postgresql','sql'], postgres:['postgresql','supabase'],
+  js:['javascript','typescript'], ts:['typescript'], hack:['hackathon'], hackathons:['hackathon'], win:['winner','1st','3rd'], wins:['winner','1st','3rd'],
+  won:['winner','1st','3rd'], award:['winner','1st','3rd'], awards:['winner','1st','3rd'], nyc:['new york'], fence:['fencing','epee'], epee:['fencing'],
+  hike:['hiking','backpacking'], hiking:['backpacking','white mountains'], music:['guitar'], camp:['mowglis'], cms:['payload','cms-kit'],
+  cloud:['aws','cloud run','vercel'], apple:['swift','apple watch','ios'], python:['flask'], mountains:['hiking','mountaineering','white mountains'] };
+const SEC_ALIAS = { works:'works', work:'works', projects:'works', project:'works', builds:'works', apps:'works', portfolio:'works',
+  skills:'disciplines', skill:'disciplines', stack:'disciplines', tech:'disciplines', disciplines:'disciplines', languages:'disciplines', tools:'disciplines',
+  hackathon:'trials', hackathons:'trials', trials:'trials', journey:'chronicle', experience:'chronicle', education:'chronicle', school:'chronicle',
+  university:'chronicle', college:'chronicle', career:'chronicle', jobs:'chronicle', chronicle:'chronicle', history:'chronicle',
+  hobbies:'hearth', hobby:'hearth', life:'hearth', hut:'hearth', hearth:'hearth', fun:'hearth', goals:'horizon', goal:'horizon', future:'horizon',
+  horizon:'horizon', summit:'horizon', self:'self', bio:'self', resume:'call', cv:'call', email:'call', linkedin:'call', github:'call' };
+function scoreField(text, term, w) {
+  if (term.length <= 3) {
+    const m = text.match(new RegExp('(^|[^a-z0-9])' + reEsc(term) + 's?(?![a-z0-9])', 'g'));
+    return m ? w * Math.min(3, m.length) : 0;
+  }
+  const m = text.match(new RegExp('(^|[^a-z0-9])' + reEsc(term), 'g'));
+  if (m) return w * Math.min(3, m.length);
+  return text.indexOf(term) >= 0 ? w * 0.5 : 0;
+}
+function search(n) {
+  const raw = n.split(/[^a-z0-9.+#'-]+/).map(t => t.replace(/^[.'-]+|[.'-]+$/g, '').replace(/'s$/, '')).filter(Boolean);
+  let terms = raw.filter(t => !STOP.has(t));
+  if (!terms.length) terms = raw;
+  const secHits = [...new Set(raw.map(t => SEC_ALIAS[t]).filter(Boolean))];
+  const scored = [];
+  for (const e of ENTRIES) {
+    let total = 0, hit = 0;
+    for (const term of terms) {
+      let s = 0;
+      for (const [txt, w] of e.fields) s += scoreField(txt, term, w);
+      for (const syn of (SYN[term] || [])) for (const [txt, w] of e.fields) s += scoreField(txt, syn, w) * 0.5;
+      if (s > 0) hit++;
+      total += s;
+    }
+    if (total > 0) scored.push({ e, score: total * (hit / terms.length) * (hit === terms.length ? 1.4 : 1) });
+  }
+  /* a trial that already has a reflection in the results lends it its weight */
+  const byProj = {};
+  scored.forEach(r => { if (r.e.type === 'project') byProj[r.e.id] = r; });
+  const res = scored.filter(r => {
+    if (r.e.type !== 'hack') return true;
+    const h = C.hackathons.items.find(x => x.id === r.e.id);
+    if (h && h.proj && byProj[h.proj]) { byProj[h.proj].score += r.score * 0.5; return false; }
+    return true;
+  });
+  res.sort((a, z) => z.score - a.score || (z.e.date || '').localeCompare(a.e.date || ''));
+  return { res, secHits, terms };
+}
+
+/* ---------------------------------------------------------------- reflections (orbs) */
+const ORBS = [];
+function clearOrbs() {
+  const t = now();
+  ORBS.forEach(o => { if (o.state !== 'fading') { o.state = 'fading'; o.t0 = t; } });
+  orbKT = G && G.small ? 0.74 : 0.66;
+  setPark(false);
+}
+function orbSlot(k, n, ask) {
+  if (ask) {
+    const y = lerp(G.cy - G.ry * 0.5, G.cy + G.ry * 0.5, n === 1 ? .5 : k / (n - 1));
+    return [G.cx + (k % 2 ? 1 : -1) * G.rx * (G.small ? 0.06 : 0.14), y];
+  }
+  if (G.small || G.tall) {
+    const top = G.cy - G.ry * 0.52, bot = G.cy + G.ry * 0.5;
+    const y = n === 1 ? G.cy : lerp(top, bot, k / (n - 1));
+    const x = G.cx + (n === 1 ? 0 : (k % 2 ? 1 : -1) * G.rx * (G.small ? 0.12 : 0.27));
+    return [x, y];
+  }
+  const a = -Math.PI / 2 + k * Math.PI * 2 / n + (n > 4 ? 0.2 : 0);
+  return [G.cx + Math.cos(a) * G.rx * 0.38, G.cy + Math.sin(a) * G.ry * 0.38];
+}
+function showOrbs(items) {
+  clearOrbs();
+  const t = now();
+  items.forEach((it, k) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'orb' + (k === 0 && it.kind !== 'ask' ? ' top' : '') + (it.kind === 'ask' ? ' ask' : '');
+    el.innerHTML = `<span class="ball" aria-hidden="true"></span><span class="ol">${it.kind === 'ask' ? runeSvg('jera', 'orune') : ''}${esc(it.label)}</span>${it.tag ? `<span class="ok">${esc(it.tag)}</span>` : ''}`;
+    el.setAttribute('aria-label', it.aria || (it.label + (it.tag ? ', ' + it.tag : '')));
+    el.addEventListener('click', () => {
+      if (vis.open) return;
+      const o = ORBS.find(x => x.el === el);
+      if (it.kind === 'ask') { qEl.value = it.q; ask(it.q, true); return; }
+      if (it.kind === 'sec') { const st = STONES.find(s => s.sec.id === it.id); if (st && st.state === 'float') { sinkStone(st); return; } }
+      if (o) { disturb(o.x, o.y, 14, -3.5); }
+      openVision(it.kind === 'sec' ? 'sec' : it.kind, it.id, { from: el });
+    });
+    orbsEl.appendChild(el);
+    const [x, y] = orbSlot(k, items.length, it.kind === 'ask');
+    ORBS.push({ el, it, x, y, hx: x, hy: y, k, state: 'surfacing', t0: t + k * (reduced ? 0 : 120), alpha: 0, splashed: false });
+  });
+  orbKT = items.length ? (G.small ? 0.93 : 0.8) : (G.small ? 0.74 : 0.66);
+  setPark(items.length > 0 && G.small);
+}
+function setPark(on) { parkT = on ? 1 : 0; stonesEl.classList.toggle('parked', on); }
+function updateOrbs(t) {
+  const ts = t * 0.001;
+  for (let i = ORBS.length - 1; i >= 0; i--) {
+    const o = ORBS[i];
+    if (o.state === 'surfacing') {
+      const p = clamp((t - o.t0) / 700, 0, 1);
+      if (p > 0 && !o.splashed) { o.splashed = true; disturb(o.hx, o.hy, 11, 2.6); }
+      o.alpha = easeOut(p); if (p >= 1) o.state = 'float';
+    } else if (o.state === 'fading') {
+      const p = clamp((t - o.t0) / 450, 0, 1);
+      o.alpha = Math.min(o.alpha, 1 - p);
+      if (p >= 1) { o.el.remove(); ORBS.splice(i, 1); continue; }
+    }
+    const wob = reduced ? 0 : 1;
+    o.x = o.hx + Math.sin(ts * 0.5 + o.k * 1.3) * 6 * wob;
+    o.y = o.hy + Math.cos(ts * 0.43 + o.k) * 4 * wob;
+    const s = sample(o.x, o.y);
+    const bob = clamp(-s.h * 6, -8, 8);
+    o.el.style.transform = `translate3d(${o.x.toFixed(1)}px,${(o.y + bob + (1 - o.alpha) * 14).toFixed(1)}px,0) scale(${(0.7 + 0.3 * o.alpha).toFixed(3)})`;
+    o.el.style.opacity = o.alpha.toFixed(3);
+  }
+}
+const TAG = { project:'works', journey:'chronicle', hack:'trials', skill:'disciplines', hut:'hearth', peak:'horizon' };
+function itemFor(e) {
+  if (e.type === 'sec') return { kind: 'sec', id: e.id, label: e.id === 'self' ? 'Who gazes back' : e.id === 'call' ? 'Send word' : e.title, tag: SEC[e.id].name.toLowerCase() };
+  let label = e.title;
+  if (e.type === 'hack') { const h = C.hackathons.items.find(x => x.id === e.id); label = h.title + ' · ' + h.event; }
+  return { kind: e.type, id: e.id, label, tag: TAG[e.type] };
+}
+
+/* ---------------------------------------------------------------- whispers + easter eggs */
+let whisperT = 0;
+function whisper(text, ms) {
+  whisperEl.textContent = text;
+  whisperEl.classList.add('on'); app.classList.add('speaking');
+  clearTimeout(whisperT);
+  whisperT = setTimeout(() => { whisperEl.classList.remove('on'); app.classList.remove('speaking'); }, ms || 6500);
+}
+function hideHint() { hintEl.classList.add('gone'); }
+const SUGGEST = ['swift', 'ai', 'hackathon', 'boston', 'supabase', 'fencing', '2025', 'help'];
+const ASKS = ['what did you build in swift?', 'anything with ai?', 'which hackathons?', 'who are you?', 'what happened in boston?', 'supabase', 'fencing', '2025', 'how do I hire you?'];
+function rings(x, y, n, gap) { for (let k = 0; k < n; k++) setTimeout(() => disturb(x, y, G.sz * (0.45 + k * 0.12), -4.2), k * (gap || 260)); }
+const EGGS = [
+  { re: /^(help|\?|hints?|what can i ask|commands|ideas)$/, run() {
+      whisper('The pool murmurs the questions it knows. Touch one.', 7000);
+      showOrbs(ASKS.slice(0, G.small ? 7 : 9).map(q => ({ kind: 'ask', q, label: q, aria: 'Ask the pool: ' + q })));
+      flare(1600);
+  } },
+  { re: /\b(hire|hiring|recruit\w*|contact|reach out|get in touch|work with you|job offer)\b/, run() {
+      whisper('The runes blaze. The pool will carry your word.', 5000);
+      flare(3200); rings(G.cx, G.cy, 4, 240); clearOrbs();
+      setTimeout(() => openVision('sec', 'call', { from: qEl }), reduced ? 100 : 900);
+  } },
+  { re: /^(who|who are you|whoami|alex|alexander|about|about you|yourself|me|mcgreevy|alexander mcgreevy|your name)$/, run() {
+      whisper('The water stills, and a face forms in it.', 4000);
+      clearOrbs(); rings(G.cx, G.cy, 2);
+      setTimeout(() => openVision('sec', 'self', { from: qEl }), reduced ? 100 : 700);
+  } },
+  { re: /^(hi|hello|hey|greetings|hail|good evening|yo)$/, run() {
+      whisper('The pool ripples politely. Well met, traveller. Try asking it “help”.');
+      rings(G.cx, G.cy, 2, 400);
+  } },
+  { re: /^(moon|the moon|luna|moonlight)$/, run() {
+      whisper('The moon leans a little closer to listen.');
+      vis.moonT = 1; setTimeout(() => { vis.moonT = 0; }, 4200);
+      disturb(G.moonX, G.moonY, G.moonR * 1.2, 3);
+  } },
+  { re: /^(magic|abracadabra|lumos|scry|reveal|open sesame|alakazam)$/, run() {
+      whisper('Every rune wakes at once. Showing off, really.');
+      flare(3600);
+      for (let k = 0; k < 14; k++) setTimeout(() => {
+        const a = k / 14 * Math.PI * 2; droplet(G.cx + Math.cos(a) * G.rx * 0.82, G.cy + Math.sin(a) * G.ry * 0.82, true);
+      }, k * 90);
+  } },
+  { re: /^(drain|drain the pool|empty|empty the pool)$/, run() {
+      whisper('The pool declines. It has seen too much to be emptied now.');
+      rings(G.cx, G.cy, 1);
+  } },
+  { re: /^(fish|frog|koi|frogs|a fish)$/, run() {
+      whisper('No fish. Only reflections, and one very patient frog you will never see.');
+      droplet(G.cx + G.rx * 0.3, G.cy + G.ry * 0.2);
+  } },
+  { re: /^(42|meaning of life)$/, run() { whisper('Deep, but the pool is only about four feet deep.'); } }
+];
+function ask(raw, spoken) {
+  const q = raw.trim();
+  const n = q.toLowerCase().replace(/[!?.,;:]+$/, '').replace(/\s+/g, ' ').trim();
+  if (!n) { clearOrbs(); whisperEl.classList.remove('on'); app.classList.remove('speaking'); return; }
+  hideHint();
+  if (q === '?' && spoken) { EGGS[0].run(); return; }
+  const egg = EGGS.find(x => x.re.test(n));
+  if (egg) {
+    if (spoken) egg.run(); else whisper('The pool waits for you to speak it aloud. Press Enter.', 3500);
+    return;
+  }
+  const { res, secHits } = search(n);
+  const max = G.small ? 7 : 9;
+  const items = [];
+  secHits.forEach(id => { if (items.length < 2) items.push({ kind: 'sec', id, label: 'The ' + SEC[id].name + ' stone', tag: SEC[id].whisper, aria: 'Sink the ' + SEC[id].name + ' stone' }); });
+  for (const r of res) { if (items.length >= max) break; if (r.e.type === 'sec' && secHits.includes(r.e.id)) continue; items.push(itemFor(r.e)); }
+  const shown = items.length, extra = res.length - (shown - Math.min(2, secHits.length));
+  if (!shown) {
+    clearOrbs();
+    whisper(pick([
+      `The pool is still. Nothing beneath answers to “${q}”.`,
+      `Only your own reflection looks back. Try “swift” or “hackathon”.`,
+      `“${q}”? The depths shrug, in a watery sort of way.`,
+      `The moon has heard of “${q}”. The pool has not. Ask it “help”.`
+    ]));
+    disturb(G.cx, G.cy, 10, 1.2);
+    return;
+  }
+  showOrbs(items);
+  const s = shown === 1 ? '' : 's';
+  whisper(pick([
+    `The water clouds, then clears. ${shown} reflection${s} answer “${q}”.`,
+    `Something stirs beneath “${q}”: ${shown} reflection${s} rise.`,
+    `The pool remembers “${q}”. ${shown} glimmer${s} surface.`
+  ]) + (extra > 0 ? ` ${extra} more sleep deeper; ask more precisely.` : ''));
+}
+let typeT = 0;
+qEl.addEventListener('input', () => {
+  clearTimeout(typeT);
+  const v = qEl.value;
+  if (!v.trim()) { ask('', false); return; }
+  typeT = setTimeout(() => { if (v.trim().length >= 2) ask(v, false); }, 420);
+});
+askEl.addEventListener('submit', e => { e.preventDefault(); clearTimeout(typeT); ask(qEl.value, true); });
+qEl.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && qEl.value) { e.stopPropagation(); qEl.value = ''; ask('', false); }
+});
+suggEl.innerHTML = SUGGEST.map((w, i) => `${i ? '<span aria-hidden="true">·</span>' : ''}<button type="button" data-q="${esc(w)}">${esc(w)}</button>`).join('');
+suggEl.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) { qEl.value = b.dataset.q; ask(b.dataset.q, true); } });
+
+/* ---------------------------------------------------------------- rune index (non-gesture path to every section) */
+const menuBtn = $('#menuBtn'), menuList = $('#menuList');
+let menuOpen = false;
+menuList.innerHTML = SECTIONS.map(s => `<li><button type="button" data-sec="${s.id}">${runeSvg(s.rune)}<b>${esc(s.name)}</b><i>${esc(s.whisper)}</i></button></li>`).join('') +
+  `<li><button type="button" data-ask="1">${runeSvg('algiz')}<b>Ask the pool</b><i>speak a word</i></button></li>`;
+function toggleMenu(on) {
+  menuOpen = on == null ? !menuOpen : on;
+  menuList.hidden = !menuOpen; menuBtn.setAttribute('aria-expanded', menuOpen);
+}
+menuBtn.addEventListener('click', () => { toggleMenu(); if (menuOpen) { const f = menuList.querySelector('button'); if (f) f.focus(); } });
+menuList.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  toggleMenu(false);
+  if (b.dataset.ask) { qEl.focus(); return; }
+  const st = STONES.find(s => s.sec.id === b.dataset.sec);
+  if (st && st.state === 'float') sinkStone(st);
+  else openVision('sec', b.dataset.sec, { from: menuBtn });
+  if (st) vis.returnFocus = st.el;
+});
+
+/* ---------------------------------------------------------------- keyboard */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (vis.open) { e.preventDefault(); closeVision(); return; }
+    if (menuOpen) { toggleMenu(false); menuBtn.focus(); return; }
+    if (ORBS.length) { clearOrbs(); return; }
+  }
+  if (e.key === '/' && !vis.open && document.activeElement !== qEl) { e.preventDefault(); qEl.focus(); }
+});
+document.addEventListener('click', e => { if (menuOpen && !e.target.closest('.menu')) toggleMenu(false); });
+
+/* ---------------------------------------------------------------- loop */
+let running = false, lastT = 0, acc = 0, nextDrip = 0, dirty = true;
+function frame(t) {
+  if (document.hidden) { running = false; return; }
+  const dt = Math.min(64, t - lastT || 16.7); lastT = t;
+  acc += dt;
+  let steps = 0;
+  while (acc >= 16.67 && steps < 3) { simStep(); acc -= 16.67; steps++; }
+  if (steps === 3) acc = 0;
+  if (t > nextDrip) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 0.9;
+    disturb(G.cx + Math.cos(a) * G.rx * r, G.cy + Math.sin(a) * G.ry * r, 5, 0.9);
+    nextDrip = t + (reduced ? 4000 : 1300) + Math.random() * 2600;
+  }
+  updateStones(t, steps);
+  updateOrbs(t);
+  tickVisionAnim(t);
+  const k = reduced ? 0.12 : 0.045;
+  vis.dark += (vis.darkT - vis.dark) * k;
+  vis.glow += (vis.glowT - vis.glow) * k;
+  vis.moon += (vis.moonT - vis.moon) * 0.04;
+  if (steps) { pack(); dirty = true; }
+  if (gl && !glLost) {
+    if (dirty) { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GW, GH, gl.RGBA, gl.UNSIGNED_BYTE, PIX8); dirty = false; }
+    gl.uniform1f(U.uT, (t * 0.001) % 1000);
+    gl.uniform1f(U.uDark, vis.dark);
+    gl.uniform1f(U.uGlow, vis.glow * (reduced ? 0.6 : 1));
+    gl.uniform1f(U.uMoonBoost, vis.moon);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  } else if (ctx2d) render2D();
+  requestAnimationFrame(frame);
+}
+function start() { if (running || document.hidden) return; running = true; lastT = now(); acc = 0; requestAnimationFrame(frame); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
+
+let rzT = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(rzT);
+  rzT = setTimeout(() => {
+    const keep = ORBS.filter(o => o.state !== 'fading').map(o => o.it);
+    layout();
+    STONES.forEach(st => { if (st.state === 'float') { st.ox = st.oy = st.vx = st.vy = 0; const [hx, hy] = homeOf(st); st.x = hx; st.y = hy; } });
+    ORBS.forEach(o => o.el.remove()); ORBS.length = 0;
+    if (keep.length) showOrbs(keep);
+  }, 160);
+});
+
+layout();
+placeStonesInitially();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (G) buildRim(); });
+setTimeout(() => { disturb(G.cx, G.cy, 18, 3.5); }, 250);
+start();
+})();
+</script>
+</body>
+</html>
