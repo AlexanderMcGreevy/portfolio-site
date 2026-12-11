@@ -79,6 +79,12 @@ button{font:inherit;color:inherit}
 .toast{position:fixed;left:50%;top:58px;transform:translate(-50%,-14px);z-index:100;background:#fffaf0;color:#14231c;border-radius:14px;padding:11px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.25s;max-width:min(92vw,520px);font-weight:700}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast .t1{font-weight:800}
+.kaboom{position:fixed;z-index:90;pointer-events:none;transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0;white-space:nowrap;font:900 clamp(54px,13vw,128px)/1 'Nunito',Impact,system-ui,sans-serif;font-style:italic;letter-spacing:.01em;color:#ffe14d;-webkit-text-stroke:.07em #b3170f;paint-order:stroke fill;text-shadow:.05em .06em 0 #6d0f08,0 0 .35em rgba(255,150,30,.85)}
+.kaboom.go{animation:kaboom 1.25s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes kaboom{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(-14deg)}12%{opacity:1;transform:translate(-50%,-58%) scale(1.35) rotate(5deg)}24%{transform:translate(-50%,-55%) scale(1) rotate(-4deg)}70%{opacity:1;transform:translate(-50%,-62%) scale(1.08) rotate(-3deg)}100%{opacity:0;transform:translate(-50%,-80%) scale(1.15) rotate(-3deg)}}
+#gl.shake{animation:kshake .4s linear}
+@keyframes kshake{0%,100%{transform:translate(0,0)}15%{transform:translate(-7px,4px)}30%{transform:translate(6px,-5px)}45%{transform:translate(-5px,-3px)}60%{transform:translate(4px,4px)}80%{transform:translate(-2px,1px)}}
+@media (prefers-reduced-motion:reduce){.kaboom.go{animation:none;opacity:1;transform:translate(-50%,-50%)}#gl.shake{animation:none}}
 .toast .t2{display:block;font-weight:600;font-size:12.5px;opacity:.7;margin-top:2px}
 .toast button{border:0;background:#14231c;color:#fffaf0;padding:7px 11px;border-radius:9px;cursor:pointer;font-weight:800;white-space:nowrap}
 @media (hover:none){#fCam{display:none}}
@@ -490,6 +496,13 @@ function splatSound(){try{AC=AC||new(window.AudioContext||window.webkitAudioCont
   const g=AC.createGain();g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.55,t0+.006);g.gain.exponentialRampToValueAtTime(.0001,t0+len);
   const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(150,t0);o.frequency.exponentialRampToValueAtTime(38,t0+.2);const og=AC.createGain();og.gain.setValueAtTime(.4,t0);og.gain.exponentialRampToValueAtTime(.0001,t0+.24);
   src.connect(lp);lp.connect(g);g.connect(AC.destination);o.connect(og);og.connect(AC.destination);src.start(t0);o.start(t0);o.stop(t0+.26)}catch(e){}}
+/* KABOOM for the car secret: a crack, a long low rumble and a sine falling through the floor */
+function boomSound(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t0=AC.currentTime+.01,len=1.3;
+  const nb=(ln,pw)=>{const b=AC.createBuffer(1,Math.floor(AC.sampleRate*ln),AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++){d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,pw)}return b};
+  const src=AC.createBufferSource();src.buffer=nb(len,2.2);const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(3200,t0);lp.frequency.exponentialRampToValueAtTime(110,t0+len);
+  const g=AC.createGain();g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.8,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+len);src.connect(lp);lp.connect(g);g.connect(AC.destination);src.start(t0);
+  const c=AC.createBufferSource();c.buffer=nb(.12,3);const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=1500;const cg=AC.createGain();cg.gain.value=.45;c.connect(hp);hp.connect(cg);cg.connect(AC.destination);c.start(t0);
+  const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(120,t0);o.frequency.exponentialRampToValueAtTime(26,t0+.55);const og=AC.createGain();og.gain.setValueAtTime(.8,t0);og.gain.exponentialRampToValueAtTime(.0001,t0+.6);o.connect(og);og.connect(AC.destination);o.start(t0);o.stop(t0+.62)}catch(e){}}
 function toot(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t0=AC.currentTime+.01;
   function note(f,st,dur,vol){const o1=AC.createOscillator(),o2=AC.createOscillator(),lfo=AC.createOscillator(),lg=AC.createGain(),g=AC.createGain(),lp=AC.createBiquadFilter();
     o1.type='triangle';o2.type='sawtooth';o1.frequency.value=f;o2.frequency.value=f*1.004;lfo.frequency.value=6.5;lg.gain.value=f*.012;lfo.connect(lg);lg.connect(o1.frequency);lg.connect(o2.frequency);
@@ -730,6 +743,45 @@ function* sceneA3(ctx){   /* a generator: yields between the big steps so the bu
       const r=s.r*sstep(0,.5,s.age+.05);s.m.scale.set(r,1,r);s.m.material.opacity=.78*(1-sstep(9,14,s.age))});
     GORE.live=any}
   S.gore=()=>!!GORE.live;
+  /* --- secret: click a car and it goes KABOOM. A white flash, a rolling fireball, black smoke, sparks, the car cartwheeling into the air,
+     a comic-book KABOOM word and a shake. A new car drives in a few seconds later. Sized up with camera distance like the hiker one --- */
+  const KB={fx:[],fly:[],first:true,live:false,txt:null,words:['KABOOM!','BOOM!','KA-POW!','BLAM!']};
+  {for(let i=0;i<80;i++){const m=new THREE.Mesh(ICO1,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));m.visible=false;m.renderOrder=6;scene.add(m);KB.fx.push({m:m,a:0})}
+    const cg=carGeo();for(let i=0;i<4;i++){const m=new THREE.Mesh(cg,lamb(0xffffff,{vertexColors:true}));m.castShadow=true;m.visible=false;scene.add(m);KB.fly.push({m:m,a:0})}}
+  let fxI=0,flyI=0;
+  const fxAdd=(x,y,z,o)=>{const e=KB.fx[fxI++%KB.fx.length];Object.assign(e,{a:1,age:0,vx:0,vy:0,vz:0,g:0,drag:2,add:false,sq:1,pw:1.4,peak:1},o);e.m.position.set(x,y,z);e.m.rotation.set(Math.random()*3,Math.random()*3,0);
+    e.m.material.blending=e.add?THREE.AdditiveBlending:THREE.NormalBlending;e.m.visible=true;return e};
+  S.carAt=function(px,py,Wp,Hp,camera){let best=-1,bd=1e9;for(let i=0;i<CK.length;i++){const c=CK[i];if(c.dead>0||c.wx==null||c.f<.6)continue;
+      _pv.set(c.wx,c.wy+.012,c.wz).project(camera);if(_pv.z>1||_pv.z<-1)continue;const d=Math.hypot((_pv.x*.5+.5)*Wp-px,(-_pv.y*.5+.5)*Hp-py);if(d<bd){bd=d;best=i}}
+    return bd<24?best:-1};
+  S.boom=function(i,camera){const c=CK[i];if(!c||c.dead>0||c.wx==null)return;c.dead=7+Math.random()*3;
+    const x=c.wx,y=c.wy,z=c.wz,k=clamp(camera.position.distanceTo(_pv.set(x,y,z))/7,1,30),R=Math.max(CS*4,.05*k),rn=()=>Math.random()-.5;
+    fxAdd(x,y+R*.3,z,{add:true,c0:[1,1,.95],c1:[1,.8,.3],r0:R*.4,r1:R*1.5,life:.32,peak:1,pw:1});
+    for(let n=0;n<6;n++)fxAdd(x+rn()*R*.6,y+R*(.25+Math.random()*.4),z+rn()*R*.6,{add:true,c0:[1,.85,.3],c1:[.85,.2,.04],r0:R*.35,r1:R*(.9+Math.random()*.7),life:.7+Math.random()*.5,peak:.95,pw:1.1,vy:R*(.5+Math.random()*.6),vx:rn()*R*.8,vz:rn()*R*.8,drag:1.6});
+    for(let n=0;n<9;n++)fxAdd(x+rn()*R*.7,y+R*.5,z+rn()*R*.7,{c0:[.1,.09,.09],c1:[.34,.32,.3],r0:R*.4,r1:R*(1.1+Math.random()*.9),life:1.8+Math.random()*1.2,peak:.7,pw:1.2,vy:R*(.9+Math.random()*.9),vx:rn()*R*1.2,vz:rn()*R*1.2,drag:1.1,sq:.9});
+    for(let n=0;n<16;n++){const th=Math.random()*6.283,sp=R*(1.4+Math.random()*2.2);fxAdd(x,y+R*.3,z,{add:true,c0:[1,.95,.5],c1:[1,.3,.05],r0:R*.07,r1:R*.04,life:.6+Math.random()*.6,peak:1,pw:.8,vx:Math.cos(th)*sp,vz:Math.sin(th)*sp,vy:R*(2+Math.random()*3),g:R*7,drag:.4})}
+    const f=KB.fly[flyI++%KB.fly.length];Object.assign(f,{a:1,x:x,y:y+R*.2,z:z,vx:rn()*R*1.2,vy:R*(3.4+Math.random()*1.2),vz:rn()*R*1.2,rx:(Math.random()+.6)*(Math.random()<.5?-1:1)*7,rz:(Math.random()+.3)*(Math.random()<.5?-1:1)*5,g:R*7.5,sc:R/4,t:0});
+    f.m.material.color.copy(CARCOL[(i*5+1)%CARCOL.length]);f.m.rotation.set(0,Math.random()*6.28,0);f.m.visible=true;
+    boomSound();
+    const cv=canvas.getBoundingClientRect();_pv.set(x,y+R*.6,z).project(camera);
+    if(!KB.txt){KB.txt=document.createElement('div');KB.txt.className='kaboom';KB.txt.setAttribute('aria-hidden','true');document.body.appendChild(KB.txt)}
+    KB.txt.textContent=KB.words[Math.floor(Math.random()*KB.words.length)];const hw=KB.txt.offsetWidth*.72+8,hh=KB.txt.offsetHeight*.8+8;   /* the word pops to ~1.35x, so keep that inside the view */
+    KB.txt.style.left=clamp(cv.left+(_pv.x*.5+.5)*cv.width,cv.left+hw,Math.max(cv.left+hw,cv.right-hw))+'px';KB.txt.style.top=clamp(cv.top+(-_pv.y*.5+.5)*cv.height,cv.top+hh,Math.max(cv.top+hh,cv.bottom-hh))+'px';
+    KB.txt.classList.remove('go');void KB.txt.offsetWidth;KB.txt.classList.add('go');
+    canvas.classList.remove('shake');void canvas.offsetWidth;canvas.classList.add('shake');
+    if(KB.first){KB.first=false;toast('KABOOM.','That car was not insured. Another one will be along shortly.')}
+    ctx.dirty()};
+  function boomUpdate(dt){if(!(dt>0))return;let any=false;
+    KB.fx.forEach(e=>{if(!e.a)return;any=true;e.age+=dt;const q=e.age/e.life;if(q>=1){e.a=0;e.m.visible=false;return}
+      const m=e.m,f=Math.exp(-dt*e.drag);e.vx*=f;e.vz*=f;e.vy=e.vy*f-e.g*dt;m.position.x+=e.vx*dt;m.position.y+=e.vy*dt;m.position.z+=e.vz*dt;
+      const r=e.r0+(e.r1-e.r0)*(1-Math.pow(1-q,3));m.scale.set(r,r*e.sq,r);m.material.color.setRGB(lerp(e.c0[0],e.c1[0],q),lerp(e.c0[1],e.c1[1],q),lerp(e.c0[2],e.c1[2],q));
+      m.material.opacity=e.peak*Math.pow(1-q,e.pw)*Math.min(1,e.age*30)});
+    KB.fly.forEach(f=>{if(!f.a)return;any=true;f.t+=dt;f.vy-=f.g*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;const m=f.m;m.position.set(f.x,f.y,f.z);m.rotation.x+=f.rx*dt;m.rotation.z+=f.rz*dt;m.scale.setScalar(f.sc);
+      const gd=hAt(f.x,f.z)+.003;if(f.y<=gd&&f.vy<0){f.a=0;m.visible=false;
+        fxAdd(f.x,gd+f.sc*.3,f.z,{c0:[.1,.09,.09],c1:[.4,.38,.35],r0:f.sc*1.2,r1:f.sc*4,life:1.4,peak:.6,vy:f.sc*3,drag:1.5});
+        fxAdd(f.x,gd+f.sc*.3,f.z,{add:true,c0:[1,.8,.3],c1:[.9,.3,.05],r0:f.sc*1.2,r1:f.sc*3,life:.35,peak:.9,pw:1})}});
+    KB.live=any}
+  S.boomLive=()=>!!KB.live;
   yield;
   /* --- winter only: roped ice-climbing teams working up Huntington and Tuckerman Ravines --- */
   const climbers=crowd(8,true,1,{cloud:true});climbers.visible=false;scene.add(climbers);   /* hidden until winter (setM treats scale 0 as 1, so visibility does the hiding) */
@@ -834,7 +886,7 @@ function* sceneA3(ctx){   /* a generator: yields between the big steps so the bu
   let trip=0;
   S.setTrip=function(f){trip=f;const c=Math.floor(f*(RT.n-1))*casing.userData.ips;casing.geometry.setDrawRange(0,c);line.geometry.setDrawRange(0,c);
     S.flags.forEach(fl=>{const on=f>0&&f*RT.len>=fl.s-.01;if(on!==fl.on){fl.on=on;fl.el.tabIndex=on?0:-1;if(on)fl.el.removeAttribute('data-off');else fl.el.setAttribute('data-off','')}});ctx.dirty()};
-  S.busy=()=>SEA.t<1||S.flags.some(fl=>Math.abs(fl.k-(fl.on?1:0))>.001)||S.gore();
+  S.busy=()=>SEA.t<1||S.flags.some(fl=>Math.abs(fl.k-(fl.on?1:0))>.001)||S.gore()||S.boomLive();
   yield;
   /* --- per-frame --- */
   S.update=function(dt,t,rdt){
@@ -867,12 +919,15 @@ function* sceneA3(ctx){   /* a generator: yields between the big steps so the bu
       let ux=Ry*Fz-Rz*Fy,uy=Rz*Fx-Rx*Fz,uz=Rx*Fy-Ry*Fx;const ul=Math.hypot(ux,uy,uz)||1;ux/=ul;uy/=ul;uz/=ul;
       if(!c.u||dt<=0||dt>.5)c.u=[ux,uy,uz];else{const k=1-Math.exp(-dt*6);c.u[0]+=(ux-c.u[0])*k;c.u[1]+=(uy-c.u[1])*k;c.u[2]+=(uz-c.u[2])*k}
       const f=Math.min(1,u/.25,(RL-u)/.25),y=Math.max(hAt(cx,cz),(yR+yL)/2)+RLIFT;
-      setBasisU(carsM,i,cx,y,cz,Fx,Fy,Fz,c.u[0],c.u[1],c.u[2],CS*Math.max(.001,f))}
+      c.wx=cx;c.wy=y;c.wz=cz;c.f=f;let cs=CS*Math.max(.001,f);
+      if(c.dead>0){c.dead-=rdt||0;cs=1e-4;if(c.dead<=0)c.pop=0}   /* blown up: a new car drives in a few seconds later */
+      else if(c.pop!=null&&c.pop<1){c.pop=Math.min(1,c.pop+(rdt||0)/.6);cs*=Math.max(.001,c.pop)}
+      setBasisU(carsM,i,cx,y,cz,Fx,Fy,Fz,c.u[0],c.u[1],c.u[2],cs)}
     carsM.instanceMatrix.needsUpdate=true;
     let n=0;clouds.forEach(c=>{c.position.x+=c.userData.sp*dt;if(c.position.x>95)c.position.x=-95;
       const k=(c.position.y-5)/sunDir.y;CLOUD.arr.value[n].set(c.position.x-sunDir.x*k,c.position.z-sunDir.z*k,c.userData.rx,c.userData.rz);n++});CLOUD.n.value=n;
     if(snow.visible){const a=snowGeo.attributes.position.array;for(let i=0;i<SNN;i++){a[i*3+1]-=(1.1+(i%5)*.35)*dt;a[i*3]+=Math.sin(t*.8+i)*.25*dt+.2*dt;if(a[i*3+1]<-1){a[i*3+1]=30;a[i*3]=(Math.random()-.5)*100}}snowGeo.attributes.position.needsUpdate=true}
-    bear.update(t);goreUpdate(rdt);
+    bear.update(t);goreUpdate(rdt);boomUpdate(rdt);
   };
   S.scene=scene;return S}
 /* =====================================================================
@@ -970,21 +1025,22 @@ addEventListener('blur',()=>{FC.keys={}});
 /* ---------- input: orbit (mouse), sideways orbit + pinch (touch), pick ---------- */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),touches=new Map();let pinch=0;
 function personAt(e){if(!S||!S.personAt)return -1;const r=canvas.getBoundingClientRect();return S.personAt(e.clientX-r.left,e.clientY-r.top,r.width,r.height,cam)}
+function carAt(e){if(!S||!S.carAt)return -1;const r=canvas.getBoundingClientRect();return S.carAt(e.clientX-r.left,e.clientY-r.top,r.width,r.height,cam)}
 function pickAt(e){if(!S||!S.pickables.length)return null;const r=canvas.getBoundingClientRect();
   ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,cam);
   const hs=ray.intersectObjects(S.pickables,false);if(!hs.length)return null;let o=hs[0].object;while(o&&!o.userData.pick)o=o.parent;return o}
 const pDist=()=>{const a=[...touches.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
 canvas.addEventListener('pointerdown',e=>{if(!S)return;try{canvas.setPointerCapture(e.pointerId)}catch(_){}
   if(e.pointerType==='touch'){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){pinch=pDist();drag=null;return}}
-  const obj=pickAt(e);drag={x:e.clientX,y:e.clientY,moved:0,obj:obj,person:obj?-1:personAt(e),touch:e.pointerType==='touch'};canvas.classList.add('drag')});
+  const obj=pickAt(e),per=obj?-1:personAt(e);drag={x:e.clientX,y:e.clientY,moved:0,obj:obj,person:per,car:(obj||per>=0)?-1:carAt(e),touch:e.pointerType==='touch'};canvas.classList.add('drag')});
 canvas.addEventListener('pointermove',e=>{if(!S)return;
   if(e.pointerType==='touch'&&touches.has(e.pointerId)){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(touches.size===2){const d=pDist();if(pinch&&d>0)userZoom(-Math.log(d/pinch)/.0012);pinch=d;return}}
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);
     if(FC.on){FC.yaw-=dx*.0045;FC.pitch=clamp(FC.pitch-dy*.0045,-1.5,1.5)}else userDrag(dx,drag.touch?0:dy);dirty=3}  /* touch: vertical drag scrolls the trip (bridge) */
-  else if(e.pointerType==='mouse')canvas.classList.toggle('over',!!pickAt(e)||personAt(e)>=0)});
+  else if(e.pointerType==='mouse')canvas.classList.toggle('over',!!pickAt(e)||personAt(e)>=0||carAt(e)>=0)});
 function endDrag(e){touches.delete(e.pointerId);if(touches.size<2)pinch=0;if(!drag||!S)return;const d=drag;drag=null;canvas.classList.remove('drag');
-  if(d.moved<6&&e.type==='pointerup'){if(d.obj)S.pick(d.obj.userData.pick);else if(d.person>=0)S.splat(d.person,cam)}dirty=3}
+  if(d.moved<6&&e.type==='pointerup'){if(d.obj)S.pick(d.obj.userData.pick);else if(d.person>=0)S.splat(d.person,cam);else if(d.car>=0)S.boom(d.car,cam)}dirty=3}
 canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
 /* plain wheel goes to the shell via bridge (scroll back up the trip); ctrl+wheel / trackpad pinch zooms; in free cam the wheel sets speed */
 canvas.addEventListener('wheel',e=>{if(!S)return;const dy=e.deltaY*(e.deltaMode===1?16:1);
