@@ -255,7 +255,8 @@
       found: () => { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .32, .13, i * .07)); },
       fall: () => { tone('triangle', 392, 370, .22, .16); tone('triangle', 330, 311, .26, .16, .22); tone('triangle', 262, 196, .7, .18, .48); },
       win: () => { [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, .45, .14, i * .09)); },
-      start: () => { tone('sine', 440, 880, .18, .12); }
+      start: () => { tone('sine', 440, 880, .18, .12); },
+      whistle: () => { tone('sine', 1500, 380, 1.1, .07); tone('sine', 1520, 390, 1.1, .03); }
     };
     return {
       play(name, k) { try { lib[name]?.(k); } catch { /* audio is optional */ } },
@@ -275,7 +276,7 @@
       cam: { x: 0, y: -300, shake: 0 }, scale: 1, W: 0, H: 0, dpr: 1,
       particles: [], signs: [], found: new Set(),
       stats: { best: 0, falls: 0, biggest: 0, t: 0, done: false },
-      running: false, lastStable: null, decor: []
+      running: false, lastStable: null, decor: [], zoom: 1, trail: [], fallT: 0, whistled: false
     };
     window.__g = g;
 
@@ -545,8 +546,8 @@
     // Test hook: advance the simulation without waiting for frames.
     g.advance = sec => { const was = g.running; g.running = true; for (let t = 0; t < sec; t += 1 / 60) tick(1 / 60); g.running = was; };
     function updateMouseWorld() {
-      g.mouse.wx = (g.mouse.x - g.W / 2) / g.scale + g.cam.x;
-      g.mouse.wy = (g.mouse.y - g.H / 2) / g.scale + g.cam.y;
+      g.mouse.wx = (g.mouse.x - g.W / 2) / (g.scale * g.zoom) + g.cam.x;
+      g.mouse.wy = (g.mouse.y - g.H / 2) / (g.scale * g.zoom) + g.cam.y;
     }
     function camera(dt) {
       const f = game.focus(g);
@@ -557,6 +558,16 @@
       g.cam.x += ((g.W / g.scale > game.width ? 0 : tx) - g.cam.x) * k;
       g.cam.y += (ty - g.cam.y) * k;
       g.cam.shake *= Math.exp(-dt * 7);
+      // ease out a little at speed so you can see where you're flying
+      const sp = Math.hypot(f.vx || 0, f.vy || 0);
+      const zt = 1 - clamp((sp - 500) / 2600, 0, .16);
+      g.zoom += (zt - g.zoom) * (1 - Math.exp(-dt * (zt < g.zoom ? 3 : 1.2)));
+      // comet trail
+      g.trail.push({ x: f.x, y: f.y, sp });
+      if (g.trail.length > 16) g.trail.shift();
+      // a falling whistle on long drops
+      if ((f.vy || 0) > 950 && g.running) { g.fallT += dt; if (g.fallT > .45 && !g.whistled) { Sfx.play('whistle'); g.whistled = true; } }
+      else { g.fallT = 0; if ((f.vy || 0) < 200) g.whistled = false; }
     }
     function particles(dt) {
       for (let i = g.particles.length - 1; i >= 0; i--) {
@@ -591,7 +602,8 @@
     g.mix = mix;
 
     function render(dt) {
-      const { W, H, dpr, scale, cam } = g;
+      const { W, H, dpr, cam } = g;
+      const scale = g.scale * g.zoom;
       const sx = (Math.random() - .5) * cam.shake, sy = (Math.random() - .5) * cam.shake;
       const k = clamp(-cam.y / -game.top, 0, 1);
       const [bottom, top] = skyColors(k);
@@ -657,6 +669,16 @@
       for (const p of vis) drawPoly(p);
       // signs
       for (const s of g.signs) if (s.y > vy0 && s.y < vy1 + 60) drawSign(s);
+      // comet trail behind fast movement
+      if (g.trail.length > 2 && g.trail.at(-1).sp > 650) {
+        ctx.lineCap = 'round';
+        for (let i = 1; i < g.trail.length; i++) {
+          const a = g.trail[i - 1], b = g.trail[i], k = i / g.trail.length;
+          ctx.strokeStyle = 'rgba(255,255,255,' + (k * .28 * clamp((b.sp - 650) / 900, 0, 1)) + ')';
+          ctx.lineWidth = 3 + k * 12;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+      }
       game.draw(ctx, g);
       // particles
       for (const p of g.particles) {
