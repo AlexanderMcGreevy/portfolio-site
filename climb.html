@@ -137,7 +137,12 @@ body::-webkit-scrollbar{display:none}
 #gate.bump #go{animation:gbump .5s}
 #gate.bump .why{opacity:1}
 @keyframes gbump{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
-@media (prefers-reduced-motion:reduce){#gate{transition:opacity .2s}#gate.bump #go{animation:none}}
+/* "keep scrolling": a quiet nudge that fades in once the visitor has paused for a few seconds, and out as soon as they move */
+#cue{position:fixed;left:50%;bottom:max(22px,calc(env(safe-area-inset-bottom) + 10px));z-index:54;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;background:var(--pill);border:1px solid var(--pill-line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font:500 10px/1 'IBM Plex Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);opacity:0;pointer-events:none;transition:opacity .6s}
+#cue.show{opacity:.8}
+#cue svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:cueb 1.8s ease-in-out infinite}
+@keyframes cueb{0%,100%{transform:translateY(-2px);opacity:.55}50%{transform:translateY(2px);opacity:1}}
+@media (prefers-reduced-motion:reduce){#gate{transition:opacity .2s}#gate.bump #go{animation:none}#cue svg{animation:none}}
 @media (max-width:600px){
   #go b{font-size:14px}#go{padding-right:16px}#gate .why{display:none}
   #blazes,#patches,#top .cl,#resume .rt{display:none}
@@ -180,6 +185,7 @@ body::-webkit-scrollbar{display:none}
 </nav>
 <nav id="blazes" aria-label="Trail stops"></nav>
 <div id="toast" role="status" aria-live="polite"><div class="badge">7</div><div><b>Patch earned</b><span></span></div></div>
+<div id="cue" aria-hidden="true"><span id="cuet">keep scrolling</span><svg viewBox="0 0 12 12"><path d="M2 3 6 7 10 3"/><path d="M2 6.5 6 10.5 10 6.5" opacity=".55"/></svg></div>
 <div id="gate" inert>
   <div class="why" aria-hidden="true">Take it in, then press to climb on</div>
   <button id="go" type="button"><span class="badge" id="gnum" aria-hidden="true">2</span><span><small id="gsmall">Camp reached</small><b id="glabel">Continue ↓</b></span></button>
@@ -343,6 +349,16 @@ let touchVelocity = 0, lastTouchTime = null, flingFrame = 0;
 const maxY = () => TOTAL * vh();
 const touchClock = () => performance.timeOrigin + performance.now();
 
+/* ---------- speed limit ----------
+   However hard the wheel is spun or the screen flicked, the page eases to a top speed (screens per second) instead of
+   flying. The limit is soft (a tanh curve), so a hard flick still feels like a flick, just a heavier one. Tune these. */
+const WHEELV = 1.5;   /* wheel, trackpad and keys */
+const TOUCHV = 2.2;   /* a finger dragging, and the coast after a flick */
+const PROGV = 3;      /* the page moving itself: Continue, the trail nav, links between stops */
+const LEAD = 1.1;     /* wheel/keys can never queue more than this many screens ahead of where the page is */
+let speedCap = WHEELV, tickAt = 0;
+const softCap = (v, cap) => cap * Math.tanh(v / cap);
+
 /* ---------- camp gate ----------
    Every stop ends at a camp. Scrolling (wheel, touch, keys, fling) can't pass the end of the furthest stop you've opened until
    the "Continue" button is pressed, so a fast scroll can't skip the whole climb. Stops behind you stay open. Jumping with the
@@ -376,6 +392,18 @@ function advance() { if (reached < LAST) goto(STOPS[reached + 1].id); }
 goBtn.onclick = advance;
 gateText();
 
+/* ---------- "keep scrolling" cue ----------
+   Shows after CUE_IDLE ms without movement, only mid-climb: never over a transition, the camp button, the first half of
+   Home (it has its own sign) or the Range (the end). frame() sets cueOk. */
+const CUE_IDLE = 3500, cueEl = document.getElementById('cue');
+document.getElementById('cuet').textContent = matchMedia('(pointer: coarse)').matches ? 'keep swiping' : 'keep scrolling';
+let cueAt = performance.now(), cueOk = false, cueOn = false;
+function hideCue() { if (cueOn) { cueOn = false; cueEl.classList.remove('show'); } }
+setInterval(() => {
+  const on = cueOk && !animating && !document.hidden && performance.now() - cueAt > CUE_IDLE;
+  if (on !== cueOn) { cueOn = on; cueEl.classList.toggle('show', on); }
+}, 300);
+
 function stopFling() {
   cancelAnimationFrame(flingFrame);
   flingFrame = 0;
@@ -385,27 +413,35 @@ function startTouch(time = touchClock()) {
   touchVelocity = 0;
   lastTouchTime = time;
 }
-function nudge(dy, touch, time = touchClock()) {
+/* prog: the page moving itself (Continue, nav jumps), which gets a higher speed limit and no lead limit */
+function nudge(dy, touch, time = touchClock(), prog = false) {
   stopFling();
-  const want = (animating && !touch ? target : scrollY) + dy, lim = limitY();
+  let seconds = 0;
+  if (touch && !RM) {
+    seconds = Math.max(.008, (time - (lastTouchTime ?? time - 16)) / 1000);
+    dy = softCap(dy, vh() * TOUCHV * seconds);   /* a finger can't drag the page faster than TOUCHV */
+  }
+  const here = animating ? y : scrollY, lim = limitY();
+  let want = (animating && !touch ? target : scrollY) + dy;
+  if (!touch && !prog && !RM) want = Math.max(here - vh() * LEAD, Math.min(here + vh() * LEAD, want));
   if (want > lim && scrollY >= lim - 2) bump();
   target = Math.max(0, Math.min(lim, want));
   if (touch && !RM) {
-    const seconds = Math.max(.008, (time - (lastTouchTime ?? time - 16)) / 1000);
     const speed = dy / vh() / seconds;
     touchVelocity += (speed - touchVelocity) * -Math.expm1(-seconds / .035);
     lastTouchTime = time;
   }
   if (touch || RM) { y = target; scrollTo(0, y); animating = false; return; }
-  if (!animating) { animating = true; y = scrollY; requestAnimationFrame(tick); }
+  speedCap = prog ? PROGV : WHEELV;
+  if (!animating) { animating = true; y = scrollY; tickAt = performance.now(); requestAnimationFrame(tick); }
 }
 function fling(time = touchClock()) {
   const speed = lastTouchTime != null && time - lastTouchTime < 90 ? touchVelocity : 0;
   startTouch(time);
   if (RM || Math.abs(speed) < .1) return;
 
-  // Keep ordinary swipes responsive, then ease toward 2.6 screens/s.
-  const magnitude = Math.abs(speed), knee = 1, range = 1.6;
+  // Keep ordinary swipes responsive, then ease toward TOUCHV screens/s.
+  const magnitude = Math.abs(speed), knee = 1, range = TOUCHV - knee;
   const capped = magnitude <= knee ? magnitude : knee - range * Math.expm1(-(magnitude - knee) / range);
   const decay = .14, distance = Math.sign(speed) * capped * vh() * decay;
   const origin = scrollY, start = performance.now();
@@ -418,9 +454,12 @@ function fling(time = touchClock()) {
   };
   flingFrame = requestAnimationFrame(step);
 }
-function tick() {
+function tick(now = performance.now()) {
   if (!animating) return;
-  y += (target - y) * .16;
+  /* ease toward the target as before (.16 per 60 Hz frame), but never faster than speedCap screens per second */
+  const dt = Math.min(50, Math.max(4, now - tickAt)); tickAt = now;
+  const want = (target - y) * (1 - Math.pow(1 - .16, dt / 16.7)), cap = vh() * speedCap * dt / 1000;
+  y += softCap(want, cap);
   if (Math.abs(target - y) < .5) { y = target; animating = false; }
   scrollTo(0, y);
   if (animating) requestAnimationFrame(tick);
@@ -428,7 +467,7 @@ function tick() {
 addEventListener('scroll', () => {
   const lim = limitY();
   if (scrollY > lim + .5) { scrollTo(0, lim); bump(); }   /* anything that scrolled the page itself (scrollbar, native keys) */
-  lastScrollT = performance.now(); if (!animating) { y = target = scrollY; } frame();
+  lastScrollT = cueAt = performance.now(); if (!animating) { y = target = scrollY; } hideCue(); frame();
 }, { passive: true });
 addEventListener('resize', () => { stopFling(); sizeTrack(); frame(true); });
 addEventListener('touchstart', () => startTouch(), { passive: true });
@@ -446,7 +485,7 @@ function goto(id, anchor, instant) {
   if (far && !instant && !RM) {
     const cv = document.getElementById('cover'); cv.style.opacity = 1;
     setTimeout(() => { animating = false; y = target = ty; scrollTo(0, ty); frame(true); setTimeout(() => cv.style.opacity = 0, 120); }, 230);
-  } else { animating = false; nudge(ty - scrollY, false); if (instant) { animating = false; y = target = ty; scrollTo(0, ty); } }
+  } else { animating = false; nudge(ty - scrollY, false, undefined, true); if (instant) { animating = false; y = target = ty; scrollTo(0, ty); } }
 }
 
 /* ---------- patches ---------- */
@@ -657,6 +696,8 @@ function frame(force) {
   /* the camp button: in the last third of the furthest stop you've opened, never mid-transition */
   const gs = STOPS[reached], show = reached < LAST && trans == null && main === gs && g >= gs.end - .35;
   if (show !== gateShown) { gateShown = show; gateAt = performance.now(); gateEl.classList.toggle('show', show); gateEl.inert = !show; if (!show) gateEl.classList.remove('bump'); }
+  cueOk = trans == null && !show && main.i < LAST && !(main.i === 0 && g < STOPS[0].len * .5);
+  if (!cueOk) hideCue();
 }
 
 /* ---------- start ---------- */
