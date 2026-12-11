@@ -299,8 +299,9 @@ window.CONTENT = {
      Add one entry per new experience; `img` is a 1200x630-ish preview, `soon: true` shows it greyed out. */
   experiences: [
     { id: 'climb', title: 'The Climb', href: 'climb.html', img: 'img/og.jpg', tags: ['3D', 'scroll story', 'WebGL'],
-      blurb: 'Hike up Mt. Washington through my story: eight stops from the trailhead to the summit, a phone with my GitHub stats, and a tilt-shift diorama of the whole range.' },
-    { id: 'wall', title: 'The Wall', href: 'wall.html', img: 'img/wall-preview.jpg', tags: ['bouldering', 'game'],
-      blurb: 'Climb an indoor bouldering problem one limb at a time. Grab the taped holds to uncover projects along the route.' }
+      blurb: 'Hike up Mt. Washington through my story: eight stops from the trailhead to the summit, a phone with my GitHub stats, and a tilt-shift diorama of the whole range.' }
+    /* The Wall is hidden for now (wall.html is still in the repo). To show it again, restore this entry:
+    , { id: 'wall', title: 'The Wall', href: 'wall.html', img: 'img/wall-preview.jpg', tags: ['bouldering', 'game'],
+      blurb: 'Climb an indoor bouldering problem one limb at a time. Grab the taped holds to uncover projects along the route.' } */
   ]
 };
