@@ -32,6 +32,7 @@
       L.ice(shapes.cliff(1, 500, 0, this.top - 300, 16, 34));
       L.rock(shapes.rect(-900, 0, 1800, 400, 0));
       rests.push({ x: 0, y: -R - 1 });
+      L.hint(-230, -90, 'drag back, let go\nsticks to rock, not ice');
 
       const plan = [
         { y: -900, side: -1, rise: 150, kinds: ['rock', 'ledge', 'rock', 'pillar'] },
@@ -44,7 +45,7 @@
       let prevY = 0, x = 0, dir = 1;
       plan.forEach((p, si) => {
         let y = prevY - p.rise;
-        let k = 0;
+        let k = 0, last = null;
         while (y > p.y + 150) {
           x = clamp(x + dir * (90 + r() * 190), -340, 340);
           if (Math.abs(x) > 300 || r() < .5) dir = -dir;
@@ -61,9 +62,13 @@
             L.bounce(shapes.rect(x - 45, y + 40, 90, 20, 10));
             L.rock(shapes.blob(x + dir * 60, y - 180, 30, 22, seed, .2));
           }
+          last = { x, y };
           y -= p.rise * (.8 + r() * .35);
         }
         const lx = p.side * 240;
+        // If the last hold leaves a tall gap to the rest ledge, add a plain rock between them, so the
+        // ledge never depends on flinging out from under an ice cap.
+        if (last && last.y - p.y > 230) L.rock(shapes.blob((last.x + lx) / 2, (last.y + p.y) / 2 + 30, 58, 34, (si + 1) * 1000 + 99, .2));
         L.rock(shapes.slab(lx - 140, p.y, 280, 32, si + 5));
         L.ice(shapes.rect(lx - 140 - 8, p.y + 30, 296, 26, 10));
         const projects = Wall.SECTIONS[si + 1].projects;
@@ -85,13 +90,16 @@
     teleport(g, i) { const s = rests[Math.min(i, rests.length - 1)]; Object.assign(P, { x: s.x, y: s.y, vx: 0, vy: 0, stuck: { nx: 0, ny: -1, mat: 'rock' }, aim: null }); },
     focus: () => ({ x: P.x, y: P.y, vx: P.vx, vy: P.vy }),
     state: { P },
+    save: () => ({ x: P.x, y: P.y, vx: P.vx, vy: P.vy, stuck: P.stuck, rest: P.rest || 0, spin: P.spin, rot: P.rot }),
+    load(g, s) { Object.assign(P, s, { aim: null, kbAim: false, kbPower: 0, leftAt: -1 }); },
 
     canThrow() { return !!P.stuck || (P.rest > .25); },
 
     step(g, dt) {
       const t = k => tune[k].value, T = g.terrain;
       // ---- aiming (mouse/touch drag)
-      if (g.hit('Mouse0') && this.canThrow()) P.aim = { sx: g.mouse.x, sy: g.mouse.y };
+      // you can start lining up the next throw mid-air; it only fires if you've landed by the time you let go
+      if (g.hit('Mouse0')) P.aim = { sx: g.mouse.x, sy: g.mouse.y };
       if (P.aim && g.hit('Mouse2')) { P.aim = null; g.sfx.play('tick'); }
       let launch = null;
       if (P.aim) {
@@ -107,7 +115,7 @@
       const left = g.down('KeyA') || g.down('ArrowLeft'), right = g.down('KeyD') || g.down('ArrowRight');
       P.kbAngle += ((right ? 1 : 0) - (left ? 1 : 0)) * 2.2 * dt;
       P.kbAngle = clamp(P.kbAngle, -Math.PI + .05, -.05);
-      if (g.down('Space') && this.canThrow()) { P.kbPower = Math.min(1, P.kbPower + dt / .9); P.kbAim = true; }
+      if (g.down('Space')) { P.kbPower = Math.min(1, P.kbPower + dt / .9); P.kbAim = true; }
       else if (P.kbAim) {
         if (P.kbPower > .06 && this.canThrow()) launch = { x: Math.cos(P.kbAngle), y: Math.sin(P.kbAngle), k: P.kbPower };
         P.kbAim = false; P.kbPower = 0;
@@ -172,6 +180,7 @@
         const sp = t('minPower') + (t('maxPower') - t('minPower')) * a.k;
         // power arrow
         const len = 26 + a.k * 70;
+        ctx.globalAlpha = this.canThrow() ? 1 : .3;   // lined up mid-air: shown faint until you land
         ctx.strokeStyle = g.mix('#9fe3ff', '#ff7a66', a.k); ctx.lineWidth = 5; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(P.x + a.x * (R + 4), P.y + a.y * (R + 4)); ctx.lineTo(P.x + a.x * (R + len), P.y + a.y * (R + len)); ctx.stroke();
         // short preview of the arc
@@ -181,6 +190,7 @@
           vy += t('gravity') / 60; x += vx / 60; y += vy / 60;
           if (Math.round(s * 60) % 2 === 0) { ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill(); }
         }
+        ctx.globalAlpha = 1;
       }
       const stuck = P.stuck;
       const look = aiming ? Math.atan2(aiming.y, aiming.x) : Math.atan2(P.vy || -1, P.vx || .01);

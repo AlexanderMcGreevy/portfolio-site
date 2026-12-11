@@ -37,6 +37,7 @@
       Lv.rock(shapes.cliff(1, 480, 0, this.top - 300, 26, 24), { color: '#6b6273', edge: '#b3a7bd' });
       Lv.rock(shapes.rect(-900, 0, 1800, 400, 0));
       rests.push({ x: -200, y: 0 });
+      Lv.hint(-300, -230, 'A / D tilt\nhold Space,\nlet go: big jump');
 
       const plan = [
         { y: -900, side: 1, rise: [80, 150], w: [150, 230], ice: 0, pads: 0, roof: 0, slope: 0 },
@@ -129,6 +130,9 @@
     teleport(g, i) { const s = rests[Math.min(i, rests.length - 1)]; this.place(s.x, s.y); },
     focus: () => ({ x: P.x, y: P.y, vx: P.vx, vy: P.vy }),
     state: { P },
+    // the whole moving state, mid-air included, so closing the tab never saves you from a fall
+    save: () => ({ ...P, foot: P.foot && { ...P.foot } }),
+    load(g, s) { Object.assign(P, s, { charge: 0, held: 0 }); },
 
     step(g, dt) {
       const t = k => tune[k].value, T = g.terrain;

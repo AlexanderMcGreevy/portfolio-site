@@ -36,7 +36,7 @@
   }
 
   const game = {
-    title: 'Twig', accent: '#b7e07a', width: 980, top: -6300, viewH: 620, viewW: 820, camLift: 60, lookahead: .1,
+    title: 'Twig', accent: '#b7e07a', width: 980, top: -6300, viewH: 620, viewW: 820, camLift: 130, lookahead: .1,
     pitch: 'A stubborn little twig. One end holds on while the other swings around. Time your grab as it passes rock, cartwheel up the wall, fling across gaps, and never trust ice.',
     controls: [['A / D · ← →', 'swing around the stuck end'], ['Space · click', 'grab with the free hand as it passes over rock'], ['S · ↓', 'let go (hold Space in the air to grab)']],
     tune,
@@ -49,6 +49,7 @@
       Lv.ice(shapes.cliff(1, 490, 0, this.top - 300, 36, 26));
       Lv.rock(shapes.rect(-900, 0, 1800, 400, 0), { color: '#7d7166', edge: '#a9c46c' });
       rests.push({ x: -150, y: 0 });
+      Lv.hint(-300, -150, 'A / D swing\nSpace grabs when\nthe hand glows');
 
       // Every normal step puts the next top within one twig-length of the previous top's near corner.
       // Fling steps are wider than the twig, so you have to spin up and let go.
@@ -125,6 +126,8 @@
     teleport(g, i) { const s = rests[Math.min(i, rests.length - 1)]; this.anchorAt(s.x, s.y, -Math.PI / 2 + .25); },
     focus: () => { const c = center(); return { x: c.x, y: c.y, vx: S.anchored ? 0 : S.vx, vy: S.anchored ? 0 : S.vy }; },
     state: { S, ends },
+    save: () => ({ anchored: S.anchored, end: S.end, ax: S.ax, ay: S.ay, phi: S.phi, w: S.w, x: S.x, y: S.y, vx: S.vx, vy: S.vy, mat: S.mat }),
+    load(g, s) { Object.assign(S, s, { touch: null, lastTouch: null }); },
 
     step(g, dt) {
       const t = k => tune[k].value, T = g.terrain;
@@ -141,9 +144,25 @@
         S.w += alpha * dt;
         S.w *= Math.exp(-t('damping') * dt);
         S.w = clamp(S.w, -t('maxSpin'), t('maxSpin'));
-            S.phi += S.w * dt;
-        // The twig swings in front of the wall: its free hand passes over rock and grabs only when you
-        // press as it goes by.
+        const prevPhi = S.phi;
+        S.phi += S.w * dt;
+        // The free hand passes in front of the sides of rocks, but it lands on tops and floors and rests
+        // there instead of sinking into them, and that's when you can press to grab.
+        {
+          const [, fe0] = this.freeEnd();
+          const hc = T.probe(fe0[0], fe0[1], END - 1);
+          if (hc && hc.d > 0 && hc.ny < -.5) {
+            const into = (-Math.sin(S.phi) * hc.nx + Math.cos(S.phi) * hc.ny) * S.w * LEN;
+            if (into < 0) {
+              S.phi = prevPhi;
+              if (-into > 220) {
+                g.sfx.play(hc.mat === 'ice' ? 'clink' : hc.mat === 'bounce' ? 'boing' : 'bonk', clamp(-into / 1000, .15, .6));
+                if (hc.mat === 'ice') g.burst(hc.x, hc.y, { n: 5, color: '#e8f8ff', speed: 140, size: 2.5, life: .25 });
+              }
+              S.w = -S.w * (hc.mat === 'bounce' ? .85 : .2);
+            }
+          }
+        }
         const [, fe] = this.freeEnd();
         let touch = T.probe(fe[0], fe[1], END + t('reach'));
         S.touch = touch;
@@ -233,7 +252,8 @@
     draw(ctx, g) {
       const [a, b] = ends();
       const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
-      const ux = dx / l, uy = dy / l, px = -uy, py = ux;
+      // px/py is the side of the twig facing up, so the sprout never pokes into the rock
+      const ux = dx / l, uy = dy / l, up = ux >= 0 ? 1 : -1, px = uy * up, py = -ux * up;
       // body: a tapered stick with a slight bend, bark lines and a sprout
       const mid = { x: (a[0] + b[0]) / 2 + px * 3, y: (a[1] + b[1]) / 2 + py * 3 };
       ctx.lineCap = 'round';
@@ -246,7 +266,7 @@
       ctx.strokeStyle = '#5f3f27'; ctx.lineWidth = 2;
       for (const k of [.22, .7]) { const x = a[0] + dx * k + px * 2, y = a[1] + dy * k + py * 2; ctx.beginPath(); ctx.moveTo(x - ux * 4 - px * 3, y - uy * 4 - py * 3); ctx.lineTo(x + ux * 4 + px * 3, y + uy * 4 + py * 3); ctx.stroke(); }
       // sprout
-      const sx = a[0] + dx * .62 + px * 5, sy = a[1] + dy * .62 + py * 5;
+      const sx = a[0] + dx * .8 + px * 5, sy = a[1] + dy * .8 + py * 5;
       const sway = Math.sin(g.time * 3) * .2;
       ctx.fillStyle = '#7fc85a'; ctx.strokeStyle = '#2a1d14'; ctx.lineWidth = 2;
       ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.atan2(py, px) + sway - Math.PI / 2 * 0);
@@ -261,7 +281,7 @@
       const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
       const look = S.anchored ? Math.atan2(Math.sin(S.phi) * S.w || -1, Math.cos(S.phi) * S.w || .01) : Math.atan2(S.vy, S.vx);
       for (const s2 of [-1, 1]) {
-        const ex = cx + ux * s2 * 7 - px * 3, ey = cy + uy * s2 * 7 - py * 3;
+        const ex = cx + ux * s2 * 7 + px * 3, ey = cy + uy * s2 * 7 + py * 3;
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ey, 5, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#2a1d14'; ctx.lineWidth = 1.5; ctx.stroke();
         ctx.fillStyle = '#1f1b2b'; ctx.beginPath(); ctx.arc(ex + Math.cos(look) * 2, ey + Math.sin(look) * 2, 2.4, 0, Math.PI * 2); ctx.fill();

@@ -241,6 +241,20 @@
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
       s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
     }
+    // a looping wind bed that rises with height and speed
+    let wind = null;
+    function windSet(level) {
+      if (!ac || !noiseBuf) return;
+      if (!wind) {
+        const s = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain();
+        s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 400; f.Q.value = .6; gn.gain.value = 0;
+        s.connect(f); f.connect(gn); gn.connect(master); s.start();
+        wind = { f, gn };
+      }
+      const t = ac.currentTime;
+      wind.gn.gain.setTargetAtTime(muted ? 0 : level, t, .25);
+      wind.f.frequency.setTargetAtTime(260 + level * 5200, t, .25);
+    }
     const lib = {
       jump: (k = 1) => { tone('sine', 260 * k, 620 * k, .16, .22); },
       boing: (k = 1) => { tone('sine', 180 * k, 520 * k, .28, .28); tone('triangle', 90 * k, 260 * k, .22, .12); },
@@ -261,6 +275,7 @@
     return {
       play(name, k) { try { lib[name]?.(k); } catch { /* audio is optional */ } },
       unlock() { ctx(); },
+      wind(level) { try { windSet(level); } catch { /* audio is optional */ } },
       toggle() { muted = !muted; return muted; },
       get muted() { return muted; }
     };
@@ -279,6 +294,17 @@
       running: false, lastStable: null, decor: [], zoom: 1, trail: [], fallT: 0, whistled: false
     };
     window.__g = g;
+
+    // ---------------------------------------------------------- storage
+    // Your climb and your records live in this browser only. Every access is guarded: private windows
+    // and blocked storage just mean nothing is remembered.
+    const KEY = 'wall:' + game.title.toLowerCase() + ':';
+    const store = {
+      get(k) { try { return JSON.parse(localStorage.getItem(KEY + k)); } catch { return null; } },
+      set(k, v) { try { if (v == null) localStorage.removeItem(KEY + k); else localStorage.setItem(KEY + k, JSON.stringify(v)); } catch { /* not remembered */ } }
+    };
+    g.records = { best: 0, summits: 0, fastest: null, fewest: null, ...(store.get('records') || {}) };
+    g.climbLog = [];
 
     // ------------------------------------------------------------- DOM
     document.title = game.title + ' · The Wall';
@@ -307,6 +333,7 @@
       wood: (pts, o) => g.terrain.add(pts, 'wood', o),
       sign: (x, y, project, side = 1) => g.signs.push({ x, y, project, side, lit: 0 }),
       decor: d => g.decor.push(d),
+      hint: (x, y, text) => (g.hints = g.hints || []).push({ x, y, text }),
       shapes
     };
     game.build(level, g);
@@ -351,12 +378,16 @@
         if (i < SECTIONS.length && game.teleport) { begin(); game.teleport(g, i); g.lastStable = null; g.shout('Skipped to ' + SECTIONS[i].name, 'small'); }
         e.preventDefault(); return;
       }
-      if (e.code === 'KeyR') { restart(); return; }
+      if (e.code === 'KeyR') {
+        // a long climb shouldn't vanish to one stray key
+        if (g.running && g.stats.best > 3 * UNITS_PER_M && performance.now() - (g.rArm || -1e4) > 1800) { g.rArm = performance.now(); g.shout('Press R again to start over', 'small'); return; }
+        g.rArm = -1e4; restart(); return;
+      }
       if (e.code === 'KeyT') { tune.hidden = !tune.hidden; return; }
       if (e.code === 'KeyM') { toggleMute(); return; }
       if (e.code === 'KeyH' || (e.code === 'Escape' && g.running && !g.stats.done)) { showCard('help'); return; }
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-      if (!g.running && !card.hidden && card.dataset.kind !== 'done') { begin(); return; }
+      if (!g.running && !card.hidden && card.dataset.kind !== 'done') { card.querySelector('.go')?.click(); return; }
       if (!e.repeat) pressed.add(e.code);
       g.keys.add(e.code);
     });
@@ -455,12 +486,33 @@
         g.stats.biggest = Math.max(g.stats.biggest, lost);
         g.shout('−' + lost.toFixed(1) + ' m', lost > 15 ? 'huge' : lost > 8 ? 'big' : '');
         if (lost > 8) { Sfx.play('fall'); g.shake(10); }
+        // how long it took to climb what you just lost: the last time you stood this low
+        let at = null;
+        for (let i = g.climbLog.length - 1; i >= 0; i--) if (g.climbLog[i][0] <= h + 20) { at = g.climbLog[i][1]; break; }
+        const gone = g.stats.t - (at ?? 0);
+        if (lost > 6 && gone > 12) setTimeout(() => g.shout(fmt(gone) + ' of climbing, gone', 'small'), 350);
       }
+      const last = g.climbLog.at(-1);
+      if (!last || g.stats.t - last[1] > .25) { g.climbLog.push([h, g.stats.t]); if (g.climbLog.length > 9000) g.climbLog.splice(0, 1000); }
       g.lastStable = h;
     };
+    function saveRun() {
+      if (g.stats.best > g.records.best) { g.records.best = g.stats.best; store.set('records', g.records); }
+      if (!g.started || g.stats.done) return;
+      const s = game.save?.(g);
+      if (s) store.set('run', { v: 1, s, h: -game.focus(g).y, stats: g.stats, found: [...g.found], lastStable: g.lastStable });
+    }
+    addEventListener('pagehide', saveRun);
     g.win = () => {
       if (g.stats.done) return;
       g.stats.done = true;
+      const R0 = { ...g.records };
+      Object.assign(g.records, {
+        best: Math.max(g.records.best, g.stats.best), summits: g.records.summits + 1,
+        fastest: Math.min(g.records.fastest ?? Infinity, g.stats.t), fewest: Math.min(g.records.fewest ?? Infinity, g.stats.falls)
+      });
+      g.newRecord = { fastest: R0.fastest == null || g.stats.t < R0.fastest, fewest: R0.fewest == null || g.stats.falls < R0.fewest, first: !R0.summits };
+      store.set('records', g.records); store.set('run', null);
       Sfx.play('win');
       const f = game.focus(g);
       for (let i = 0; i < 4; i++) setTimeout(() => g.burst(f.x, f.y - 30, { n: 40, speed: 420, color: ['#ffd36b', '#ff7a6b', '#9fe3ff', game.accent][i], size: 5, life: 1.4, gravity: 300 }), i * 160);
@@ -473,17 +525,25 @@
       card.dataset.kind = kind;
       g.running = false;
       if (kind === 'done') {
-        const s = g.stats;
-        card.innerHTML = `<div class="card-in"><span class="card-k">Summit · ${game.title}</span><h1>You made it<i>.</i></h1>
-          <div class="stats"><div><b>${fmt(s.t)}</b><span>time</span></div><div><b>${s.falls}</b><span>falls</span></div><div><b>${s.biggest.toFixed(1)} m</b><span>worst fall</span></div><div><b>${g.found.size}/${g.projectTotal}</b><span>projects</span></div></div>
+        const s = g.stats, nr = g.newRecord || {}, rec = g.records;
+        const badge = on => on ? '<em>record</em>' : '';
+        card.innerHTML = `<div class="card-in"><span class="card-k">Summit · ${game.title}${nr.first ? ' · first time' : ''}</span><h1>You made it<i>.</i></h1>
+          <div class="stats"><div><b>${fmt(s.t)}</b><span>time ${badge(nr.fastest && !nr.first)}</span></div><div><b>${s.falls}</b><span>falls ${badge(nr.fewest && !nr.first)}</span></div><div><b>${s.biggest.toFixed(1)} m</b><span>worst fall</span></div><div><b>${g.found.size}/${g.projectTotal}</b><span>projects</span></div></div>
+          <p class="recs">Summits ${rec.summits} · fastest ${fmt(rec.fastest)} · fewest falls ${rec.fewest}</p>
           <div class="card-a"><button type="button" class="go">Climb again</button><a href="index.html">Other games</a> <a href="../index.html">Portfolio</a></div></div>`;
         card.querySelector('.go').addEventListener('click', () => { restart(); begin(); });
       } else {
         const resume = kind === 'help';
+        const run = !resume && !g.started ? store.get('run') : null;
+        const runH = run?.s && run.v === 1 ? (run.h || 0) / UNITS_PER_M : 0;
+        const canContinue = runH > 1;
+        const rec = g.records;
+        const recLine = rec.best > 2 * UNITS_PER_M ? `<p class="recs">Your best ${(rec.best / UNITS_PER_M).toFixed(1)} m${rec.summits ? ` · ${rec.summits} summit${rec.summits > 1 ? 's' : ''} · fastest ${fmt(rec.fastest)}` : ''}</p>` : '';
         card.innerHTML = `<div class="card-in"><span class="card-k">The Wall · climb the portfolio</span><h1>${game.title}<i>.</i></h1><p class="pitch">${game.pitch}</p>
-          <div class="ctls">${controls()}</div>
-          <div class="card-a"><button type="button" class="go">${resume ? 'Keep climbing' : 'Start climbing'}</button><span class="hint">R restart · M mute · T tuning · Esc pause</span></div></div>`;
-        card.querySelector('.go').addEventListener('click', begin);
+          <div class="ctls">${controls()}</div>${recLine}
+          <div class="card-a"><button type="button" class="go">${resume ? 'Keep climbing' : canContinue ? `Continue · ${runH.toFixed(1)} m` : 'Start climbing'}</button>${canContinue ? '<button type="button" class="alt">Start over</button>' : ''}<span class="hint">R restart · M mute · T tuning · Esc pause</span></div></div>`;
+        card.querySelector('.go').addEventListener('click', () => { if (canContinue) resumeRun(run); begin(); });
+        card.querySelector('.alt')?.addEventListener('click', () => { store.set('run', null); begin(); });
       }
       card.hidden = false;
     }
@@ -495,8 +555,18 @@
       g.running = true;
       last = performance.now();
     }
+    function resumeRun(run) {
+      game.load(g, run.s);
+      Object.assign(g.stats, run.stats || {}, { done: false });
+      g.found = new Set(run.found || []);
+      g.signs.forEach(s => { s.lit = g.found.has(s.project) ? 1 : 0; });
+      g.lastStable = run.lastStable ?? null;
+      g.climbLog = [];
+      const f = game.focus(g); g.cam.y = f.y - 80; g.cam.x = f.x;
+    }
     function restart() {
       game.reset(g);
+      store.set('run', null); g.climbLog = [];
       g.lastStable = null; g.found.clear();
       g.signs.forEach(s => s.lit = 0);
       Object.assign(g.stats, { best: 0, falls: 0, biggest: 0, t: 0, done: false });
@@ -511,7 +581,9 @@
       g.dpr = Math.min(2, devicePixelRatio || 1);
       g.W = innerWidth; g.H = innerHeight;
       canvas.width = Math.round(g.W * g.dpr); canvas.height = Math.round(g.H * g.dpr);
-      g.scale = Math.min(g.H / (game.viewH || 760), g.W / (game.viewW || 900));
+      // on a portrait phone show a narrower slice of the shaft (the camera follows sideways) so the climber stays big enough to read
+      const vw = g.W < g.H ? Math.min(game.viewW || 900, 540) : (game.viewW || 900);
+      g.scale = Math.max(.05, Math.min(g.H / (game.viewH || 760), g.W / vw));
     }
     addEventListener('resize', resize);
     resize();
@@ -536,6 +608,8 @@
           if (n === 1) { pressed.clear(); g.mouse.wheel = 0; }
         }
         if (acc > STEP * 4) acc = 0;
+        g.saveT = (g.saveT || 0) + dt;
+        if (g.saveT > 1) { g.saveT = 0; saveRun(); }
       }
       camera(dt);
       particles(dt);
@@ -568,6 +642,13 @@
       // a falling whistle on long drops
       if ((f.vy || 0) > 950 && g.running) { g.fallT += dt; if (g.fallT > .45 && !g.whistled) { Sfx.play('whistle'); g.whistled = true; } }
       else { g.fallT = 0; if ((f.vy || 0) < 200) g.whistled = false; }
+      // wind gets louder the higher you are, and rushes when you're moving fast
+      g.windT = (g.windT || 0) + dt;
+      if (g.windT > .1) {
+        g.windT = 0;
+        const hk = clamp(-f.y / -game.top, 0, 1);
+        Sfx.wind(g.running ? .012 + hk * .035 + clamp((sp - 450) / 1800, 0, 1) * .09 : .006);
+      }
     }
     function particles(dt) {
       for (let i = g.particles.length - 1; i >= 0; i--) {
@@ -603,6 +684,7 @@
 
     function render(dt) {
       const { W, H, dpr, cam } = g;
+      if (!W || !H) return;
       const scale = g.scale * g.zoom;
       const sx = (Math.random() - .5) * cam.shake, sy = (Math.random() - .5) * cam.shake;
       const k = clamp(-cam.y / -game.top, 0, 1);
@@ -661,6 +743,17 @@
           ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.textAlign = 'right'; ctx.fillText('BEST ' + (g.stats.best / UNITS_PER_M).toFixed(1) + ' m', game.width / 2 - 34, y - 8);
         }
       }
+      // chalked hints on the back wall near the start
+      if (g.hints) {
+        ctx.font = '500 17px "DM Mono", monospace'; ctx.textAlign = 'center';
+        for (const h of g.hints) {
+          if (h.y < vy0 - 40 || h.y > vy1 + 40) continue;
+          h.text.split('\n').forEach((line, i) => {
+            ctx.fillStyle = 'rgba(20,14,34,.28)'; ctx.fillText(line, h.x + 1, h.y + i * 24 + 2);
+            ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText(line, h.x, h.y + i * 24);
+          });
+        }
+      }
       game.drawBack?.(ctx, g);
       // terrain: shadow, body, lit top edges, outline
       const vis = g.terrain.polys.filter(p => p.box.x1 > vx0 && p.box.x0 < vx1 && p.box.y1 > vy0 && p.box.y0 < vy1);
@@ -688,6 +781,31 @@
       }
       ctx.globalAlpha = 1;
       game.drawFront?.(ctx, g);
+      drawRail();
+    }
+
+    // A slim height rail on the right edge: sections, your best, where you are, the summit.
+    function drawRail() {
+      const { W, H, dpr } = g;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const x = W - 20, y0 = Math.max(130, H * .22), y1 = H - Math.max(130, H * .2);
+      if (y1 - y0 < 120) return;
+      const total = -game.top - 200;
+      const at = h => y1 - (y1 - y0) * clamp(h / total, 0, 1);
+      ctx.fillStyle = 'rgba(10,8,20,.35)'; roundRect(x - 4, y0 - 8, 8, y1 - y0 + 16, 4); ctx.fill();
+      g.sectionStarts.forEach((s, i) => {
+        const a = at(-s), b = i + 1 < g.sectionStarts.length ? at(-g.sectionStarts[i + 1]) : y0;
+        ctx.fillStyle = SECTIONS[i].top; ctx.globalAlpha = .55; ctx.fillRect(x - 2, b + 1, 4, a - b - 2); ctx.globalAlpha = 1;
+      });
+      // summit flag
+      ctx.fillStyle = game.accent; ctx.beginPath(); ctx.moveTo(x - 1, y0 - 20); ctx.lineTo(x + 10, y0 - 15); ctx.lineTo(x - 1, y0 - 10); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillRect(x - 2, y0 - 20, 2, 14);
+      // best so far
+      if (g.stats.best > 40) { const b = at(g.stats.best); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(x - 9, b - 1, 18, 2); }
+      // you
+      const f = game.focus(g), y = at(-f.y);
+      ctx.fillStyle = game.accent; ctx.strokeStyle = '#1f1b2b'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, TAU); ctx.fill(); ctx.stroke();
     }
 
     function drawPoly(p) {

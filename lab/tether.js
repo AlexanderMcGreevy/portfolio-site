@@ -37,6 +37,7 @@
       L.rock(shapes.rect(-900, 0, 1800, 400, 0));
       L.rock(shapes.blob(-300, -8, 120, 40, 3));
       rests.push({ x: -120, y: -R });
+      L.hint(-200, -110, 'click a boulder and hold\nW reels you up');
 
       // Boulders zig-zag up the shaft. Each one is within hook range of the spot under the last, so
       // hook-and-reel always works; swinging and letting go is the fast (and risky) way up.
@@ -112,6 +113,9 @@
     },
     focus: () => ({ x: P.x, y: P.y, vx: P.vx, vy: P.vy }),
     state: { P, hook },
+    // The whole moving state is saved, mid-air included, so closing the tab never saves you from a fall.
+    save: () => ({ P: { x: P.x, y: P.y, vx: P.vx, vy: P.vy }, hook: { ...hook, anchors: hook.anchors.map(a => ({ ...a })) } }),
+    load(g, s) { Object.assign(P, s.P); Object.assign(hook, s.hook); prevFire = hook.state !== 'none'; },
 
     step(g, dt) {
       const t = k => tune[k].value, T = g.terrain;
@@ -274,6 +278,20 @@
       // reticle
       const mx = g.mouse.wx, my = g.mouse.wy;
       const far = Math.hypot(mx - P.x, my - P.y) > tune.rope.value;
+      // where a shot would land right now: a gold dot on rock, a blue cross on ice
+      if (hook.state === 'none') {
+        const l = Math.hypot(mx - P.x, my - P.y) || 1, reach = tune.rope.value;
+        const hit = g.terrain.raycast(P.x, P.y, P.x + (mx - P.x) / l * reach, P.y + (my - P.y) / l * reach);
+        ctx.save(); ctx.setLineDash([3, 9]); ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(hit ? hit.x : P.x + (mx - P.x) / l * reach, hit ? hit.y : P.y + (my - P.y) / l * reach); ctx.stroke(); ctx.restore();
+        if (hit && Wall.MATERIALS[hit.mat].grip) {
+          ctx.fillStyle = '#ffd36b'; ctx.strokeStyle = '#2a1f17'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(hit.x, hit.y, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (hit) {
+          ctx.strokeStyle = '#d8f2ff'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(hit.x - 6, hit.y - 6); ctx.lineTo(hit.x + 6, hit.y + 6); ctx.moveTo(hit.x + 6, hit.y - 6); ctx.lineTo(hit.x - 6, hit.y + 6); ctx.stroke();
+        }
+      }
       ctx.strokeStyle = far ? 'rgba(255,255,255,.35)' : 'rgba(255,211,107,.9)';
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(mx, my, 9, 0, Math.PI * 2); ctx.stroke();

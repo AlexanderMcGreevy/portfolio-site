@@ -24,7 +24,7 @@
     <a class="game" href="boing.html" style="--c:#ff8f7a"><canvas data-game="boing"></canvas><span class="tag">Pogo stick</span><h2>Boing</h2><p>It never stops bouncing. Tilt to steer, sink into the spring for big jumps, and land straight.</p><div class="ctl-line">A/D tilt · hold Space for a big jump</div></a>
     <a class="game" href="twig.html" style="--c:#b7e07a"><canvas data-game="twig"></canvas><span class="tag">Cartwheel</span><h2>Twig</h2><p>One end holds on while the other swings around. Grab as it passes rock, cartwheel up, fling across gaps.</p><div class="ctl-line">A/D swing · Space grab · S let go</div></a>
   </div>
-  <p class="foot">Every game: R restart · M mute · T live tuning · H help · Shift+1–7 skip to a section for testing · <a href="../index.html">back to the portfolio</a></p>
+  <p class="foot">Your climb is saved in this browser, so you can close the tab and come back to it. Every game: R twice to start over · M mute · T live tuning · H help · Shift+1–7 skip to a section for testing · <a href="../index.html">back to the portfolio</a></p>
 </main>
 <script>
   // tiny animated previews of each mechanic
@@ -42,7 +42,7 @@
   const scenes = {
     tether(c, t, W, H) {
       draw.rock(c, W * .55, 26, 90, 34);
-      const ax = W * .6, ay = 60, a = Math.sin(t * 1.8) * .9, L = 110;
+      const ax = W * .6, ay = 60, a = Math.sin(t * 1.8) * .9, L = Math.min(110, H - 90);
       const x = ax + Math.sin(a) * L, y = ay + Math.cos(a) * L;
       c.strokeStyle = '#e6c27a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(ax, ay); c.lineTo(x, y); c.stroke();
       draw.pebble(c, x, y, 13, a * .3);
@@ -55,25 +55,53 @@
     },
     boing(c, t, W, H) {
       draw.rock(c, 20, H - 30, W - 40, 20, '#9c624a');
-      const ph = (t * 1.6) % 1, h = Math.sin(ph * Math.PI) * 80, x = W / 2 + Math.sin(t * .8) * 60, tilt = Math.cos(t * .8) * .3;
-      const y = H - 30 - 46 - 14 - h;
-      c.save(); c.translate(x, y); c.rotate(tilt);
-      c.strokeStyle = '#1f1b2b'; c.lineWidth = 6; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 46); c.stroke();
-      c.strokeStyle = '#ff8f7a'; c.lineWidth = 4; c.beginPath(); c.moveTo(-14, 4); c.lineTo(14, 4); c.stroke();
+      // hop, squash into the spring, hop again, drifting side to side
+      const ph = (t * 1.3) % 1, air = ph < .8, k = air ? ph / .8 : 0, h = air ? Math.sin(k * Math.PI) * Math.min(70, H - 120) : 0;
+      const comp = air ? 0 : Math.sin((ph - .8) / .2 * Math.PI) * 10, x = W / 2 + Math.sin(t * .65) * 70, tilt = Math.cos(t * .65) * .28;
+      const len = 44 - comp, footY = H - 30 - h;
+      c.save(); c.translate(x, footY); c.rotate(tilt);
+      c.lineCap = 'round';
+      c.strokeStyle = '#1f1b2b'; c.lineWidth = 6; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -len - 4); c.stroke();
+      c.strokeStyle = '#d7dbe4'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -2); c.lineTo(0, -len - 4); c.stroke();
+      for (let i = 0; i < 4; i++) {
+        const y = -10 - i * (len - 20) / 3;
+        c.fillStyle = '#1f1b2b'; c.beginPath(); c.ellipse(0, y, 9, 3.6, 0, 0, T); c.fill();
+        c.fillStyle = '#ff8f7a'; c.beginPath(); c.ellipse(0, y - .5, 7, 2.1, 0, 0, T); c.fill();
+      }
+      c.strokeStyle = '#1f1b2b'; c.lineWidth = 6; c.beginPath(); c.moveTo(-15, -len - 4); c.lineTo(15, -len - 4); c.stroke();
+      c.strokeStyle = '#ff8f7a'; c.lineWidth = 3; c.beginPath(); c.moveTo(-14, -len - 4); c.lineTo(14, -len - 4); c.stroke();
+      draw.pebble(c, 0, -len - 14, 12, 0);
       c.restore();
-      draw.pebble(c, x - Math.sin(tilt) * 4, y - 6, 13, tilt);
     },
     twig(c, t, W, H) {
       draw.rock(c, 20, H - 30, W - 40, 20, '#5c7c58');
-      const span = 92, cyc = (t * .9) % 2, step = Math.floor(t * .9 / 1) % 3;
-      const ax = 40 + step * span, ay = H - 36, a = -Math.PI + Math.min(1, (t * .9) % 1) * Math.PI;
-      const fx = ax + Math.cos(a) * -span, fy = ay + Math.sin(a) * span;
-      c.strokeStyle = '#2a1d14'; c.lineWidth = 11; c.lineCap = 'round'; c.beginPath(); c.moveTo(ax, ay); c.lineTo(fx, fy); c.stroke();
-      c.strokeStyle = '#8b5e3c'; c.lineWidth = 7; c.beginPath(); c.moveTo(ax, ay); c.lineTo(fx, fy); c.stroke();
-      c.fillStyle = '#b7e07a'; c.beginPath(); c.arc(ax, ay, 6, 0, T); c.arc(fx, fy, 5, 0, T); c.fill();
-      void cyc;
+      // cartwheel: plant, swing over, plant the other hand, repeat
+      const span = Math.min(84, (W - 60) / 2), k = (t * .8) % 1;
+      const ax = W / 2, ay = H - 36;
+      const ease = k < .7 ? (1 - Math.cos(k / .7 * Math.PI)) / 2 : 1;
+      const a = Math.PI + ease * Math.PI;      // from pointing left, over the top, to pointing right
+      const fx = ax + Math.cos(a) * -span * -1, fy = ay + Math.sin(a) * span;
+      c.lineCap = 'round';
+      c.strokeStyle = '#2a1d14'; c.lineWidth = 12; c.beginPath(); c.moveTo(ax, ay); c.lineTo(fx, fy); c.stroke();
+      c.strokeStyle = '#8b5e3c'; c.lineWidth = 8; c.beginPath(); c.moveTo(ax, ay); c.lineTo(fx, fy); c.stroke();
+      c.fillStyle = '#b7e07a'; c.strokeStyle = '#2a1d14'; c.lineWidth = 2;
+      for (const [x, y, r] of [[ax, ay, 7], [fx, fy, 6]]) { c.beginPath(); c.arc(x, y, r, 0, T); c.fill(); c.stroke(); }
+      const mx = (ax + fx) / 2, my = (ay + fy) / 2;
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(mx - 4, my - 3, 3.5, 0, T); c.arc(mx + 4, my - 3, 3.5, 0, T); c.fill();
+      c.fillStyle = '#1f1b2b'; c.beginPath(); c.arc(mx - 3.5, my - 3, 1.7, 0, T); c.arc(mx + 4.5, my - 3, 1.7, 0, T); c.fill();
     }
   };
+  // your records from each game, kept in this browser only
+  const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  for (const cv of document.querySelectorAll('canvas[data-game]')) {
+    let rec = null, run = null;
+    try { rec = JSON.parse(localStorage.getItem('wall:' + cv.dataset.game + ':records')); run = JSON.parse(localStorage.getItem('wall:' + cv.dataset.game + ':run')); } catch { /* nothing remembered */ }
+    const parts = [];
+    if (run?.h > 40) parts.push('<b>climb in progress · ' + (run.h / 40).toFixed(1) + ' m</b>');
+    if (rec?.summits) parts.push(rec.summits + ' summit' + (rec.summits > 1 ? 's' : '') + ' · fastest ' + fmt(rec.fastest));
+    else if (rec?.best > 80 && rec.best > (run?.h || 0) + 40) parts.push('best ' + (rec.best / 40).toFixed(1) + ' m');
+    if (parts.length) { const d = document.createElement('div'); d.className = 'rec'; d.innerHTML = parts.join('<br>'); cv.closest('.game').querySelector('.ctl-line').before(d); }
+  }
   const cans = [...document.querySelectorAll('canvas[data-game]')];
   function frame(now) {
     for (const cv of cans) {

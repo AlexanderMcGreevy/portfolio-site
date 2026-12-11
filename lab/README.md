@@ -15,7 +15,9 @@ python3 -m http.server 8000
 | [Boing](boing.html) | Pogo stick that never stops bouncing. You launch along the stick. | A/D tilt. Hold Space to sink into the spring. |
 | [Twig](twig.html) | A stick that cartwheels end over end. | A/D swing. Space grabs as the free end passes rock. S lets go. |
 
-Every game has R restart, M mute, T live tuning, H help, and Shift+1–7 to skip to a section for testing.
+Every game has R (press twice) to start over, M mute, T live tuning, H help, and Shift+1–7 to skip to a section for testing.
+
+Each climb is saved to localStorage every second and when the tab closes. The save holds the full moving state, so closing the tab mid-fall doesn't rescue you. The start card offers Continue or Start over. Records (best height, summits, fastest summit, fewest falls) are kept per game and shown on the start card, the summit card and the index page. Other shared touches: a height rail on the right edge, hints painted on the wall at the start, "−12.4 m" on a fall followed by how much climbing time it undid, and a wind bed that rises with height and speed.
 
 - `engine.js` contains the polygon terrain (circle collision, raycasts), camera, parallax sky, particles, synthesized sound, signposts, fall tracking, HUD, and the start and summit cards.
 - Each game file holds its own physics, level and drawing. Levels come from a fixed seed, so the route is the same every time.
