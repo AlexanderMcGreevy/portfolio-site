@@ -220,7 +220,7 @@ body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidde
   <p class="say">Draw a circle in the dark</p>
   <p class="or">The ink writes where you draw. Or touch a glyph below<span class="kbd">, or press 1–6</span>.</p>
 </div>
-<p class="sr-only" id="howto">This page is a void you write into. Drawing a glyph with a mouse or finger summons part of Alexander's story where you drew it. Every glyph is also a button along the bottom of the screen, and the number keys 1 to 6 cast them. Use the read plainly button for all of the content as ordinary text.</p>
+<p class="sr-only" id="howto">This page is a void you write into. Drawing a glyph with a mouse or finger summons part of Alexander's story where you drew it. Every glyph is also a button along the bottom of the screen, and the number keys 1 to 6 cast them. Press 0 to see everything you have summoned, Escape to send back the newest, Shift and Escape to clear the void. Use the read plainly button for all of the content as ordinary text.</p>
 
 <nav id="legend" aria-label="Glyphs"><ol id="glyphs"></ol></nav>
 <div id="whisper" role="status" aria-live="polite"></div>
@@ -1235,13 +1235,14 @@ const labOp = f => Math.max(0, (f - .2) / .8).toFixed(2);
   app.update = function (dt, t) {
     const pr = openProj && !openProj.dying && openProj.parent === this ? openProj : null;
     const ga = gatherApp && !gatherApp.dying && gatherApp.works === this ? gatherApp : null;
+    let sh = false; for (const a of apps) if (a.kind === 'shards' && a.works === this && !a.closing) { sh = true; break; }
     const fade = (cur, want) => cur == null ? want : want < cur ? Math.max(want, cur - dt * 2.6) : Math.min(want, cur + dt * 2.6);
-    this.gh = fade(this.gh, pr ? .1 : ga ? .16 : 1);
+    this.gh = fade(this.gh, pr || sh ? .1 : ga ? .16 : 1);
     if (this.gh !== this.ghw) { this.ghw = this.gh; const o = this.gh >= 1 ? '' : labOp(this.gh); for (const L of this.coreLines) L.el.style.opacity = o; wantFrames.v = 2; }
     const k = RM ? 1 : 1 - Math.exp(-dt * 4);
     for (const sg of this.sigils) {
       if (!RM && !sg.hover) sg.rot += sg.spin * dt;
-      sg.f = fade(sg.f, pr ? .1 : (ga && !ga.sigils.includes(sg)) ? .16 : 1);
+      sg.f = fade(sg.f, pr || sh ? .1 : (ga && !ga.sigils.includes(sg)) ? .16 : 1);
       if (sg.f !== sg.fw && !sg.hidden && !sg.shatter) { sg.fw = sg.f; const o = sg.f >= 1 ? '' : labOp(sg.f); for (const L of sg.lines) L.el.style.opacity = o; wantFrames.v = 2; }
       let tx = sg.gx != null ? sg.gx : sg.hx, ty = sg.gy != null ? sg.gy : sg.hy;
       if (pr && !sg.hidden) { /* step back from under the open seal's lens */
@@ -1845,12 +1846,22 @@ function shatter(works, sg) {
   if (sg.shatter) return;
   sg.shatter = now();
   for (const L of sg.lines) L.el.style.opacity = '0';
-  const sec = BY_ID.works, stack = sg.p.stack || [], n = Math.max(1, stack.length), rr = (compact ? 66 : 92) + n * 4;
+  const sec = BY_ID.works, stack = sg.p.stack || [], n = Math.max(1, stack.length), ls = compact ? 13.5 : 14.5;
   const app = new App('shards', { color: sec.color, rgb: sec.rgb, pi: sec.pi, x: works.x + sg.x, y: works.y + sg.y, solid: false, label: `${sg.p.title}, broken into what it was made from` });
-  app.pieces = stack.map((name, i) => ({ name, ch: runeOf(name), a: -Math.PI / 2 + i / n * TAU }));
+  app.works = works;
+  app.pieces = stack.map((name, i) => ({ name, ch: runeOf(name), a: -Math.PI / 2 + i / n * TAU, w: tk(name, 'ital').reduce((acc, t, k) => acc + mw(t.t, 'ital', ls) + (k ? mw(' ', 'ital', ls) : 0), 0) }));
+  /* a ring just big enough that no two labels (rune above, name below) touch, nor the title in the middle */
+  const title = sg.p.short || sg.p.title, tw = tk(title, 'disp').reduce((acc, t, k) => acc + mw(t.t, 'disp', 14) + (k ? mw(' ', 'disp', 14) : 0), 0);
+  const box = (pc, r) => { const x = Math.cos(pc.a) * r, y = Math.sin(pc.a) * r, hw = Math.max(18, pc.w / 2 + 8); return [x - hw, y - 18, x + hw, y + 34]; };
+  const hit = (A, B) => A[0] < B[2] && B[0] < A[2] && A[1] < B[3] && B[1] < A[3];
+  const mid = [-tw / 2 - 12, -24, tw / 2 + 12, 16];
+  let rr = compact ? 70 : 84;
+  for (; rr < 300; rr += 6) { const bx = app.pieces.map(pc => box(pc, rr)); let ok = bx.every(b => !hit(b, mid)); for (let i = 0; ok && i < bx.length; i++) for (let j = i + 1; j < bx.length; j++) if (hit(bx[i], bx[j])) { ok = false; break; } if (ok) break; }
   app.rr = rr; app.t0 = now(); app.coreR = 0;
-  app.pieces.forEach(pc => { const lx = Math.cos(pc.a) * rr, ly = Math.sin(pc.a) * rr; para(app, tk(pc.name, 'ital'), { size: compact ? 13.5 : 14.5, lh: 1.2, y: ly + 15, x0: lx - 75, x1: lx + 75, align: 'center' }); });
-  para(app, tk(sg.p.short || sg.p.title, 'disp'), { size: 14, y: -9, x0: -90, x1: 90, align: 'center' });
+  app.pool = [0, 6, rr + 120, rr + 70];
+  app.pieces.forEach(pc => { const lx = Math.cos(pc.a) * rr, ly = Math.sin(pc.a) * rr; para(app, tk(pc.name, 'ital'), { size: ls, lh: 1.2, y: ly + 15, x0: lx - pc.w / 2 - 20, x1: lx + pc.w / 2 + 20, align: 'center' }); });
+  para(app, tk(title, 'disp'), { size: 14, y: -9, x0: -tw / 2 - 20, x1: tw / 2 + 20, align: 'center' });
+  app.onRemove = function () { wake(); };
   write(app, null);
   burst(app.x, app.y, sec.pi, 50, 260, .7, 10); Snd.shatter();
   app.update = function () {
@@ -1860,6 +1871,8 @@ function shatter(works, sg) {
     wantFrames.v = 2;
   };
   app.draw = function () {
+    const u0 = now() - this.t0, pa = u0 < .3 ? u0 / .3 : u0 > 3.9 ? Math.max(0, 1 - (u0 - 3.9) / .5) : 1;
+    { const P = this.pool; setLocal(this.x + P[0], this.y + P[1], 0); ctx.scale(P[2], P[3]); ctx.fillStyle = POOL; ctx.globalAlpha = pa; ctx.beginPath(); ctx.arc(0, 0, 1, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
     const u = now() - this.t0, out = u < .45 ? easeOut(u / .45) : u < 3.9 ? 1 : 1 - easeInOut(clamp((u - 3.9) / .55, 0, 1));
     setLocal(this.x, this.y, 0);
     ctx.font = '400 22px "Noto Sans Runic","Segoe UI Historic",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -2046,6 +2059,8 @@ function summon(what, cx, cy, half, src, opt) {
   settle(app);
   burst(cx, cy, what.pi, 50, 240, .9, 12);
   addRing(cx, cy, what.pi, 520);
+  if (!firstCastDone && !RM) { burst(cx, cy, PI_WHITE, 70, 420, 1.2, 14); setTimeout(() => { addRing(cx, cy, PI_GOLD, 760); burst(cx, cy, what.pi, 40, 160, 1.6, 18); }, 160); }
+  if (!crowdHinted && apps.filter(a => a.solid && !a.dying).length >= 4) { crowdHinted = true; setTimeout(() => whisper(compact ? 'Crowded? Double-tap the dark to see everything at once.' : 'Crowded? Double-click the dark (or press 0) to see everything. Escape sends back the newest.', 4600), 3000); }
   Snd.chime(what.note);
   hideHint();
   if (castSeen.size >= 2) $('#legend').classList.add('quiet');
@@ -2064,12 +2079,12 @@ function castFromStroke(what, pts, opt) {
   effects.push({ kind: 'cast', what, opt, from: toFlat(user), to: toFlat(clean), cur: new Float32Array(M * 2), t: 0, snap: RM ? 0 : .26, cx, cy, half, done: false, u0: 0, u1: 0 });
   wake();
 }
-function castKey(sec) {
+function castKey(sec, focus) {
   const existing = live(sec.id);
-  if (existing) { frameApp(existing, existing.y, existing.kind === 'works' && !compact ? .8 : 0); addRing(existing.x, existing.y, sec.pi, 320); return; }
+  if (existing) { if (focus) existing.el.focus({ preventScroll: true }); frameApp(existing, existing.y, existing.kind === 'works' && !compact ? .8 : 0); addRing(existing.x, existing.y, sec.pi, 320); return; }
   const cx = wxOf(W / 2), cy = wyOf((TOP + H - legendH) / 2), half = compact ? 60 : 80;
   const clean = toFlat(fitForm(sec.glyph, cx, cy, half));
-  effects.push({ kind: 'cast', what: sec, from: null, to: clean, cur: clean, t: 0, snap: 0, cx, cy, half, done: false, u0: 0, u1: 0 });
+  effects.push({ kind: 'cast', what: sec, from: null, to: clean, cur: clean, t: 0, snap: 0, cx, cy, half, done: false, u0: 0, u1: 0, focus: !!focus });
   wake();
 }
 function castSecret(name, pts) {
@@ -2089,6 +2104,7 @@ function stepEffects(dt) {
       if (!e.done && e.t >= e.snap) {
         e.done = true;
         const app = summon(e.what, e.cx, e.cy, e.half, e.to, e.opt);
+        if (e.focus && app) app.el.focus({ preventScroll: true });
         e.u0 = now() + .05; e.u1 = e.u0 + (RM ? .15 : .6);
       }
       if (e.done && now() > e.u1) effects.splice(i, 1);
@@ -2233,8 +2249,25 @@ function finishStroke(s) {
   if (s.startHit && s.startHit.type === 'sigil') { traceOpen(s.startHit.sg, s.startHit.app, pts); return; }
   fizzle(pts, L0);
 }
+let lastTap = { t: 0, x: 0, y: 0 }, crowdHinted = false;
+/* see everything at once: frame every apparition (zooming out as far as 0.3) */
+function overview() {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const a of apps) if (!a.dying && a.kind !== 'starfall' && a.kind !== 'shards') { x0 = Math.min(x0, a.wx0); y0 = Math.min(y0, a.wy0); x1 = Math.max(x1, a.wx1); y1 = Math.max(y1, a.wy1); }
+  if (x0 > x1) return false;
+  frameRect(x0, y0, x1, y1, null, .3); hideTip();
+  return true;
+}
+function zoomBackAt(x, y) {
+  for (let i = apps.length - 1; i >= 0; i--) { const a = apps[i]; if (!a.dying && x > a.wx0 && x < a.wx1 && y > a.wy0 && y < a.wy1 && a.kind !== 'starfall') { frameApp(a, a.y); return; } }
+  frameRect(x - 20, y - 20, x + 20, y + 20);
+}
 function tap(x, y) {
+  const tn = performance.now(), px2 = sx(x), py2 = sy(y), dbl = tn - lastTap.t < 380 && Math.hypot(px2 - lastTap.x, py2 - lastTap.y) < 34;
+  lastTap = dbl ? { t: 0, x: 0, y: 0 } : { t: tn, x: px2, y: py2 };
+  if (cam.z < .8 && !dbl) { zoomBackAt(x, y); return; }
   const h = hitAt(x, y);
+  if (dbl && !h) { if (cam.z < .95) zoomBackAt(x, y); else if (!overview()) burst(x, y, PI_INK, 8, 70, .45, 8); return; }
   if (h) {
     if (h.type === 'sigil') openProject(h.sg.p.id);
     else if (h.type === 'star') openProject(h.p.id, { x: h.x, y: h.y });
@@ -2418,13 +2451,14 @@ worldEl.addEventListener('pointerover', e => { const ln = e.target.closest('.ln[
 worldEl.addEventListener('pointerout', e => { const ln = e.target.closest('.ln[data-g]'); if (!ln) return; const app = apps.find(a => a.el.contains(ln)); if (app && app.kind === 'arts') { app.hl = -1; wake(); } });
 /* keyboard focus inside the void: bring the focused thing into view (a read on focus, never per frame) */
 worldEl.addEventListener('focusin', e => {
+  if (e.target.classList.contains('app')) return;
   const r = e.target.getBoundingClientRect(), st = stage();
   if (r.left >= st.x0 && r.right <= st.x1 && r.top >= st.y0 && r.bottom <= st.y1) return;
   cam.tx = cam.x + (r.left + r.width / 2 - (st.x0 + st.x1) / 2) / cam.z; cam.ty = cam.y + (r.top + r.height / 2 - (st.y0 + st.y1) / 2) / cam.z; cam.follow = true; wake();
 });
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-sec],[data-proj],[data-act]'); if (!t) return;
-  if (t.dataset.sec) { castKey(BY_ID[t.dataset.sec]); return; }
+  if (t.dataset.sec) { castKey(BY_ID[t.dataset.sec], true); return; }
   if (t.dataset.proj) {
     const appEl = t.closest('.app'), from = appEl && apps.find(a => a.el === appEl);
     const at = from ? { x: from.wx1 + (compact ? 0 : 260), y: compact ? from.wy1 + 220 : from.y } : null;
@@ -2440,11 +2474,13 @@ document.addEventListener('keydown', e => {
   if (plainOpen) { if (e.key === 'Escape') togglePlain(false); return; }
   const onBody = e.target === document.body || e.target === cv || e.target.classList.contains('app');
   if (e.key === ' ' && onBody) { spaceDown = true; e.preventDefault(); return; }
+  if (e.key === 'Escape' && e.shiftKey) { if (openProj) closeProject(); for (const a of apps.slice()) if (!a.dying) a.dismiss('fade'); whisper('The void is clear.', 2000); return; }
   if (e.key === 'Escape') { if (openProj && !openProj.dying) closeProject(); else { for (let i = apps.length - 1; i >= 0; i--) if (!apps[i].dying) { apps[i].dismiss('fade'); break; } } return; }
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && openProj && !openProj.dying && openProj.shots.length > 1) { const d = e.key === 'ArrowLeft' ? -1 : 1; showShot(openProj, openProj.shotI + d, d); e.preventDefault(); return; }
   if (onBody && /^Arrow/.test(e.key)) { const st = 70 / cam.z; if (e.key === 'ArrowLeft') cam.x -= st; if (e.key === 'ArrowRight') cam.x += st; if (e.key === 'ArrowUp') cam.y -= st; if (e.key === 'ArrowDown') cam.y += st; cam.follow = false; e.preventDefault(); return; }
   const n = parseInt(e.key, 10);
-  if (n >= 1 && n <= 6 && !e.target.closest('input,textarea')) { e.preventDefault(); castKey(SECTIONS[n - 1]); }
+  if (n >= 1 && n <= 6 && !e.target.closest('input,textarea')) { e.preventDefault(); castKey(SECTIONS[n - 1], true); }
+  if (e.key === '0') { e.preventDefault(); if (cam.z < .95) frameRect(cam.x - 20, cam.y - 20, cam.x + 20, cam.y + 20); else overview(); }
 });
 document.addEventListener('keyup', e => { if (e.key === ' ') spaceDown = false; });
 
