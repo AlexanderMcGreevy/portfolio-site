@@ -54,13 +54,13 @@ body.reading #legend button { opacity: .28; }
 body.reading #legend button:hover, body.reading #legend button:focus-visible, body.reading #legend:hover button { opacity: .9; }
 #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 2; background: radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(0, 0, 0, .5) 100%); }
 #world { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 3; pointer-events: none; transform-origin: 0 0; will-change: transform; }
-.app { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; --c: #7fe9ff; transition: opacity .55s ease; }
+.app { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; --c: #7fe9ff; transition: opacity .55s ease; will-change: transform; }
 .app.gone { opacity: 0; }
 .app:focus { outline: none; }
 
 /* a written line: positioned by our own layout (no reflow), decoded run by run */
 .ln { position: absolute; left: 0; top: 0; white-space: pre; pointer-events: auto; cursor: grab; color: var(--ink);
-  text-shadow: 0 0 4px rgba(5, 4, 13, .95), 0 0 12px rgba(5, 4, 13, .8); }
+  text-shadow: 0 0 5px rgba(5, 4, 13, .95); }
 .ln .noise { font-family: var(--runic); color: var(--c); opacity: .9; text-shadow: 0 0 8px var(--c); }
 .ln.out { opacity: 0; transition: opacity .35s ease; }
 .r-ital { font-style: italic; color: var(--muted); }
@@ -73,7 +73,7 @@ body.reading #legend button:hover, body.reading #legend button:focus-visible, bo
 .r-gold { color: var(--gold); }
 .r-goldi { color: var(--gold); font-style: italic; }
 .r-rune { font-family: var(--runic); }
-.r-l3 { color: #fff; text-shadow: 0 0 6px var(--c), 0 0 16px var(--c), 0 0 2px #fff; }
+.r-l3 { color: #fff; text-shadow: 0 0 7px var(--c); }
 .r-l2 { color: var(--ink); }
 .r-l1 { color: var(--faint); }
 .r-rune.r-l3 { color: #fff; }
@@ -3082,7 +3082,11 @@ function movePinch() {
   cam.x = pinch.wx - (mx - W / 2) / cam.z; cam.y = pinch.wy - (my - H / 2) / cam.z;
 }
 let zoomT = 0;
-function zoomed() { clearTimeout(zoomT); zoomT = setTimeout(() => { worldEl.style.willChange = 'auto'; requestAnimationFrame(() => { worldEl.style.willChange = 'transform'; }); }, 220); }
+/* the written world is one GPU layer. Re-rastering it at a new zoom is the single most expensive thing the page does,
+   so only do it when the bitmap would visibly blur (zoomed in past it) or waste a lot (zoomed far out); small zooms
+   just scale the existing bitmap */
+let rasterZ = 1;
+function zoomed() { clearTimeout(zoomT); zoomT = setTimeout(() => { if (cam.z <= rasterZ * 1.04 && cam.z >= rasterZ * .62) return; rasterZ = cam.z; worldEl.style.willChange = 'auto'; for (const a of apps) a.el.style.willChange = 'auto'; requestAnimationFrame(() => { worldEl.style.willChange = 'transform'; for (const a of apps) a.el.style.willChange = ''; }); }, 220); }
 function zoomAt(px2, py2, f) { const wx = wxOf(px2), wy = wyOf(py2); cam.z = clamp(cam.z * f, .5, 1.6); cam.x = wx - (px2 - W / 2) / cam.z; cam.y = wy - (py2 - H / 2) / cam.z; zoomed(); }
 cv.addEventListener('pointerdown', e => {
   wake(); if (plainOpen) return;
@@ -3320,7 +3324,9 @@ function cleanD(glyph, half) {
   return pts.map((p, i) => (i ? 'L' : 'M') + (p.x * half).toFixed(2) + ' ' + (p.y * half).toFixed(2)).join(' ');
 }
 function resize() {
-  DPR = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight;
+  W = window.innerWidth; H = window.innerHeight;
+  /* the canvas is soft light, not type: cap its backing store (~5.5M px) so a big retina window doesn't drown the GPU */
+  DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(5.5e6 / Math.max(1, W * H))));
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   compact = W < 640;
   legendH = compact ? 66 : 80; document.documentElement.style.setProperty('--legend-h', legendH + 'px');
