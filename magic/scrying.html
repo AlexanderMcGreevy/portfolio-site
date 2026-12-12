@@ -78,6 +78,14 @@ a{color:var(--aqua)}
 .lrune.ext span::after{content:" ↗";font-style:normal;font-size:11px;opacity:.7}
 
 #proxies button{font:inherit}
+/* a quiet cue at the foot of a long vision */
+#more{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;padding:4px 10px;cursor:pointer;
+  color:#bfe9de;font:italic 400 13px/1 var(--serif);text-shadow:0 0 8px #000,0 0 3px #000;opacity:.85;transition:opacity .4s}
+#more[hidden]{display:none}
+#more svg{width:16px;height:10px;fill:none;stroke:var(--aqua);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--aqua));animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+#more:hover,#more:focus-visible{opacity:1;color:#fff;outline:none}
+#more:focus-visible span{text-decoration:underline;text-decoration-color:var(--aqua);text-underline-offset:3px}
 
 /* read plainly: the only conventional layout on the page */
 #plain{position:fixed;inset:0;z-index:30;overflow:auto;background:#040b0c;color:var(--ink);overscroll-behavior:contain}
@@ -105,6 +113,7 @@ a{color:var(--aqua)}
 }
 @media (prefers-reduced-motion:reduce){
   #whisper,#caption,.lrune,#pool{transition:none}
+  #more svg{animation:none}
 }
 </style>
 </head>
@@ -124,8 +133,9 @@ a{color:var(--aqua)}
     <button class="chip" id="plainBtn" type="button" aria-pressed="false">read plainly</button>
     <button class="chip" id="sndBtn" type="button" aria-pressed="false" aria-label="Sound (off)" title="Sound">♪<span class="sndw"> off</span></button>
   </div>
-  <div id="proxies" role="group" aria-label="Things in the pool"></div>
   <div id="runes" role="group" aria-label="Runes at the water's edge"></div>
+  <button id="more" type="button" hidden aria-label="Drift the vision on: more below"><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M2 2L8 8L14 2"/></svg><span>drift on</span></button>
+  <div id="proxies" role="group" aria-label="Things in the pool"></div>
   <form id="ask" role="search" autocomplete="off">
     <label class="sr" for="q">Ask the pool a question, for example swift, ai, hackathon or boston</label>
     <input id="q" name="q" type="text" placeholder="Ask the pool…" enterkeyhint="search" spellcheck="false" autocapitalize="off">
@@ -1492,7 +1502,7 @@ function refreshShot() { if (SHOT.list.length) paintShot(SHOT.cur, SHOT.list[SHO
 /* ================================================================ world state */
 const S = { realm: null, item: null, answers: null, intro: true, lastInput: now(), hover: null, focus: null, room: 0, letter: false };
 const RP = { works: 0, chronicle: 0, disciplines: 0, trials: 0, hearth: 0, horizon: 0, call: 0, self: 0, koi: 1 };
-const PTR = { x: -1e4, y: -1e4, t: -1e4, down: false };
+const PTR = { x: -1e4, y: -1e4, t: -1e4, down: false, v: 0 };
 const rnd = (() => { let s = 20261211; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
 
 /* ---------------------------------------------------------------- rim stones */
@@ -1562,10 +1572,14 @@ function placeKoi(fresh) {
   });
 }
 const koiCatchable = () => S.realm === null || S.realm === 'works';
+const INV = { k: null, done: false, x: 0, y: 0, t0: 0 };
 const GOLD = { on: false, x: 0, y: 0, hd: 0, t0: 0, next: 0, a: 0, caught: false };
 function updateKoi(dt, t) {
   const RX = V.spec && V.phase !== 'none' && V.phase !== 'out' && V.info ? V.info.rects : null;
-  const flee = PTR.down || (t - PTR.t < 350);
+  /* koi scatter from a press or a fast swish; a slow, gentle hand makes them curious instead */
+  const recent = t - PTR.t < 350;
+  const flee = PTR.down || (recent && PTR.v > 1.1);
+  const curious = !PTR.down && !TOUCH && t - PTR.t < 1400 && PTR.v < 0.7;
   const pres = RP.koi;
   for (const k of KOI) {
     k.hov += ((S.hover && S.hover.o === k || S.focus && S.focus.o === k ? 1 : 0) - k.hov) * Math.min(1, dt * 10);
@@ -1585,6 +1599,11 @@ function updateKoi(dt, t) {
       const sp = Math.min(340, d * 3.5);
       dvx = d > 1 ? dx / d * sp : 0; dvy = d > 1 ? dy / d * sp : 0;
       if (d < 20 && !reduced) { dvx += Math.cos(t * 0.002 + k.i) * 12; dvy += Math.sin(t * 0.002 + k.i) * 12; }
+    } else if (INV.k === k && !reduced) {
+      /* the invited light comes up under the opening words and turns slow circles there */
+      const dx = INV.x - k.x, dy = INV.y - k.y, d = Math.hypot(dx, dy), sp = Math.min(70, d * 1.2);
+      dvx = d > 1 ? dx / d * sp : 0; dvy = d > 1 ? dy / d * sp : 0;
+      if (d < 24) { dvx += Math.cos(t * 0.0012) * 14; dvy += Math.sin(t * 0.0012) * 8; }
     } else if (reduced) {
       dvx = (k.hx - k.x) * 1.5; dvy = (k.hy - k.y) * 1.5;
     } else {
@@ -1611,6 +1630,15 @@ function updateKoi(dt, t) {
         }
       }
     }
+    if (curious && k.state === 'swim') {
+      const dx = PTR.x - k.x, dy = PTR.y - k.y, d = Math.hypot(dx, dy);
+      if (d < 120 && d > 0.1) {
+        const f = 1 - d / 120;
+        dvx *= 1 - 0.8 * f; dvy *= 1 - 0.8 * f;
+        if (d > 22) { dvx += dx / d * 26 * f; dvy += dy / d * 26 * f; }
+        k.hd += wrapA(Math.atan2(dy, dx) - k.hd) * Math.min(1, dt * 2 * f);
+      }
+    }
     /* scatter from a finger */
     if (flee && k.state !== 'answer') {
       const dx = k.x - PTR.x, dy = k.y - PTR.y, d = Math.hypot(dx, dy);
@@ -1630,6 +1658,17 @@ function updateKoi(dt, t) {
     if (Math.hypot(k.vx, k.vy) > 4) k.hdv = Math.atan2(k.vy, k.vx);
     k.tt += dt;
     if (k.tt > 0.07) { k.tt = 0; for (let j = 8; j > 0; j -= 2) { k.trail[j] = k.trail[j - 2]; k.trail[j + 1] = k.trail[j - 1]; } k.trail[0] = k.x; k.trail[1] = k.y; }
+  }
+  /* first visit: if nobody has touched the water a while after the opening words form, one light comes to say hello */
+  if (!INV.done) {
+    if (!INV.k && S.intro && V.spec && V.spec.key === 'intro' && V.phase === 'shown' && t - S.lastInput > 7000 && t - V.t0 > 5000) {
+      const R = V.info.rects[0];
+      INV.x = G.cx; INV.y = Math.min(R ? R[3] + 52 : G.cy + G.ry * 0.6, G.cy + G.ry * (G.small ? 0.84 : 0.8));
+      let best = null, bd = 1e9;
+      for (const k of KOI) if (k.state === 'swim') { const d = Math.hypot(k.x - INV.x, k.y - INV.y); if (d < bd) { bd = d; best = k; } }
+      if (best) { INV.k = best; INV.t0 = t; whisper(TOUCH ? 'One light has come up to look at you. Tap it.' : 'One light has come up to look at you. Catch it.', 6500); }
+    }
+    if (INV.k && (!S.intro || PTR.down || INV.k.state !== 'swim' || t - INV.t0 > 30000)) { INV.k = null; INV.done = true; }
   }
   /* the golden koi */
   if (!GOLD.on && !reduced && t > GOLD.next && !S.answers) spawnGold(t);
@@ -1787,7 +1826,7 @@ function buildSprites(t) {
   for (const pb of PEBS) {
     const sel = S.item && S.item.kind === 'skill' && S.item.id === pb.g.id;
     const hv = (S.hover && S.hover.o === pb) || (S.focus && S.focus.o === pb.g);
-    spr(L_UNDER, pb.x, pb.y, pb.s, pb.s * 0.84, pb.k, CELLS.peb, 0.75, 0.82, 0.78, 0.55 + 0.35 * dp, 0);
+    spr(L_UNDER, pb.x, pb.y, pb.s, pb.s * 0.84, pb.k, CELLS.peb, 0.75, 0.82, 0.78, (V.spec && V.spec.col ? 0.28 : 0.45) + 0.45 * dp, 0);
     const lv = [0, 0.22, 0.5, 0.9][pb.lvl] * dp * dimFor(sel);
     if (lv > 0.01) {
       const tw = reduced ? 1 : 0.85 + 0.15 * Math.sin(ts * 1.6 + pb.k * 1.7 + pb.gi);
@@ -1861,6 +1900,7 @@ function buildSprites(t) {
     const es = (TOUCH ? 26 : 24) * sc;
     spr(L_UNDER, k.x, k.y, es, es, 0, CELLS['emb' + k.p.id], 1, 1, 1, 0.82 * al, 0);
     if (hv > 0.05 || (S.focus && S.focus.o === k)) spr(L_UNDER, k.x, k.y, 52 * sc, 52 * sc, 0, CELLS.ring, col[0], col[1], col[2], 0.9 * Math.max(hv, S.focus && S.focus.o === k ? 1 : 0) * al, 1);
+    if (INV.k === k) { const pu = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(ts * 2.6); spr(L_UNDER, k.x, k.y, 56 + 18 * pu, 56 + 18 * pu, 0, CELLS.ring, col[0], col[1], col[2], 0.35 + 0.45 * pu, 1); }
   }
   if (GOLD.on && GOLD.a > 0.01) {
     const w = reduced ? 1 : 1 + Math.sin(t * 0.012) * 0.08;
@@ -1956,7 +1996,7 @@ function showVision(spec) {
 function clearVision() { showVision(null); }
 function mountVision(spec) {
   V.next = null;
-  if (!spec) { V.spec = null; V.phase = 'none'; RS.visA = 0; RS.shotOn = 0; setRunes(null); visionText.textContent = ''; return; }
+  if (!spec) { V.spec = null; V.phase = 'none'; RS.visA = 0; RS.shotOn = 0; setRunes(null); visionText.textContent = ''; moreOn = false; moreEl.hidden = true; return; }
   const info = renderVision(spec);
   /* koi keep clear of the edge runes too */
   if (spec.runeL) for (const p of spec.runeL.pos) info.rects.push([p[0] - p[2] / 2, p[1] - 28, p[0] + p[2] / 2, p[1] + 30]);
@@ -1976,6 +2016,9 @@ function mountVision(spec) {
     RS.shotOn = 1;
   } else RS.shotOn = 0;
   setRunes(spec.links, spec.release !== false && spec.key !== 'intro' && spec.key !== 'open', spec.runeL);
+  moreEl.style.left = G.cx + 'px'; moreEl.style.top = (info.bandBot - 6) + 'px';
+  moreOn = false; moreEl.hidden = true;
+  if (KBF.pending) { KBF.pending = false; const first = runesEl.querySelector('.lrune'); if (first) first.focus({ preventScroll: true }); }
   visionText.textContent = spec.sr || '';
   if (spec.col && !reduced) { disturb(G.cx, G.cy, G.sz * 0.5, -2.4); }
 }
@@ -2006,6 +2049,8 @@ function updateVision(dt, t) {
     }
   }
   RS.scroll = Math.round(V.scroll * VIS.scale) / VIS.scale;
+  const wantMore = max > 0 && V.phase !== 'out' && V.scroll < max - 24;
+  if (wantMore !== moreOn) { moreOn = wantMore; moreEl.hidden = !wantMore; }
   RS.drift = reduced ? 0 : Math.min(5, Math.abs(V.scrollV) * 0.006) + (V.drag && Math.abs(V.scrollV) > 20 ? 1 : 0);
   /* swirling between reflections */
   if (SHOT.anim) {
@@ -2035,6 +2080,14 @@ function swirlShot(dir) {
 
 /* ---------------------------------------------------------------- runes at the water's edge */
 const runesEl = $('#runes'), visionText = $('#visionText');
+const moreEl = $('#more'); let moreOn = false;
+moreEl.addEventListener('click', () => {
+  if (!V.info) return;
+  wake();
+  const band = V.info.bandBot - V.info.bandTop, cur = V.target == null ? V.scroll : V.target;
+  V.target = clamp(cur + band * 0.8, 0, V.info.scrollMax);
+  disturb(G.cx, V.info.bandBot - 20, 12, 0.8);
+});
 function setRunes(links, release, layout) {
   runesEl.innerHTML = '';
   const items = (links || []).slice();
@@ -2270,9 +2323,16 @@ function specAnswers(slots) {
 
 /* ================================================================ realms and items */
 const KIND_REALM = { project: 'works', journey: 'chronicle', skill: 'disciplines', hack: 'trials', hut: 'hearth', peak: 'horizon' };
+const SEEN = new Set();
+let seenAll = false;
 function summon(id, opts) {
   opts = opts || {};
   S.intro = false;
+  SEEN.add(id);
+  if (!seenAll && SEEN.size === SECTIONS.length) {
+    seenAll = true;
+    setTimeout(() => whisper('You have looked into every realm. The pool keeps a few things back: skip a stone, move the moon, or leave it very still.', 9000), 5200);
+  }
   if (S.answers) clearAnswers(true);
   if (S.realm === id && !opts.item) {
     if (S.item) { S.item = null; releaseKoi(); showVision(specRealm(id)); proxies(); }
@@ -2337,13 +2397,27 @@ function releaseKoi() {
     k.hd = Math.random() * TAU; for (let j = 0; j < 10; j += 2) { k.trail[j] = k.x; k.trail[j + 1] = k.y; }
   }
 }
+const KBF = { pending: false, from: null };
+/* after Esc, put keyboard focus back on whatever opened the vision (if focus was inside the vision) */
+function refocus() {
+  const inRunes = runesEl.contains(document.activeElement) || document.activeElement === moreEl;
+  if (!inRunes || !KBF.from) return;
+  const i = PROX.findIndex(p => p.o === KBF.from);
+  const btn = proxEl.children[i >= 0 ? i : 0];
+  if (btn) btn.focus({ preventScroll: true });
+}
 function back() {
+  backInner(); refocus();
+}
+function backInner() {
   if (plainOpen) { setPlain(false); return; }
   if (S.answers) { clearAnswers(); return; }
   if (S.item) { S.item = null; releaseKoi(); if (S.realm) showVision(specRealm(S.realm)); else showVision(specOpen()); proxies(); return; }
   if (S.realm) { dismissRealm(); return; }
   if (V.spec && V.spec.key === 'gift') { showVision(specOpen()); return; }
-  if (S.intro) { S.intro = false; showVision(specOpen()); }
+  if (S.intro) { S.intro = false; showVision(specOpen()); return; }
+  /* back at the bare pool: one more Esc (or "let it sink") brings the opening words back */
+  if (!V.spec || V.spec.key === 'open') { S.intro = true; showVision(specIntro()); proxies(); }
 }
 /* touching certain reflections in the hearth does a little more */
 function hutTouch(idx) {
@@ -2619,6 +2693,7 @@ window.addEventListener('pointermove', e => {
     const n = Math.min(6, Math.ceil(dist / (SIM.S * 2))), str = Math.min(1, dist / 30) * (V.spec && V.spec.col ? 0.18 : 0.45);
     for (let k = 1; k <= n; k++) disturb(PTR.x + dx * k / n, PTR.y + dy * k / n, 7, str / Math.sqrt(n));
   }
+  PTR.v += (Math.min(5, dist / Math.max(1, t - PTR.t)) - PTR.v) * 0.35;
   PTR.x = x; PTR.y = y; PTR.t = t;
   if (e.target !== cv) { if (S.hover) setHover(null); return; }
   setHover(hitTest(x, y));
@@ -2714,7 +2789,9 @@ function endGesture(e) {
       }
       const [vx, vy] = releaseVelocity(), sp = Math.hypot(vx, vy);
       if (V.spec && V.info && V.info.scrollMax > 0 && Math.abs(vy) > Math.abs(vx) * 1.2 && Math.abs(g.stir) < 2.4) { V.scrollV = -vy * 1000; break; }
-      if (sp > 1.25 && t - g.t0 < 650 && Math.abs(g.stir) < 2.5 && eOf(x, y) < 0.98) skipStone(x, y, vx, vy, sp);
+      /* a flick: quick, flat and travelling; tuned to real finger speeds (slower on phones) */
+      const travel = Math.hypot(x - g.x0, y - g.y0);
+      if (sp > (TOUCH ? 0.45 : 0.7) && travel > 60 && t - g.t0 < 700 && Math.abs(g.stir) < 2.5 && eOf(x, y) < 0.98) skipStone(x, y, vx, vy, Math.max(sp, TOUCH ? sp * 1.6 : sp));
       break;
     }
   }
@@ -2736,7 +2813,7 @@ function startRain(sec) {
 }
 function skipStone(x, y, vx, vy, sp) {
   const d = Math.hypot(vx, vy);
-  Object.assign(SKIP, { on: true, x, y, sx: x, sy: y, dx: vx / d, dy: vy / d, n: clamp(Math.round(sp * 2.4), 2, 9), count: 0, t0: now(),
+  Object.assign(SKIP, { on: true, x, y, sx: x, sy: y, dx: vx / d, dy: vy / d, n: clamp(Math.round(sp * 3.2), 2, 9), count: 0, t0: now(),
     len: clamp(sp * 80, 50, G.minR * 0.55) });
   SKIP.dur = 220 + SKIP.len * 0.9;
 }
@@ -2776,7 +2853,8 @@ function hitTest(x, y) {
   if (!G) return null;
   const t = now();
   let best = null, bd = 1e9;
-  const consider = (k, o, ox, oy, r) => { const d = Math.hypot(x - ox, y - oy); if (d < r && d < bd) { bd = d; best = { k, o }; } };
+  /* nearest relative to each thing's own size, so a koi in front of a peak is still the koi */
+  const consider = (k, o, ox, oy, r) => { const d = Math.hypot(x - ox, y - oy) / r; if (d < 1 && d < bd) { bd = d; best = { k, o }; } };
   for (const st of STONES) if (st.state === 'rest') consider('stone', st, st.x, st.y, G.sz * 0.62 + (TOUCH ? 6 : 0));
   if (best) return best;
   if (S.answers) { for (const s of ANS) consider('ans', s, s.koi ? s.koi.x : s.x, s.koi ? s.koi.y : s.y, 38); if (best) return best; }
@@ -2789,14 +2867,10 @@ function hitTest(x, y) {
   if (realm === 'disciplines') for (const pb of PEBS) consider('peb', pb, pb.x, pb.y, Math.max(pb.s * 0.8, TOUCH ? 17 : 11));
   if (realm === 'trials') for (const l of LANTERNS) if (t >= l.landT) consider('lantern', l, l.x, l.y, l.s * 0.8 + (TOUCH ? 6 : 0));
   if (realm === 'hearth') for (const d of DRIFT) consider('drift', d, d.x, d.y, d.s * (d.wide ? 0.9 : 0.55));
-  if (realm === 'horizon' || realm === null) for (const o of PEAKOBJ) consider('peak', o, o.x, o.y, o.h * 0.75);
+  if (realm === 'horizon' || realm === null) for (const o of PEAKOBJ) consider('peak', o, (o.x + o.ax) / 2, (o.y + o.ay) / 2, o.h * (realm ? 0.7 : 0.55));
   if (BOTTLE.on) consider('bottle', BOTTLE, BOTTLE.x, BOTTLE.y, 32);
-  if (best) return best;
   if (GOLD.on && GOLD.a > 0.3) consider('gold', GOLD, GOLD.x, GOLD.y, 48);
-  if (best) return best;
   if (koiCatchable() && !S.answers) for (const k of KOI) if (k.state === 'swim' && k.a > 0.3) consider('koi', k, k.x, k.y, TOUCH ? 34 : 28);
-  if (best) return best;
-  /* a moon that has set still leaves a soft glow at the rim: grab it there to bring the night back */
   if (RS.moonA > 0.2 || RS.day > 0.4) consider('moon', MOONOBJ, RS.moonX, RS.moonY, G.moonR * (RS.moonA > 0.2 ? 1.6 : 2.2));
   if (best) return best;
   const e = eOf(x, y);
@@ -2911,7 +2985,14 @@ function proxies() {
 }
 proxEl.addEventListener('focusin', e => { const b = e.target.closest('button'); if (!b) return; S.focus = PROX[+b.dataset.i] || null; });
 proxEl.addEventListener('focusout', () => { S.focus = null; });
-proxEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; wake(); const it = PROX[+b.dataset.i]; if (it) activate(it); });
+proxEl.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  wake();
+  const it = PROX[+b.dataset.i]; if (!it) return;
+  /* from the keyboard, focus follows into the vision that rises, and comes back here on Esc */
+  KBF.pending = true; KBF.from = it.o;
+  activate(it);
+});
 document.addEventListener('keydown', e => {
   if (!G || !layoutOK) return;
   wake();
