@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Alexander McGreevy · Scrying Pool</title>
+<meta name="robots" content="noindex">
 <meta name="description" content="A still pool in a stone basin. Everything lives in the water: catch a drifting light, drop a rim stone into the deep, or ask the pool.">
 <meta name="theme-color" content="#030809">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -126,7 +127,7 @@ a{color:var(--aqua)}
   <h1 class="sr" id="h1"></h1>
   <p class="sr" id="howto">A scrying pool. Everything on this page is drawn into the water. With a keyboard, Tab moves between the rim stones and the things in the pool; Enter brings one to the surface; Escape lets it sink again. Arrow keys drift a long vision. The read plainly button shows everything as ordinary text.</p>
   <nav class="hatch" aria-label="Leave the pool">
-    <a class="chip" href="index.html">← all six</a>
+    <a class="chip" href="index.html">← both doors</a>
     <a class="chip" href="../index.html">plain portfolio</a>
   </nav>
   <div class="tools">
@@ -3137,7 +3138,7 @@ let plainOpen = false, plainBuilt = false;
 function buildPlain() {
   const p = C.person, L = C.links, h = [];
   const a = (url, label) => `<a href="${esc(url)}"${/^mailto:/.test(url) ? '' : ' target="_blank" rel="noopener"'}>${esc(label)}</a>`;
-  h.push(`<nav class="top" aria-label="Leave"><a class="chip" href="index.html">← all six</a><a class="chip" href="../index.html">plain portfolio</a></nav>`);
+  h.push(`<nav class="top" aria-label="Leave"><a class="chip" href="index.html">← both doors</a><a class="chip" href="../index.html">plain portfolio</a></nav>`);
   h.push(`<button class="chip close" type="button" id="plainClose">back to the pool</button><div class="wrap">`);
   h.push(`<h1 id="plainH" tabindex="-1">${esc(p.name)}</h1><p class="m">${esc(p.tagline)} · ${esc(p.place)}</p><p>${esc(p.oneLiner)}</p>`);
   if (p.why) h.push(`<p>${esc(p.why)}</p>`);

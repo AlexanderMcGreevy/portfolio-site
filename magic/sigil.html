@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Alexander McGreevy · Sigil</title>
+<meta name="robots" content="noindex">
 <meta name="description" content="Alexander McGreevy's portfolio as a void you write into: draw glyphs in the dark and the ink writes his story where you drew it.">
 <meta name="theme-color" content="#05040d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Crect x='-16' y='-16' width='32' height='32' rx='7' fill='%2305040d'/%3E%3Ccircle r='10' fill='none' stroke='%237fe9ff' stroke-width='1.6'/%3E%3Cpath d='M0 -8 L7 5 L-7 5 Z' fill='none' stroke='%23c49bff' stroke-width='1.6'/%3E%3C/svg%3E">
@@ -271,7 +272,7 @@ body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidde
 
 <header class="top">
   <nav class="esc" aria-label="Other versions">
-    <a href="index.html">← all six</a>
+    <a href="index.html">← both doors</a>
     <a href="../index.html">plain portfolio</a>
   </nav>
   <div class="tools">
@@ -3301,7 +3302,7 @@ function buildPlain() {
   const S = C.summit;
   h.push(`<h2>${esc(S.sub || S.headline)}</h2><p>${esc(S.lookingFor)}</p><ul>${li(S.peaks.map(k => `<strong>${esc(k.title)}</strong>: ${esc(k.text)}`))}</ul>`);
   h.push(`<h2>Contact</h2><p>${esc(C.contact.line)}</p><ul>${li([Lk.github && `<a href="${esc(Lk.github)}" target="_blank" rel="noopener">GitHub</a>`, Lk.linkedin && `<a href="${esc(Lk.linkedin)}" target="_blank" rel="noopener">LinkedIn</a>`, Lk.email && `<a href="mailto:${esc(Lk.email)}">${esc(Lk.email)}</a>`, Lk.resume && `<a href="../${esc(Lk.resume)}" target="_blank" rel="noopener">Resume (PDF)</a>`])}</ul>`);
-  h.push(`<p class="meta" style="margin-top:40px"><a href="index.html">← all six</a> · <a href="../index.html">plain portfolio</a></p></div>`);
+  h.push(`<p class="meta" style="margin-top:40px"><a href="index.html">← both doors</a> · <a href="../index.html">plain portfolio</a></p></div>`);
   return h.join('');
 }
 const plainEl = $('#plain'), plainBtn = $('#plainBtn');
