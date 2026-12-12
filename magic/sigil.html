@@ -177,33 +177,28 @@ body.drawing #hint { opacity: .15; }
 #hint.gone { opacity: 0; }
 
 /* ---------- before the first glyph: the void is asleep ---------- */
-#nebula, #legend { transition: opacity 2.4s ease; }
-body.unlit #nebula { opacity: .35; }
-body.unlit #legend { opacity: .4; }
+#sleep { position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 1.8s ease .1s;
+  background: radial-gradient(ellipse 46% 50% at 50% 46%, rgba(2, 1, 6, .15), rgba(2, 1, 6, .82) 70%, rgba(2, 1, 6, .94)); }
+body.unlit #sleep { opacity: 1; transition: none; }
+#nebula, #legend { transition: opacity 2.6s ease .2s; }
+body.unlit #nebula { opacity: .14; transition: none; }
+body.unlit #legend { opacity: .3; transition: opacity .3s; }
 body.unlit #legend:hover, body.unlit #legend:focus-within { opacity: 1; }
-body:not(.unlit) #legend li { animation: legendIn .9s cubic-bezier(.2, .8, .2, 1) backwards; }
-body:not(.unlit) #legend li:nth-child(2) { animation-delay: .12s; } body:not(.unlit) #legend li:nth-child(3) { animation-delay: .24s; }
-body:not(.unlit) #legend li:nth-child(4) { animation-delay: .36s; } body:not(.unlit) #legend li:nth-child(5) { animation-delay: .48s; } body:not(.unlit) #legend li:nth-child(6) { animation-delay: .6s; }
-@keyframes legendIn { from { opacity: .3; transform: translateY(10px) scale(.92); filter: brightness(2.2); } }
-/* the great seal and its finale */
+body:not(.unlit) #legend li { animation: legendIn 1.1s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(.5s + var(--i, 0) * .14s); }
+@keyframes legendIn { 0% { opacity: .2; transform: translateY(14px) scale(.85); filter: none; } 45% { opacity: 1; transform: translateY(-4px) scale(1.12); filter: drop-shadow(0 0 10px var(--c)) brightness(1.8); } 100% { filter: none; } }
+/* the flash where the first glyph lands */
+#wake { position: fixed; left: 0; top: 0; width: 240px; height: 240px; margin: -120px 0 0 -120px; border-radius: 50%; z-index: 3; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, rgba(255, 250, 235, .95) 0, rgba(243, 207, 134, .55) 22%, rgba(170, 120, 255, .25) 48%, rgba(127, 233, 255, 0) 70%); }
+#wake.go { animation: wake 1.8s cubic-bezier(.15, .7, .3, 1) forwards; }
+@keyframes wake { 0% { opacity: 0; transform: scale(.2); } 12% { opacity: 1; transform: scale(1.4); } 100% { opacity: 0; transform: scale(9); } }
+/* the ghost circle to trace, before anything else */
+body.unlit #hint svg { width: min(52vw, 230px); }
+body.unlit #hint .g-base { stroke: rgba(127, 233, 255, .3); animation: breathe 3.2s ease-in-out infinite; }
+body.unlit #hint .g-run { stroke-width: 3; filter: drop-shadow(0 0 6px var(--c)); }
+@keyframes breathe { 50% { stroke: rgba(127, 233, 255, .55); } }
+/* the great seal */
 .great-btn { border-radius: 50%; border: 0; background: none; cursor: pointer; padding: 0; pointer-events: auto; }
 .great-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--gold), 0 0 30px rgba(243, 207, 134, .4); }
-.keep-img { border-radius: 14px; box-shadow: 0 0 0 1px rgba(243, 207, 134, .35), 0 0 50px rgba(243, 207, 134, .18); pointer-events: auto; cursor: zoom-in; display: block; }
-.keep-go { pointer-events: auto; font-family: var(--display); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); background: rgba(5, 4, 13, .7);
-  border: 1px solid rgba(243, 207, 134, .45); border-radius: 99px; padding: 8px 16px 7px; cursor: pointer; white-space: nowrap; }
-.keep-go:hover, .keep-go:focus-visible { color: #fff; border-color: var(--gold); box-shadow: 0 0 16px rgba(243, 207, 134, .3); outline: none; }
-/* your sigil */
-#keep { position: fixed; inset: 0; z-index: 31; display: grid; place-items: center; padding: max(60px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
-  background: rgba(4, 3, 10, .9); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity .3s ease; }
-#keep[hidden] { display: none; }
-#keep.on { opacity: 1; }
-#keep .card { text-align: center; max-width: 560px; }
-#keep img { width: min(86vw, 62vh, 520px); aspect-ratio: 1; border-radius: 22px; display: block; margin: 0 auto; box-shadow: 0 0 0 1px rgba(243, 207, 134, .3), 0 0 80px rgba(243, 207, 134, .14); }
-#keep h2 { font-family: var(--display); font-weight: 400; letter-spacing: .14em; color: var(--gold); font-size: clamp(18px, 4vw, 24px); margin: 18px 0 6px; }
-#keep p { font-style: italic; color: var(--muted); margin: 0 0 16px; font-size: 16.5px; line-height: 1.4; }
-#keep .row { display: flex; gap: 10px; justify-content: center; }
-#keep .row a, #keep .row button { text-decoration: none; }
-
 /* ---------- the legend: glyphs etched along the floor of the void ---------- */
 #legend { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none; padding: 0 10px max(8px, env(safe-area-inset-bottom));
   background: none; }
@@ -266,6 +261,8 @@ body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidde
 <div id="nebula" aria-hidden="true"></div>
 <canvas id="cv" aria-hidden="true"></canvas>
 <div id="vignette" aria-hidden="true"></div>
+<div id="sleep" aria-hidden="true"></div>
+<div id="wake" aria-hidden="true"></div>
 <div id="world"></div>
 <div id="topfade" aria-hidden="true"></div>
 <div id="botfade" aria-hidden="true"></div>
@@ -276,7 +273,6 @@ body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidde
     <a href="../index.html">plain portfolio</a>
   </nav>
   <div class="tools">
-    <button id="keepBtn" type="button" hidden>your sigil</button>
     <button id="snd" type="button" aria-pressed="false">sound off</button>
     <button id="plainBtn" type="button" aria-expanded="false" aria-controls="plain">read plainly</button>
   </div>
@@ -299,14 +295,6 @@ body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidde
   <button type="button" class="turn prev" aria-label="Previous vision">‹</button>
   <button type="button" class="turn next" aria-label="Next vision">›</button>
   <button type="button" class="turn x" aria-label="Close">✕</button>
-</div>
-<div id="keep" hidden role="dialog" aria-modal="true" aria-labelledby="keepT">
-  <div class="card">
-    <img alt="A sigil made from every glyph you cast, in the order you cast them">
-    <h2 id="keepT">Your sigil</h2>
-    <p>Every glyph you cast tonight, in the order you cast it. Nobody else's looks quite like this.</p>
-    <div class="row"><a class="keep-go" download="my-sigil.png" href="#">Keep it</a><button type="button" class="keep-go x">Close</button></div>
-  </div>
 </div>
 <div id="tip" aria-hidden="true"></div>
 <main id="plain" hidden tabindex="-1" aria-label="Portfolio as plain text"></main>
@@ -792,14 +780,18 @@ function seedStars() {
   for (let i = 0; i < stN; i++) { stX[i] = r() * W; stY[i] = r() * H; stD[i] = .04 + r() * .3; stS[i] = .6 + r() * 1.8; stP[i] = r() * TAU; stC[i] = r() < .6 ? PI_WHITE : r() < .5 ? PI_INK : PI_INK2; }
 }
 function drawStars(t) {
-  const lit = litT < 0 ? .45 : .45 + .55 * easeOut(clamp((t - litT) / 2.4, 0, 1));
+  /* asleep, the stars are faint; the first glyph sends a wave of starlight out from where it landed */
+  const wr = litT < 0 ? -1 : (t - litT) * 1500, waving = wr >= 0 && wr < Math.hypot(W, H) + 300;
+  if (waving) wantFrames.v = 2;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < stN; i++) {
     let x = (stX[i] - cam.x * stD[i] * cam.z) % W; if (x < 0) x += W;
     let y = (stY[i] - cam.y * stD[i] * cam.z) % H; if (y < 0) y += H;
     const tw = RM ? .6 : .45 + .35 * Math.sin(t * (.6 + stD[i] * 3) + stP[i]);
-    ctx.globalAlpha = tw * (.35 + stD[i] * 1.6) * lit;
+    let lit = 1;
+    if (litT < 0) lit = .22; else if (waving) { const d = Math.hypot(x - litX, y - litY), u = clamp((wr - d) / 220, 0, 1); lit = .22 + .78 * u + (u > 0 && u < 1 ? 1.6 * Math.sin(u * Math.PI) : 0); }
+    ctx.globalAlpha = Math.min(1, tw * (.35 + stD[i] * 1.6) * lit);
     const s = stS[i] * 4;
     ctx.drawImage(SPR[stC[i]], x - s / 2, y - s / 2, s, s);
   }
@@ -2140,7 +2132,7 @@ function comboCast(cb, sec, pts) {
   addRing(cb.cx, cb.cy, sec.pi, 360); addRing(cb.host.x, cb.host.y, cb.host.pi, 300);
   Snd.chime(sec.note); setTimeout(() => Snd.chime(cb.host.sec.note * 1.5), 120);
   burst(cb.cx, cb.cy, sec.pi, 30, 200, .8, 10); burst(cb.cx, cb.cy, cb.host.pi, 30, 200, .8, 10);
-  recordCast(sec); famReact(cb.cx, cb.cy);
+  famReact(cb.cx, cb.cy);
   combosFound.add(cb.key);
   if (combosFound.size === 1) setTimeout(() => whisper('Two glyphs, one spell. There are other pairings.', 3200), 3400);
   wake();
@@ -2233,7 +2225,7 @@ function sealedLetter(host, c) {
 let greatState = 0, greatApp = null;
 function spawnGreat() {
   if (greatState !== 1) return;
-  if (stroke || pan || pinch || viewer.app || keep.open || plainOpen) { setTimeout(spawnGreat, 900); return; }
+  if (stroke || pan || pinch || viewer.app || plainOpen) { setTimeout(spawnGreat, 900); return; }
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const a of apps) if (!a.dying && a.solid) { x0 = Math.min(x0, a.wx0); y0 = Math.min(y0, a.wy0); x1 = Math.max(x1, a.wx1); y1 = Math.max(y1, a.wy1); }
   if (x0 > x1) { x0 = x1 = wxOf(W / 2); y0 = y1 = wyOf(H / 2); }
@@ -2300,120 +2292,40 @@ function breakGreat() {
 function buildFinale(x, y) {
   const P = C.person, L = C.links;
   const app = new App('finale', { color: '#f3cf86', rgb: [243, 207, 134], pi: PI_GOLD, x, y, label: 'The Great Seal, broken' });
-  const lw = compact ? Math.min(W - 44, 400) : 520, x0 = -lw / 2, x1 = lw / 2, kd = compact ? 150 : 190;
-  let yy = -kd / 2 - (compact ? 150 : 170);
+  const lw = compact ? Math.min(W - 44, 400) : 520, x0 = -lw / 2, x1 = lw / 2, er = compact ? 58 : 72;
+  /* a small sun where the seal was: the six glyphs orbiting it, then the last words beneath */
+  let yy = er + 40;
   yy = para(app, tk('The Great Seal is broken', 'cap'), { size: 12, y: yy, x0, x1, align: 'center' });
   yy = para(app, tk(P.name, 'disp'), { size: compact ? 28 : 36, lh: 1.15, y: yy + 6, x0, x1, align: 'center' });
   if (P.tagline) yy = para(app, tk(P.tagline, 'ital'), { size: compact ? 16 : 18, y: yy + 2, x0, x1, align: 'center' });
   if (C.summit.lookingFor) yy = para(app, tk(C.summit.lookingFor, 'body'), { size: compact ? 16 : 17.5, lh: 1.4, y: yy + 10, x0, x1, align: 'center' });
-  const ky = yy + 18 + kd / 2;
-  const img = document.createElement('img'); img.className = 'keep-img'; img.alt = 'Your sigil, made from every glyph you cast'; img.width = img.height = kd;
-  img.src = renderKeepsake(kd * 2).toDataURL('image/png');
-  img.addEventListener('click', openKeep);
-  app.item(img, 0, ky, kd, kd);
-  yy = para(app, tk('Your sigil: every glyph you cast, in order.', 'ital'), { size: 15, y: ky + kd / 2 + 12, x0, x1, align: 'center' });
-  const kb = document.createElement('button'); kb.type = 'button'; kb.className = 'keep-go'; kb.textContent = 'Keep your sigil'; kb.addEventListener('click', openKeep);
-  app.item(kb, 0, yy + 22, 170, 34); yy += 50;
   const links = [L.email && ['Email', 'mailto:' + L.email], L.linkedin && ['LinkedIn', L.linkedin], L.github && ['GitHub', L.github], L.resume && ['Resume', '../' + L.resume]].filter(Boolean);
   const lt = []; links.forEach(([t2, href], i) => { tk(t2, 'body', { href }).forEach(q => lt.push(q)); if (i < links.length - 1) lt.push(...tk('·', 'faint')); });
-  yy = para(app, lt, { size: compact ? 16.5 : 18, y: yy + 10, x0, x1, align: 'center' });
+  yy = para(app, lt, { size: compact ? 16.5 : 18, y: yy + 14, x0, x1, align: 'center' });
   yy = para(app, tk('Thank you for reading the void.', 'goldi'), { size: compact ? 17 : 19, y: yy + 14, x0, x1, align: 'center' });
-  app.grow(x0 - 20, -kd / 2 - 200, x1 + 20, yy + 30);
-  app.coreR = kd / 2; app.kd = kd; app.ky = ky;
+  app.grow(x0 - 20, -er - 70, x1 + 20, yy + 30);
+  app.coreR = er; app.er = er;
   app.draw = function (t) {
     const a = this.alpha; if (a <= .01) return;
-    setLocal(this.x, this.y + this.ky, RM ? 0 : t * .05);
+    const er2 = this.er, spin = RM ? 0 : t;
+    setLocal(this.x, this.y, spin * .05);
     ctx.globalCompositeOperation = 'lighter';
-    ctx.beginPath(); for (let k = 0; k < 24; k++) { const an = k / 24 * TAU, r0 = this.kd * .56, r1 = this.kd * (k % 2 ? .78 : .95); ctx.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); ctx.lineTo(Math.cos(an) * r1, Math.sin(an) * r1); }
-    ctx.strokeStyle = col(PI_GOLD, .22 * a); ctx.lineWidth = 1; ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, this.kd * .54, 0, TAU); ctx.strokeStyle = col(PI_GOLD, .5 * a); ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.beginPath(); for (let k = 0; k < 24; k++) { const an = k / 24 * TAU, r0 = er2 * 1.12, r1 = er2 * (k % 2 ? 1.5 : 1.85); ctx.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); ctx.lineTo(Math.cos(an) * r1, Math.sin(an) * r1); }
+    ctx.strokeStyle = col(PI_GOLD, .24 * a); ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, er2, 0, TAU); ctx.strokeStyle = col(PI_GOLD, .55 * a); ctx.lineWidth = 1.4; ctx.stroke();
+    setLocal(0, 0, 0);
+    const pulse = RM ? 1 : .85 + .15 * Math.sin(t * 2);
+    ctx.globalAlpha = a * pulse; ctx.drawImage(SPR[PI_GOLD], this.x - er2, this.y - er2, er2 * 2, er2 * 2); ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    if (!RM && Math.random() < .12 && ambientOK()) { const an = Math.random() * TAU; emit(this.x + Math.cos(an) * this.kd * .6, this.y + this.ky + Math.sin(an) * this.kd * .6, Math.cos(an) * 20, Math.sin(an) * 20 - 10, 1.4, 10, PI_GOLD, 4, -6, .4); }
+    SECTIONS.forEach((s2, i) => { const an = -Math.PI / 2 + i * TAU / 6 - spin * .12; drawGlyphAt(s2.glyph, this.x + Math.cos(an) * er2 * .62, this.y + Math.sin(an) * er2 * .62, er2 * .14, s2.pi, a * .9); });
+    if (!RM && Math.random() < .12 && ambientOK()) { const an = Math.random() * TAU; emit(this.x + Math.cos(an) * er2 * 1.2, this.y + Math.sin(an) * er2 * 1.2, Math.cos(an) * 20, Math.sin(an) * 20 - 10, 1.4, 10, PI_GOLD, 4, -6, .4); }
   };
   settle(app);
   write(app, new Float32Array([x, y]), { delay: .2 });
-  frameApp(app, app.y + ky);
+  frameApp(app, app.y + er + 120);
   setTimeout(() => whisper('That was all of it. The void is yours to keep drawing in.', 4200), 2600);
   return app;
 }
-
-/* ============ your sigil: every glyph cast this visit, fused into one ============ */
-const castLog = [];
-function recordCast(what) {
-  castLog.push({ glyph: what.glyph, pi: what.pi, name: what.title || (what.secret ? SECRET[what.secret].id : what.glyph) });
-  if (castLog.length >= 3) $('#keepBtn').hidden = false;
-}
-function renderKeepsake(S) {
-  const c = document.createElement('canvas'); c.width = c.height = S;
-  const g = c.getContext('2d'), m = S / 2, u = S / 1000;
-  const log = (castLog.length ? castLog : [{ glyph: 'circle', pi: BY_ID.self.pi, name: 'The Self' }]).slice(0, 30);
-  const r = rng(hash(log.map(e => e.glyph).join('·')));
-  const rgbOf = e => PAL[e.pi] || [255, 255, 255], css = (e, al) => { const q = rgbOf(e); return `rgba(${q[0]},${q[1]},${q[2]},${al})`; };
-  g.fillStyle = '#05040d'; g.fillRect(0, 0, S, S);
-  const bg = g.createRadialGradient(m, m, 0, m, m, m); bg.addColorStop(0, 'rgba(70,40,130,.55)'); bg.addColorStop(.6, 'rgba(25,14,55,.5)'); bg.addColorStop(1, 'rgba(5,4,13,0)');
-  g.fillStyle = bg; g.fillRect(0, 0, S, S);
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  /* rings and ticks */
-  g.strokeStyle = 'rgba(243,207,134,.6)'; g.lineWidth = 2 * u; g.beginPath(); g.arc(m, m, 455 * u, 0, TAU); g.stroke();
-  g.strokeStyle = 'rgba(243,207,134,.25)'; g.lineWidth = 1.2 * u; g.beginPath(); g.arc(m, m, 395 * u, 0, TAU); g.stroke();
-  g.beginPath(); for (let k = 0; k < 120; k++) { const an = k / 120 * TAU, r0 = 445 * u, r1 = (k % 5 ? 437 : 425) * u; g.moveTo(m + Math.cos(an) * r0, m + Math.sin(an) * r0); g.lineTo(m + Math.cos(an) * r1, m + Math.sin(an) * r1); }
-  g.strokeStyle = 'rgba(243,207,134,.4)'; g.lineWidth = 1 * u; g.stroke();
-  /* a runic band of what was cast */
-  const band = (runify(log.map(e => e.name).join(' ')) + ' ᛬ ').repeat(6);
-  g.font = `${26 * u}px "Noto Sans Runic","Segoe UI Historic","Apple Symbols",sans-serif`; g.fillStyle = 'rgba(243,207,134,.55)'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const chars = Array.from(band), step = 0.0405;
-  for (let k = 0; k < chars.length && k * step < TAU; k++) { const an = -Math.PI / 2 + k * step; g.save(); g.translate(m + Math.cos(an) * 418 * u, m + Math.sin(an) * 418 * u); g.rotate(an + Math.PI / 2); g.fillText(chars[k], 0, 0); g.restore(); }
-  /* the casts, around a ring, threaded in order */
-  const n = log.length, P = log.map((e, i) => { const an = -Math.PI / 2 + i / n * TAU + (r() - .5) * .2; return [m + Math.cos(an) * 300 * u, m + Math.sin(an) * 300 * u]; });
-  g.globalCompositeOperation = 'lighter';
-  const k2 = n > 4 && n % 2 ? 2 : 1;
-  g.beginPath(); for (let i = 0; i <= n; i++) { const q = P[(i * k2) % n]; if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }
-  g.strokeStyle = 'rgba(200,185,255,.28)'; g.lineWidth = 1.6 * u; g.stroke();
-  const drawForm = (f, cx, cy, half, rot, stroke, w) => { g.save(); g.translate(cx, cy); g.rotate(rot); g.beginPath(); g.moveTo(f[0].x * half, f[0].y * half); for (let i = 1; i < f.length; i++) g.lineTo(f[i].x * half, f[i].y * half); g.strokeStyle = stroke; g.lineWidth = w; g.stroke(); g.restore(); };
-  log.forEach((e, i) => {
-    const f = GlyphShapes[e.glyph] ? GlyphShapes[e.glyph].forms[0] : GlyphShapes.circle.forms[0], rot = (r() - .5) * .5, half = (n > 12 ? 34 : 46) * u;
-    g.shadowColor = css(e, 1); g.shadowBlur = 18 * u; drawForm(f, P[i][0], P[i][1], half, rot, css(e, .95), 3.2 * u); g.shadowBlur = 0;
-    g.beginPath(); g.moveTo(P[i][0], P[i][1]); g.lineTo(m, m); g.strokeStyle = css(e, .1); g.lineWidth = 1 * u; g.stroke();
-  });
-  /* the heart of it: every distinct glyph laid over the others */
-  const seen = [...new Set(log.map(e => e.glyph))];
-  seen.forEach((gl, i) => { const e = log.find(q => q.glyph === gl); const f = (GlyphShapes[gl] || GlyphShapes.circle).forms[0]; g.shadowColor = css(e, .9); g.shadowBlur = 14 * u; drawForm(f, m, m, 150 * u, i * TAU / Math.max(3, seen.length) + r() * .3, 'rgba(255,250,240,.55)', 2.4 * u); });
-  g.shadowBlur = 0;
-  const core = g.createRadialGradient(m, m, 0, m, m, 70 * u); core.addColorStop(0, 'rgba(255,240,210,.85)'); core.addColorStop(1, 'rgba(255,240,210,0)'); g.fillStyle = core; g.beginPath(); g.arc(m, m, 70 * u, 0, TAU); g.fill();
-  g.globalCompositeOperation = 'source-over';
-  /* inscription */
-  g.fillStyle = 'rgba(243,207,134,.9)'; g.font = `600 ${19 * u}px Cinzel, Georgia, serif`;
-  const d = new Date(), stamp = `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
-  const spaced = s2 => s2.split('').join(String.fromCharCode(8202));
-  g.fillText(spaced('A SIGIL OF ONE VISIT'), m, m + 480 * u);
-  g.fillStyle = 'rgba(205,196,234,.85)'; g.font = `italic ${19 * u}px "EB Garamond", Georgia, serif`;
-  g.fillText(`${n} glyph${n === 1 ? '' : 's'} cast in ${C.person.name}'s void · ${stamp}`, m, m - 478 * u);
-  return c;
-}
-const keep = { open: false, back: null };
-function openKeep() {
-  const K = $('#keep'), cv2 = renderKeepsake(1080), url = cv2.toDataURL('image/png');
-  K.querySelector('img').src = url;
-  const a = K.querySelector('a'); a.href = url;
-  keep.open = true; keep.back = document.activeElement; K.hidden = false;
-  requestAnimationFrame(() => K.classList.add('on'));
-  a.focus({ preventScroll: true });
-}
-function closeKeep() {
-  const K = $('#keep'); if (!keep.open) return;
-  keep.open = false; K.classList.remove('on'); setTimeout(() => { if (!keep.open) K.hidden = true; }, RM ? 0 : 300);
-  if (keep.back && keep.back.focus) keep.back.focus({ preventScroll: true });
-}
-(() => {
-  const K = $('#keep');
-  $('#keepBtn').addEventListener('click', openKeep);
-  K.querySelector('.x').addEventListener('click', closeKeep);
-  K.addEventListener('click', e => { if (e.target === K) closeKeep(); });
-  K.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeKeep(); }
-    else if (e.key === 'Tab') { const f = [K.querySelector('a'), K.querySelector('.x')]; const k = f.indexOf(document.activeElement); e.preventDefault(); f[(k + 1) % 2].focus(); }
-  });
-})();
 
 /* ============ the wisp: a little ink familiar that follows the pen and knows where things hide ============ */
 const fam = { on: false, x: -200, y: -200, vx: 0, vy: 0, tail: [], busy: false, dash: null, px: 0, py: 0, hasP: false, poi: null, poiT: 0, hints: 0, lastHint: 0, born: 0, joy: 0 };
@@ -2440,7 +2352,7 @@ function stepFamiliar(dt) {
   if (fam.dash && t - fam.dash.t0 < 1.1) { const an = (t - fam.dash.t0) * 9; tx = fam.dash.x + Math.cos(an) * 34; ty = fam.dash.y + Math.sin(an) * 34; k = 60; }
   else {
     fam.dash = null;
-    if (idle > 9000 && !stroke && !plainOpen && !viewer.app && !keep.open) {
+    if (idle > 9000 && !stroke && !plainOpen && !viewer.app) {
       if (!fam.poi && t - fam.poiT > 6) { fam.poi = famPick(); fam.poiT = t; fam.arrived = false; }
     }
     if (fam.poi) {
@@ -2698,7 +2610,7 @@ function summon(what, cx, cy, half, src, opt) {
   const s = compact ? 1 : clamp(half / 120, .9, 1.2);
   let app;
   if (litT < 0) ignite(cx, cy);
-  recordCast(what); famReact(cx, cy);
+  famReact(cx, cy);
   if (what.secret) {
     const old = live(what.id); if (old) old.dismiss('fade');
     if (what.secret === 'heart') app = buildGuitar(cx, cy, half);
@@ -2727,10 +2639,12 @@ function summon(what, cx, cy, half, src, opt) {
   if (castSeen.size === 4 && !secretsHinted) { secretsHinted = true; setTimeout(() => whisper('The void knows more glyphs than the ones etched below.', 4200), 2600); }
   return app;
 }
-let firstCastDone = false, secretsHinted = false, litT = -1;
+let firstCastDone = false, secretsHinted = false, litT = -1, litX = 0, litY = 0;
 /* the first glyph wakes the void: colour floods in, the legend lights, and a wisp of ink slips out */
 function ignite(wx, wy) {
-  litT = now(); document.body.classList.remove('unlit');
+  litT = now(); litX = sx(wx); litY = sy(wy); document.body.classList.remove('unlit');
+  const wk = $('#wake'); wk.style.left = litX + 'px'; wk.style.top = litY + 'px'; wk.classList.remove('go'); void wk.offsetWidth; if (!RM) wk.classList.add('go');
+  if (!RM) { addRing(wx, wy, PI_WHITE, 1500); addRing(wx, wy, PI_GOLD, 1100); for (let k = 0; k < 90; k++) { const a = Math.random() * TAU, v = 200 + Math.random() * 700; emit(wx, wy, Math.cos(a) * v, Math.sin(a) * v, .8 + Math.random() * .9, 6 + Math.random() * 12, k % 3 ? PI_GOLD : PI_WHITE, 0, 0, 1.6); } }
   if (!RM) SECTIONS.forEach((s2, i) => setTimeout(() => addRing(wx, wy, s2.pi, 300 + i * 110), 120 + i * 110));
   if (Snd.on) SECTIONS.forEach((s2, i) => setTimeout(() => Snd.chime(s2.note), 200 + i * 90));
   setTimeout(() => { famSpawn(sx(wx), sy(wy)); wake(); }, RM ? 0 : 900);
@@ -3160,7 +3074,7 @@ document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   wake();
   if (plainOpen) { if (e.key === 'Escape') togglePlain(false); return; }
-  if (viewer.app || keep.open) return;
+  if (viewer.app) return;
   const onBody = e.target === document.body || e.target === cv || e.target.classList.contains('app');
   if (e.key === ' ' && onBody) { spaceDown = true; e.preventDefault(); return; }
   if (e.key === 'Escape' && e.shiftKey) { if (openProj) closeProject(); for (const a of apps.slice()) if (!a.dying) a.dismiss('fade'); whisper('The void is clear.', 2000); return; }
@@ -3338,7 +3252,7 @@ function resize() {
 $('#h-name').textContent = C.person.name;
 $('#h-tag').textContent = C.person.tagline;
 $('#h-ghost').innerHTML = `<path class="g-base" d="${cleanD('circle', 50)}"/><path class="g-run" pathLength="1" d="${cleanD('circle', 50)}"/>`;
-$('#glyphs').innerHTML = SECTIONS.map((s, i) => `<li><button type="button" data-sec="${s.id}" style="--c:${s.color};--d:${(i * 2.5).toFixed(1)}s" aria-label="Cast the ${s.glyphName.toLowerCase()}: ${s.plain} (key ${i + 1})">
+$('#glyphs').innerHTML = SECTIONS.map((s, i) => `<li style="--i:${i}"><button type="button" data-sec="${s.id}" style="--c:${s.color};--d:${(i * 2.5).toFixed(1)}s" aria-label="Cast the ${s.glyphName.toLowerCase()}: ${s.plain} (key ${i + 1})">
   <svg viewBox="-30 -30 60 60" aria-hidden="true"><path class="e" d="${cleanD(s.glyph, 22)}"/><path class="tr" pathLength="1" d="${cleanD(s.glyph, 22)}"/></svg>
   <span class="lb">${esc(s.plain)}</span><span class="ky" aria-hidden="true">${i + 1}</span></button></li>`).join('');
 if (matchMedia('(hover: none)').matches) { const k = $('#hint .kbd'); if (k) k.remove(); }
@@ -3375,7 +3289,7 @@ function warmMeasures() {
 window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (BY_ID[id] && !live(id)) castKey(BY_ID[id]); });
 wake();
 /* a small handle for automated checks (frame timing, casting without a mouse) */
-window.__sigil = { fam, great: () => greatApp, castLog, wx: wxOf, wy: wyOf, sx, sy, stats: () => Array.from(STATS.slice(0, Math.min(statN, STATS.length))), resetStats: () => { statN = 0; }, castKey: id => castKey(BY_ID[id]), openProject, apps, live, cam, starfall, togglePlain };
+window.__sigil = { fam, great: () => greatApp, wx: wxOf, wy: wyOf, sx, sy, stats: () => Array.from(STATS.slice(0, Math.min(statN, STATS.length))), resetStats: () => { statN = 0; }, castKey: id => castKey(BY_ID[id]), openProject, apps, live, cam, starfall, togglePlain };
 })();
 </script>
 </body>
