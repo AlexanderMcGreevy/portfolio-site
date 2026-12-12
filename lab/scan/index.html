@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Scan FX · one scan, twenty looks</title>
+<meta name="description" content="A phone scan of me, rendered twenty ways: marble busts, a topo map, sketches, magic, code and comics. Test page, not linked from the site.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&family=Oswald:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=Cormorant+SC:wght@500;600&family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Barlow+Condensed:wght@600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0a0b0a;--card:#0f110f;--ink:#e8ece7;--mute:#8c968b;--acc:#7cf29a;--line:#1d211d}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+  img{display:block;max-width:100%}
+
+  /* hero + live viewer: main-site terminal style */
+  header{padding:56px 0 8px;font-family:"JetBrains Mono",monospace}
+  .kicker{color:var(--acc);font-size:13px;letter-spacing:.06em;margin:0 0 10px}
+  h1{font:700 clamp(32px,6vw,56px)/1.05 "JetBrains Mono",monospace;margin:0 0 14px;letter-spacing:-.02em}
+  h1 span{color:var(--acc)}
+  header p{color:var(--mute);max-width:64ch;margin:0;font:15px/1.6 Inter,sans-serif}
+  .live{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:28px;align-items:start;padding:36px 0 64px}
+  .stage{position:relative;aspect-ratio:4/5;background:#000;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .stage .hint{position:absolute;left:12px;bottom:10px;font:12px "JetBrains Mono",monospace;color:#fff;opacity:.6;pointer-events:none;mix-blend-mode:difference}
+  .picker h2{font:500 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 8px;letter-spacing:.06em;text-transform:uppercase}
+  .picker .group{margin:0 0 18px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font:13px "JetBrains Mono",monospace;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer}
+  .chip:hover{border-color:#3a4a3a}
+  .chip[aria-pressed=true]{background:var(--acc);color:#06210f;border-color:var(--acc)}
+  .picker p.now{font:14px Inter,sans-serif;color:var(--mute);margin:18px 0 0;min-height:3.2em}
+  .picker p.now b{color:var(--ink);font-weight:600}
+
+  /* themed sections */
+  section.theme{padding:64px 0 72px}
+  section.theme h2{margin:0 0 6px}
+  section.theme .sub{margin:0 0 28px;max-width:62ch}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  figure{margin:0}
+  figure .pic{position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:6px;cursor:zoom-in}
+  figure .pic img{width:100%;height:100%;object-fit:cover}
+  figure .pic .spin{position:absolute;top:8px;left:8px;font:11px "JetBrains Mono",monospace;padding:2px 7px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff}
+  figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 2px 0;font-size:14px}
+  figcaption button{font:inherit;font-size:12.5px;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:inherit;opacity:.75;white-space:nowrap}
+  figcaption button:hover{opacity:1}
+
+  .museum{background:radial-gradient(ellipse at 50% 0%,#2a2521,#0d0b0a 70%);color:#ece4d2}
+  .museum h2{font:600 clamp(28px,4vw,40px)/1.1 "Cormorant Garamond",Georgia,serif;letter-spacing:.01em}
+  .museum .sub{font:italic 19px/1.5 "Cormorant Garamond",Georgia,serif;color:#b9ad97}
+  .museum figcaption{font-family:"Cormorant Garamond",Georgia,serif;font-size:17px}
+
+  .climb{background:#f4f0e6;color:#2b2620}
+  .climb h2{font:600 clamp(28px,4vw,40px)/1.1 Oswald,sans-serif;text-transform:uppercase;letter-spacing:.02em}
+  .climb .sub{font:15px/1.6 "IBM Plex Mono",monospace;color:#6b6152}
+  .climb figcaption{font-family:"IBM Plex Mono",monospace;font-size:13.5px}
+  .climb figure .pic{box-shadow:0 1px 0 #d8cfbd,0 8px 24px rgba(60,40,10,.12)}
+
+  .magic{background:radial-gradient(ellipse at 50% 0%,#1d1530,#07060c 70%);color:#ece4d2}
+  .magic h2{font:600 clamp(26px,4vw,38px)/1.1 Cinzel,serif;color:#d8b46a;letter-spacing:.06em}
+  .magic .sub{font:italic 19px/1.5 "Cormorant Garamond",serif;color:#9a91a8}
+  .magic figcaption{font-family:"Cormorant Garamond",serif;font-size:17px}
+  .magic figure .pic{box-shadow:0 0 0 1px rgba(216,180,106,.25)}
+
+  .code{background:#0a0b0a;color:#e8ece7;border-top:1px solid var(--line)}
+  .code h2{font:700 clamp(24px,3.6vw,34px)/1.1 "JetBrains Mono",monospace;color:var(--acc)}
+  .code h2::before{content:"$ ";color:var(--mute)}
+  .code .sub{font:14px/1.6 "JetBrains Mono",monospace;color:var(--mute)}
+  .code figcaption{font-family:"JetBrains Mono",monospace;font-size:12.5px}
+  .code figure .pic{border:1px solid var(--line)}
+
+  .wall{background:#ffd23f;color:#141414;background-image:radial-gradient(rgba(255,90,60,.35) 1.4px,transparent 1.6px);background-size:12px 12px}
+  .wall h2{font:800 clamp(34px,5vw,54px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.01em;-webkit-text-stroke:0}
+  .wall .sub{font:500 15px/1.6 "DM Mono",monospace;background:#fff8d6;border:2.5px solid #141414;padding:8px 12px;display:inline-block}
+  .wall figcaption{font:700 18px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+  .wall figure .pic{border:3px solid #141414;border-radius:2px;box-shadow:6px 6px 0 #141414}
+
+  footer{padding:48px 0 72px;font:13.5px/1.7 "JetBrains Mono",monospace;color:var(--mute);border-top:1px solid var(--line)}
+  footer h3{color:var(--ink);font-size:14px;margin:0 0 8px}
+  footer ul{margin:0 0 18px;padding-left:18px;max-width:80ch}
+
+  dialog{border:0;padding:0;background:transparent;max-width:min(92vw,720px)}
+  dialog::backdrop{background:rgba(0,0,0,.85)}
+  dialog img{max-height:88vh;width:auto;border-radius:6px}
+
+  @media (max-width:760px){
+    .live{grid-template-columns:1fr}
+    .stage{max-width:440px;width:100%;margin:0 auto}
+    .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    figcaption{flex-direction:column;gap:2px;font-size:13px}
+  }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <p class="kicker">lab · scan-fx · not linked from the site</p>
+  <h1>One scan,<br>twenty looks<span>.</span></h1>
+  <p>I scanned myself with a phone, cut myself out of the room, and wrote a small renderer that turns the same mesh into marble, a topo map, a pencil sketch, a spell, a terminal and a comic panel. Pick a look to see it live. Each section below is styled for the part of the site it could live in.</p>
+</header>
+
+<section class="wrap live" id="live">
+  <div class="stage">
+    <iframe id="viewer" title="Live 3D render of the scan"></iframe>
+    <span class="hint">drag to turn</span>
+  </div>
+  <div class="picker" id="picker"></div>
+</section>
+
+<section class="theme museum"><div class="wrap">
+  <h2>The museum</h2>
+  <p class="sub">Busts cut at the chest and set on a plinth. The faces borrow shading from the scan's photo so the eyes and brows read through the stone.</p>
+  <div class="grid" data-theme="museum"></div>
+</div></section>
+
+<section class="theme climb"><div class="wrap">
+  <h2>The Climb</h2>
+  <p class="sub">For the trip up Mt. Washington: a USGS-style quad where the contours ring my face instead of a summit, a trail-log pencil sketch and watercolor, and a laser-cut plywood stack like the range model on the homepage.</p>
+  <div class="grid" data-theme="climb"></div>
+</div></section>
+
+<section class="theme magic"><div class="wrap">
+  <h2>Magic</h2>
+  <p class="sub">Dissolving into motes over a turning sigil, and drawn as a constellation for the scrying pool.</p>
+  <div class="grid" data-theme="magic"></div>
+</div></section>
+
+<section class="theme code"><div class="wrap">
+  <h2>render --fx code</h2>
+  <p class="sub">In the main site's terminal green, plus a blueprint, an infrared camera and a block-built version.</p>
+  <div class="grid" data-theme="code"></div>
+</div></section>
+
+<section class="theme wall"><div class="wrap">
+  <h2>Meanwhile, at the Wall</h2>
+  <p class="sub">Pop versions to go with the comic KABOOM on the Range: comic panel, two-colour risograph and low-poly.</p>
+  <div class="grid" data-theme="wall" style="margin-top:28px"></div>
+</div></section>
+
+<footer><div class="wrap">
+  <h3>How it's made</h3>
+  <ul>
+    <li>Scanned with Scaniverse on a phone. The room was removed in Python (trimesh): a crop around me, then only the biggest connected piece of mesh is kept.</li>
+    <li>The mesh is smoothed lightly, simplified to about 68k triangles and compressed (meshopt + WebP) to 750 KB in <code>model/greevy.glb</code>.</li>
+    <li>Every look is one three.js scene in <code>fx.js</code> with custom shaders: procedural stone, clipping planes for the bust cut with back faces shaded as a solid cut, depth contours, and ink, halftone and ASCII passes. <code>viewer.html?fx=&lt;look&gt;</code> renders any one of them on its own.</li>
+  </ul>
+  <a href="../../index.html">← back to the portfolio</a>
+</div></footer>
+
+<dialog id="zoom"><img alt=""></dialog>
+
+<script>
+const LOOKS = [
+  { fx: 'stone-carrara', name: 'Carrara marble', theme: 'museum', turn: true, alt: true, note: 'White Carrara with grey veining, warm key light and a cool rim.' },
+  { fx: 'stone-nero', name: 'Nero Marquina', theme: 'museum', turn: true, alt: true, note: 'Black marble with gold veins and a brass plaque.' },
+  { fx: 'stone-gold', name: 'Gold trophy', theme: 'museum', turn: true, note: 'Polished gold on an onyx plinth.' },
+  { fx: 'stone-granite', name: 'Presidential granite', theme: 'museum', note: 'Speckled summit rock with orange and green lichen.' },
+  { fx: 'stone-sandstone', name: 'Sandstone', theme: 'museum', note: 'Soft desert strata running through the bust.' },
+  { fx: 'stone-plaster', name: 'Plaster cast', theme: 'museum', note: 'A matte study cast, the way a sculptor would see it.' },
+  { fx: 'topo', name: 'Greevy Quadrangle', theme: 'climb', note: 'Contours of depth toward the viewer, 6.5 mm apart, with a USGS collar.' },
+  { fx: 'sketch', name: 'Pencil sketch', theme: 'climb', alt: true, note: 'Ink outline and hatching on paper, fading out like an unfinished page.' },
+  { fx: 'watercolor', name: 'Trail-log watercolor', theme: 'climb', note: 'A flat palette washed on paper, with pencil over the top.' },
+  { fx: 'slices', name: 'Plywood stack', theme: 'climb', turn: true, note: 'Laser-cut birch layers 2 cm apart, scorched edges and all.' },
+  { fx: 'magic', name: 'Arcane dissolve', theme: 'magic', turn: true, note: 'Gold rim light, violet veins, and motes peeling off at the dissolve line.' },
+  { fx: 'constellation', name: 'Greevius', theme: 'magic', turn: true, note: 'Stars sampled from the surface and joined to their nearest neighbours.' },
+  { fx: 'ascii', name: 'ASCII', theme: 'code', note: 'A 70-glyph ramp, with code rain in the background.' },
+  { fx: 'points', name: 'Point cloud', theme: 'code', turn: true, alt: true, note: '160k points sampled from the surface, brighter at the silhouette.' },
+  { fx: 'blueprint', name: 'Blueprint', theme: 'code', note: 'Front elevation with dimensions and a title block.' },
+  { fx: 'thermal', name: 'Thermal', theme: 'code', note: 'Ironbow false colour: warm face and hands, cooler legs.' },
+  { fx: 'voxel', name: 'Voxels', theme: 'code', turn: true, note: '2 cm blocks coloured from the scan photo.' },
+  { fx: 'comic', name: 'Comic panel', theme: 'wall', note: 'Flat colours, Ben-Day dots and a heavy ink line.' },
+  { fx: 'riso', name: 'Risograph', theme: 'wall', note: 'Fluorescent pink and blue halftones, slightly out of register.' },
+  { fx: 'lowpoly', name: 'Low-poly', theme: 'wall', turn: true, note: '2,700 flat-shaded facets coloured from the photo.' },
+];
+const THEMES = { museum: 'Museum', climb: 'The Climb', magic: 'Magic', code: 'Code', wall: 'The Wall' };
+const viewer = document.getElementById('viewer'), picker = document.getElementById('picker');
+
+function show(fx, scroll) {
+  const L = LOOKS.find(l => l.fx === fx);
+  viewer.src = `viewer.html?fx=${fx}&orbit&live&w=720&h=900`;
+  picker.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.fx === fx));
+  picker.querySelector('.now').innerHTML = `<b>${L.name}.</b> ${L.note}`;
+  if (scroll) document.getElementById('live').scrollIntoView({ block: 'start' });
+  try { history.replaceState(null, '', '#' + fx); } catch (e) {}
+}
+
+picker.innerHTML = Object.entries(THEMES).map(([k, t]) =>
+  `<div class="group"><h2>${t}</h2><div class="chips">${LOOKS.filter(l => l.theme === k)
+    .map(l => `<button class="chip" data-fx="${l.fx}" aria-pressed="false">${l.name}</button>`).join('')}</div></div>`).join('') +
+  '<p class="now"></p>';
+picker.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) show(b.dataset.fx); });
+
+for (const grid of document.querySelectorAll('.grid[data-theme]')) {
+  grid.innerHTML = LOOKS.filter(l => l.theme === grid.dataset.theme).flatMap(l => {
+    const cards = [[l.turn ? `img/turn-${l.fx}.webp` : `img/${l.fx}.webp`, l.turn ? 'turntable' : '', `img/${l.fx}.webp`]];
+    if (l.alt) cards.push([`img/${l.fx}-alt.webp`, '', `img/${l.fx}-alt.webp`]);
+    return cards.map(([src, tag, full]) => `<figure>
+      <div class="pic" data-full="${full}"><img src="${src}" alt="${l.name}" loading="lazy" width="480" height="600">${tag ? `<span class="spin">${tag}</span>` : ''}</div>
+      <figcaption><span>${l.name}</span><button data-fx="${l.fx}">view live ↑</button></figcaption></figure>`);
+  }).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('figcaption button'); if (b) return show(b.dataset.fx, true);
+  const p = e.target.closest('.pic'); if (p) { const d = document.getElementById('zoom'); d.querySelector('img').src = p.dataset.full; d.showModal(); }
+});
+document.getElementById('zoom').addEventListener('click', e => e.currentTarget.close());
+
+const start = LOOKS.find(l => l.fx === location.hash.slice(1)) ? location.hash.slice(1) : 'stone-nero';
+show(start);
+</script>
+</body>
+</html>
