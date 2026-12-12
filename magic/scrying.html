@@ -215,7 +215,8 @@ const SEC = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
 const PROJECTS = C.projects.slice();
 const HACKS = C.hackathons.items.slice().sort((a, z) => (a.date || '').localeCompare(z.date || ''));
 const JOURNEY = C.journey.slice();
-const HUT = C.hut.slice();
+/* the guitar's and the mead's one-liners belong to other pages; here they're just titles */
+const HUT = C.hut.map(h => h.id === 'guitar' || h.id === 'mead' ? Object.assign({}, h, { text: '' }) : h);
 const PEAKS = C.summit.peaks.slice();
 const SKILLS = C.skills.slice();
 const BRANCH_COL = { wins: [1.0, 0.80, 0.42], coop: [0.45, 0.97, 0.82], projects: [0.70, 0.80, 1.0] };
@@ -2271,7 +2272,7 @@ function specHut(idx) {
   const h = HUT[idx];
   return withLinks({ key: 'u:' + idx, col: true, bt: -0.4, bb: 0.4, colW: Math.round(Math.min(G.colW, G.rx * 1.15)),
     blocks: [{ t: 'eye', text: 'a drifting reflection' }, { t: 'title', text: h.title }, { t: 'gap', h: 8 },
-      h.text ? { t: 'lede', text: h.text } : { t: 'meta', text: 'Still taking shape beneath the surface.' }],
+      ...(h.text ? [{ t: 'lede', text: h.text }] : h.short ? [{ t: 'meta', text: h.short }] : [])],
     sr: [h.title, h.text].filter(Boolean).join('. ') }, []);
 }
 function specPeak(pk) {
@@ -2425,7 +2426,7 @@ function hutTouch(idx) {
   const h = HUT[idx], d = DRIFT[idx];
   if (h.id === 'guitar') {
     sfx.strum();
-    if (!sfx.on) whisper('Strum it. (The pool is muted; the ♪ button lets it sing.)', 5000);
+    if (!sfx.on) whisper('The pool is muted; the ♪ button lets the guitar sing.', 5000);
     for (let s = 0; s < 6; s++) setTimeout(() => { for (let k = -2; k <= 2; k++) disturb(d.x + k * 12, d.y - 25 + s * 10, 5, 0.8); }, s * 45);
   } else if (h.id === 'mead') {
     for (let k = 0; k < 7; k++) setTimeout(() => disturb(d.x + (Math.random() - 0.5) * 18, d.y - k * 7, 4, 0.9), k * 260);

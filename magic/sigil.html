@@ -566,6 +566,8 @@ const Features = (() => {
 (() => {
 'use strict';
 const C = window.CONTENT;
+/* the guitar's and the mead's one-liners belong to other pages; here they're just titles */
+C.hut = C.hut.map(h => h.id === 'guitar' || h.id === 'mead' ? Object.assign({}, h, { text: '' }) : h);
 const TAU = Math.PI * 2;
 const $ = (s, r = document) => r.querySelector(s);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -2507,7 +2509,6 @@ function buildGuitar(x, y, half) {
   app.len = len; app.coreR = len * .42; app.hole = circlePath(44); app.hole2 = circlePath(54);
   let yy = 70;
   yy = para(app, tk(hut.title, 'capg'), { size: 14, y: yy, x0: -200, x1: 200, align: 'center' });
-  para(app, tk(hut.text || '', 'disp'), { size: 24, y: yy + 4, x0: -220, x1: 220, align: 'center' });
   app.draw = function (t) {
     const a = this.alpha; if (a <= .01) return;
     setLocal(this.x - this.len * .1, this.y - 8, 0);
@@ -2522,7 +2523,7 @@ function buildGuitar(x, y, half) {
   };
   return app;
 }
-/* infinity: mead, which takes months. Its words decode very slowly. */
+/* infinity: mead, which takes months. Its name decodes very slowly. */
 function buildMead(x, y, half) {
   const S = SECRET.infinity, hut = C.hut.find(h => h.id === 'mead') || { title: 'Mead', text: '' };
   const app = new App('mead', { color: S.color, rgb: S.rgb, pi: S.pi, x, y, label: hut.title });
@@ -2534,8 +2535,7 @@ function buildMead(x, y, half) {
   app.jug = J; app.handle = Hd; app.k = k; app.coreR = 80 * k; app.slow = RM ? 1 : 5;
   app.grow(-70 * k, -120 * k, 110 * k, 90 * k);
   const tx0 = compact ? -Math.min(W - 44, 360) / 2 : 120 * k, tx1 = compact ? -tx0 : tx0 + 330, ty = compact ? 100 * k : -40 * k;
-  let yy = para(app, tk(hut.title, 'capg'), { size: 14, y: ty, x0: tx0, x1: tx1, align: compact ? 'center' : 'left' });
-  para(app, tk(hut.text || '', 'body'), { size: 19, lh: 1.4, y: yy + 4, x0: tx0, x1: tx1, align: compact ? 'center' : 'left' });
+  para(app, tk(hut.title, 'disp'), { size: 24, y: ty, x0: tx0, x1: tx1, align: compact ? 'center' : 'left' });
   app.acc = 0;
   app.update = function (dt) {
     if (RM || !ambientOK()) return;
