@@ -21,8 +21,6 @@ body.grabbing canvas.gl{cursor:grabbing}
 .ui{position:absolute;inset:0;pointer-events:none;transition:opacity .2s}
 .ui>*{pointer-events:auto}
 .fog{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#f4f2ee,#e3e2df 70%,#d6d6d4);opacity:0;z-index:20;will-change:opacity}   /* own layer: fading it never repaints the page */
-.fog::after{content:'Climbing out of the cloud…';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:400 11px 'Space Mono',monospace;letter-spacing:.22em;text-transform:uppercase;color:rgba(60,62,66,.6);opacity:0;transition:opacity .4s}
-body.building .fog::after{opacity:1}
 .title{position:absolute;left:clamp(16px,3vw,44px);top:clamp(14px,3.4vh,36px);max-width:min(780px,58%);pointer-events:none;z-index:5}
 .eyebrow{font:400 10.5px 'Space Mono',monospace;letter-spacing:.22em;margin:0 0 8px;opacity:.9;text-transform:uppercase}
 .title h1{font:800 clamp(30px,4.6vw,66px)/.92 Archivo,sans-serif;margin:0;letter-spacing:-.035em;text-shadow:0 2px 28px rgba(0,0,0,.45)}
@@ -295,12 +293,11 @@ function showCard(i){if(i===cardIdx)return;cardIdx=i;[pins,goalBtns,rgs].forEach
   if(i<0){card.classList.remove('open');return}const p=PEAKS[i];$('#cardK').textContent='Goal '+(i+1)+' of '+PEAKS.length;$('#cardT').textContent=p.title;$('#cardW').textContent=where(p);$('#cardX').textContent=p.text;card.classList.add('open')}
 
 /* ---------------- view state: yaw = scroll path + free drag offset ---------------- */
-let PROG=Climb.progress||0,off=0,offVel=0,offAnim=null,pitch=-6,dragging=false,fogIn=Climb.embedded?0:1,outT=0,dipT=0,visible=true,inBlend=false,veil=1;
+let PROG=Climb.progress||0,off=0,offVel=0,offAnim=null,pitch=-6,dragging=false,fogIn=Climb.embedded?0:1,outT=0,dipT=0,visible=true;
 const yawNow=()=>baseYaw(PROG)+off;
 function turnTo(b){const y=yawNow(),target=off+wrap180(b-y);offVel=0;if(RM){off=target;offAnim=null}else offAnim={from:off,to:target,t:0,dur:clamp(Math.abs(target-off)/220+.35,.35,1.1)};dirty=true}
 Climb.onProgress((p,dp)=>{PROG=p;if(dp){off*=Math.exp(-Math.abs(dp)*9);offAnim=null}dirty=true});
 Climb.onTransition(({dir,t,fx})=>{if(fx==='dip'){dipT=dir==='out'?t:0;dirty=true;return}   /* the soft cross-fade into the phone stop: the view stays put, only its labels fade first */
-  inBlend=t>0&&t<1;   /* the shell sends t 0 or 1 when a blend is left (even backwards), so this also catches an abandoned arrival */
   if(dir==='in'){fogIn=1-t;outT=0}else if(dir==='out'){outT=t;fogIn=0}document.body.classList.toggle('out',dir==='out'&&t>0&&t<1);document.body.classList.toggle('in',dir==='in'&&t>0&&t<1);dirty=true});
 Climb.onVisible(v=>{visible=v;if(v){dirty=true;kick()}});
 {const glc=$('canvas.gl');let px=0,py=0,pt=0;
@@ -736,18 +733,13 @@ function frame(dt){
   else if(!dragging&&Math.abs(offVel)>.3&&!RM){off+=offVel*dt;offVel*=Math.exp(-dt*3)}else if(!dragging)offVel=0;
   // standalone arrival: fog clears by itself once
   if(!Climb.embedded&&fogIn>0&&!RM&&R3){fogWarm+=dt;if(fogWarm>.3)fogIn=Math.max(0,fogIn-dt/2.2)}else if(!Climb.embedded&&RM)fogIn=0;
-  /* embedded: arrival fog belongs to the blend only. Scrolling into the hut -> summit blend and back out leaves fogIn at 1
-     (the shell reports t=0), which used to leave the summit whited out the next time you jumped to it */
-  if(Climb.embedded&&!inBlend&&fogIn>0)fogIn=RM?0:Math.max(0,fogIn-dt/.6);
-  /* while the 3D scene is still building, sit in a cloud (not a flat sky-coloured screen), then clear it */
-  veil=!R3?1:RM?0:Math.max(0,veil-dt/1.1);if(document.body.classList.contains('building')!==!R3)document.body.classList.toggle('building',!R3);
   const yaw=norm360(yawNow());
   // which goal faces us (hysteresis: opens within 10 deg, closes past 14 deg)
   let fi=-1,bd=10;PEAKS.forEach((p,i)=>{const d=Math.abs(wrap180(p.b-yaw));if(d<(i===cardIdx?14:bd)){bd=d;fi=i}});showCard(fi);
   cone.setAttribute('transform',`rotate(${yaw.toFixed(1)})`);
   const tx=`<b>${Math.round(yaw)%360}° ${cardOf(yaw)}</b>scroll to turn around the summit sign · drag to look around`;if(tx!==faceTx){faceTx=tx;faceEl.innerHTML=tx}
-  const pFog=sstep(.09,0,PROG),fogAmt=Math.max(fogIn,pFog*.55);fogEl.style.opacity=Math.max(Math.pow(fogIn,1.4)*.92+pFog*.12,veil*.94).toFixed(3);ui.style.opacity=(1-Math.max(fogIn*.9,veil*.9,outT*1.2,Math.min(1,dipT*3.5))).toFixed(3);tagsEl.style.opacity=(1-Math.min(1,dipT*3.5)).toFixed(2);
-  if(!R3){const g=sctx.createLinearGradient(0,0,0,Hh);g.addColorStop(0,rgba(mixc(cur.skyMid,[236,236,232],.75)));g.addColorStop(1,rgba(mixc(cur.skyBot,[236,236,232],.85)));sctx.fillStyle=g;sctx.fillRect(0,0,W,Hh);return}
+  const pFog=sstep(.09,0,PROG),fogAmt=Math.max(fogIn,pFog*.55);fogEl.style.opacity=(Math.pow(fogIn,1.4)*.92+pFog*.12).toFixed(3);ui.style.opacity=(1-Math.max(fogIn*.9,outT*1.2,Math.min(1,dipT*3.5))).toFixed(3);tagsEl.style.opacity=(1-Math.min(1,dipT*3.5)).toFixed(2);
+  if(!R3){sctx.fillStyle=rgba(cur.skyMid);sctx.fillRect(0,0,W,Hh);return}
   const {renderer,scene,camera,hemi,sun,G0,v3,fw}=R3,c=cur,yr=yaw*D2R,pit=(pitch-outT*22)*D2R;
   const fx=Math.sin(yr),fz=-Math.cos(yr),rx=Math.cos(yr),rz=Math.sin(yr),pull=outT*outT;
   camera.position.set(-fx*(7.6+pull*1400)+rx*2.4,G0+3.2+pull*900,-fz*(7.6+pull*1400)+rz*2.4);
@@ -793,7 +785,7 @@ function kick(){if(!raf)raf=requestAnimationFrame(loop)}
 let BG=null;
 function buildStep(budget){if(R3||failed)return;if(!BG)BG=buildGen();const t=performance.now();
   try{while(performance.now()-t<budget){const t1=performance.now(),d=BG.next().done;const sd=Math.round(performance.now()-t1);R3m.maxSlice=Math.max(R3m.maxSlice||0,sd);(R3m.slices=R3m.slices||[]).push(sd);if(d)break}}catch(e){console.error(e);failed=true;$('#nogl').hidden=false}
-  if(R3){R3m.buildWall=Math.round(performance.now()-tBuild0);dirty=true;kick();if(!visible){veil=0;warm()}}}   /* built in the background: arrive clear, no cloud to fade */
+  if(R3){R3m.buildWall=Math.round(performance.now()-tBuild0);dirty=true;kick();if(!visible)warm()}}
 /* built while hidden (preloaded from the hut): upload each object's buffers in its own small task, then draw one full
    frame with the shadow map, so arriving doesn't stall the GPU for a second mid-transition */
 function warm(){const {renderer,scene}=R3,objs=[];scene.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine||o.isSprite)objs.push(o)});

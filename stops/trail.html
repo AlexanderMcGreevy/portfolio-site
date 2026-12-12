@@ -1080,62 +1080,18 @@ function paintCairn(R){
   return{c,w:W/PX,h:H/PX};
 }
 function paintGem(R){
-  /* the head of Gem Pool: a granite ledge wall, spruce along its lip, and the 35-ft cascade pouring through a notch.
-     The sprite's bottom edge is the waterline; the pool itself is the floor water in front (slice()). */
   const PX=80,W=1120,H=600,c=can(W,H),x=c.getContext('2d');
-  const WLN=H-8,fx=360,NW=46;   /* the falls sit left of centre so the outlook frames them */
-  /* ledge profile: blocky granite steps that taper down to the forest floor at both ends */
-  const N=56,P=[];let lvl=0;
-  for(let i=0;i<=N;i++){const u=i/N,env=Math.pow(Math.sin(u*Math.PI),.38);if(i===0||R()<.3)lvl=(R()-.5)*90;P.push([u*W,WLN-env*(300+lvl)-14*(1-env)]);}
-  const prof=px=>{const u=clamp(px/W*N,0,N-.001),i=u|0;return lerp(P[i][1],P[i+1][1],clamp((u-i)*3.5,0,1));};   /* flat runs, short drops: blocky granite */
-  const notch=px=>{const d=Math.abs(px-fx);return d<NW?28*(1-Math.pow(d/NW,2)):0;};
-  const top=px=>prof(px)+notch(px);
-  const outline=()=>{x.beginPath();x.moveTo(0,WLN);for(let px=0;px<=W;px+=4)x.lineTo(px,top(px));x.lineTo(W,WLN);x.closePath();};
-  /* spruce along the lip, behind the rock's top edge (hazy: they're across the pool) */
-  for(let px=10;px<W-10;px+=9+R()*16){if(Math.abs(px-fx)<NW+30)continue;const by=top(px)+6,hh=(38+R()*80)*Math.pow(Math.sin(px/W*Math.PI),.4),ww=hh*.3;if(hh<14)continue;
-    x.fillStyle=pick(R,['#34463a','#2f4035','#3a4d3f','#2b3a30']);x.beginPath();x.moveTo(px,by-hh);
-    for(let t=1;t<=5;t++){const q=t/5;x.lineTo(px+ww*q*(1.05+R()*.2),by-hh+hh*q);x.lineTo(px+ww*q*.45,by-hh+hh*q-hh*.04);}
-    for(let t=5;t>=1;t--){const q=t/5;x.lineTo(px-ww*q*.45,by-hh+hh*q-hh*.04);x.lineTo(px-ww*q*(1.05+R()*.2),by-hh+hh*q);}x.closePath();x.fill();}
-  for(let i=0;i<60;i++){const px=R()*W;if(Math.abs(px-fx)<NW+12)continue;blob(x,px,top(px)+2,6+R()*12,pick(R,['rgba(58,82,52,.9)','rgba(70,96,58,.85)','rgba(48,68,46,.9)']),R,4);}
-  /* the rock wall */
-  outline();{const g=x.createLinearGradient(0,WLN-360,0,WLN);g.addColorStop(0,'#7c7a72');g.addColorStop(.45,'#66655e');g.addColorStop(1,'#43433f');x.fillStyle=g;x.fill();}
-  x.save();outline();x.clip();
-  /* bedding: ledges that follow the profile, a lit lip over a dark undercut */
-  for(let j=1;j<7;j++){const off=j*46+R()*16;let px=-R()*80;
-    while(px<W){const len=50+R()*150,dy=(R()-.5)*12,tilt=(R()-.5)*.08;
-      const seg_=(o,col,lw)=>{x.strokeStyle=col;x.lineWidth=lw;x.beginPath();for(let q=0;q<=len;q+=8){const y=top(px+q)*.55+(top(px)+tilt*q)*.45+off+dy+o;q?x.lineTo(px+q,y):x.moveTo(px+q,y);}x.stroke();};
-      seg_(0,'rgba(222,220,208,'+(.06+R()*.08)+')',4+R()*3);seg_(4,'rgba(18,18,16,'+(.18+R()*.22)+')',1.5+R());
-      px+=len+10+R()*70;}}
-  /* joints and blocky facets */
-  for(let i=0;i<46;i++){const px=R()*W,py=top(px)+10+R()*(WLN-top(px)-20),L=14+R()*50;x.strokeStyle='rgba(20,20,18,'+(.2+R()*.25)+')';x.lineWidth=1+R()*1.5;x.beginPath();x.moveTo(px,py);x.lineTo(px+(R()-.5)*8,py+L);x.stroke();}
-  for(let i=0;i<26;i++){const px=R()*W,py=top(px)+20+R()*(WLN-top(px)-40),w_=30+R()*70,h_=18+R()*40;x.fillStyle=R()<.55?'rgba(230,228,216,.07)':'rgba(10,10,8,.12)';x.beginPath();x.moveTo(px,py);x.lineTo(px+w_,py+(R()-.5)*8);x.lineTo(px+w_*.8,py+h_);x.lineTo(px-w_*.1,py+h_*.9);x.closePath();x.fill();}
-  for(let i=0;i<2400;i++){x.fillStyle=R()<.5?'rgba(24,24,20,.22)':'rgba(236,232,220,.14)';x.fillRect(R()*W,WLN-380+R()*380,1.4,1.4);}
-  for(let i=0;i<20;i++){const px=R()*W;if(Math.abs(px-fx)<NW+40)continue;blob(x,px,top(px)+20+R()*(WLN-top(px))*.8,3+R()*7,R()<.75?'rgba(176,186,158,.18)':'rgba(206,186,118,.16)',R,5);}
-  /* moss on the ledges near the spray */
-  for(let i=0;i<40;i++){const px=fx+(R()-.5)*420;if(Math.abs(px-fx)<NW+6)continue;const j=1+((R()*6)|0);blob(x,px,top(px)+j*46+6,3+R()*6,'rgba(64,96,44,.55)',R,4);}
-  /* the rock is dark and wet around the falls, darker toward the waterline */
-  {const g=x.createRadialGradient(fx,WLN-80,20,fx,WLN-80,260);g.addColorStop(0,'rgba(14,20,18,.5)');g.addColorStop(1,'rgba(14,20,18,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
-   const b=x.createLinearGradient(0,WLN-60,0,WLN);b.addColorStop(0,'rgba(12,16,14,0)');b.addColorStop(1,'rgba(12,16,14,.55)');x.fillStyle=b;x.fillRect(0,WLN-60,W,60);}
-  x.restore();
-  /* the cascade: a fan that widens down the face, broken by two ledges into white steps */
-  {const y0=top(fx)-2,y1=WLN,wd=t=>NW*.62+t*26+t*t*22;
-   const sheet=()=>{x.beginPath();for(let k=0;k<=20;k++){const t=k/20;x.lineTo(fx-wd(t)+Math.sin(t*9)*3,lerp(y0,y1,t));}for(let k=20;k>=0;k--){const t=k/20;x.lineTo(fx+wd(t)+Math.sin(t*7+1)*3,lerp(y0,y1,t));}x.closePath();};
-   sheet();{const g=x.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'rgba(196,222,218,.7)');g.addColorStop(.5,'rgba(214,232,230,.62)');g.addColorStop(1,'rgba(236,246,246,.85)');x.fillStyle=g;x.fill();}
-   x.save();sheet();x.clip();
-   for(let i=0;i<10;i++){const u=(R()-.5)*1.6,t0=.1+R()*.6;x.fillStyle='rgba(40,56,52,.22)';x.beginPath();x.ellipse(fx+u*wd(t0),lerp(y0,y1,t0),3+R()*6,20+R()*40,0,0,TAU);x.fill();}
-   for(let i=0;i<260;i++){const u=(R()-.5)*2,ta=R()*.85,tb=Math.min(1,ta+.1+R()*.45),xa=fx+u*wd(ta),xb=fx+u*wd(tb);x.strokeStyle='rgba(250,252,252,'+(.22+R()*.6)+')';x.lineWidth=.8+R()*2.6;x.lineCap='round';x.beginPath();x.moveTo(xa,lerp(y0,y1,ta));x.quadraticCurveTo((xa+xb)/2+(R()-.5)*6,lerp(y0,y1,(ta+tb)/2),xb,lerp(y0,y1,tb));x.stroke();}
-   x.restore();
-   for(const t0 of[.33,.61]){for(let i=0;i<22;i++){const u=(R()-.5)*1.9,t=t0+(R()-.5)*.06+Math.abs(u)*.04;x.fillStyle='rgba(248,252,252,'+(.35+R()*.45)+')';x.beginPath();x.ellipse(fx+u*wd(t),lerp(y0,y1,t),4+R()*9,2+R()*4,0,0,TAU);x.fill();}}
-   x.fillStyle='rgba(240,248,248,.85)';x.fillRect(fx-wd(0)+2,y0-1,wd(0)*2-4,3);
-   /* plunge: foam boil and a cloud of spray */
-   const sp=x.createRadialGradient(fx,y1-14,8,fx,y1-14,190);sp.addColorStop(0,'rgba(255,255,255,.7)');sp.addColorStop(.5,'rgba(240,248,248,.22)');sp.addColorStop(1,'rgba(240,248,248,0)');x.fillStyle=sp;x.fillRect(fx-200,y1-200,400,208);
-   for(let i=0;i<70;i++){const u=(R()-.5)*2;x.fillStyle='rgba(250,253,253,'+(.5+R()*.45)+')';x.beginPath();x.ellipse(fx+u*(wd(1)+24),y1-2-R()*14*(1-Math.abs(u)*.7),6+R()*13,3+R()*5,0,0,TAU);x.fill();}}
-  /* the waterline: pool water (same green as the floor) lapping the foot of the wall, with foam lines */
-  {x.fillStyle='#285246';x.beginPath();x.moveTo(0,WLN-2);for(let px=0;px<=W;px+=20)x.lineTo(px,WLN-2+Math.sin(px*.05)*1.5);x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fill();
-   for(let i=0;i<5;i++){const r=150+i*90;x.strokeStyle='rgba(225,242,236,'+(.32-i*.05)+')';x.lineWidth=1.4;x.beginPath();x.ellipse(fx,WLN+1,r,3+i,0,0,Math.PI);x.stroke();}
-   for(let i=0;i<5;i++){const px=60+R()*(W-120);if(Math.abs(px-fx)<240)continue;const S=paintStone(R);x.drawImage(S.c,px-50,WLN-34,100+R()*50,40+R()*16);}}
-  /* fade both ends so the wall melts into the forest instead of ending in a hard edge */
-  x.save();x.globalCompositeOperation='destination-in';{const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.07,'rgba(0,0,0,1)');g.addColorStop(.93,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H);}x.restore();
+  /* granite ledge at the head of the pool */
+  x.fillStyle='#5f5e58';x.beginPath();x.moveTo(0,250);for(let i=0;i<=20;i++){x.lineTo(i/20*W,205+Math.sin(i*1.7)*16+R()*18);}x.lineTo(W,470);x.lineTo(0,470);x.closePath();x.fill();
+  for(let i=0;i<70;i++){x.fillStyle=R()<.5?'rgba(20,20,18,.25)':'rgba(200,198,186,.18)';const px=R()*W;x.fillRect(px,210+R()*240,2+R()*5,20+R()*70);}
+  for(let i=0;i<20;i++)blob(x,R()*W,210+R()*40,10+R()*20,'rgba(70,98,40,.8)',R,6);
+  /* the 35-ft cascade */
+  const fx=560;for(let i=0;i<220;i++){const px=fx+(R()-.5)*70*(1+R()),w=1+R()*3.5;x.strokeStyle='rgba(245,248,250,'+(.25+R()*.55)+')';x.lineWidth=w;x.beginPath();x.moveTo(px,218+R()*20);x.quadraticCurveTo(px+(R()-.5)*14,330,px+(R()-.5)*30,450+R()*20);x.stroke();}
+  const sp=x.createRadialGradient(fx,455,6,fx,455,150);sp.addColorStop(0,'rgba(255,255,255,.8)');sp.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=sp;x.fillRect(fx-160,380,320,150);
+  /* emerald pool */
+  const pg=x.createLinearGradient(0,450,0,H);pg.addColorStop(0,'#2f5d52');pg.addColorStop(.5,'#1f4a42');pg.addColorStop(1,'#3a6a58');x.fillStyle=pg;x.beginPath();x.ellipse(W/2,520,W*.47,92,0,0,TAU);x.fill();
+  x.strokeStyle='rgba(230,245,240,.35)';x.lineWidth=2;for(let i=0;i<14;i++){const r=60+i*26;x.beginPath();x.ellipse(fx,470+i*5,r,r*.12,0,0,Math.PI);x.stroke();}
+  for(let i=0;i<8;i++){const S=paintStone(R);x.drawImage(S.c,40+R()*(W-120),500+R()*70,90+R()*70,48+R()*30);}
   return{c,w:W/PX,h:H/PX};
 }
 function paintGorge(R){
@@ -1280,93 +1236,39 @@ function paintFlag(R){
 }
 function paintGlow(){const W=256,H=256,c=can(W,H),x=c.getContext('2d');const g=x.createRadialGradient(W/2,H/2,0,W/2,H/2,W/2);g.addColorStop(0,'rgba(255,246,214,.95)');g.addColorStop(.18,'rgba(255,236,190,.55)');g.addColorStop(1,'rgba(255,228,180,0)');x.fillStyle=g;x.fillRect(0,0,W,H);return c;}
 function paintHutFront(R){
-  /* Lakes of the Clouds Hut, front-on: fieldstone base, weathered board-and-batten siding under a low gable,
-     warm windows, and a pair of plank doors dead centre styled like the shell's doors (they take over from here) */
+  /* Lakes of the Clouds Hut, front-on: fieldstone base, weathered grey siding, low gable, warm windows,
+     and a pair of plank doors dead centre (the shell's doors take over from here) */
   const PX=48,W=600,H=300,c=can(W,H),x=c.getContext('2d'),cx=W/2;
-  const WL=38,WR=W-38,EAVE=120,PEAK=70,BASE=216,GROUND=292;
-  const gableY=px=>EAVE-(EAVE-PEAK)*(1-Math.abs(px-cx)/(cx-WL));
-  x.fillStyle='rgba(10,10,8,.42)';x.beginPath();x.ellipse(cx,H-6,W*.49,9,0,0,TAU);x.fill();
-  /* chimney first, so the roof covers its foot: fieldstone, a cap, and a thin wisp of woodsmoke */
-  {const chx=418,chw=26;x.fillStyle='#5f5c55';x.fillRect(chx,40,chw,70);
-   for(let y=42;y<108;y+=7)for(let px=chx+((y/7)&1?0:-5);px<chx+chw;px+=10){x.fillStyle=pick(R,['#77736b','#6b675f','#827e75','#5d5a53']);x.fillRect(Math.max(chx,px)+1,y+1,Math.min(9,chx+chw-Math.max(chx,px)-1),5);}
-   x.fillStyle='rgba(0,0,0,.25)';x.fillRect(chx+chw-6,40,6,70);
-   x.fillStyle='#46433e';x.fillRect(chx-3,35,chw+6,6);x.fillStyle='rgba(255,255,255,.12)';x.fillRect(chx-3,35,chw+6,1.5);
-   for(let i=0;i<7;i++){const t=i/6;x.fillStyle='rgba(226,230,232,'+(.16*(1-t))+')';x.beginPath();x.ellipse(chx+chw/2-t*36+(R()-.5)*6,30-t*30,8+t*14,5+t*7,0,0,TAU);x.fill();}}
-  /* walls: one silhouette (gable + body), everything on it clipped so nothing pokes past the roof */
-  const wall=()=>{x.beginPath();x.moveTo(WL,BASE+4);x.lineTo(WL,EAVE);x.lineTo(cx,PEAK);x.lineTo(WR,EAVE);x.lineTo(WR,BASE+4);x.closePath();};
-  x.save();wall();x.clip();
-  {const g=x.createLinearGradient(0,PEAK,0,BASE);g.addColorStop(0,'#8b8478');g.addColorStop(1,'#7b7468');x.fillStyle=g;x.fillRect(0,0,W,H);}
-  for(let px=WL;px<WR;px+=9){x.fillStyle='rgba(0,0,0,'+(.05+R()*.06)+')';x.fillRect(px,PEAK,1.2,BASE-PEAK);x.fillStyle='rgba(255,255,255,'+(.04+R()*.04)+')';x.fillRect(px+1.2,PEAK,2,BASE-PEAK);}
-  for(let i=0;i<900;i++){x.fillStyle=R()<.5?'rgba(40,36,30,.12)':'rgba(240,234,220,.08)';x.fillRect(WL+R()*(WR-WL),PEAK+R()*(BASE-PEAK),1.2,2+R()*5);}
-  /* soft shadow under the eaves (follows the roofline) and a weathering wash toward the stone */
-  x.fillStyle='rgba(20,18,14,.32)';x.beginPath();x.moveTo(WL,EAVE-2);x.lineTo(cx,PEAK-2);x.lineTo(WR,EAVE-2);x.lineTo(WR,EAVE+12);x.lineTo(cx,PEAK+14);x.lineTo(WL,EAVE+12);x.closePath();x.fill();
-  {const g=x.createLinearGradient(0,BASE-30,0,BASE+4);g.addColorStop(0,'rgba(30,26,20,0)');g.addColorStop(1,'rgba(30,26,20,.22)');x.fillStyle=g;x.fillRect(0,BASE-30,W,34);}
-  x.restore();
-  /* low-pitched roof seen from the front: thick fascia with a lit top edge, overhanging the walls */
-  {const ov=24,L=WL-ov,Rr=WR+ov,ly=gableY(L),T=9,B=4;
-   x.fillStyle='#33383b';x.beginPath();x.moveTo(L,ly-T);x.lineTo(cx,PEAK-T);x.lineTo(Rr,ly-T);x.lineTo(Rr,ly+B);x.lineTo(cx,PEAK+B);x.lineTo(L,ly+B);x.closePath();x.fill();
-   x.strokeStyle='rgba(205,212,214,.32)';x.lineWidth=1.6;x.beginPath();x.moveTo(L,ly-T);x.lineTo(cx,PEAK-T);x.lineTo(Rr,ly-T);x.stroke();
-   x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=1;x.beginPath();x.moveTo(L,ly+B);x.lineTo(cx,PEAK+B);x.lineTo(Rr,ly+B);x.stroke();
-   x.fillStyle='#2a2e30';x.fillRect(L-1,ly-T-1,4,T+B+2);x.fillRect(Rr-3,ly-T-1,4,T+B+2);}
-  /* sign board in the gable */
-  {const sw=150,sh=22,sy=86;x.fillStyle='rgba(0,0,0,.3)';x.fillRect(cx-sw/2+2,sy+3,sw,sh);
-   x.fillStyle='#5a3a21';x.fillRect(cx-sw/2,sy,sw,sh);x.fillStyle='rgba(255,220,170,.08)';x.fillRect(cx-sw/2,sy,sw,4);
-   x.strokeStyle='#2e1e11';x.lineWidth=2;x.strokeRect(cx-sw/2+1,sy+1,sw-2,sh-2);
-   x.fillStyle='#ebd086';x.font="800 11.5px Overpass, system-ui, sans-serif";x.textAlign='center';x.textBaseline='middle';x.fillText('LAKES OF THE CLOUDS',cx,sy+sh/2+1);}
-  /* windows: dark trim, warm divided lights, a sill, light spilling onto the siding */
-  const win=wx=>{const wy=144,ww=38,wh=42;
-    const g=x.createRadialGradient(wx,wy+wh/2,4,wx,wy+wh/2,52);g.addColorStop(0,'rgba(255,206,130,.28)');g.addColorStop(1,'rgba(255,206,130,0)');x.fillStyle=g;x.fillRect(wx-56,wy-30,112,BASE-wy+30);
-    x.fillStyle='#3b2c20';x.fillRect(wx-ww/2-4,wy-4,ww+8,wh+8);
-    const gg=x.createLinearGradient(0,wy,0,wy+wh);gg.addColorStop(0,'#ffe0a0');gg.addColorStop(.55,'#ffc86e');gg.addColorStop(1,'#e59a42');x.fillStyle=gg;x.fillRect(wx-ww/2,wy,ww,wh);
-    x.fillStyle='rgba(120,70,30,.35)';x.fillRect(wx-ww/2+3,wy+wh*.62,ww*.4,wh*.38);x.fillRect(wx+3,wy+wh*.7,ww*.3,wh*.3);
-    x.fillStyle='#3b2c20';x.fillRect(wx-1.5,wy,3,wh);x.fillRect(wx-ww/2,wy+wh/2-1.5,ww,3);
-    x.fillStyle='#5c5a54';x.fillRect(wx-ww/2-7,wy+wh+4,ww+14,5);x.fillStyle='rgba(255,255,255,.15)';x.fillRect(wx-ww/2-7,wy+wh+4,ww+14,1.2);};
-  [88,170,430,512].forEach(win);
-  /* fieldstone base: mortar, then coursed rounded stones, all clipped to the wall so none bulge past it */
-  {const bl=WL-8,br=WR+8;x.save();x.beginPath();x.rect(bl,BASE,br-bl,GROUND-BASE);x.clip();
-   x.fillStyle='#4f4c46';x.fillRect(bl,BASE,br-bl,GROUND-BASE);
-   for(let y=BASE+2;y<GROUND;y+=11+R()*4){let px=bl-R()*16;while(px<br){const sw=14+R()*20,sh=9+R()*5,sx=px+sw/2,sy=y+sh/2+(R()-.5)*2;
-     const base=pick(R,[[136,132,122],[122,118,110],[146,142,132],[108,105,98],[128,126,118]]);
-     x.fillStyle=rgb(shd(base,.55));x.beginPath();x.ellipse(sx+1,sy+1.5,sw/2,sh/2,0,0,TAU);x.fill();
-     x.fillStyle=rgb(base);x.beginPath();x.ellipse(sx,sy,sw/2-.5,sh/2-.5,(R()-.5)*.2,0,TAU);x.fill();
-     x.fillStyle=rgb(shd(base,1.16));x.beginPath();x.ellipse(sx-sw*.12,sy-sh*.16,sw*.28,sh*.2,0,0,TAU);x.fill();
-     if(R()<.18){x.fillStyle='rgba(176,188,150,.4)';x.beginPath();x.arc(sx+(R()-.5)*sw*.5,sy+(R()-.5)*sh*.4,1.5+R()*2.5,0,TAU);x.fill();}
-     px+=sw+1+R()*2;}}
-   const g=x.createLinearGradient(0,BASE,0,GROUND);g.addColorStop(0,'rgba(0,0,0,.18)');g.addColorStop(.2,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(10,10,8,.32)');x.fillStyle=g;x.fillRect(bl,BASE,br-bl,GROUND-BASE);
-   x.restore();
-   x.fillStyle='#6a675f';x.fillRect(WL-10,BASE-3,WR-WL+20,6);x.fillStyle='rgba(255,255,255,.14)';x.fillRect(WL-10,BASE-3,WR-WL+20,1.4);x.fillStyle='rgba(0,0,0,.3)';x.fillRect(WL-10,BASE+3,WR-WL+20,2);}
-  /* entry: little gable canopy on brackets, a trimmed frame, and the double plank doors */
-  {const dt=160,db=256,dl=cx-36,dr=cx+36;
-   x.fillStyle='rgba(18,14,10,.4)';x.fillRect(dl-6,dt-4,dr-dl+12,db-dt+6);
-   x.fillStyle='#3b2c20';x.fillRect(dl-5,dt-5,dr-dl+10,db-dt+5);
-   for(const sd of[-1,1]){const x0=sd<0?dl:cx+1,w_=35;
-     x.fillStyle='#6e4626';x.fillRect(x0,dt,w_,db-dt);
-     for(let i=0;i<5;i++){x.fillStyle=i%2?'#74492a':'#7d5130';x.fillRect(x0+i*7,dt,6,db-dt);x.fillStyle='#5a381c';x.fillRect(x0+i*7+6,dt,1,db-dt);}
-     x.fillStyle='#4a2e15';x.fillRect(x0+3,dt+13,w_-6,6);x.fillRect(x0+3,db-19,w_-6,6);
-     x.strokeStyle='#4f3218';x.lineWidth=5;x.beginPath();if(sd<0){x.moveTo(x0+5,db-21);x.lineTo(x0+w_-5,dt+21);}else{x.moveTo(x0+w_-5,db-21);x.lineTo(x0+5,dt+21);}x.stroke();
-     const wx=sd<0?x0+w_-15:x0+5;x.fillStyle='#4a2e15';x.fillRect(wx-2,dt+27,14,14);x.fillStyle='#ffc979';x.fillRect(wx,dt+29,10,10);x.fillStyle='#4a2e15';x.fillRect(wx+4.4,dt+29,1.2,10);x.fillRect(wx,dt+33.4,10,1.2);
-     x.fillStyle='#1c1c1c';x.fillRect(sd<0?x0:x0+w_-12,dt+15,12,2.5);x.fillRect(sd<0?x0:x0+w_-12,db-17,12,2.5);
-     x.fillStyle='#c9b27a';x.beginPath();x.arc(sd<0?x0+w_-4:x0+4,dt+54,2.2,0,TAU);x.fill();
-     x.fillStyle='rgba(0,0,0,.18)';x.fillRect(x0,dt,w_,4);}
-   x.fillStyle='#2b1a0c';x.fillRect(cx-1,dt,2,db-dt);
-   /* canopy */
-   const cy0=dt-10;x.fillStyle='rgba(20,18,14,.35)';x.beginPath();x.moveTo(cx-58,cy0+6);x.lineTo(cx,cy0-12);x.lineTo(cx+58,cy0+6);x.lineTo(cx+58,cy0+14);x.lineTo(cx-58,cy0+14);x.closePath();x.fill();
-   x.fillStyle='#33383b';x.beginPath();x.moveTo(cx-62,cy0+2);x.lineTo(cx,cy0-18);x.lineTo(cx+62,cy0+2);x.lineTo(cx+62,cy0+8);x.lineTo(cx,cy0-12);x.lineTo(cx-62,cy0+8);x.closePath();x.fill();
-   x.strokeStyle='rgba(205,212,214,.3)';x.lineWidth=1.2;x.beginPath();x.moveTo(cx-62,cy0+2);x.lineTo(cx,cy0-18);x.lineTo(cx+62,cy0+2);x.stroke();
-   x.strokeStyle='#3b2c20';x.lineWidth=3;for(const sd of[-1,1]){x.beginPath();x.moveTo(cx+sd*50,cy0+6);x.lineTo(cx+sd*44,cy0+20);x.lineTo(cx+sd*44,cy0+6);x.stroke();}
-   /* a lamp each side of the door */
-   for(const sd of[-1,1]){const lx=cx+sd*52,ly=dt+30;const g=x.createRadialGradient(lx,ly,1,lx,ly,22);g.addColorStop(0,'rgba(255,214,140,.55)');g.addColorStop(1,'rgba(255,214,140,0)');x.fillStyle=g;x.fillRect(lx-24,ly-24,48,48);
-     x.fillStyle='#222';x.fillRect(lx-3,ly-6,6,2);x.fillStyle='#ffd48a';x.fillRect(lx-2.5,ly-4,5,7);x.fillStyle='#222';x.fillRect(lx-3,ly+3,6,1.5);}
-   /* granite steps */
-   const step=(w_,y,h)=>{x.fillStyle='rgba(0,0,0,.35)';x.fillRect(cx-w_/2+2,y+h,w_,2.5);x.fillStyle='#77746c';x.fillRect(cx-w_/2,y,w_,h);x.fillStyle='#8e8b82';x.fillRect(cx-w_/2,y,w_,3);x.fillStyle='rgba(0,0,0,.18)';x.fillRect(cx-w_/2,y+h-3,w_,3);
-     for(let i=0;i<w_/6;i++){x.fillStyle=R()<.5?'rgba(30,28,24,.25)':'rgba(230,226,214,.2)';x.fillRect(cx-w_/2+R()*w_,y+R()*h,1.2,1.2);}};
-   step(92,db,12);step(112,db+12,12);step(132,db+24,GROUND-db-24+2);}
+  x.fillStyle='rgba(10,10,8,.45)';x.beginPath();x.ellipse(cx,H-6,W*.48,10,0,0,TAU);x.fill();
+  /* roof */
+  x.fillStyle='#3f4446';x.beginPath();x.moveTo(12,118);x.lineTo(cx,58);x.lineTo(W-12,118);x.lineTo(W-12,126);x.lineTo(12,126);x.closePath();x.fill();
+  x.strokeStyle='rgba(255,255,255,.07)';x.lineWidth=1;for(let i=0;i<10;i++){const y=66+i*6;x.beginPath();x.moveTo(cx-(y-58)/60*(cx-12),y);x.lineTo(cx+(y-58)/60*(cx-12),y);x.stroke();}
+  /* gable + siding */
+  x.fillStyle='#7f786c';x.beginPath();x.moveTo(30,126);x.lineTo(cx,72);x.lineTo(W-30,126);x.closePath();x.fill();
+  x.fillStyle='#857d70';x.fillRect(30,124,W-60,92);
+  for(let px=30;px<W-30;px+=7){x.fillStyle=R()<.5?'rgba(0,0,0,.09)':'rgba(255,255,255,.05)';x.fillRect(px,74,1.5,142);}
+  /* stone base */
+  x.fillStyle='#6f6c64';x.fillRect(24,214,W-48,82);
+  for(let i=0;i<260;i++){const px=26+R()*(W-52),py=216+R()*78,r=5+R()*9;x.fillStyle=pick(R,['#85827a','#77746c','#918d84','#5f5c56','#7c7970']);x.beginPath();x.ellipse(px,py,r,r*.62,0,0,TAU);x.fill();x.strokeStyle='rgba(30,28,24,.45)';x.lineWidth=1;x.stroke();}
+  /* windows with warm light */
+  const win=(wx)=>{const g=x.createRadialGradient(wx,166,2,wx,166,46);g.addColorStop(0,'rgba(255,214,140,.55)');g.addColorStop(1,'rgba(255,214,140,0)');x.fillStyle=g;x.fillRect(wx-50,120,100,96);
+    x.fillStyle='#ffcf7a';x.fillRect(wx-18,146,36,40);x.fillStyle='#e8a94e';x.fillRect(wx-18,170,36,16);x.strokeStyle='#2d2a26';x.lineWidth=3;x.strokeRect(wx-18,146,36,40);x.beginPath();x.moveTo(wx,146);x.lineTo(wx,186);x.moveTo(wx-18,166);x.lineTo(wx+18,166);x.stroke();
+    x.fillStyle='#4a4038';x.fillRect(wx-21,186,42,4);};
+  [80,160,440,520].forEach(win);
+  /* porch roof, sign board and the double doors */
+  x.fillStyle='#4a4f51';x.beginPath();x.moveTo(cx-62,150);x.lineTo(cx,132);x.lineTo(cx+62,150);x.lineTo(cx+62,155);x.lineTo(cx-62,155);x.closePath();x.fill();
+  x.fillStyle='#5a3a21';x.fillRect(cx-64,104,128,22);x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=1;x.strokeRect(cx-64,104,128,22);
+  x.fillStyle='#ebd086';x.font="800 11px Overpass, system-ui, sans-serif";x.textAlign='center';x.textBaseline='middle';x.fillText('LAKES OF THE CLOUDS',cx,115.5);
+  x.fillStyle='#2a1f16';x.fillRect(cx-36,160,72,96);
+  for(const sd of[-1,1]){const dx=cx+sd*17;x.fillStyle='#6e4a2b';x.fillRect(dx-16,163,32,92);for(let i=0;i<4;i++){x.fillStyle=i%2?'rgba(0,0,0,.12)':'rgba(255,230,190,.06)';x.fillRect(dx-16+i*8,163,8,92);}
+    x.fillStyle='#2b2520';x.fillRect(dx-16,178,32,4);x.fillRect(dx-16,232,32,4);x.fillStyle='#c9b27a';x.beginPath();x.arc(cx+sd*4,212,2.4,0,TAU);x.fill();}
+  x.fillStyle='#7e7b73';x.fillRect(cx-46,256,92,10);x.fillStyle='#6a675f';x.fillRect(cx-56,266,112,12);x.fillStyle='#5c5953';x.fillRect(cx-64,278,128,14);
+  /* chimney */
+  x.fillStyle='#6a665e';x.fillRect(W*.72,52,22,50);x.fillStyle='#4e4b45';x.fillRect(W*.72-2,48,26,6);
   return{c,w:W/PX,h:H/PX};
 }
 /* painted in the same order as always (the RNG sequence decides every sprite), but in ~10 ms slices that hand the
    thread back between paints, so loading the trail never freezes the page you're scrolling */
-/* Gem Pool and the hut front are repainted on their own seeds; skipping the old painters' draws (4127, 1118) keeps every other sprite identical */
-const skipR=(R,n)=>{for(let i=0;i<n;i++)R();};
 async function makeSprites(Y){
   if(window.__wmSP){SP=window.__wmSP;return;}
   Y=Y||(()=>new Promise(r=>setTimeout(r,0)));let t=performance.now();
@@ -1377,11 +1279,11 @@ async function makeSprites(Y){
   S.crown=await n(4,()=>paintCrown(R));S.fir=await n(4,()=>paintConifer('fir',R));S.spruce=await n(4,()=>paintConifer('spruce',R));S.snag=await n(2,()=>paintConifer('snag',R));
   S.krumm=await n(4,()=>paintKrumm(R));S.boulder=await n(4,()=>paintBoulder(R,false));S.mboulder=await n(4,()=>paintBoulder(R,true));S.stone=await n(6,()=>paintStone(R));S.step=await n(3,()=>paintStep(R));
   S.fern=await n(4,()=>paintFern(R));S.hobble=await n(3,()=>paintHobble(R));S.log=await n(2,()=>paintLog(R));S.sedge=await n(3,()=>paintSedge(R));S.cairn=await n(2,()=>paintCairn(R));
-  S.gem=[await P(()=>{skipR(R,4127);return paintGem(rng(2101));})];await P(()=>paintGorge(R));   /* the Gorge billboard (old variant E) is unused, but painting it keeps the RNG sequence identical */
+  S.gem=[await P(()=>paintGem(R))];await P(()=>paintGorge(R));   /* the Gorge billboard (old variant E) is unused, but painting it keeps the RNG sequence identical */
   S.monroe=await P(()=>paintPeak(R,[[0,1],[.18,.62],[.42,.24],[.52,.12],[.6,.16],[.8,.5],[1,.82]],false));S.wash=await P(()=>paintPeak(R,[[0,.9],[.2,.6],[.45,.2],[.55,.16],[.7,.3],[1,.75]],true));await P(()=>paintHut(R));
   S.canH=await P(()=>paintCanopy(R,['#1f3318','#2a4320','#365628','#476b31','#5e853a','#7ea24a','#a5c262'],true));
   S.canS=await P(()=>paintCanopy(R,['#0c140f','#111c14','#17241a','#1f2f22','#2a3d2c'],false));
-  S.bough=await P(()=>paintBough(R));S.vista=await P(()=>paintVista(rng(7)));S.monroeN=await P(()=>paintPeak(rng(8),[[0,1],[.16,.6],[.4,.22],[.5,.1],[.6,.15],[.82,.52],[1,.85]],false,true));S.hut=[await P(()=>{skipR(R,1118);return paintHutFront(rng(3101));})];
+  S.bough=await P(()=>paintBough(R));S.vista=await P(()=>paintVista(rng(7)));S.monroeN=await P(()=>paintPeak(rng(8),[[0,1],[.16,.6],[.4,.22],[.5,.1],[.6,.15],[.82,.52],[1,.85]],false,true));S.hut=[await P(()=>paintHutFront(R))];
   S.litter=await n(6,(i=>()=>paintLitter(R,'HHSSAA'[i++]))(0));
   S.tread=await n(6,(i=>()=>paintTread(R,'HHSSAA'[i++]))(0));S.mist=[await P(()=>paintMist())];S.flag=await n(3,()=>paintFlag(R));S.glow=await P(()=>paintGlow());
   SP=S;window.__wmSP=SP;
@@ -1394,7 +1296,7 @@ const OB=[];let SIGNS=[],owlO=null,bearO=null;
 function gen(){
   const R=rng(77),Lz=zm(3.05)+300,CLR=[];
   for(const s of STOPS){if(s.side){const a=s.side<0?-40:-.1,b=s.side<0?.1:40;CLR.push([s.z-STOPD-1.5,s.z+2.2,s.side<0?-(PWf(s.mi)+3.4):PWf(s.mi)-.1,s.side<0?-(PWf(s.mi)-.1):PWf(s.mi)+3.4]);}}
-  if(!isG)CLR.push([GORGE-3,GORGE+48,-60,-.5]);CLR.push([GEM-13,GEM+10,.8,20],[-30,14,.5,6]);if(isG)CLR.push([zm(3.045),zm(3.135),-15,15],[zm(3.055),zm(3.095),3,24]);
+  if(!isG)CLR.push([GORGE-3,GORGE+48,-60,-.5]);CLR.push([GEM-7,GEM+10,.8,18],[-30,14,.5,6]);if(isG)CLR.push([zm(3.045),zm(3.135),-15,15],[zm(3.055),zm(3.095),3,24]);
   const blocked=(z,x)=>{for(const b of CLR)if(z>b[0]&&z<b[1]&&x>b[2]&&x<b[3])return true;return false;};
   const add=o=>{if(!blocked(o.z,o.x)||o.force)OB.push(o);};
   const PAT={H:['rgba(94,70,48,.5)','rgba(120,90,56,.45)','rgba(70,58,40,.5)','rgba(77,96,44,.45)','rgba(140,104,62,.4)'],S:['rgba(52,78,34,.55)','rgba(70,96,40,.5)','rgba(40,58,30,.55)','rgba(88,72,48,.45)','rgba(96,120,50,.4)'],K:['rgba(110,112,90,.5)','rgba(130,128,116,.45)','rgba(70,90,56,.5)','rgba(150,146,134,.4)']};
@@ -1541,7 +1443,7 @@ function slice(d0,d1,sp){
   if(m0>RIV[0]&&m0<RIV[1]){const rx=riverX(z0),rw=riverW(z0),wl=.35;const h=hash(Math.floor(z0*2.2));
     seg(rx-.5,rx+rw+.5,'rgba(52,48,36,.9)');
     const a1=c1+DIR*rx*k1,b1=c1+DIR*(rx+rw)*k1,a0=c0+DIR*rx*k0,b0=c0+DIR*(rx+rw)*k0;c.fillStyle=h<.22?'#9fb4b0':h<.5?'#3f5650':'#36504a';quad(a1,Y(y1,c1,a1)+wl*k1,b1,Y(y1,c1,b1)+wl*k1,b0,Y(y0,c0,b0)+wl*k0,a0,Y(y0,c0,a0)+wl*k0);}
-  if(z0>GEM-5&&z0<GEM+8){const pw=PWf(m0);seg(pw+1,pw+15,'#285246');if(z0>GEM+1.5&&z0<GEM+4)seg(pw+4.8,pw+9.4,'rgba(226,242,238,'+(.5-.14*(GEM+4-z0))+')');else if(hash(Math.floor(z0*3))<.2)seg(pw+3+hash(z0)*7,pw+3.8+hash(z0)*7,'rgba(200,230,220,.16)');}
+  if(z0>GEM-5&&z0<GEM+8){const pw=PWf(m0);seg(pw+1,pw+15,'#285246');if(hash(Math.floor(z0*3))<.25)seg(pw+2+hash(z0)*8,pw+3.5+hash(z0)*8,'rgba(200,230,220,.5)');}
   if(isG&&z0>zm(3.06)&&z0<zm(3.09)){seg(4.5,23,'#405a6a');if(hash(Math.floor(z0*3))<.3)seg(7+hash(z0)*9,10+hash(z0)*9,'rgba(214,228,236,.55)');}
   const pw=PWf(m0),brook=Math.abs(z0-BROOK)<1.8,slab=SLABW.some(q=>Math.abs(z0-q)<1.2);
   if(brook)seg(-40,40,hash(Math.floor(z0*4))<.3?'#a9bcb6':'#3d544d');
