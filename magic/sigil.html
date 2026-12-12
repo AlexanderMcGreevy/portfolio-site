@@ -121,6 +121,16 @@ body.reading #legend button:hover, body.reading #legend button:focus-visible, bo
 .turn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(127, 233, 255, .35); background: rgba(5, 4, 13, .6); color: var(--c); font-family: var(--display); font-size: 22px; line-height: 1;
   cursor: pointer; padding: 0 0 3px; transition: border-color .2s, color .2s, box-shadow .2s; }
 .turn:hover, .turn:focus-visible { color: #fff; border-color: var(--c); box-shadow: 0 0 14px rgba(127, 233, 255, .35); outline: none; }
+.arcturn { position: absolute; z-index: 3; padding: 0; border: 0; background: none; cursor: pointer; display: block; -webkit-tap-highlight-color: transparent; }
+.arcturn svg { display: block; overflow: visible; }
+.arcturn path { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: opacity .25s, stroke-width .25s; }
+.arcturn .glow { stroke: var(--c); stroke-width: 9; opacity: .08; }
+.arcturn .arc { stroke: var(--c); stroke-width: 2.2; opacity: .6; }
+.arcturn .chev { stroke: var(--c); stroke-width: 2; opacity: .75; }
+.arcturn:hover .glow, .arcturn:focus-visible .glow { opacity: .28; }
+.arcturn:hover .arc, .arcturn:focus-visible .arc, .arcturn:hover .chev, .arcturn:focus-visible .chev { opacity: 1; stroke: #e8fbff; }
+.arcturn:active .arc { stroke-width: 3.2; }
+.arcturn:focus-visible { outline: none; }
 /* clear sight: one vision, large, on its own */
 #viewer { position: fixed; inset: 0; z-index: 30; display: grid; grid-template-rows: 1fr auto; place-items: center; padding: max(56px, env(safe-area-inset-top)) 64px max(18px, env(safe-area-inset-bottom));
   background: rgba(4, 3, 10, .9); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity .3s ease; touch-action: none; }
@@ -1448,11 +1458,23 @@ function buildProject(p, x, y, parent) {
   app.lens = lens; app.shots = shots; app.shotI = 0; app.D = D; app.R = R;
   if (shots.length) { const c = document.createElement('span'); c.className = 'closer'; c.textContent = shots.length > 1 ? 'look closer · swipe' : 'look closer'; lens.appendChild(c); }
   if (shots.length > 1) {
+    /* the turners are arcs of the lens itself, one either side, a small chevron at their middle */
+    const rr = D / 2 - 9, span = 27 * Math.PI / 180, bw = 34, bh = Math.round(2 * rr * Math.sin(span) + 16);
     for (const dir of [-1, 1]) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'turn'; b.textContent = dir < 0 ? '‹' : '›';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'arcturn';
       b.setAttribute('aria-label', dir < 0 ? 'Previous vision' : 'Next vision');
-      b.addEventListener('click', () => showShot(app, app.shotI + dir, dir));
-      app.item(b, dir * (D / 2 + (m.cp ? 4 : 10)), 0, 40, 40);
+      b.style.width = bw + 'px'; b.style.height = bh + 'px';
+      /* arc in the button's own box: its middle touches the outer edge, its ends bend inward with the lens */
+      const ox = dir < 0 ? 6 : bw - 6, pts = [];
+      for (let k = 0; k <= 16; k++) { const a = -span + 2 * span * k / 16; pts.push([ox - dir * rr * (1 - Math.cos(a)), bh / 2 + rr * Math.sin(a)]); }
+      const d = 'M' + pts.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L');
+      const cx = ox - dir * 9, cy = bh / 2, ch = `M${(cx - dir * 3).toFixed(1)} ${cy - 6} L${(cx + dir * 3).toFixed(1)} ${cy} L${(cx - dir * 3).toFixed(1)} ${cy + 6}`;
+      b.innerHTML = `<svg width="${bw}" height="${bh}" viewBox="0 0 ${bw} ${bh}" aria-hidden="true"><path class="glow" d="${d}"/><path class="arc" d="${d}"/><path class="chev" d="${ch}"/></svg>`;
+      b.dataset.dir = dir;
+      /* pointer taps are read by the lens (so a swipe can start on an arc); this click is for the keyboard */
+      b.addEventListener('click', () => { if (performance.now() - (app.lastTurn || 0) > 450) showShot(app, app.shotI + dir, dir); });
+      Object.assign(b.style, { left: (dir < 0 ? D / 2 - rr - 6 : D / 2 + rr + 6 - bw) + 'px', top: (D / 2 - bh / 2) + 'px' });
+      lens.appendChild(b);
     }
     /* one bead per vision, strung under the lens */
     const beads = document.createElement('div'); beads.className = 'beads'; beads.setAttribute('role', 'group'); beads.setAttribute('aria-label', 'Visions');
@@ -1535,7 +1557,8 @@ function buildProject(p, x, y, parent) {
   let down = null;
   lens.addEventListener('pointerdown', e => {
     e.stopPropagation(); if (!app.shots.length) return;
-    down = { x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now(), fr: lens.querySelector('.fr.on') };
+    const at = e.target.closest && e.target.closest('.arcturn');
+    down = { x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now(), fr: lens.querySelector('.fr.on'), turn: at ? +at.dataset.dir : 0 };
     try { lens.setPointerCapture(e.pointerId); } catch (err) { /* */ } wake();
   });
   lens.addEventListener('pointermove', e => {
@@ -1545,15 +1568,16 @@ function buildProject(p, x, y, parent) {
   });
   const release = (e, cancel) => {
     if (!down || e.pointerId !== down.id) return;
-    const dx = (e.clientX - down.x) / cam.z, dy = (e.clientY - down.y) / cam.z, fast = Math.abs(dx) / Math.max(1, performance.now() - down.t) > .5, fr = down.fr; down = null;
+    const dx = (e.clientX - down.x) / cam.z, dy = (e.clientY - down.y) / cam.z, fast = Math.abs(dx) / Math.max(1, performance.now() - down.t) > .5, fr = down.fr, turn = down.turn; down = null;
     if (fr) { fr.classList.remove('drag'); fr.style.transform = ''; fr.style.opacity = ''; }
     if (cancel) return;
     if (app.shots.length > 1 && Math.abs(dx) > Math.abs(dy) && (Math.abs(dx) > app.D / 3 || (fast && Math.abs(dx) > 30))) showShot(app, app.shotI + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1, false, dx);
+    else if (Math.hypot(dx, dy) < 10 && turn) { app.lastTurn = performance.now(); showShot(app, app.shotI + turn, turn); }
     else if (Math.hypot(dx, dy) < 10) openViewer(app);
   };
   lens.addEventListener('pointerup', e => release(e, false));
   lens.addEventListener('pointercancel', e => release(e, true));
-  lens.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openViewer(app); } });
+  lens.addEventListener('keydown', e => { if (e.target.closest('.arcturn')) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openViewer(app); } });
   if (shots.length) showShot(app, 0, 0, true);
   if (shots.length && lensCues < 2) { lensCues++; lens.classList.add('cue'); setTimeout(() => lens.classList.remove('cue'), 4200); }
   return app;
