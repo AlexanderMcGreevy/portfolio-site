@@ -19,7 +19,7 @@ window.CONTENT = {
     tagline: 'Software Engineer',
     place: 'White Mountains · N.H.',
     /* one line, shown on the Home poster */
-    oneLiner: 'I build apps and websites people actually use: iOS, full-stack, and AI that checks its own work.',
+    oneLiner: 'I build apps and websites people actually use: iOS, full-stack, and AI.',
     /* TODO: the one thing a recruiter should remember that isn\'t a job or a project */
     why: '',
     based: 'Boston, MA & Doylestown, PA',
