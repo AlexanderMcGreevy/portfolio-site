@@ -175,6 +175,34 @@ body.reading #legend button:hover, body.reading #legend button:focus-visible, bo
 body.drawing #hint { opacity: .15; }
 #hint.gone { opacity: 0; }
 
+/* ---------- before the first glyph: the void is asleep ---------- */
+#nebula, #legend { transition: opacity 2.4s ease; }
+body.unlit #nebula { opacity: .35; }
+body.unlit #legend { opacity: .4; }
+body.unlit #legend:hover, body.unlit #legend:focus-within { opacity: 1; }
+body:not(.unlit) #legend li { animation: legendIn .9s cubic-bezier(.2, .8, .2, 1) backwards; }
+body:not(.unlit) #legend li:nth-child(2) { animation-delay: .12s; } body:not(.unlit) #legend li:nth-child(3) { animation-delay: .24s; }
+body:not(.unlit) #legend li:nth-child(4) { animation-delay: .36s; } body:not(.unlit) #legend li:nth-child(5) { animation-delay: .48s; } body:not(.unlit) #legend li:nth-child(6) { animation-delay: .6s; }
+@keyframes legendIn { from { opacity: .3; transform: translateY(10px) scale(.92); filter: brightness(2.2); } }
+/* the great seal and its finale */
+.great-btn { border-radius: 50%; border: 0; background: none; cursor: pointer; padding: 0; pointer-events: auto; }
+.great-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--gold), 0 0 30px rgba(243, 207, 134, .4); }
+.keep-img { border-radius: 14px; box-shadow: 0 0 0 1px rgba(243, 207, 134, .35), 0 0 50px rgba(243, 207, 134, .18); pointer-events: auto; cursor: zoom-in; display: block; }
+.keep-go { pointer-events: auto; font-family: var(--display); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); background: rgba(5, 4, 13, .7);
+  border: 1px solid rgba(243, 207, 134, .45); border-radius: 99px; padding: 8px 16px 7px; cursor: pointer; white-space: nowrap; }
+.keep-go:hover, .keep-go:focus-visible { color: #fff; border-color: var(--gold); box-shadow: 0 0 16px rgba(243, 207, 134, .3); outline: none; }
+/* your sigil */
+#keep { position: fixed; inset: 0; z-index: 31; display: grid; place-items: center; padding: max(60px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  background: rgba(4, 3, 10, .9); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity .3s ease; }
+#keep[hidden] { display: none; }
+#keep.on { opacity: 1; }
+#keep .card { text-align: center; max-width: 560px; }
+#keep img { width: min(86vw, 62vh, 520px); aspect-ratio: 1; border-radius: 22px; display: block; margin: 0 auto; box-shadow: 0 0 0 1px rgba(243, 207, 134, .3), 0 0 80px rgba(243, 207, 134, .14); }
+#keep h2 { font-family: var(--display); font-weight: 400; letter-spacing: .14em; color: var(--gold); font-size: clamp(18px, 4vw, 24px); margin: 18px 0 6px; }
+#keep p { font-style: italic; color: var(--muted); margin: 0 0 16px; font-size: 16.5px; line-height: 1.4; }
+#keep .row { display: flex; gap: 10px; justify-content: center; }
+#keep .row a, #keep .row button { text-decoration: none; }
+
 /* ---------- the legend: glyphs etched along the floor of the void ---------- */
 #legend { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none; padding: 0 10px max(8px, env(safe-area-inset-bottom));
   background: none; }
@@ -247,6 +275,7 @@ body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidde
     <a href="../index.html">plain portfolio</a>
   </nav>
   <div class="tools">
+    <button id="keepBtn" type="button" hidden>your sigil</button>
     <button id="snd" type="button" aria-pressed="false">sound off</button>
     <button id="plainBtn" type="button" aria-expanded="false" aria-controls="plain">read plainly</button>
   </div>
@@ -256,10 +285,10 @@ body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidde
   <h1 id="h-name"></h1>
   <p class="tag" id="h-tag"></p>
   <svg id="h-ghost" viewBox="-60 -60 120 120" aria-hidden="true"></svg>
-  <p class="say">Draw a circle in the dark</p>
+  <p class="say">Trace the circle to wake the void</p>
   <p class="or">The ink writes where you draw. Or touch a glyph below<span class="kbd">, or press 1–6</span>.</p>
 </div>
-<p class="sr-only" id="howto">This page is a void you write into. Drawing a glyph with a mouse or finger summons part of Alexander's story where you drew it. Every glyph is also a button along the bottom of the screen, and the number keys 1 to 6 cast them. Press 0 to see everything you have summoned, Escape to send back the newest, Shift and Escape to clear the void. Use the read plainly button for all of the content as ordinary text.</p>
+<p class="sr-only" id="howto">This page is a void you write into. Drawing a glyph with a mouse or finger summons part of Alexander's story where you drew it. Every glyph is also a button along the bottom of the screen, and the number keys 1 to 6 cast them. Press 0 to see everything you have summoned, Escape to send back the newest, Shift and Escape to clear the void. Glyphs also combine: draw one over another's writing. Use the read plainly button for all of the content as ordinary text.</p>
 
 <nav id="legend" aria-label="Glyphs"><ol id="glyphs"></ol></nav>
 <div id="whisper" role="status" aria-live="polite"></div>
@@ -269,6 +298,14 @@ body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidde
   <button type="button" class="turn prev" aria-label="Previous vision">‹</button>
   <button type="button" class="turn next" aria-label="Next vision">›</button>
   <button type="button" class="turn x" aria-label="Close">✕</button>
+</div>
+<div id="keep" hidden role="dialog" aria-modal="true" aria-labelledby="keepT">
+  <div class="card">
+    <img alt="A sigil made from every glyph you cast, in the order you cast them">
+    <h2 id="keepT">Your sigil</h2>
+    <p>Every glyph you cast tonight, in the order you cast it. Nobody else's looks quite like this.</p>
+    <div class="row"><a class="keep-go" download="my-sigil.png" href="#">Keep it</a><button type="button" class="keep-go x">Close</button></div>
+  </div>
 </div>
 <div id="tip" aria-hidden="true"></div>
 <main id="plain" hidden tabindex="-1" aria-label="Portfolio as plain text"></main>
@@ -754,13 +791,14 @@ function seedStars() {
   for (let i = 0; i < stN; i++) { stX[i] = r() * W; stY[i] = r() * H; stD[i] = .04 + r() * .3; stS[i] = .6 + r() * 1.8; stP[i] = r() * TAU; stC[i] = r() < .6 ? PI_WHITE : r() < .5 ? PI_INK : PI_INK2; }
 }
 function drawStars(t) {
+  const lit = litT < 0 ? .45 : .45 + .55 * easeOut(clamp((t - litT) / 2.4, 0, 1));
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < stN; i++) {
     let x = (stX[i] - cam.x * stD[i] * cam.z) % W; if (x < 0) x += W;
     let y = (stY[i] - cam.y * stD[i] * cam.z) % H; if (y < 0) y += H;
     const tw = RM ? .6 : .45 + .35 * Math.sin(t * (.6 + stD[i] * 3) + stP[i]);
-    ctx.globalAlpha = tw * (.35 + stD[i] * 1.6);
+    ctx.globalAlpha = tw * (.35 + stD[i] * 1.6) * lit;
     const s = stS[i] * 4;
     ctx.drawImage(SPR[stC[i]], x - s / 2, y - s / 2, s, s);
   }
@@ -2021,7 +2059,8 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const fmtDate = d => { const m = /^(\d{4})-(\d{2})/.exec(d || ''); return m ? MONTHS[+m[2] - 1] + ' ' + m[1] : ''; };
 const normStack = s => s.toLowerCase().replace(/\(.*?\)/g, '').replace(/\b\d+(\.\d+)?\b/g, '').replace(/\bapi\b/g, '').replace(/\s+/g, ' ').trim();
 /* a circle drawn around several seals binds them, and says what they share */
-function gather(sigils, cx, cy, R) {
+function gather(sigils, cx, cy, R, opt) {
+  opt = opt || {};
   const works = live('works'); if (!works) return;
   if (gatherApp && !gatherApp.dying) gatherApp.dismiss('fade');
   const sec = BY_ID.works, n = sigils.length, rr = clamp(R * .5, 64, 150) + n * 7;
@@ -2035,7 +2074,7 @@ function gather(sigils, cx, cy, R) {
   const wins = sigils.filter(sg => sg.p.branch === 'wins').map(sg => `${sg.p.short || sg.p.title}: ${sg.p.award}`);
   const lw = compact ? Math.min(W - 44, 400) : 440, x0 = -lw / 2, x1 = lw / 2;
   let y = rr + (compact ? 64 : 76);
-  y = para(app, tk(`${n} works, bound`, 'cap'), { size: 12, y, x0, x1, align: 'center' });
+  y = para(app, tk(opt.title || `${n} works, bound`, 'cap'), { size: 12, y, x0, x1, align: 'center' });
   y = para(app, tk(sigils.map(sg => sg.p.short || sg.p.title).join(' · '), 'disp'), { size: compact ? 15 : 17, lh: 1.3, y: y + 2, x0, x1, align: 'center' });
   y = para(app, shared.length ? [...tk('They share', 'ital'), ...listTokens(shared, 'body')] : tk('They share nothing but their maker.', 'ital'), { size: compact ? 15.5 : 17, lh: 1.38, y: y + 6, x0, x1, align: 'center' });
   if (dates.length) y = para(app, tk(dates.length > 1 && fmtDate(dates[0]) !== fmtDate(dates[dates.length - 1]) ? `Made between ${fmtDate(dates[0])} and ${fmtDate(dates[dates.length - 1])}` : `Made in ${fmtDate(dates[0])}`, 'ital'), { size: 15, y: y + 4, x0, x1, align: 'center' });
@@ -2059,7 +2098,7 @@ function gather(sigils, cx, cy, R) {
   write(app, src, { delay: .45 });
   addRing(cx, cy, sec.pi, 360); Snd.chime(sec.note * 1.25);
   frameRect(cx - rr - 80, cy - rr - 80, cx + rr + 80, cy + y + 10, cy);
-  whisper('Bound. Slash through the ring to let them go.', 2800);
+  whisper(opt.msg ? opt.msg + ' Slash the ring to let them go.' : 'Bound. Slash through the ring to let them go.', 3200);
 }
 function gatherFrom(jid) {
   const j = C.journey.find(x => x.id === jid); if (!j) return;
@@ -2073,6 +2112,389 @@ function gatherFrom(jid) {
     const sg = works.sigils.filter(g => list.includes(g.p.id) && !g.hidden); if (!sg.length) return;
     gather(sg, works.x + works.x0 - 40, works.y, 160);
   }, RM ? 50 : 500);
+}
+/* ============ spell grammar: a glyph drawn over another's writing joins the two ============ */
+let comboHinted = false;
+const combosFound = new Set();
+const COMBOS = {
+  'trials|works': () => forgedInTrials(),
+  'arts|works': (host, c) => host.kind === 'arts' ? craftWorks(host, c) : false,
+  'path|works': (host, c) => host.kind === 'path' ? placeWorks(host, c) : false,
+  'seal|self': (host, c) => sealedLetter(host, c)
+};
+function findCombo(sec, pts) {
+  const b = Unistroke.bbox(pts), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  let best = null, ba = Infinity;
+  for (const a of apps) {
+    if (a.dying || !a.sec || a.sec.id === sec.id || !a.solid) continue;
+    if (cx < a.wx0 - 20 || cx > a.wx1 + 20 || cy < a.wy0 - 20 || cy > a.wy1 + 20) continue;
+    const key = [a.sec.id, sec.id].sort().join('|'); if (!COMBOS[key]) continue;
+    const ar = (a.wx1 - a.wx0) * (a.wy1 - a.wy0); if (ar < ba) { ba = ar; best = { key, host: a, cx, cy }; }
+  }
+  return best;
+}
+function comboCast(cb, sec, pts) {
+  if (COMBOS[cb.key](cb.host, cb, sec) === false) return false;
+  effects.push({ kind: 'bridge', pts: toFlat(Unistroke.resample(pts, M)), x0: cb.cx, y0: cb.cy, x1: cb.host.x, y1: cb.host.y, pa: sec.pi, pb: cb.host.pi, t: 0 });
+  addRing(cb.cx, cb.cy, sec.pi, 360); addRing(cb.host.x, cb.host.y, cb.host.pi, 300);
+  Snd.chime(sec.note); setTimeout(() => Snd.chime(cb.host.sec.note * 1.5), 120);
+  burst(cb.cx, cb.cy, sec.pi, 30, 200, .8, 10); burst(cb.cx, cb.cy, cb.host.pi, 30, 200, .8, 10);
+  recordCast(sec); famReact(cb.cx, cb.cy);
+  combosFound.add(cb.key);
+  if (combosFound.size === 1) setTimeout(() => whisper('Two glyphs, one spell. There are other pairings.', 3200), 3400);
+  wake();
+  return true;
+}
+/* gather some works into a bound ring, summoning the Works first if it isn't here */
+function gatherIds(ids, title, msg, near) {
+  let works = live('works');
+  const go = () => {
+    if (!works || works.dying) return;
+    const sg = works.sigils.filter(g => ids.includes(g.p.id) && !g.hidden && !g.shatter);
+    if (!sg.length) { whisper('Nothing in the Works answers that pairing.', 2800); return; }
+    gather(sg, works.x + works.x0 - 40, works.y, 160, { title, msg });
+  };
+  if (works) { go(); return; }
+  const x = near ? near.wx1 + 380 : wxOf(W / 2), y = near ? near.y : wyOf(H / 2);
+  works = summon(BY_ID.works, x, y, 120, null);
+  setTimeout(go, RM ? 60 : 900);
+}
+function forgedInTrials() {
+  const ids = C.projects.filter(p => p.type === 'hackathon').map(p => p.id);
+  gatherIds(ids, 'Forged in trials', 'The works born at hackathons step out of the ring.', live('trials'));
+}
+function craftWorks(host, c) {
+  let gi = -1, bd = Infinity;
+  for (const L of host.lines) { if (L.el.dataset.g == null) continue; const d = Math.hypot(host.x + L.lx + L.w / 2 - c.cx, host.y + L.ly + L.h / 2 - c.cy); if (d < bd) { bd = d; gi = +L.el.dataset.g; } }
+  if (gi < 0) return false;
+  const g = C.skills[gi], ids = (g.used || []).filter(id => PROJ[id]);
+  host.hl = gi; setTimeout(() => { if (host.hl === gi) host.hl = -1; wake(); }, 6000);
+  if (!ids.length) { whisper(`${g.group} is woven through everything, but no single work claims it.`, 3200); return true; }
+  gatherIds(ids, `Built with ${g.group}`, `What ${g.group} built steps forward.`, host);
+  return true;
+}
+function placeWorks(host, c) {
+  let ni = -1, bd = Infinity;
+  host.nodes.forEach((n, i) => { const d = Math.hypot(host.x + n[0] - c.cx, host.y + n[1] - c.cy); if (d < bd) { bd = d; ni = i; } });
+  const j = C.journey[ni]; if (!j) return false;
+  let ids = C.projects.filter(p => p.at === j.id).map(p => p.id);
+  if (!ids.length && j.trail) ids = PROJ[j.trail] ? [j.trail] : C.projects.filter(p => p.branch === j.trail).map(p => p.id);
+  if (!ids.length) { whisper(`Nothing made at ${j.place} has been sealed into the Works.`, 3200); return true; }
+  if (ids.length === 1) { openProject(ids[0]); return true; }
+  gatherIds(ids, `Made at ${j.place}`, `The works made at ${j.place} gather.`, host);
+  return true;
+}
+/* the Self and the Seal together write a letter of introduction */
+let letterApp = null;
+function sealedLetter(host, c) {
+  if (letterApp && !letterApp.dying) letterApp.dismiss('fade');
+  const P = C.person, L = C.links, K = C.contact;
+  const app = new App('letter', { color: '#f3cf86', rgb: [243, 207, 134], pi: PI_GOLD, x: c.cx, y: c.cy, label: 'A letter of introduction' });
+  const lw = compact ? Math.min(W - 52, 380) : 440, x0 = -lw / 2 + 28, x1 = lw / 2 - 28, fs = compact ? 15.5 : 16.5;
+  let y = compact ? -150 : -170; const top = y;
+  y = para(app, tk('A letter, sealed with two glyphs', 'cap'), { size: 11.5, y, x0, x1, align: 'center' });
+  y = para(app, tk('Dear reader,', 'ital'), { size: fs + 1, y: y + 14, x0, x1, align: 'left' });
+  y = para(app, tk(P.oneLiner, 'body'), { size: fs, lh: 1.45, y: y + 6, x0, x1, align: 'left' });
+  if (C.summit.lookingFor) y = para(app, tk(C.summit.lookingFor, 'body'), { size: fs, lh: 1.45, y: y + 8, x0, x1, align: 'left' });
+  if (K.line) y = para(app, tk(K.line, 'body'), { size: fs, lh: 1.45, y: y + 8, x0, x1, align: 'left' });
+  const links = [L.email && ['write to me', 'mailto:' + L.email], L.linkedin && ['LinkedIn', L.linkedin], L.github && ['GitHub', L.github], L.resume && ['my resume', '../' + L.resume]].filter(Boolean);
+  const lt = []; links.forEach(([t, href], i) => { tk(t, 'body', { href }).forEach(x => lt.push(x)); if (i < links.length - 1) lt.push(...tk('·', 'faint')); });
+  y = para(app, lt, { size: fs, lh: 1.45, y: y + 12, x0, x1, align: 'center' });
+  y = para(app, tk('Yours,', 'ital'), { size: fs, y: y + 14, x0, x1, align: 'right' });
+  y = para(app, tk(K.signoff || P.name, 'goldi'), { size: 22, y: y + 2, x0, x1, align: 'right' });
+  app.box = [-lw / 2, top - 26, lw, y - top + 50];
+  app.grow(-lw / 2 - 10, top - 36, lw / 2 + 10, y + 34);
+  app.coreR = 70;
+  app.wax = app.bake(bakeSigil(P.name, 15, [255, 220, 240]));
+  srText(app, `A letter of introduction from ${P.name}.`);
+  app.draw = function () {
+    const a = this.alpha; if (a <= .01) return;
+    const [bx, by, bw, bh] = this.box, g = RM ? 1 : easeOut(Math.min(1, this.appear * 1.4));
+    setLocal(this.x, this.y, 0);
+    ctx.fillStyle = 'rgba(8,6,16,.82)'; ctx.globalAlpha = a; ctx.fillRect(bx, by, bw, bh * g); ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = col(PI_GOLD, .55 * a); ctx.lineWidth = 1.2; ctx.strokeRect(bx, by, bw, bh * g);
+    ctx.strokeStyle = col(PI_GOLD, .18 * a); ctx.strokeRect(bx + 7, by + 7, bw - 14, bh * g - 14);
+    ctx.globalCompositeOperation = 'source-over';
+    const wx = bx + 34, wy = by + bh - 34;
+    if (g >= 1) { ctx.beginPath(); ctx.arc(wx, wy, 19, 0, TAU); ctx.fillStyle = `rgba(120,24,70,${(.9 * a).toFixed(3)})`; ctx.fill(); drawBaked(this.wax, this.x + wx, this.y + wy, 0, a); }
+  };
+  app.onDismiss = function () { if (letterApp === this) letterApp = null; };
+  letterApp = app;
+  settle(app);
+  write(app, new Float32Array([host.x, host.y, c.cx, c.cy]), { delay: .3 });
+  frameApp(app, app.y);
+  whisper('The Self and the Seal, together: a letter.', 2800);
+  return true;
+}
+
+/* ============ the Great Seal: once all six have answered ============ */
+let greatState = 0, greatApp = null;
+function spawnGreat() {
+  if (greatState !== 1) return;
+  if (stroke || pan || pinch || viewer.app || keep.open || plainOpen) { setTimeout(spawnGreat, 900); return; }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const a of apps) if (!a.dying && a.solid) { x0 = Math.min(x0, a.wx0); y0 = Math.min(y0, a.wy0); x1 = Math.max(x1, a.wx1); y1 = Math.max(y1, a.wy1); }
+  if (x0 > x1) { x0 = x1 = wxOf(W / 2); y0 = y1 = wyOf(H / 2); }
+  const R = compact ? 100 : 140;
+  const x = compact ? (x0 + x1) / 2 : x1 + R + 190, y = compact ? y1 + R + 150 : (y0 + y1) / 2;
+  const app = new App('great', { color: '#f3cf86', rgb: [243, 207, 134], pi: PI_GOLD, x, y, label: 'The Great Seal' });
+  app.R = R;
+  ringDecor(app, R, { band: runify(SECTIONS.map(s => s.title).join(' ')) + ' ᛬ ', top: { text: 'THE GREAT SEAL', size: compact ? 12 : 14, off: 46, ls: .34, color: '#f3cf86' } });
+  app.hex = new Path2D(); for (const r0 of [0, Math.PI]) { for (let k = 0; k <= 3; k++) { const an = r0 - Math.PI / 2 + k * TAU / 3, px = Math.cos(an) * R * .82, py = Math.sin(an) * R * .82; if (k) app.hex.lineTo(px, py); else app.hex.moveTo(px, py); } }
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'great-btn';
+  btn.style.width = btn.style.height = Math.round(R * 1.5) + 'px';
+  btn.setAttribute('aria-label', 'Break the Great Seal');
+  btn.addEventListener('click', breakGreat);
+  app.item(btn, 0, 0, R * 1.5, R * 1.5);
+  app.prompt = [];
+  para(app, tk('draw a circle around it to break it', 'ital'), { size: 15, y: R + 50, x0: -R - 80, x1: R + 80, align: 'center', collect: app.prompt });
+  app.grow(-R - 70, -R - 80, R + 70, R + 90);
+  app.broken = 0;
+  app.draw = function (t) {
+    const a = this.alpha; if (a <= .01) return;
+    const b = this.broken ? clamp((t - this.broken) / 1.1, 0, 1) : 0, R2 = this.R;
+    drawRing(this, t, a * (1 - b));
+    setLocal(this.x, this.y, RM ? 0 : t * .06);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = col(PI_GOLD, .5 * a * (1 - b)); ctx.lineWidth = 1.4; ctx.stroke(this.hex);
+    setLocal(0, 0, 0);
+    const pulse = RM ? 1 : .8 + .2 * Math.sin(t * 2.2);
+    ctx.globalAlpha = a * pulse * (1 - b * .6); ctx.drawImage(SPR[PI_GOLD], this.x - R2 * .5, this.y - R2 * .5, R2, R2); ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    SECTIONS.forEach((s2, i) => {
+      const an = -Math.PI / 2 + i * TAU / 6 + (RM ? 0 : t * .06), rr = R2 * (.56 + easeOut(b) * 2.2);
+      drawGlyphAt(s2.glyph, this.x + Math.cos(an) * rr, this.y + Math.sin(an) * rr, R2 * .11, s2.pi, a * (1 - b) * (RM ? .9 : .65 + .35 * Math.sin(t * 2 + i)));
+    });
+    if (b > 0 && b < 1) wantFrames.v = 2;
+  };
+  app.hit = function () { return null; };
+  greatApp = app;
+  settle(app);
+  const src = []; for (const a of apps) if (a !== app && !a.dying && a.sec) src.push(a.x, a.y);
+  write(app, new Float32Array(src.length ? src : [x, y]), { delay: .3 });
+  for (const a of apps) if (a !== app && !a.dying && a.sec) effects.push({ kind: 'bridge', pts: null, x0: a.x, y0: a.y, x1: x, y1: y, pa: a.pi, pb: PI_GOLD, t: 0 });
+  addRing(x, y, PI_GOLD, 520); Snd.chime(880);
+  const calm = performance.now() - userT > 1200;
+  if (calm) frameRect(x - R - 140, y - R - 130, x + R + 140, y + R + 130, y);
+  whisper(calm ? 'All six answered. A greater seal has formed. Draw a circle around it to break it.' : `All six answered. A greater seal has formed beyond your writing. ${matchMedia('(hover: none)').matches ? 'Double-tap the dark' : 'Press 0'} to find it, then circle it.`, 5600);
+  wake();
+}
+function encirclesGreat(pts, diag) {
+  const g = greatApp; if (!g || g.dying || g.broken) return false;
+  const n = pts.length, closed = Math.hypot(pts[n - 1].x - pts[0].x, pts[n - 1].y - pts[0].y) < .35 * diag;
+  return closed && diag > g.R * 1.1 && pointInPoly(g.x, g.y, pts);
+}
+function breakGreat() {
+  const g = greatApp; if (!g || g.dying || g.broken) return;
+  g.broken = now(); greatState = 2;
+  const btn = g.el.querySelector('.great-btn'); if (btn) { btn.disabled = true; btn.setAttribute('aria-hidden', 'true'); }
+  for (const P2 of g.prompt) { P2.el.classList.add('out'); P2.state = 3; }
+  SECTIONS.forEach((s2, i) => setTimeout(() => { addRing(g.x, g.y, s2.pi, 380 + i * 90); burst(g.x, g.y, s2.pi, RM ? 4 : 26, 340, 1.3, 12); if (Snd.on) Snd.chime(s2.note); }, RM ? 0 : i * 95));
+  burst(g.x, g.y, PI_GOLD, RM ? 10 : 110, 520, 1.6, 14); addRing(g.x, g.y, PI_WHITE, 900);
+  Snd.shatter(); famReact(g.x, g.y);
+  setTimeout(() => { const x = g.x, y = g.y; g.dismiss('fade'); buildFinale(x, y); }, RM ? 80 : 1150);
+  wake();
+}
+function buildFinale(x, y) {
+  const P = C.person, L = C.links;
+  const app = new App('finale', { color: '#f3cf86', rgb: [243, 207, 134], pi: PI_GOLD, x, y, label: 'The Great Seal, broken' });
+  const lw = compact ? Math.min(W - 44, 400) : 520, x0 = -lw / 2, x1 = lw / 2, kd = compact ? 150 : 190;
+  let yy = -kd / 2 - (compact ? 150 : 170);
+  yy = para(app, tk('The Great Seal is broken', 'cap'), { size: 12, y: yy, x0, x1, align: 'center' });
+  yy = para(app, tk(P.name, 'disp'), { size: compact ? 28 : 36, lh: 1.15, y: yy + 6, x0, x1, align: 'center' });
+  if (P.tagline) yy = para(app, tk(P.tagline, 'ital'), { size: compact ? 16 : 18, y: yy + 2, x0, x1, align: 'center' });
+  if (C.summit.lookingFor) yy = para(app, tk(C.summit.lookingFor, 'body'), { size: compact ? 16 : 17.5, lh: 1.4, y: yy + 10, x0, x1, align: 'center' });
+  const ky = yy + 18 + kd / 2;
+  const img = document.createElement('img'); img.className = 'keep-img'; img.alt = 'Your sigil, made from every glyph you cast'; img.width = img.height = kd;
+  img.src = renderKeepsake(kd * 2).toDataURL('image/png');
+  img.addEventListener('click', openKeep);
+  app.item(img, 0, ky, kd, kd);
+  yy = para(app, tk('Your sigil: every glyph you cast, in order.', 'ital'), { size: 15, y: ky + kd / 2 + 12, x0, x1, align: 'center' });
+  const kb = document.createElement('button'); kb.type = 'button'; kb.className = 'keep-go'; kb.textContent = 'Keep your sigil'; kb.addEventListener('click', openKeep);
+  app.item(kb, 0, yy + 22, 170, 34); yy += 50;
+  const links = [L.email && ['Email', 'mailto:' + L.email], L.linkedin && ['LinkedIn', L.linkedin], L.github && ['GitHub', L.github], L.resume && ['Resume', '../' + L.resume]].filter(Boolean);
+  const lt = []; links.forEach(([t2, href], i) => { tk(t2, 'body', { href }).forEach(q => lt.push(q)); if (i < links.length - 1) lt.push(...tk('·', 'faint')); });
+  yy = para(app, lt, { size: compact ? 16.5 : 18, y: yy + 10, x0, x1, align: 'center' });
+  yy = para(app, tk('Thank you for reading the void.', 'goldi'), { size: compact ? 17 : 19, y: yy + 14, x0, x1, align: 'center' });
+  app.grow(x0 - 20, -kd / 2 - 200, x1 + 20, yy + 30);
+  app.coreR = kd / 2; app.kd = kd; app.ky = ky;
+  app.draw = function (t) {
+    const a = this.alpha; if (a <= .01) return;
+    setLocal(this.x, this.y + this.ky, RM ? 0 : t * .05);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.beginPath(); for (let k = 0; k < 24; k++) { const an = k / 24 * TAU, r0 = this.kd * .56, r1 = this.kd * (k % 2 ? .78 : .95); ctx.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); ctx.lineTo(Math.cos(an) * r1, Math.sin(an) * r1); }
+    ctx.strokeStyle = col(PI_GOLD, .22 * a); ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, this.kd * .54, 0, TAU); ctx.strokeStyle = col(PI_GOLD, .5 * a); ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
+    if (!RM && Math.random() < .12 && ambientOK()) { const an = Math.random() * TAU; emit(this.x + Math.cos(an) * this.kd * .6, this.y + this.ky + Math.sin(an) * this.kd * .6, Math.cos(an) * 20, Math.sin(an) * 20 - 10, 1.4, 10, PI_GOLD, 4, -6, .4); }
+  };
+  settle(app);
+  write(app, new Float32Array([x, y]), { delay: .2 });
+  frameApp(app, app.y + ky);
+  setTimeout(() => whisper('That was all of it. The void is yours to keep drawing in.', 4200), 2600);
+  return app;
+}
+
+/* ============ your sigil: every glyph cast this visit, fused into one ============ */
+const castLog = [];
+function recordCast(what) {
+  castLog.push({ glyph: what.glyph, pi: what.pi, name: what.title || (what.secret ? SECRET[what.secret].id : what.glyph) });
+  if (castLog.length >= 3) $('#keepBtn').hidden = false;
+}
+function renderKeepsake(S) {
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), m = S / 2, u = S / 1000;
+  const log = (castLog.length ? castLog : [{ glyph: 'circle', pi: BY_ID.self.pi, name: 'The Self' }]).slice(0, 30);
+  const r = rng(hash(log.map(e => e.glyph).join('·')));
+  const rgbOf = e => PAL[e.pi] || [255, 255, 255], css = (e, al) => { const q = rgbOf(e); return `rgba(${q[0]},${q[1]},${q[2]},${al})`; };
+  g.fillStyle = '#05040d'; g.fillRect(0, 0, S, S);
+  const bg = g.createRadialGradient(m, m, 0, m, m, m); bg.addColorStop(0, 'rgba(70,40,130,.55)'); bg.addColorStop(.6, 'rgba(25,14,55,.5)'); bg.addColorStop(1, 'rgba(5,4,13,0)');
+  g.fillStyle = bg; g.fillRect(0, 0, S, S);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  /* rings and ticks */
+  g.strokeStyle = 'rgba(243,207,134,.6)'; g.lineWidth = 2 * u; g.beginPath(); g.arc(m, m, 455 * u, 0, TAU); g.stroke();
+  g.strokeStyle = 'rgba(243,207,134,.25)'; g.lineWidth = 1.2 * u; g.beginPath(); g.arc(m, m, 395 * u, 0, TAU); g.stroke();
+  g.beginPath(); for (let k = 0; k < 120; k++) { const an = k / 120 * TAU, r0 = 445 * u, r1 = (k % 5 ? 437 : 425) * u; g.moveTo(m + Math.cos(an) * r0, m + Math.sin(an) * r0); g.lineTo(m + Math.cos(an) * r1, m + Math.sin(an) * r1); }
+  g.strokeStyle = 'rgba(243,207,134,.4)'; g.lineWidth = 1 * u; g.stroke();
+  /* a runic band of what was cast */
+  const band = (runify(log.map(e => e.name).join(' ')) + ' ᛬ ').repeat(6);
+  g.font = `${26 * u}px "Noto Sans Runic","Segoe UI Historic","Apple Symbols",sans-serif`; g.fillStyle = 'rgba(243,207,134,.55)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const chars = Array.from(band), step = 0.0405;
+  for (let k = 0; k < chars.length && k * step < TAU; k++) { const an = -Math.PI / 2 + k * step; g.save(); g.translate(m + Math.cos(an) * 418 * u, m + Math.sin(an) * 418 * u); g.rotate(an + Math.PI / 2); g.fillText(chars[k], 0, 0); g.restore(); }
+  /* the casts, around a ring, threaded in order */
+  const n = log.length, P = log.map((e, i) => { const an = -Math.PI / 2 + i / n * TAU + (r() - .5) * .2; return [m + Math.cos(an) * 300 * u, m + Math.sin(an) * 300 * u]; });
+  g.globalCompositeOperation = 'lighter';
+  const k2 = n > 4 && n % 2 ? 2 : 1;
+  g.beginPath(); for (let i = 0; i <= n; i++) { const q = P[(i * k2) % n]; if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }
+  g.strokeStyle = 'rgba(200,185,255,.28)'; g.lineWidth = 1.6 * u; g.stroke();
+  const drawForm = (f, cx, cy, half, rot, stroke, w) => { g.save(); g.translate(cx, cy); g.rotate(rot); g.beginPath(); g.moveTo(f[0].x * half, f[0].y * half); for (let i = 1; i < f.length; i++) g.lineTo(f[i].x * half, f[i].y * half); g.strokeStyle = stroke; g.lineWidth = w; g.stroke(); g.restore(); };
+  log.forEach((e, i) => {
+    const f = GlyphShapes[e.glyph] ? GlyphShapes[e.glyph].forms[0] : GlyphShapes.circle.forms[0], rot = (r() - .5) * .5, half = (n > 12 ? 34 : 46) * u;
+    g.shadowColor = css(e, 1); g.shadowBlur = 18 * u; drawForm(f, P[i][0], P[i][1], half, rot, css(e, .95), 3.2 * u); g.shadowBlur = 0;
+    g.beginPath(); g.moveTo(P[i][0], P[i][1]); g.lineTo(m, m); g.strokeStyle = css(e, .1); g.lineWidth = 1 * u; g.stroke();
+  });
+  /* the heart of it: every distinct glyph laid over the others */
+  const seen = [...new Set(log.map(e => e.glyph))];
+  seen.forEach((gl, i) => { const e = log.find(q => q.glyph === gl); const f = (GlyphShapes[gl] || GlyphShapes.circle).forms[0]; g.shadowColor = css(e, .9); g.shadowBlur = 14 * u; drawForm(f, m, m, 150 * u, i * TAU / Math.max(3, seen.length) + r() * .3, 'rgba(255,250,240,.55)', 2.4 * u); });
+  g.shadowBlur = 0;
+  const core = g.createRadialGradient(m, m, 0, m, m, 70 * u); core.addColorStop(0, 'rgba(255,240,210,.85)'); core.addColorStop(1, 'rgba(255,240,210,0)'); g.fillStyle = core; g.beginPath(); g.arc(m, m, 70 * u, 0, TAU); g.fill();
+  g.globalCompositeOperation = 'source-over';
+  /* inscription */
+  g.fillStyle = 'rgba(243,207,134,.9)'; g.font = `600 ${19 * u}px Cinzel, Georgia, serif`;
+  const d = new Date(), stamp = `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  const spaced = s2 => s2.split('').join(String.fromCharCode(8202));
+  g.fillText(spaced('A SIGIL OF ONE VISIT'), m, m + 480 * u);
+  g.fillStyle = 'rgba(205,196,234,.85)'; g.font = `italic ${19 * u}px "EB Garamond", Georgia, serif`;
+  g.fillText(`${n} glyph${n === 1 ? '' : 's'} cast in ${C.person.name}'s void · ${stamp}`, m, m - 478 * u);
+  return c;
+}
+const keep = { open: false, back: null };
+function openKeep() {
+  const K = $('#keep'), cv2 = renderKeepsake(1080), url = cv2.toDataURL('image/png');
+  K.querySelector('img').src = url;
+  const a = K.querySelector('a'); a.href = url;
+  keep.open = true; keep.back = document.activeElement; K.hidden = false;
+  requestAnimationFrame(() => K.classList.add('on'));
+  a.focus({ preventScroll: true });
+}
+function closeKeep() {
+  const K = $('#keep'); if (!keep.open) return;
+  keep.open = false; K.classList.remove('on'); setTimeout(() => { if (!keep.open) K.hidden = true; }, RM ? 0 : 300);
+  if (keep.back && keep.back.focus) keep.back.focus({ preventScroll: true });
+}
+(() => {
+  const K = $('#keep');
+  $('#keepBtn').addEventListener('click', openKeep);
+  K.querySelector('.x').addEventListener('click', closeKeep);
+  K.addEventListener('click', e => { if (e.target === K) closeKeep(); });
+  K.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeKeep(); }
+    else if (e.key === 'Tab') { const f = [K.querySelector('a'), K.querySelector('.x')]; const k = f.indexOf(document.activeElement); e.preventDefault(); f[(k + 1) % 2].focus(); }
+  });
+})();
+
+/* ============ the wisp: a little ink familiar that follows the pen and knows where things hide ============ */
+const fam = { on: false, x: -200, y: -200, vx: 0, vy: 0, tail: [], busy: false, dash: null, px: 0, py: 0, hasP: false, poi: null, poiT: 0, hints: 0, lastHint: 0, born: 0, joy: 0 };
+let userT = performance.now();
+for (const ev of ['pointermove', 'pointerdown']) addEventListener(ev, e => { userT = performance.now(); fam.px = e.clientX; fam.py = e.clientY; fam.hasP = true; if (fam.poi) fam.poi = null; }, { passive: true });
+addEventListener('keydown', () => { userT = performance.now(); fam.poi = null; });
+addEventListener('wheel', () => { userT = performance.now(); }, { passive: true });
+function famSpawn(x, y) { fam.on = true; fam.x = x; fam.y = y; fam.vx = 0; fam.vy = -260; fam.tail = []; for (let i = 0; i < 14; i++) fam.tail.push([x, y]); fam.born = now(); }
+function famReact(wx, wy) { if (fam.on) fam.dash = { x: sx(wx), y: sy(wy), t0: now() }; }
+function famPick() {
+  /* where should it lead an idle hand? an uncast glyph, the great seal, or an unopened work */
+  const unc = SECTIONS.find(s2 => !castSeen.has(s2.id));
+  if (unc) { const b = document.querySelector(`#legend button[data-sec="${unc.id}"]`); if (b) { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top - 18, say: `The wisp circles the ${unc.glyphName.toLowerCase()}. It wants you to draw one.` }; } }
+  if (greatApp && !greatApp.dying && !greatApp.broken) return { x: sx(greatApp.x), y: sy(greatApp.y) - 30, say: 'The wisp tugs toward the Great Seal. Draw a circle around it.' };
+  const w = live('works');
+  if (w && !openProj) { const sg = w.sigils.find(g => g.on && !g.hidden && !g.shatter && sx(w.x + g.x) > 40 && sx(w.x + g.x) < W - 40 && sy(w.y + g.y) > TOP + 30 && sy(w.y + g.y) < H - legendH - 30); if (sg) return { x: sx(w.x + sg.x), y: sy(w.y + sg.y) - 26, say: 'The wisp settles on a seal. Touch it.' }; }
+  if (!combosFound.size && castSeen.size >= 2) return null;
+  return null;
+}
+function stepFamiliar(dt) {
+  if (!fam.on) { fam.busy = false; return; }
+  const t = now(), idle = performance.now() - userT;
+  let tx, ty, k = 26;
+  if (fam.dash && t - fam.dash.t0 < 1.1) { const an = (t - fam.dash.t0) * 9; tx = fam.dash.x + Math.cos(an) * 34; ty = fam.dash.y + Math.sin(an) * 34; k = 60; }
+  else {
+    fam.dash = null;
+    if (idle > 9000 && !stroke && !plainOpen && !viewer.app && !keep.open) {
+      if (!fam.poi && t - fam.poiT > 6) { fam.poi = famPick(); fam.poiT = t; fam.arrived = false; }
+    }
+    if (fam.poi) {
+      tx = fam.poi.x; ty = fam.poi.y + (RM ? 0 : Math.sin(t * 3) * 5); k = 10;
+      if (!fam.arrived && Math.hypot(fam.x - tx, fam.y - ty) < 24) { fam.arrived = true; if (fam.hints < 5 && t - fam.lastHint > 35) { fam.hints++; fam.lastHint = t; whisper(fam.poi.say, 4200); } }
+    } else if (fam.hasP) { tx = fam.px - 30; ty = fam.py + 26; }
+    else { tx = W * .5 - 120; ty = (TOP + H - legendH) / 2; }
+    tx = clamp(tx, 16, W - 16); ty = clamp(ty, TOP + 10, H - 16);
+  }
+  if (RM) { fam.x = tx; fam.y = ty; fam.vx = fam.vy = 0; }
+  else {
+    fam.vx += (tx - fam.x) * k * dt; fam.vy += (ty - fam.y) * k * dt;
+    const f = Math.exp(-dt * (fam.dash ? 7 : 5.2)); fam.vx *= f; fam.vy *= f;
+    const sp = Math.hypot(fam.vx, fam.vy), mx = 1400; if (sp > mx) { fam.vx *= mx / sp; fam.vy *= mx / sp; }
+    fam.x += fam.vx * dt; fam.y += fam.vy * dt;
+  }
+  let prev = [fam.x, fam.y];
+  for (const q of fam.tail) { q[0] += (prev[0] - q[0]) * (RM ? 1 : .42); q[1] += (prev[1] - q[1]) * (RM ? 1 : .42); prev = q; }
+  if (fam.joy > 0) fam.joy = Math.max(0, fam.joy - dt);
+  const tl = fam.tail[fam.tail.length - 1];
+  fam.busy = !!fam.dash || Math.hypot(fam.vx, fam.vy) > 6 || Math.hypot(tl[0] - fam.x, tl[1] - fam.y) > 3 || fam.joy > 0 || t - fam.born < 1.5;
+}
+function drawFamiliar(t) {
+  if (!fam.on || plainOpen) return;
+  const born = clamp((t - fam.born) / .8, 0, 1), bob = RM ? 0 : Math.sin(t * 2.4) * 2.2, x = fam.x, y = fam.y + bob;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.globalCompositeOperation = 'lighter';
+  const n = fam.tail.length;
+  for (let i = n - 1; i >= 0; i--) { const q = fam.tail[i], u = 1 - i / n, s2 = 4 + 16 * u; ctx.globalAlpha = born * (.15 + .55 * u); ctx.drawImage(SPR[i % 3 ? PI_INK : PI_INK2], q[0] - s2 / 2, q[1] + bob * u - s2 / 2, s2, s2); }
+  const glow = 40 + (fam.joy > 0 ? 18 * Math.sin(fam.joy * 12) : 0);
+  ctx.globalAlpha = born * .9; ctx.drawImage(SPR[PI_INK2], x - glow / 2, y - glow / 2, glow, glow);
+  ctx.globalAlpha = born; ctx.drawImage(SPR[PI_WHITE], x - 9, y - 9, 18, 18);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  /* eyes, looking where it's going, blinking now and then */
+  const sp = Math.hypot(fam.vx, fam.vy), lx = sp > 20 ? fam.vx / sp : (fam.hasP ? clamp((fam.px - x) / 80, -1, 1) : 0), ly = sp > 20 ? fam.vy / sp : (fam.hasP ? clamp((fam.py - y) / 80, -1, 1) : 0);
+  const blink = !RM && (t % 4.3) < .12, ex = x + lx * 2.2, ey = y + ly * 2.2 - .5;
+  ctx.fillStyle = `rgba(14,8,40,${(.92 * born).toFixed(3)})`;
+  for (const side of [-1, 1]) { ctx.beginPath(); if (blink) ctx.rect(ex + side * 2.6 - 1.4, ey - .4, 2.8, .9); else ctx.arc(ex + side * 2.6, ey, 1.25, 0, TAU); ctx.fill(); }
+}
+function famHit(px2, py2) { return fam.on && Math.hypot(px2 - fam.x, py2 - fam.y) < 24; }
+function famChirp() {
+  const pool = [];
+  if (C.person.why) pool.push(C.person.why);
+  for (const h of C.hut) if (h.short) pool.push(`${h.title}: ${h.short}.`);
+  if (C.person.based) pool.push(C.person.based + '.');
+  if (C.person.workAuth) pool.push(C.person.workAuth + '.');
+  (C.softSkills || []).forEach(x => pool.push(`It is fond of this one: ${x.toLowerCase()}.`));
+  const unc = SECTIONS.filter(s2 => !castSeen.has(s2.id));
+  if (unc.length) pool.push(`It still hasn't seen the ${unc[0].glyphName.toLowerCase()}.`);
+  if (castSeen.size >= 2 && combosFound.size < 2) pool.push('It whispers: glyphs combine. Draw one over another\'s writing.');
+  fam.joy = .9; fam.vy -= 240; fam.vx += (Math.random() - .5) * 200;
+  burst(wxOf(fam.x), wyOf(fam.y), PI_INK2, 16, 120, .6, 8);
+  Snd.chime(1174.66);
+  whisper(pool[(fam.chirp = ((fam.chirp || 0) + 1 + Math.floor(Math.random() * 2))) % pool.length], 4400);
+  wake();
 }
 /* a bolt drawn at a seal shatters it into the reagents it was made from; they find their way back */
 function shatter(works, sg) {
@@ -2274,6 +2696,8 @@ const BUILD = { self: buildSelf, works: buildWorks, arts: buildArts, path: build
 function summon(what, cx, cy, half, src, opt) {
   const s = compact ? 1 : clamp(half / 120, .9, 1.2);
   let app;
+  if (litT < 0) ignite(cx, cy);
+  recordCast(what); famReact(cx, cy);
   if (what.secret) {
     const old = live(what.id); if (old) old.dismiss('fade');
     if (what.secret === 'heart') app = buildGuitar(cx, cy, half);
@@ -2297,10 +2721,20 @@ function summon(what, cx, cy, half, src, opt) {
   app.endT = write(app, src);
   frameApp(app, app.y, app.kind === 'works' && !compact ? .8 : 0);
   if (!firstCastDone) { firstCastDone = true; setTimeout(() => whisper(compact ? 'Drag the writing, or use two fingers, to drift through the void.' : 'Drift through the void: right-drag, hold space and drag, or scroll.', 4200), 1800); }
+  if (castSeen.size === 2 && !comboHinted) { comboHinted = true; setTimeout(() => { if (!combosFound.size) whisper('Glyphs combine: draw one glyph over another\'s writing.', 4600); }, 9000); }
+  if (castSeen.size === 6 && !greatState) { greatState = 1; setTimeout(spawnGreat, RM ? 400 : 3200); }
   if (castSeen.size === 4 && !secretsHinted) { secretsHinted = true; setTimeout(() => whisper('The void knows more glyphs than the ones etched below.', 4200), 2600); }
   return app;
 }
-let firstCastDone = false, secretsHinted = false;
+let firstCastDone = false, secretsHinted = false, litT = -1;
+/* the first glyph wakes the void: colour floods in, the legend lights, and a wisp of ink slips out */
+function ignite(wx, wy) {
+  litT = now(); document.body.classList.remove('unlit');
+  if (!RM) SECTIONS.forEach((s2, i) => setTimeout(() => addRing(wx, wy, s2.pi, 300 + i * 110), 120 + i * 110));
+  if (Snd.on) SECTIONS.forEach((s2, i) => setTimeout(() => Snd.chime(s2.note), 200 + i * 90));
+  setTimeout(() => { famSpawn(sx(wx), sy(wy)); wake(); }, RM ? 0 : 900);
+  setTimeout(() => whisper('A wisp of ink slipped out of your circle. It follows the pen, and it knows where things hide. Tap it.', 5200), 7200);
+}
 function hideHint() { const h = $('#hint'); if (!h.classList.contains('gone')) { h.classList.add('gone'); setTimeout(() => { h.style.display = 'none'; }, 900); } }
 function castFromStroke(what, pts, opt) {
   const user = Unistroke.resample(pts, M), b = Unistroke.bbox(pts);
@@ -2339,6 +2773,7 @@ function stepEffects(dt) {
       }
       if (e.done && now() > e.u1) effects.splice(i, 1);
     } else if (e.kind === 'fizzle' || e.kind === 'slash' || e.kind === 'ink') { if (e.t > (e.kind === 'ink' ? .5 : 1)) effects.splice(i, 1); }
+    else if (e.kind === 'bridge') { if (e.t > 1.4) effects.splice(i, 1); }
     else if (e.kind === 'blade') {
       if (!e.done && e.t >= e.dur) {
         e.done = true;
@@ -2367,6 +2802,13 @@ function drawEffects(t) {
     } else if (e.kind === 'fizzle' || e.kind === 'ink') {
       const a = 1 - e.t / (e.kind === 'ink' ? .5 : 1);
       tracePts(e.pts, 0, e.pts.length / 2 - 1); glowStroke(e.kind === 'ink' ? PI_INK : PI_SMOKE, a * a * .8, 1 - e.t * .3);
+    } else if (e.kind === 'bridge') {
+      const u = clamp(e.t / 1.4, 0, 1), a = 1 - u;
+      if (e.pts) { tracePts(e.pts, 0, e.pts.length / 2 - 1); glowStroke(e.pa, a * a, 1); }
+      const mx = (e.x0 + e.x1) / 2, my = (e.y0 + e.y1) / 2 - Math.hypot(e.x1 - e.x0, e.y1 - e.y0) * .18;
+      ctx.beginPath(); ctx.moveTo(e.x0, e.y0); ctx.quadraticCurveTo(mx, my, e.x1, e.y1); glowStroke(e.pb, a * .8, .8);
+      const v = easeInOut(Math.min(1, e.t / .8)), w = 1 - v, qx = w * w * e.x0 + 2 * w * v * mx + v * v * e.x1, qy = w * w * e.y0 + 2 * w * v * my + v * v * e.y1;
+      ctx.globalAlpha = a; ctx.drawImage(SPR[e.pa], qx - 22, qy - 22, 44, 44); ctx.globalAlpha = 1;
     } else if (e.kind === 'slash') {
       const a = 1 - e.t; tracePts(e.pts, 0, e.pts.length / 2 - 1); glowStroke(PI_WHITE, a * a, 1.3 - e.t);
     } else if (e.kind === 'blade') {
@@ -2447,6 +2889,7 @@ function finishStroke(s) {
   if (n < 6 || slen < 34) { burst(pts[n - 1].x, pts[n - 1].y, PI_INK, 6, 60, .4, 8); return; }
   const b = Unistroke.bbox(pts), diag = Math.hypot(b.w, b.h), straight = Math.hypot(pts[n - 1].x - pts[0].x, pts[n - 1].y - pts[0].y) / len;
   if (straight > .9 && Math.min(b.w, b.h) / Math.max(b.w, b.h, 1) < .22) { slash(pts); return; }
+  if (encirclesGreat(pts, diag)) { effects.push({ kind: 'ink', pts: toFlat(pts), t: 0 }); breakGreat(); return; }
   /* the hidden glyphs are read by their shape first: a star or an infinity wins over anything else */
   const fe = Features.secret(pts), feat = fe && fe.name;
   if (feat === 'star' || feat === 'infinity') { castSecret(feat, pts); return; }
@@ -2473,6 +2916,8 @@ function finishStroke(s) {
   if (S0[1] >= .8 && S0[1] >= L0[1] + .03) { castSecret(S0[0], pts); return; }
   if (legOK) {
     const sec2 = BY_GLYPH[L0[0]];
+    const cb = findCombo(sec2, pts);
+    if (cb && comboCast(cb, sec2, pts) !== false) return;
     let opt = null;
     if (sec2.id === 'path') { const cc = Unistroke.centroid(pts), d0 = Math.hypot(pts[0].x - cc.x, pts[0].y - cc.y), d1 = Math.hypot(pts[n - 1].x - cc.x, pts[n - 1].y - cc.y); if (d0 > d1 * 1.7) opt = true; }
     castFromStroke(sec2, pts, opt);
@@ -2497,6 +2942,7 @@ function zoomBackAt(x, y) {
   frameRect(x - 20, y - 20, x + 20, y + 20);
 }
 function tap(x, y) {
+  if (famHit(sx(x), sy(y))) { famChirp(); return; }
   const tn = performance.now(), px2 = sx(x), py2 = sy(y), dbl = tn - lastTap.t < 380 && Math.hypot(px2 - lastTap.x, py2 - lastTap.y) < 34;
   lastTap = dbl ? { t: 0, x: 0, y: 0 } : { t: tn, x: px2, y: py2 };
   if (cam.z < .8 && !dbl) { zoomBackAt(x, y); return; }
@@ -2587,6 +3033,7 @@ const hover = { x: 0, y: 0, dirty: false, hit: null };
 function startStroke(e) {
   try { cv.setPointerCapture(e.pointerId); } catch (err) { /* */ }
   const x = wxOf(e.clientX), y = wyOf(e.clientY), h = hitAt(x, y);
+  cam.follow = false; cam.vx = cam.vy = 0; /* the hand takes over: no flying the view out from under a stroke */
   stroke = { id: e.pointerId, pts: [{ x, y }], t0: now(), startHit: h && h.type === 'sigil' ? h : null, strummed: false };
   sbufN = 0; SBUF[0] = x; SBUF[1] = y; sbufN = 1;
   if (stroke.startHit) stroke.startHit.sg.hover = 1;
@@ -2708,7 +3155,7 @@ document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   wake();
   if (plainOpen) { if (e.key === 'Escape') togglePlain(false); return; }
-  if (viewer.app) return;
+  if (viewer.app || keep.open) return;
   const onBody = e.target === document.body || e.target === cv || e.target.classList.contains('app');
   if (e.key === ' ' && onBody) { spaceDown = true; e.preventDefault(); return; }
   if (e.key === 'Escape' && e.shiftKey) { if (openProj) closeProject(); for (const a of apps.slice()) if (!a.dying) a.dismiss('fade'); whisper('The void is clear.', 2000); return; }
@@ -2727,7 +3174,7 @@ const STATS = new Float32Array(1200); let statN = 0;
 const ambientOK = () => performance.now() - lastInput < 40000;
 function wake() { lastInput = performance.now(); if (!raf && !document.hidden && !plainOpen) { last = performance.now(); raf = requestAnimationFrame(loop); } }
 function busy() {
-  if (pActive || threads.length || decoding.length || effects.length || rings.length || stroke || pan || pinch || cam.follow || wantFrames.v > 0) return true;
+  if (pActive || threads.length || decoding.length || effects.length || rings.length || stroke || pan || pinch || cam.follow || wantFrames.v > 0 || fam.busy) return true;
   if (Math.abs(cam.vx) + Math.abs(cam.vy) > 2) return true;
   for (const a of apps) if (a.appear < 1 || a.dying || a.x !== a.tx || a.y !== a.ty) return true;
   return false;
@@ -2762,6 +3209,7 @@ function update(dt) {
   stepParticles(dt);
   for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.age += dt; r.r += r.vr * dt * (1 - r.age / r.life); if (r.age >= r.life) rings.splice(i, 1); }
   stepEffects(dt);
+  stepFamiliar(dt);
   stepDecoders(t);
   setWorldTf();
   if (hover.dirty && !stroke && !pan) {
@@ -2800,6 +3248,7 @@ function draw() {
     ctx.globalCompositeOperation = 'source-over';
   }
   drawParticles();
+  drawFamiliar(t);
 }
 /* faint unknown glyphs etched into the void: a hint that the legend isn't everything */
 let etch = [];
@@ -2887,6 +3336,7 @@ $('#glyphs').innerHTML = SECTIONS.map((s, i) => `<li><button type="button" data-
   <span class="lb">${esc(s.plain)}</span><span class="ky" aria-hidden="true">${i + 1}</span></button></li>`).join('');
 if (matchMedia('(hover: none)').matches) { const k = $('#hint .kbd'); if (k) k.remove(); }
 window.addEventListener('resize', resize);
+document.body.classList.add('unlit');
 resize();
 setupEtchings();
 const fontsReady = Promise.race([
@@ -2918,7 +3368,7 @@ function warmMeasures() {
 window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (BY_ID[id] && !live(id)) castKey(BY_ID[id]); });
 wake();
 /* a small handle for automated checks (frame timing, casting without a mouse) */
-window.__sigil = { stats: () => Array.from(STATS.slice(0, Math.min(statN, STATS.length))), resetStats: () => { statN = 0; }, castKey: id => castKey(BY_ID[id]), openProject, apps, live, cam, starfall, togglePlain };
+window.__sigil = { fam, great: () => greatApp, castLog, wx: wxOf, wy: wyOf, sx, sy, stats: () => Array.from(STATS.slice(0, Math.min(statN, STATS.length))), resetStats: () => { statN = 0; }, castKey: id => castKey(BY_ID[id]), openProject, apps, live, cam, starfall, togglePlain };
 })();
 </script>
 </body>
