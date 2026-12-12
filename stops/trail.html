@@ -621,7 +621,7 @@ function bearP(c,dt){
   if(ph>=11.6&&ph<11.95)return 1-ease((ph-11.6)/.35);
   return 0;
 }
-function bearClick(c){c.hide=7;c.t+=0;toast('🐻 A ranger bear (original character, hat and all)! He ducks back behind the tree.');}
+function bearClick(c){c.hide=7;c.t+=0;toast('🐻 It\'s Sooty, the ranger bear, hat and all! He ducks back behind the tree.');}
 /* position the bear so it emerges from beside a trunk. (tx,ty)=trunk edge at ground, side=+1 emerges to the right */
 function placeBear(c,edgeX,groundY,size,side,p,vis){
   const w=size*1.05,h=size*1.1;
@@ -1488,7 +1488,7 @@ v.build=function(){
     if(o){o.z=s.z;o.x=x;o.shown=true;world.appendChild(o.el);SIGNS.push(o);WM.hide(o);}
   });
   v.stopP=STOPS.map((s,i)=>s.t==='it'?list[i]:null);
-  bear=mkCrit('bear',el,'A bear in a ranger hat peeking from behind a tree',bearClick);
+  bear=mkCrit('bear',el,'Sooty the ranger bear peeking from behind a tree',bearClick);
   owl=mkCrit('owl',el,'Something with big round eyes is watching from a dead snag',()=>toggleNight(v));
   buildDock(v);setDock(v,list,spos,3);
   wire(v);v.lx=400;v.ly=400;v.lean=0;

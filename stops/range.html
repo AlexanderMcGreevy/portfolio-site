@@ -847,12 +847,12 @@ function* sceneA3(ctx){   /* a generator: yields between the big steps so the bu
       if(!found){found=true;toast('Toot toot!','The Cog Railway whistles and the season turns: '+NAMES[SEA.cur]+'. Click it again for the next one.')}
       else toast('Toot toot!','Season: '+NAMES[SEA.cur]);
       try{Climb.patch()}catch(e){}}
-    else if(name==='bear'){toast('A ranger bear waves from the fire tower','Original character in a campaign hat. Still needs a name.')}};
+    else if(name==='bear'){toast('Sooty waves from the fire tower','The ranger bear in his campaign hat, on lookout duty.')}};
   yield;
   /* --- DOM overlay --- */
   S.ui=ctx.mkUI();S.hits=[];S.labels=[];
   const th=ctx.mkHit(S.ui,'Cog railway train (secret: toots and changes the season)',()=>S.pick('train'));const trainWorld=new V3();S.hits.push({el:th,v:trainWorld});
-  const bh=ctx.mkHit(S.ui,'Ranger bear waving from the fire tower',()=>S.pick('bear'));S.hits.push({el:bh,v:BEARW});
+  const bh=ctx.mkHit(S.ui,'Sooty the ranger bear waving from the fire tower',()=>S.pick('bear'));S.hits.push({el:bh,v:BEARW});
   {const lp=(txt,x,y,z,cls)=>S.labels.push({el:ctx.mkLab(S.ui,txt,cls||''),v:new V3(x,y,z)});
    const pL=(k,txt,cls)=>{const p=pk[k];if(p)lp(txt||k,p[0],p[1]+1.6,p[2],cls)};
    {const p=pk['Mt. Washington'];lp('Mt. Washington · 6,288 ft',p[0],p[1]+3.4,p[2],'big')}

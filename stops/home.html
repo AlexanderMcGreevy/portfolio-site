@@ -167,7 +167,7 @@ function roadLow(c,K,road){ const wf=road.wLow, w0=wf(road.low[0][1]); strokeTap
 function roadUp(c,K,road){ strokeTaper(c,road.up,road.wUp,1.8,K.redge); strokeTaper(c,road.up,road.wUp,0,K.road); }
 function aPine(c,x,base,H,W){ for(let k=0;k<3;k++){ const top=base-H+k*H*.25; c.beginPath(); c.moveTo(x,top); c.lineTo(x+W*(.6+k*.25),top+H*.42); c.lineTo(x-W*(.6+k*.25),top+H*.42); c.closePath(); c.fill(); } c.fillRect(x-W*.08,base-H*.1,W*.16,H*.12); }
 
-/* the ranger bear: an original character in a campaign hat (not named, no slogans) */
+/* Sooty, the ranger bear: an original character in a campaign hat (no slogans) */
 const BEAR='<svg viewBox="0 0 44 58" aria-hidden="true" focusable="false">'+
 '<ellipse class="fur" cx="15" cy="53" rx="5.2" ry="3.4"/><ellipse class="fur" cx="29" cy="53" rx="5.2" ry="3.4"/>'+
 '<ellipse class="fur" cx="22" cy="43" rx="12.5" ry="12"/><path class="shirt" d="M10.2 40.5C11 33.5 33 33.5 33.8 40.5L35 51Q22 55.5 9 51Z"/>'+
