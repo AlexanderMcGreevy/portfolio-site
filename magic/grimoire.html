@@ -916,7 +916,7 @@ const BUILD = {
     const out = [opener(ch)];
     const s = C.summit || {};
     if (s.lookingFor) out.push(B(h('div', 'foretold', `<span class="lead">It is foretold:</span> ${esc(s.lookingFor)}`)));
-    (s.peaks || []).forEach((pk, i) => out.push(B(h('div', 'peak', `<div class="num">${ROMAN[i + 1] || i + 1}</div><div><div class="pt">${esc(pk.title)}</div><p class="t">${esc(pk.text)}</p>${pk.peak ? `<div class="ink seen">as glimpsed from the top of ${esc(pk.peak)}</div>` : ''}</div>`))));
+    (s.peaks || []).forEach((pk, i) => out.push(B(h('div', 'peak', `<div class="num">${ROMAN[i + 1] || i + 1}</div><div><div class="pt">${esc(pk.title)}</div><p class="t">${esc(pk.text)}</p></div>`))));
     return out;
   },
   letter(ch) {

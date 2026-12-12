@@ -1375,7 +1375,7 @@ function readingHTML(d) {
       const hut = C.hut || [];
       const full = hut.filter(x => x.text || x.short), bare = hut.filter(x => !x.text && !x.short);
       return T("0 · The Hermit · The Fool's Journey", 'Life outside code')
-        + `<p class="upright">Every reading needs the card that walks away from the table: the trail, the blade, the slow brew.</p>`
+        + `<p class="upright">Every reading needs the card that walks away from the table: the long walk, the blade, the slow brew.</p>`
         + `<ul class="hut">${full.map(x => `<li><h4>${esc(x.title)}</h4><p style="margin:0">${esc(x.text || x.short)}</p></li>`).join('')}</ul>`
         + (bare.length ? `<h3>Also on the path</h3>${tagList(bare.map(x => x.title))}` : '');
     }

@@ -233,7 +233,7 @@ const TIDBITS = (() => {
   if (C.person.why) out.push(['The thing to remember', C.person.why]);
   out.push(['A count of the deep', `${PROJECTS.length} reflections swim in this pool, and ${swift} of them were written in Swift.`]);
   out.push(['A count of the floor', `${allSkills} crafts are pressed into the floor. ${everyDay} of them are used every day.`]);
-  if (C.phone && C.phone.notes) C.phone.notes.forEach(n => n.body && out.push([n.app || 'A note', n.body]));
+  const logbook = HUT.find(h => h.id === 'logbook'); if (logbook && logbook.text) out.push([logbook.title, logbook.text]);
   const mead = HUT.find(h => h.id === 'mead'); if (mead && mead.text) out.push([mead.title, mead.text]);
   if (C.person.workAuth) out.push(['Free to wander', C.person.workAuth + '.']);
   return out;
@@ -2202,12 +2202,12 @@ function specRealm(id) {
     case 'horizon':
       return { key: 'r:horizon', col: true, bt: -0.42, bb: 0.42, colW: Math.round(Math.min(G.colW, G.rx * (G.small ? 0.76 : 1.05))), fade: [0.94, 0.995],
         blocks: G.small
-          ? [{ t: 'arc', text: sec.whisper }, { t: 'title', text: C.summit.headline }, { t: 'gap', h: 4 }, { t: 'meta', text: C.summit.lookingFor, color: '#e6f4f0' }]
-          : [{ t: 'arc', text: sec.whisper }, { t: 'title', text: C.summit.headline }, { t: 'sub', text: C.summit.sub }, { t: 'gap', h: 8 }, { t: 'lede', text: C.summit.lookingFor },
-            { t: 'gap', h: 4 }, { t: 'meta', text: 'Four peaks stand beyond the rim. Touch a reflection.' }],
-        labels: PEAKOBJ.map(o => { const ux = Math.cos(o.th), uy = Math.sin(o.th); return { x: o.ax - ux * 18, y: o.ay - uy * 18 + (uy > 0 ? -16 : 10), a: o.pk.peak, b: o.pk.title, size: G.small ? 10 : 12, color: '#ffd9b8',
+          ? [{ t: 'arc', text: sec.whisper }, { t: 'title', text: 'What the water foretells' }, { t: 'gap', h: 4 }, { t: 'meta', text: C.summit.lookingFor, color: '#e6f4f0' }]
+          : [{ t: 'arc', text: sec.whisper }, { t: 'title', text: 'What the water foretells' }, { t: 'sub', text: C.summit.sub }, { t: 'gap', h: 8 }, { t: 'lede', text: C.summit.lookingFor },
+            { t: 'gap', h: 4 }, { t: 'meta', text: 'Visions of what comes next shimmer at the edge. Touch a reflection.' }],
+        labels: PEAKOBJ.map(o => { const ux = Math.cos(o.th), uy = Math.sin(o.th); return { x: o.ax - ux * 18, y: o.ay - uy * 18 + (uy > 0 ? -16 : 10), a: o.pk.title, b: '', size: G.small ? 10 : 12, color: '#ffd9b8',
           ang: Math.atan2(uy * G.rx / G.ry, ux), e0: 0.72, dx: 0, keep: !G.small, align: ux > 0.35 ? 'right' : ux < -0.35 ? 'left' : 'center' }; }),
-        sr: `Horizon: ${C.summit.lookingFor} ` + PEAKS.map(p => `${p.peak}: ${p.title}, ${p.text}`).join(' ') };
+        sr: `Horizon: ${C.summit.lookingFor} ` + PEAKS.map(p => `${p.title}: ${p.text}`).join(' ') };
   }
   return specOpen();
 }
@@ -2269,15 +2269,15 @@ function specHack(h) {
 function specHut(idx) {
   const h = HUT[idx];
   return withLinks({ key: 'u:' + idx, col: true, bt: -0.4, bb: 0.4, colW: Math.round(Math.min(G.colW, G.rx * 1.15)),
-    blocks: [{ t: 'eye', text: h.object || 'beyond the treeline' }, { t: 'title', text: h.title }, { t: 'gap', h: 8 },
-      h.text ? { t: 'lede', text: h.text } : { t: 'meta', text: 'Somewhere up past the treeline.' }],
-    sr: [h.title, h.object, h.text].filter(Boolean).join('. ') }, []);
+    blocks: [{ t: 'eye', text: 'a drifting reflection' }, { t: 'title', text: h.title }, { t: 'gap', h: 8 },
+      h.text ? { t: 'lede', text: h.text } : { t: 'meta', text: 'Still taking shape beneath the surface.' }],
+    sr: [h.title, h.text].filter(Boolean).join('. ') }, []);
 }
 function specPeak(pk) {
   return withLinks({ key: 'k:' + pk.id, col: true, bt: -0.45, bb: 0.5, colW: Math.round(Math.min(G.colW, G.rx * 1.15)),
-    blocks: [{ t: 'eye', text: `${pk.peak} · bearing ${pk.bearing}°`, color: '#ffd9b8' }, { t: 'title', text: pk.title }, { t: 'gap', h: 8 }, { t: 'lede', text: pk.text },
+    blocks: [{ t: 'eye', text: 'a vision of what comes next', color: '#ffd9b8' }, { t: 'title', text: pk.title }, { t: 'gap', h: 8 }, { t: 'lede', text: pk.text },
       { t: 'rune' }, { t: 'eye', text: C.summit.sub }, { t: 'p', text: C.summit.lookingFor, align: 'center' }],
-    sr: `${pk.peak}: ${pk.title}. ${pk.text} ${C.summit.lookingFor}` }, []);
+    sr: `Vision: ${pk.title}. ${pk.text} ${C.summit.lookingFor}` }, []);
 }
 function specSelf() {
   const p = C.person;
@@ -2909,8 +2909,8 @@ function capText(h) {
     case 'peb': return [h.o.name, LV[h.o.lvl]];
     case 'group': return [h.o.group, h.o.items.length + ' crafts'];
     case 'lantern': return [h.o.h.event, h.o.h.award || h.o.h.when];
-    case 'drift': return [h.o.h.title, h.o.h.object || ''];
-    case 'peak': return [h.o.pk.peak, h.o.pk.title];
+    case 'drift': return [h.o.h.title, h.o.h.short || ''];
+    case 'peak': return [h.o.pk.title, 'a vision of what comes next'];
     case 'bottle': return ['A bottle', 'there is a note inside'];
     case 'moon': return ['The moon', 'send word'];
     case 'ans': return [h.o.label, h.o.tag || ''];
@@ -2969,7 +2969,7 @@ function proxies() {
     if (S.realm === 'disciplines') SKILLS.forEach(g => list.push({ k: 'group', o: g, label: `Pebbles of ${g.group}, ${g.items.length} crafts` }));
     if (S.realm === 'trials') LANTERNS.forEach(l => list.push({ k: 'lantern', o: l, label: `Lantern: ${l.h.event}, ${l.h.when}${l.h.award ? ', ' + l.h.award : ''}` }));
     if (S.realm === 'hearth') DRIFT.forEach(d => list.push({ k: 'drift', o: d, label: `Drifting reflection: ${d.h.title}` }));
-    if (S.realm === 'horizon' || S.realm === null) PEAKOBJ.forEach(o => list.push({ k: 'peak', o, label: `Reflected peak: ${o.pk.peak}, ${o.pk.title}` }));
+    if (S.realm === 'horizon' || S.realm === null) PEAKOBJ.forEach(o => list.push({ k: 'peak', o, label: `Reflected vision: ${o.pk.title}` }));
     if (BOTTLE.on) list.push({ k: 'bottle', o: BOTTLE, label: 'A bottle with a note inside' });
   }
   list.push({ k: 'moon', o: MOONOBJ, label: 'The moon: send word' });
@@ -3021,10 +3021,10 @@ PROJECTS.forEach(p => addE('project', p.id, p.title, [[p.title, 6], [p.short, 5]
 JOURNEY.forEach(j => addE('journey', j.id, j.place, [[j.place, 6], [j.role, 3], [j.dates, 3], [j.where, 4], [j.line, 2]], (j.dates.match(/\d{4}/g) || []).pop()));
 SKILLS.forEach(s => addE('skill', s.id, s.group, [[s.group, 6], [s.items.map(i => i[0]).join(' · '), 5]]));
 HACKS.forEach(h => addE('hack', h.id, h.event, [[h.event, 6], [h.title, 5], [h.when + ' ' + h.date, 3], [h.city + ' ' + h.st, 4], [h.award, 3], [h.track, 3], [h.one, 2], [(h.stack || []).join(' · '), 3], ['hackathon', 2]], h.date));
-HUT.forEach((h, i) => addE('hut', String(i), h.title, [[h.title, 6], [h.object, 3], [h.text, 2], [h.short, 2]]));
-PEAKS.forEach(pk => addE('peak', pk.id, pk.title, [[pk.title, 6], [pk.peak, 4], [pk.text, 2]]));
+HUT.forEach((h, i) => addE('hut', String(i), h.title, [[h.title, 6], [h.text, 2], [h.short, 2]]));
+PEAKS.forEach(pk => addE('peak', pk.id, pk.title, [[pk.title, 6], [pk.text, 2]]));
 addE('sec', 'self', C.person.name, [[C.person.name, 6], [C.person.short, 6], [C.person.tagline, 4], [C.person.oneLiner, 2], [C.person.based, 4], [C.person.workAuth, 3], [C.person.place, 3], [(C.softSkills || []).join(' · '), 3], [C.person.why, 2]]);
-addE('sec', 'horizon', C.summit.headline, [[C.summit.headline, 3], [C.summit.sub, 2], [C.summit.lookingFor, 3]]);
+addE('sec', 'horizon', C.summit.sub || 'Horizon', [[C.summit.sub, 2], [C.summit.lookingFor, 3]]);
 addE('sec', 'call', C.contact.headline, [[C.contact.headline, 3], [C.contact.line, 2], [C.links.email, 4], ['github linkedin email resume', 3]]);
 const STOP = new Set(('the a an of in on at and or to what whats which who whom did do does done you your yours is are was were with for from show me about have has had any tell ' +
   'i my can could would please something anything things thing there their it its that this these those by as be been into how use used using know').split(' '));
@@ -3093,7 +3093,7 @@ const EGGS = [
   { re: /^(night|dusk|sunset|evening|moonrise|dark)$/, run() { setDay(false); if (RS.day < 0.3) whisper('It is already night here. It usually is.'); } },
   { re: /^(skip|skipping|skip a stone|stone|throw)$/, run() { whisper('Flick your finger fast and flat across the water.'); } },
   { re: /^(strum|guitar|sing|song|play)$/, run() { const i = HUT.findIndex(h => h.id === 'guitar'); if (i >= 0) openItem('hut', String(i)); } },
-  { re: /^(excelsior|climb|peak|peaks|mountain)$/, run() { summon('horizon', { quiet: true }); whisper('Four peaks stand beyond the rim. Their reflections lean in.'); } },
+  { re: /^(excelsior|climb|peak|peaks|mountain)$/, run() { summon('horizon', { quiet: true }); whisper('What lies ahead rises to the surface. The reflections lean in.'); } },
   { re: /^(sudo.*|rm -rf.*|root)$/, run() { whisper('The pool does not answer to root.'); } },
   { re: /^(42|meaning of life)$/, run() { whisper('Deep, but the pool is only about four feet deep.'); } }
 ];
@@ -3163,7 +3163,7 @@ function buildPlain() {
   SKILLS.forEach(g => h.push(`<h3>${esc(g.group)}</h3><ul>${g.items.map(([n, l]) => `<li>${esc(n)}: ${esc(LV[l])}</li>`).join('')}</ul>`));
   h.push(`<h2>Hackathons</h2><p class="m">${esc(p.hackathons)}</p><ol>${HACKS.map(x => `<li><strong>${esc(x.event)}</strong> (${esc(x.when)}, ${esc(x.city)}, ${esc(x.st)}): ${esc(x.title)}${x.award ? ' · ' + esc(x.award) : ''}${x.track ? ' · ' + esc(x.track) : ''}. ${esc(x.one)}</li>`).join('')}</ol>`);
   h.push(`<h2>Life outside code</h2><ul>${HUT.map(x => `<li><strong>${esc(x.title)}</strong>${x.text ? ': ' + esc(x.text) : ''}</li>`).join('')}</ul>`);
-  h.push(`<h2>${esc(C.summit.headline)}</h2><p>${esc(C.summit.lookingFor)}</p><ul>${PEAKS.map(x => `<li><strong>${esc(x.title)}</strong> (${esc(x.peak)}): ${esc(x.text)}</li>`).join('')}</ul>`);
+  h.push(`<h2>${esc(C.summit.sub || 'Where I\'m headed')}</h2><p>${esc(C.summit.lookingFor)}</p><ul>${PEAKS.map(x => `<li><strong>${esc(x.title)}</strong>: ${esc(x.text)}</li>`).join('')}</ul>`);
   h.push(`<h2>${esc(C.contact.headline)}</h2><p>${esc(C.contact.line)}</p><ul>`);
   if (L.email) h.push(`<li>Email: ${a('mailto:' + L.email, L.email)}</li>`);
   if (L.github) h.push(`<li>${a(L.github, 'GitHub')}</li>`);

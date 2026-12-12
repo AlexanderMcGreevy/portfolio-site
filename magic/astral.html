@@ -404,7 +404,7 @@ const allStars = [], skillStars = [];
 const groups = SKILLS.map((g, gi) => {
   const lay = GROUP_LAYOUT[g.id] || [-70 + gi * 26, gi % 2 ? 22 : -22];
   const color = PALETTE[gi % PALETTE.length];
-  const grp = { g, gi, name: g.group || g.gear || ('Group ' + (gi + 1)), color, rgb: hexRgb(color), center: vec(lay[0], lay[1]), label: vec(lay[0], lay[1] - 14.5), stars: [] };
+  const grp = { g, gi, name: g.group || ('Group ' + (gi + 1)), color, rgb: hexRgb(color), center: vec(lay[0], lay[1]), label: vec(lay[0], lay[1] - 14.5), stars: [] };
   const items = (g.items || []).map(([name, level], k) => ({ name, level: clamp(+level || 1, 1, 3), k }));
   const order = items.slice().sort((a, b) => b.level - a.level || a.k - b.k);
   const rnd = rng(hash(g.id || grp.name));
@@ -525,7 +525,7 @@ const comets = HACKS.map((h, i) => {
   return { kind: 'comet', h, i, t: ym(h.date) != null ? ym(h.date) : TMIN, win, podium, v, tail, start: slerp(v, tail, 5), link: consById.get(h.proj) || null, anim: null,
     rgb: win ? [246, 212, 120] : podium ? [238, 216, 172] : [192, 214, 255] };
 });
-/* horizon ring: the four peaks at their bearings */
+/* horizon ring: one star per goal (summit.peaks), placed by its bearing */
 const HORIZON_LAT = -58;
 const peaks = (SUMMIT.peaks || []).map(pk => ({ kind: 'peak', pk, v: vec(+pk.bearing || 0, HORIZON_LAT), brg: (((+pk.bearing || 0) % 360) + 360) % 360 }));
 const pulsar = { kind: 'pulsar', v: vec(99, 21) };
@@ -728,7 +728,7 @@ function draw() {
     ctx.fillText((pk.pk.title || '').toUpperCase(), x, y - 14);
     ctx.font = 'italic 13px "Cormorant Garamond", Georgia, serif'; ctx.fillStyle = 'rgba(236,214,160,.55)';
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-    ctx.fillText(`${pk.pk.peak || ''} · ${Math.round(pk.brg)}°`, x, y + 15);
+    ctx.fillText('a star on the horizon', x, y + 15);
     if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
     hits.push({ x, y, r: coarse ? 20 : 12, o: pk });
   }
@@ -1088,7 +1088,7 @@ function setHover(o) {
   else if (ho.kind === 'minor') { t = ho.name; s = `minor star · ${ho.cons.map(c => c.p.title).join(', ')}`; }
   else if (ho.kind === 'comet') { t = ho.h.event; s = [ho.h.title, ho.h.award].filter(Boolean).join(' · '); }
   else if (ho.kind === 'pulsar') { t = 'Send a signal'; s = 'the pulsar: contact'; }
-  else if (ho.kind === 'peak') { t = ho.pk.title; s = `${ho.pk.peak} · bearing ${Math.round(ho.brg)}°`; }
+  else if (ho.kind === 'peak') { t = ho.pk.title; s = 'horizon star · where I\'m headed'; }
   tip.innerHTML = `<b>${esc(t)}</b><span>${esc(s)}</span>`; tip.classList.add('on');
   tipAt = null;
 }
@@ -1256,14 +1256,13 @@ function cardHouse(hs) {
 function houseBtn(h) { return `<li><button type="button" data-act="house" data-k="${h.i}"><span class="n">${esc(h.numeral)} · ${esc(h.j.place)}</span><span class="d">${esc(h.j.dates || '')}</span></button></li>`; }
 function cardHorizons() {
   return `<p class="eyebrow">Horizons · where the sky is headed</p>
-  <h2 id="panelTitle" tabindex="-1">${esc(SUMMIT.headline || 'Horizons')}</h2>
+  <h2 id="panelTitle" tabindex="-1">Stars on the horizon</h2>
   ${SUMMIT.sub ? `<p class="sub">${esc(SUMMIT.sub)}</p>` : ''}
   ${SUMMIT.lookingFor ? `<div class="seek"><b>Seeking</b>${esc(SUMMIT.lookingFor)}</div>` : ''}
-  <h3>Four bearings on the horizon ring</h3>
-  <ul class="peaks">${peaks.slice().sort((a, b) => a.brg - b.brg).map(p => `<li><span class="brg">${Math.round(p.brg)}°<small>${compassWord(p.brg)}</small></span><b>${esc(p.pk.peak || '')}</b><span class="pt">${esc(p.pk.title || '')}</span><p>${esc(p.pk.text || '')}</p></li>`).join('')}</ul>
+  <h3>Rising on the horizon ring</h3>
+  <ul class="peaks">${peaks.slice().sort((a, b) => a.brg - b.brg).map(p => `<li><span class="brg" aria-hidden="true">✧</span><span class="pt">${esc(p.pk.title || '')}</span><p>${esc(p.pk.text || '')}</p></li>`).join('')}</ul>
   <div class="links"><button type="button" class="btn" data-act="signal">Send a signal ›</button></div>`;
 }
-function compassWord(b) { return ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(b / 22.5) % 16]; }
 function cardSignal() {
   const items = [];
   if (L.github) items.push(['GitHub', L.github, L.github.replace(/^https?:\/\/(www\.)?/, '')]);
@@ -1406,7 +1405,7 @@ function showHut(i) {
   const h = HUT[i]; if (!h) return;
   planets.forEach((p, k) => p.el.setAttribute('aria-pressed', k === i));
   const body = h.text || h.short || '';
-  hutDetail.innerHTML = `<h3>${esc(h.title || '')}</h3>${h.object ? `<p class="obj">${esc(h.object)}</p>` : ''}${body ? `<p>${esc(body)}</p>` : '<p>A small world, still being explored.</p>'}${h.text && h.short ? `<p style="margin-top:6px;font-style:italic">${esc(h.short)}</p>` : ''}`;
+  hutDetail.innerHTML = `<h3>${esc(h.title || '')}</h3>${body ? `<p>${esc(body)}</p>` : '<p>A small world, still being explored.</p>'}${h.text && h.short ? `<p style="margin-top:6px;font-style:italic">${esc(h.short)}</p>` : ''}`;
 }
 let beyondFocus = null;
 function openBeyond() {
