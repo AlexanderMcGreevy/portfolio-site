@@ -269,8 +269,7 @@ body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidde
 
 <header class="top">
   <nav class="esc" aria-label="Other versions">
-    <a href="index.html">← both doors</a>
-    <a href="../index.html">plain portfolio</a>
+    <a href="../index.html">← portfolio</a>
   </nav>
   <div class="tools">
     <button id="snd" type="button" aria-pressed="false">sound off</button>
@@ -3216,7 +3215,7 @@ function buildPlain() {
   const S = C.summit;
   h.push(`<h2>${esc(S.sub || S.headline)}</h2><p>${esc(S.lookingFor)}</p><ul>${li(S.peaks.map(k => `<strong>${esc(k.title)}</strong>: ${esc(k.text)}`))}</ul>`);
   h.push(`<h2>Contact</h2><p>${esc(C.contact.line)}</p><ul>${li([Lk.github && `<a href="${esc(Lk.github)}" target="_blank" rel="noopener">GitHub</a>`, Lk.linkedin && `<a href="${esc(Lk.linkedin)}" target="_blank" rel="noopener">LinkedIn</a>`, Lk.email && `<a href="mailto:${esc(Lk.email)}">${esc(Lk.email)}</a>`, Lk.resume && `<a href="../${esc(Lk.resume)}" target="_blank" rel="noopener">Resume (PDF)</a>`])}</ul>`);
-  h.push(`<p class="meta" style="margin-top:40px"><a href="index.html">← both doors</a> · <a href="../index.html">plain portfolio</a></p></div>`);
+  h.push(`<p class="meta" style="margin-top:40px"><a href="../index.html">← back to the portfolio</a></p></div>`);
   return h.join('');
 }
 const plainEl = $('#plain'), plainBtn = $('#plainBtn');

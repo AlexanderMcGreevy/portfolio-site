@@ -295,11 +295,16 @@ window.CONTENT = {
     signoff: 'Alexander'
   },
 
-  /* EXPERIENCES: the playful side, opened from the rotating terrain on the homepage (and its Play menu).
-     Add one entry per new experience; `img` is a 1200x630-ish preview, `soon: true` shows it greyed out. */
+  /* EXPERIENCES: the playful side. Each one is a small 3D world orbiting in the homepage hero (hero-orbit.js picks its
+     model by id, or by `model`), and a card in the Play section and its dialog. `img` is a 1200x630-ish preview,
+     `sub` is the one-line caption under the hero, `soon: true` shows it greyed out. */
   experiences: [
     { id: 'climb', title: 'The Climb', href: 'climb.html', img: 'img/og.jpg', tags: ['3D', 'scroll story', 'WebGL'],
-      blurb: 'Hike up Mt. Washington through my story: eight stops from the trailhead to the summit, a phone with my GitHub stats, and a tilt-shift diorama of the whole range.' }
+      blurb: 'Hike up Mt. Washington through my story: eight stops from the trailhead to the summit, a phone with my GitHub stats, and a tilt-shift diorama of the whole range.',
+      sub: 'Hike Mt. Washington through my story' },
+    { id: 'sigil', title: 'Sigil', href: 'magic/sigil.html', img: 'img/sigil-preview.jpg', tags: ['canvas', 'gestures', 'glyphs'],
+      blurb: 'A dark void you write into. Draw a glyph and its threads write that part of my story where you drew it; trace a project\'s seal to open it, combine glyphs, and find the ones that aren\'t in the legend.',
+      sub: 'Draw glyphs in the dark to summon my story' }
     /* The Wall is hidden for now (wall.html is still in the repo). To show it again, restore this entry:
     , { id: 'wall', title: 'The Wall', href: 'wall.html', img: 'img/wall-preview.jpg', tags: ['bouldering', 'game'],
       blurb: 'Climb an indoor bouldering problem one limb at a time. Grab the taped holds to uncover projects along the route.' } */

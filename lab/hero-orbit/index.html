@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hero orbit · mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0b0a;--card:#0f110f;--ink:#e8ece7;--mute:#8c968b;--soft:#c9d1c8;--line:rgba(160,255,170,.1);--line2:rgba(160,255,170,.18);--acc:#7cf29a;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.w{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line);font:500 12.5px/1 var(--mono);color:var(--mute)}
+.bar b{color:var(--ink);font-weight:600;margin-right:6px}
+.bar .grp{display:flex;gap:6px;align-items:center;margin-right:14px}
+.bar button{font:500 12.5px/1 var(--mono);background:none;border:1px solid var(--line2);color:var(--soft);padding:8px 11px;border-radius:4px;cursor:pointer}
+.bar button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);background:rgba(124,242,154,.06)}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center;padding:clamp(40px,8vh,96px) 0 28px}
+.pill{display:inline-flex;gap:8px;align-items:center;font:500 12px/1 var(--mono);color:var(--acc);border:1px solid var(--line2);padding:7px 11px;border-radius:99px}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+h1{font:600 clamp(36px,4.6vw,64px)/1.02 var(--mono);letter-spacing:-.05em;margin:22px 0 14px}h1 .p{color:var(--acc)}
+.tag{font:500 18px/1.4 var(--mono);color:var(--soft);margin:0 0 14px}.lede{color:var(--soft);max-width:520px;margin:0}
+.model{position:relative;aspect-ratio:4/3;width:100%}
+.model canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y;
+  background:radial-gradient(circle at 50% 70%,rgba(124,242,154,.1),rgba(124,242,154,0) 55%)}
+.cap{position:absolute;left:0;right:0;bottom:1%;text-align:center;font:500 12px/1.5 var(--mono);color:var(--mute);pointer-events:none}
+.cap .t{display:block;font:600 15px/1.3 var(--mono);color:var(--ink);transition:color .3s}
+.cap .t b{font-weight:500;margin-left:8px}
+.dots{display:flex;gap:7px;justify-content:center;margin-top:6px;pointer-events:auto}
+.dots button{width:9px;height:9px;padding:0;border-radius:50%;border:1px solid var(--mute);background:none;cursor:pointer}
+.dots button[aria-current=true]{background:var(--c,var(--acc));border-color:var(--c,var(--acc));box-shadow:0 0 8px var(--c,var(--acc))}
+.note{color:var(--mute);font-size:14px;max-width:760px;margin:6px 0 40px}
+.note b{color:var(--soft)}
+.pin{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;transition:opacity .4s}
+.pin i{position:absolute;display:block}
+.pin .d{left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#7cf29a}
+.pin .r{left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:1px solid #7cf29a;animation:pp 1.6s linear infinite}
+.pin .s{left:-.5px;top:-34px;width:1px;height:34px;background:rgba(232,236,231,.7)}
+.pin span{position:absolute;bottom:33px;left:0;transform:translateX(-50%);white-space:nowrap;padding:4px 7px;font:500 11px/1 var(--mono);color:#e8ece7;background:rgba(10,11,10,.85);border:1px solid rgba(124,242,154,.4)}
+@keyframes pp{from{transform:scale(.18);opacity:1}to{transform:scale(1);opacity:0}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);font:500 13px/1 var(--mono);background:var(--card);border:1px solid var(--line2);padding:12px 16px;border-radius:4px;opacity:0;transition:opacity .3s}
+.toast.on{opacity:1}
+@media (max-width:900px){.hero{grid-template-columns:1fr}.model{max-width:640px;margin:0 auto;aspect-ratio:16/11}}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="bar">
+    <div class="grp"><b>Sigil model</b><button data-m="relief" aria-pressed="true">A · glyph relief</button><button data-m="crystal">B · crystal</button><button data-m="monolith">C · monolith</button><button data-m="voxel">D · voxels</button><button data-m="circuit">E · circuit</button><button data-m="cube">F · glyph cube</button></div>
+    <div class="grp"><b>Orbit</b><button data-l="flat" aria-pressed="true">carousel</button><button data-l="tilted">tilted ring</button></div>
+  </div>
+  <header class="hero">
+    <div>
+      <span class="pill"><i></i>Open to co-ops and internships</span>
+      <h1><span class="p">&gt; </span>Alexander McGreevy</h1>
+      <p class="tag">Software Engineer</p>
+      <p class="lede">Mockup of the homepage hero: each interactive experience is its own small world, and they orbit each other. Drag to spin, click the front one to enter, click a back one to bring it round.</p>
+    </div>
+    <div class="model">
+      <canvas id="orbit" aria-label="Experiences orbiting each other"></canvas>
+      <div class="cap"><span class="t" id="ct"></span><span id="cs"></span><div class="dots" id="dots"></div></div>
+    </div>
+  </header>
+  <p class="note"><b>A · glyph relief</b> is the Sigil as terrain: the same kind of cut diorama as the range, but its relief is the glyph itself, a ring, a pentagram and an inner ring raised out of low dunes. <b>B · crystal</b> is a faceted crystal hovering over a grid plinth with the glyph circle traced on it in terminal green. <b>C · monolith</b> is a tapered slab on a plinth with glyphs cut into its faces. <b>D · voxels</b> builds the glyph from stacked, grid-lined blocks. <b>E · circuit</b> is a board whose traces form the pentagram and ring around a chip. <b>F · glyph cube</b> tumbles with one of the six section glyphs on each face and a wire cube turning inside. All of them use the range's shading, grid lines, strata and pin label. The carousel keeps them level; the tilted ring draws the orbit.</p>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../../data/hero-terrain.js"></script>
+<script src="orbit.js"></script>
+<script>
+const WD = HeroOrbit.worlds;
+let model = 'relief', layout = 'flat';
+const worlds = () => [WD.terrain(), WD[model]()];
+const ct = document.getElementById('ct'), cs = document.getElementById('cs'), dots = document.getElementById('dots'), toast = document.getElementById('toast');
+let lastFront = -1, pins = [];
+const orbit = HeroOrbit.mount(document.getElementById('orbit'), {
+  worlds: worlds(), layout,
+  onPick: w => { toast.textContent = 'would open ' + w.href; toast.classList.add('on'); setTimeout(() => toast.classList.remove('on'), 1600); },
+  onFrame: (w, i, all, marks) => {
+    const host = document.querySelector('.model');
+    (marks || []).forEach(m => { let el = pins[m.i]; if (!el) { el = pins[m.i] = document.createElement('div'); el.className = 'pin'; el.innerHTML = '<i class="r"></i><i class="s"></i><i class="d"></i><span></span>'; host.appendChild(el); }
+      if (el.dataset.t !== m.pin) { el.dataset.t = m.pin; el.querySelector('span').textContent = m.pin; }
+      el.style.transform = 'translate3d(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px,0)'; el.style.opacity = m.front > .6 ? 1 : 0; el.style.zIndex = m.front > .6 ? 2 : 1; });
+    if (i === lastFront && dots.children.length === all.length) return; lastFront = i;
+    ct.innerHTML = w.title + '<b style="color:' + w.accent + '">enter →</b>'; cs.textContent = w.sub;
+    dots.innerHTML = all.map((x, k) => '<button aria-label="' + x.title + '" style="--c:' + x.accent + '"' + (k === i ? ' aria-current="true"' : '') + '></button>').join('');
+    [...dots.children].forEach((b, k) => b.onclick = () => orbit.go(k));
+  }
+});
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { model = b.dataset.m; document.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); orbit.setWorlds(worlds()); lastFront = -1; pins.forEach(p => p && p.remove()); pins = []; });
+document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { layout = b.dataset.l; document.querySelectorAll('[data-l]').forEach(x => x.setAttribute('aria-pressed', x === b)); orbit.setLayout(layout); });
+</script>
+</body>
+</html>
