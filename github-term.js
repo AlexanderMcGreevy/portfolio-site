@@ -5,7 +5,7 @@
    GitHubTerm.mount(el) fills el with the terminal:
    - when it first scrolls into view it "types" five commands (year, weekly, streak, languages, all-time)
    - then it's live: the chips re-run a command, and visitors can type their own (help, year, weekly, streak,
-     langs, all, clear, or the full "gh stats --…" form)
+     langs, all, whoami, clear, or the full "gh stats --…" form); whoami turns a text bust of me that you can drag
    - hovering the weekly chart names the week
    - reduced motion prints everything at once; the space it needs is reserved up front, so nothing below jumps */
 (function () {
@@ -86,12 +86,12 @@
       all: { cmd: 'gh stats --all-time', run: () => [
         '  <b>' + fmt(s.all_time.commits.total) + '</b> commits <span class="m">·</span> <b>' + fmt(s.all_time.pull_requests.total) + '</b> pull requests',
         '  ' + fmt(s.stars) + ' stars <span class="m">·</span> ' + fmt(s.visitors) + ' profile visitors'] },
-      /* hidden: not in help or the chips. A phone scan of me (Scaniverse), ray-cast into text at 36 angles; it turns on
+      /* a phone scan of me (Scaniverse), ray-cast into ~100-column text at 36 angles, sized to fit the terminal; it turns on
          its own and you can drag it (or use the arrow keys) to turn it. Frames load the first time it's asked for */
       whoami: { cmd: 'whoami', pre: loadMe, run: () => ME ? ['<span class="art spin" role="img" tabindex="0" aria-label="A turning text portrait of me. Drag, or use the arrow keys, to turn it.">' + ME.frames[0] + '</span>', '',
-        '  <b>alexander mcgreevy</b>', '  <span class="m">a phone scan of me, drawn in text. drag to turn me. you found the hidden command.</span>']
+        '  <b>alexander mcgreevy</b>', ...(narrow ? ['  <span class="m">a phone scan of me, drawn in text.</span>', '  <span class="m">drag to turn me.</span>'] : ['  <span class="m">a phone scan of me, drawn in text. drag to turn me.</span>'])]
         : ['  <span class="a">couldn\'t reach the scan.</span> try again in a bit'] },
-      help: { cmd: 'help', run: () => { const a = '  commands: <b>year</b>  <b>weekly</b>  <b>streak</b>  <b>langs</b>  <b>all</b>  <b>clear</b>', b = '<span class="m">(or the full gh stats --… form)</span>';
+      help: { cmd: 'help', run: () => { const a = '  commands: <b>year</b>  <b>weekly</b>  <b>streak</b>  <b>langs</b>  <b>all</b>  <b>whoami</b>  <b>clear</b>', b = '<span class="m">(or the full gh stats --… form)</span>';
         return narrow ? [a, '  ' + b] : [a + '  ' + b]; } }
     };
     const ORDER = ['year', 'weekly', 'streak', 'langs', 'all'];
@@ -99,7 +99,12 @@
       if (stopSpin) stopSpin();
       const F = ME.frames, n = F.length, step = 360 / n;
       let a = 0, shown = -1, drag = null, last = performance.now(), auto = !reduced, resumeT = 0, raf = 0, seen = true, alive = true;
-      el.style.cursor = 'grab'; el.style.touchAction = 'pan-y'; el.style.userSelect = 'none'; el.style.display = 'inline-block'; el.style.paddingLeft = '2ch';
+      el.style.cursor = 'grab'; el.style.touchAction = 'pan-y'; el.style.userSelect = 'none'; el.style.display = 'block'; el.style.margin = '2px auto 0';
+      /* fit the whole bust to the terminal: at most 9.5px type (about 420px tall), shrinking on narrow screens */
+      const fit = () => { const cs = getComputedStyle(out), avail = out.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4,
+        fs = Math.max(2.5, Math.min(9.5, avail / (ME.w * .6)));
+        el.style.fontSize = fs.toFixed(2) + 'px'; el.style.lineHeight = (fs * 1.04).toFixed(2) + 'px'; el.style.width = (ME.w * .6 * fs).toFixed(1) + 'px'; };
+      fit(); addEventListener('resize', fit);
       const draw = () => { const i = ((Math.round(a / step) % n) + n) % n; if (i !== shown) { shown = i; el.textContent = F[i]; } };
       const tick = now => {
         raf = 0; if (!alive || !el.isConnected) return stop();
@@ -117,10 +122,10 @@
       el.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); a += e.key === 'ArrowRight' ? step : -step; pause(); draw(); });
       const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { seen = es.some(x => x.isIntersecting); if (seen) kick(); }) : null;
       if (io) io.observe(el);
-      function stop() { alive = false; clearTimeout(resumeT); if (raf) cancelAnimationFrame(raf); raf = 0; if (io) io.disconnect(); if (stopSpin === stop) stopSpin = null; }
+      function stop() { alive = false; clearTimeout(resumeT); removeEventListener('resize', fit); if (raf) cancelAnimationFrame(raf); raf = 0; if (io) io.disconnect(); if (stopSpin === stop) stopSpin = null; }
       stopSpin = stop; draw(); kick();
     }
-    chips.innerHTML = ORDER.map(k => '<button type="button" data-k="' + k + '">' + C[k].cmd.replace('gh stats ', '') + '</button>').join('') + '<button type="button" data-k="clear">clear</button>';
+    chips.innerHTML = ORDER.map(k => '<button type="button" data-k="' + k + '">' + C[k].cmd.replace('gh stats ', '') + '</button>').join('') + '<button type="button" data-k="whoami">whoami</button><button type="button" data-k="clear">clear</button>';
 
     /* the prompt at the bottom is a real input */
     const prompt = document.createElement('div'); prompt.className = 'line in';
