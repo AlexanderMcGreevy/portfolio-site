@@ -890,12 +890,13 @@ const ndc = new THREE.Vector2();
 function bindInput() {
   const el = renderer.domElement;
   let down = null;
-  el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
-  el.addEventListener('pointerup', e => {
-    if (!down) return;
-    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
-    if (moved > 6 || dt > 600) return;
-    clickAt((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  // a click is a strike unless it was the end of a drag (turning the statue)
+  el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+  el.addEventListener('click', e => {
+    const moved = down ? Math.hypot(e.clientX - down.x, e.clientY - down.y) : 0; down = null;
+    if (moved > 6) return;
+    const r = el.getBoundingClientRect();
+    clickAt(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   });
   $('again')?.addEventListener('click', () => location.reload());
   $('mute')?.addEventListener('click', () => { soundOn = !soundOn; $('mute').textContent = soundOn ? 'sound on' : 'sound off'; });
