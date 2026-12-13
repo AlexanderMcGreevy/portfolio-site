@@ -28,7 +28,7 @@ const dais = { x: 0, z: -6.2, hx: 1.4, hz: 1.2, h: 0.2 };
 staticBox(phys, scene, { x: dais.hx, y: dais.h / 2, z: dais.hz }, { x: dais.x, y: dais.h / 2, z: dais.z }, stoneMat('nero', { space: 'world' }), { material: phys.M.floor });
 {
   const len = 1.4, ang = Math.atan(dais.h / len), hl = Math.hypot(len, dais.h) / 2;
-  staticBox(phys, scene, { x: 0.7, y: 0.03, z: hl }, { x: 0, y: dais.h / 2 - 0.03, z: dais.z + dais.hz + len / 2 }, stoneMat('nero', { space: 'world' }), { rotX: -ang, material: phys.M.floor });
+  staticBox(phys, scene, { x: 0.7, y: 0.03, z: hl }, { x: 0, y: dais.h / 2 - 0.03, z: dais.z + dais.hz + len / 2 }, stoneMat('nero', { space: 'world' }), { rotX: ang, material: phys.M.floor }); // low end at +z
 }
 // exhibit plinths with little plaster busts along the side walls
 const exhibits = [[-5.2, -3.2], [-5.2, -6.8], [5.2, -3.2], [5.2, -6.8], [-2, -10], [2, -10]];

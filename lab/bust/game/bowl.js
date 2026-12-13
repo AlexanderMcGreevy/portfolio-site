@@ -14,6 +14,12 @@ floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -4); floor.receiveShad
 const len = LANE.z0 - LANE.z1, zc = (LANE.z0 + LANE.z1) / 2;
 const lane = staticBox(phys, scene, { x: LANE.hw, y: LANE.top / 2, z: len / 2 }, { x: 0, y: LANE.top / 2, z: zc }, stoneMat('lane', { space: 'world' }), { material: phys.M.floor, cast: false });
 const nero = stoneMat('nero', { space: 'world' }), carrara = stoneMat('carrara', { space: 'world' }), velvet = stoneMat('velvet');
+// the aiming arrows, inlaid in nero
+{
+  const tri = new THREE.Shape(); tri.moveTo(-0.022, 0); tri.lineTo(0.022, 0); tri.lineTo(0, -0.12);
+  const ag = new THREE.ShapeGeometry(tri), am = new THREE.MeshStandardMaterial({ color: 0x0b0a0b, roughness: 0.25 });
+  for (let i = -3; i <= 3; i++) { const m = new THREE.Mesh(ag, am); m.rotation.x = -Math.PI / 2; m.position.set(i * 0.13, LANE.top + 0.001, -4.5 - Math.abs(i) * 0.09); scene.add(m); }
+}
 // gutters are the floor; kickback walls outside them
 for (const s of [-1, 1]) {
   const gx = s * (LANE.hw + LANE.gutter / 2);

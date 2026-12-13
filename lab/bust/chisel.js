@@ -44,7 +44,7 @@ const BASE = Q.has('base') ? Q.get('base') === '1' : !!VAR.base;
 
 // ---------- renderer ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = VAR.exp ?? 0.95;
@@ -666,13 +666,13 @@ function frameCamera() {
   camera.position.set(0, homeTarget.y + homeDist * 0.12, homeDist);
   controls.update();
 }
-function resize() {
+function resize(e) {
   const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
   renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
   if (composer) composer.setSize(w, h);
   const px = h * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   if (dust) { dust.uScale.value = px; sparks.uScale.value = px; }
-  if (state === 'carving') frameCamera();
+  if (state === 'carving' && e !== 'dpr') frameCamera(); // a resolution change keeps your view
 }
 
 // ---------- picking ----------
@@ -914,8 +914,17 @@ function clickAt(x, y) {
 
 // ---------- loop ----------
 const clock = new THREE.Clock();
+// adaptive resolution: drop pixels when frames are slow, creep back up when there's headroom
+const MAX_DPR = Math.min(1.5, devicePixelRatio); let dpr = MAX_DPR, ema = 1 / 60, since = 0, good = 0;
+function govern(raw) {
+  if (raw > 0.25) return;
+  ema += (raw - ema) * 0.1; since += raw; if (since < 1) return; since = 0;
+  if (ema > 1 / 48 && dpr > 0.6) { dpr = Math.max(0.6, dpr - 0.2); good = 0; renderer.setPixelRatio(dpr); resize('dpr'); }
+  else if (ema < 1 / 57 && dpr < MAX_DPR && ++good >= 3) { dpr = Math.min(MAX_DPR, dpr + 0.1); good = 0; renderer.setPixelRatio(dpr); resize('dpr'); }
+}
 function loop() {
-  const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+  const raw = clock.getDelta(), dt = Math.min(0.05, raw), t = clock.elapsedTime;
+  govern(raw);
   if (state === 'falling' || state === 'down') updateFall(dt); else controls.update();
   chips.update(dt); dust.update(dt); sparks.update(dt);
   scene.traverse(o => { const u = o.material?.userData?.uTime; if (u) u.value = t; });

@@ -38,9 +38,9 @@ function buildHole(h) {
   for (const [px, pz] of h.columns || []) staticCylinder(phys, scene, 0.22, 2.6, { x: h.x + px, z: pz }, carrara);
   if (h.bump) {
     const { z0, z1, h: bh } = h.bump, run = 0.75, ang = Math.atan(bh / run), hl = Math.hypot(run, bh) / 2;
-    staticBox(phys, scene, { x: 0.8, y: 0.03, z: hl }, { x: h.x, y: bh / 2 - 0.03, z: z0 - run / 2 }, nero, { rotX: -ang, material: phys.M.floor });
+    staticBox(phys, scene, { x: 0.8, y: 0.03, z: hl }, { x: h.x, y: bh / 2 - 0.03, z: z0 - run / 2 }, nero, { rotX: ang, material: phys.M.floor });
     staticBox(phys, scene, { x: 0.8, y: bh / 2, z: (z0 - z1) / 2 - run }, { x: h.x, y: bh / 2, z: (z0 + z1) / 2 }, nero, { material: phys.M.floor });
-    staticBox(phys, scene, { x: 0.8, y: 0.03, z: hl }, { x: h.x, y: bh / 2 - 0.03, z: z1 + run / 2 }, nero, { rotX: ang, material: phys.M.floor });
+    staticBox(phys, scene, { x: 0.8, y: 0.03, z: hl }, { x: h.x, y: bh / 2 - 0.03, z: z1 + run / 2 }, nero, { rotX: -ang, material: phys.M.floor });
   }
   // the cup: a dark hole with a brass rim and a little velvet flag
   const cx = h.x + h.cup[0], cz = h.cup[1];

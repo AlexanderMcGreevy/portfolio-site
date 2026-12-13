@@ -30,9 +30,7 @@ const STONES = {
       vec3 base = mix(vec3(0.93,0.92,0.89), vec3(0.97,0.96,0.94), fbm(p*11.0));
       return mix(base, vec3(0.42,0.43,0.45), clamp(vein,0.,1.)); }` },
   plaster: { rough: 0.95, glsl: `vec3 stone(vec3 p, inout float r){ return vec3(0.9,0.89,0.86)*(0.97+0.05*vnoise(p*300.0)); }` },
-  wall: { rough: 0.95, glsl: `vec3 stone(vec3 p, inout float r){
-      vec3 c = vec3(0.78,0.74,0.68)*(0.96+0.06*fbm(p*4.0));
-      return p.y < 0.32 ? vec3(0.16,0.14,0.13)*(0.9+0.2*fbm(p*8.0)) : c; }` }, // dado rail colour below 32 cm
+  wall: { rough: 0.95, glsl: `vec3 stone(vec3 p, inout float r){ return vec3(0.78,0.74,0.68)*(0.95+0.08*fbm(p*4.0)); }` }, // painted plaster
   nero: { rough: 0.2, coat: 0.9, glsl: `vec3 stone(vec3 p, inout float r){
       float v = abs(sin((p.x*1.6-p.y*1.1+p.z*0.9)*7.0 + fbm(p*2.6)*11.0));
       vec3 c = mix(vec3(0.02,0.02,0.022), vec3(0.05,0.045,0.05), fbm(p*9.0));
@@ -49,87 +47,137 @@ const STONES = {
       float grout = smoothstep(0.004, 0.012, e);
       r = mix(0.7, 0.18, grout);
       return mix(vec3(0.3,0.28,0.25), col, grout); }` },
-  lane: { rough: 0.15, coat: 1.0, glsl: `vec3 stone(vec3 p, inout float r){
-      // long polished marble boards, with the aiming arrows inlaid in nero
+  lane: { rough: 0.15, glsl: `vec3 stone(vec3 p, inout float r){
       float board = floor(p.x / 0.105);
-      float n = fbm(vec3(p.x*20.0, p.y, p.z*0.6) + board*3.1);
+      float n = fbm(vec3(p.x*20.0, 0.0, p.z*0.6) + board*3.1);
       vec3 c = mix(vec3(0.92,0.9,0.86), vec3(0.84,0.82,0.78), n) * (0.97 + 0.05*h3(vec3(board)));
-      float seam = smoothstep(0.0, 0.004, abs(fract(p.x/0.105)-0.5)*0.105*2.0 - 0.0);
-      c *= mix(0.86, 1.0, smoothstep(0.0015, 0.004, min(fract(p.x/0.105), 1.0-fract(p.x/0.105))*0.105));
-      float az = -p.z - 4.6; float ax = abs(p.x);
-      float arrow = step(0.0, az) * step(az, 0.12) * step(ax, 0.42) * step(abs(mod(ax+0.0525, 0.21) - 0.105), 0.03 - az*0.2);
-      return mix(c, vec3(0.05,0.045,0.05), arrow); }` },
+      return c * mix(0.86, 1.0, smoothstep(0.0015, 0.004, min(fract(p.x/0.105), 1.0-fract(p.x/0.105))*0.105)); }` },
   brass: { rough: 0.3, metal: 1, glsl: `vec3 stone(vec3 p, inout float r){ return vec3(0.95,0.72,0.36)*(0.9+0.1*fbm(p*30.0)); }` },
   velvet: { rough: 0.9, glsl: `vec3 stone(vec3 p, inout float r){ return vec3(0.42,0.04,0.07)*(0.85+0.2*fbm(p*40.0)); }` },
   felt: { rough: 1.0, glsl: `vec3 stone(vec3 p, inout float r){ return vec3(0.18,0.36,0.22)*(0.9+0.15*vnoise(p*500.0)); }` },
 };
-let seq = 0;
-// space: 'object' (pattern sticks to the mesh) or 'world'
-export function stoneMat(kind, { space = 'object', map = null, detail = 0, caps = false, scale = 1, emissive = null } = {}) {
+// Every stone pattern above is computed ONCE into a texture when first used, then drawn as a plain textured
+// surface. (Running those noise functions per pixel per frame was what made the games crawl.)
+let RENDERER = null;
+const TEX = {};
+const PLAIN = { plaster: { color: 0xe6e3dc, rough: 0.95 }, velvet: { color: 0x6b0a12, rough: 0.9 }, brass: { color: 0xe0a84e, rough: 0.3, metal: 1 }, felt: { color: 0x2e5c38, rough: 1 } };
+const PATCH = 3; // metres of stone per texture repeat
+const QSCENE = new THREE.Scene(), QCAM = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const QUAD = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); QUAD.frustumCulled = false; QSCENE.add(QUAD);
+const FS_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+function target(w, h, { mips = true, wrap = THREE.MirroredRepeatWrapping } = {}) {
+  const rt = new THREE.WebGLRenderTarget(w, h, { colorSpace: THREE.SRGBColorSpace, depthBuffer: false, generateMipmaps: mips,
+    minFilter: mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: wrap, wrapT: wrap });
+  rt.texture.anisotropy = Math.min(8, RENDERER.capabilities.getMaxAnisotropy());
+  return rt;
+}
+function draw(scene, cam, rt, clear = true) {
+  const prev = RENDERER.getRenderTarget(), cc = RENDERER.getClearColor(new THREE.Color()), ca = RENDERER.getClearAlpha();
+  RENDERER.setRenderTarget(rt); RENDERER.setClearColor(0x000000, 0); if (clear) RENDERER.clear();
+  RENDERER.render(scene, cam);
+  RENDERER.setRenderTarget(prev); RENDERER.setClearColor(cc, ca);
+}
+function fsMat(frag, uniforms = {}) { return new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false }); }
+const TILES_MAIN = `
+  vec2 q = vUv*4.0; vec2 c = floor(q); vec2 f = fract(q);
+  float checker = mod(c.x + c.y, 2.0);
+  vec3 p = vec3(f.x*0.6, 0.0, f.y*0.6) + vec3(hh(c)*13.0, 0.0, hh(c+7.0)*17.0);   // each tile is its own slab
+  float n = fbm(p*2.5);
+  float v = abs(sin((p.x*1.3+p.z*2.1)*7.0 + n*9.0));
+  vec3 white = mix(mix(vec3(0.90,0.89,0.86), vec3(0.95,0.94,0.92), fbm(p*9.0)), vec3(0.5,0.5,0.52), pow(1.0-v,10.0)*0.6);
+  vec3 black = mix(vec3(0.035,0.033,0.037), vec3(0.62,0.6,0.56), pow(1.0-v,16.0)*0.45);
+  col = mix(white, black, checker);
+  float e = min(min(f.x,1.-f.x), min(f.y,1.-f.y));
+  col = mix(vec3(0.3,0.28,0.25), col, smoothstep(0.004, 0.012, e));`;
+function bakeStone(kind) {
+  if (TEX[kind]) return TEX[kind];
+  const S = STONES[kind], tiles = kind === 'tiles', size = tiles || kind === 'carrara' ? 2048 : 1024;
+  const rt = target(size, size, { wrap: THREE.RepeatWrapping });
+  const m = fsMat(`varying vec2 vUv; ${NOISE} ${S.glsl}
+    float hh(vec2 c){ return fract(sin(dot(c, vec2(127.1,311.7)))*43758.5453); }
+    void main(){ float r = 0.5; vec3 col;
+      ${tiles ? TILES_MAIN : `// wrap the patch around a closed loop in 3D so the texture tiles with no seam and no mirroring
+        vec2 a = vUv*6.2831853; float R = ${PATCH}.0/6.2831853*2.5;
+        col = stone(R*vec3(cos(a.x), sin(a.x) + cos(a.y), sin(a.y)) + vec3(3.1, 0.0, 1.7), r);`}
+      gl_FragColor = vec4(col, 1.0); }`);
+  QUAD.material = m; draw(QSCENE, QCAM, rt); m.dispose();
+  return (TEX[kind] = rt.texture);
+}
+// bake a stone onto a mesh's own UVs (the head), with the photo pressed in, then bleed the edges so seams don't show
+function bakeUV(geo, kind, photo, detail, size = 2048) {
   const S = STONES[kind];
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: S.rough ?? 0.4, metalness: S.metal ?? 0, clearcoat: S.coat ?? 0, clearcoatRoughness: 0.25, side: caps ? THREE.DoubleSide : THREE.FrontSide });
-  if (emissive) { m.emissive = new THREE.Color(emissive); m.emissiveIntensity = 0.6; }
-  const key = 'kit-' + kind + '-' + (seq++);
-  m.customProgramCacheKey = () => key;
-  m.onBeforeCompile = sh => {
-    sh.uniforms.uScale = { value: scale }; sh.uniforms.uPhoto = { value: map }; sh.uniforms.uDetail = { value: map ? detail : 0 };
-    const defs = `#define SPACE_${space.toUpperCase()}\n${map ? '#define HAS_PUV\n' : ''}${caps ? '#define CAPS\n' : ''}`;
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\n${defs}varying vec3 vO; varying vec2 vPUv;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        #ifdef SPACE_WORLD
-          vec4 wq = vec4(transformed, 1.0);
-          #ifdef USE_INSTANCING
-          wq = instanceMatrix * wq;
-          #endif
-          vO = (modelMatrix * wq).xyz;
-        #else
-          vO = position;
-        #endif
-        #ifdef HAS_PUV
-          vPUv = uv;
-        #endif`);
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\n${defs}
-        varying vec3 vO; varying vec2 vPUv; uniform float uScale; float gRough;
-        uniform sampler2D uPhoto; uniform float uDetail;
-        ${NOISE}
-        ${S.glsl}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        gRough = roughness; diffuseColor.rgb = stone(vO*uScale, gRough);
-        #ifdef HAS_PUV
-        if(uDetail>0.0 && gl_FrontFacing){
-          vec3 t = texture2D(uPhoto, vPUv, 1.0).rgb; float l = dot(t, vec3(0.3,0.59,0.11));
-          vec3 tb = texture2D(uPhoto, vPUv, 4.0).rgb; float lb = dot(tb, vec3(0.3,0.59,0.11));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uPhoto: { value: photo }, uDetail: { value: photo ? detail : 0 } }, side: THREE.DoubleSide, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec3 vO; varying vec2 vUv; void main(){ vO = position; vUv = uv; gl_Position = vec4(uv*2.0-1.0, 0., 1.); }',
+    fragmentShader: `varying vec3 vO; varying vec2 vUv; uniform sampler2D uPhoto; uniform float uDetail; ${NOISE} ${S.glsl}
+      void main(){ float r = 0.5; vec3 c = stone(vO, r);
+        if(uDetail > 0.0){
+          float l = dot(texture2D(uPhoto, vUv, 1.0).rgb, vec3(0.3,0.59,0.11));
+          float lb = dot(texture2D(uPhoto, vUv, 4.0).rgb, vec3(0.3,0.59,0.11));
           float hp = clamp((l - lb)*2.4 + 0.5, 0.0, 1.0);
-          float k = clamp(0.74 + 0.52*hp, 0.62, 1.12) * mix(0.9, 1.0, smoothstep(0.05, 0.45, lb));
-          diffuseColor.rgb *= mix(1.0, k, uDetail);
+          c *= mix(1.0, clamp(0.74 + 0.52*hp, 0.62, 1.12) * mix(0.9, 1.0, smoothstep(0.05, 0.45, lb)), uDetail);
         }
-        #endif`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = gRough;`)
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        #ifdef CAPS
-        if(!gl_FrontFacing){ // the broken neck: a flat, unlit-ish cut face
-          reflectedLight.directDiffuse = diffuseColor.rgb*0.62; reflectedLight.indirectDiffuse = vec3(0.);
-          reflectedLight.directSpecular = vec3(0.); reflectedLight.indirectSpecular = vec3(0.);
-          #ifdef USE_CLEARCOAT
-          clearcoatSpecularDirect = vec3(0.); clearcoatSpecularIndirect = vec3(0.);
-          #endif
-        }
-        #endif`);
-  };
+        gl_FragColor = vec4(c, 1.0); }`,
+  });
+  const sc = new THREE.Scene(), mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; sc.add(mesh);
+  let a = target(size, size, { mips: false, wrap: THREE.ClampToEdgeWrapping }), b = target(size, size, { mips: false, wrap: THREE.ClampToEdgeWrapping });
+  draw(sc, QCAM, a);
+  const dil = fsMat(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px;
+    void main(){ vec4 c = texture2D(t, vUv); if(c.a > 0.5){ gl_FragColor = c; return; }
+      vec4 s = vec4(0.);
+      for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++){ vec4 n = texture2D(t, vUv + vec2(float(x),float(y))*px); if(n.a > 0.5) s += vec4(n.rgb, 1.); }
+      gl_FragColor = s.a > 0. ? vec4(s.rgb/s.a, 1.) : vec4(0.); }`, { t: { value: null }, px: { value: new THREE.Vector2(1 / size, 1 / size) } });
+  QUAD.material = dil;
+  for (let i = 0; i < 6; i++) { dil.uniforms.t.value = a.texture; draw(QSCENE, QCAM, b); [a, b] = [b, a]; }
+  const out = target(size, size, { wrap: THREE.ClampToEdgeWrapping });
+  dil.uniforms.t.value = a.texture; draw(QSCENE, QCAM, out);
+  a.dispose(); b.dispose(); m.dispose(); dil.dispose();
+  return out.texture;
+}
+const CAPS = sh => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    if(!gl_FrontFacing){ // the broken neck: a flat cut face
+      reflectedLight.directDiffuse = diffuseColor.rgb*0.62; reflectedLight.indirectDiffuse = vec3(0.);
+      reflectedLight.directSpecular = vec3(0.); reflectedLight.indirectSpecular = vec3(0.);
+    }`);
+};
+// space 'world': UVs are re-projected from world position when the app starts (static things),
+// 'object': the geometry's own UVs. `map` (a texture already baked onto the mesh's UVs) skips the stone bake.
+export function stoneMat(kind, { space = 'object', map = null, caps = false, emissive = null } = {}) {
+  const S = STONES[kind] || {}, P = PLAIN[kind];
+  const m = new THREE.MeshStandardMaterial({ color: P ? P.color : 0xffffff, roughness: P ? P.rough : (S.rough ?? 0.4), metalness: P ? (P.metal ?? 0) : (S.metal ?? 0), side: caps ? THREE.DoubleSide : THREE.FrontSide });
+  if (!P) m.map = map || bakeStone(kind);
+  if (emissive) { m.emissive = new THREE.Color(emissive); m.emissiveIntensity = 0.6; }
+  if (caps) m.onBeforeCompile = CAPS;
+  if (space === 'world' && !P) m.userData.patch = kind === 'tiles' ? 2.4 : PATCH;
   return m;
+}
+// box-project world position into UVs (metres / patch), so stone is the same scale on every wall and plinth
+export function worldUV(mesh, patch) {
+  const g = mesh.geometry; if (!g.attributes.uv || !g.attributes.normal) return;
+  mesh.updateMatrixWorld(true);
+  const P = g.attributes.position, N = g.attributes.normal, UV = g.attributes.uv;
+  const nm = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld), v = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i).applyMatrix4(mesh.matrixWorld); n.fromBufferAttribute(N, i).applyMatrix3(nm);
+    const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+    if (ay >= ax && ay >= az) UV.setXY(i, v.x / patch, v.z / patch);
+    else if (ax >= az) UV.setXY(i, v.z / patch, v.y / patch);
+    else UV.setXY(i, v.x / patch, v.y / patch);
+  }
+  UV.needsUpdate = true;
 }
 
 // ---------- app (renderer, museum light, loop) ----------
 export function createApp({ bg = ['#3d3832', '#0e0c0a'], exposure = 0.85, env = 0.28, fov = 45, fog = null } = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  RENDERER = renderer;
+  const MAX_DPR = Math.min(1.5, devicePixelRatio); let dpr = MAX_DPR;
+  renderer.setPixelRatio(dpr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = exposure;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   document.body.prepend(renderer.domElement);
   const scene = new THREE.Scene();
   const c = document.createElement('canvas'); c.width = 600; c.height = 750;
@@ -142,7 +190,7 @@ export function createApp({ bg = ['#3d3832', '#0e0c0a'], exposure = 0.85, env = 
   scene.environmentIntensity = env;
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.03, 80);
   const key = new THREE.DirectionalLight(0xfff1e0, 3.0);
-  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+  key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
   Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 14 });
   scene.add(key, key.target);
   const fill = new THREE.DirectionalLight(0xffe6cc, 0.4); fill.position.set(4, 3, 5); scene.add(fill);
@@ -163,15 +211,26 @@ export function createApp({ bg = ['#3d3832', '#0e0c0a'], exposure = 0.85, env = 
   };
   addEventListener('resize', resize); resize();
   const clock = new THREE.Clock();
+  // adaptive resolution: if frames are slow, render fewer pixels; creep back up when there's headroom
+  let ema = 1 / 60, since = 0, good = 0;
+  const govern = dt => {
+    ema += (dt - ema) * 0.1; since += dt;
+    if (since < 1) return; since = 0;
+    if (ema > 1 / 48 && dpr > 0.6) { dpr = Math.max(0.6, dpr - 0.2); good = 0; renderer.setPixelRatio(dpr); resize(); }
+    else if (ema < 1 / 57 && dpr < MAX_DPR && ++good >= 3) { dpr = Math.min(MAX_DPR, dpr + 0.1); good = 0; renderer.setPixelRatio(dpr); resize(); }
+  };
   app.start = () => {
+    scene.traverse(o => { if (o.isMesh && o.material?.userData?.patch) worldUV(o, o.material.userData.patch); });
     const loop = () => {
-      const dt = Math.min(0.05, clock.getDelta()); app.t += dt;
+      const raw = clock.getDelta(), dt = Math.min(0.05, raw); app.t += dt;
       for (const f of app.frame) f(dt, app.t);
       renderer.render(scene, camera);
+      if (raw < 0.25) govern(raw);
       requestAnimationFrame(loop);
     };
     resize(); loop();
   };
+  app.dpr = () => dpr;
   // fixed-step for tests when the tab is hidden
   app.sim = (sec, dt = 1 / 60) => { for (let t = 0; t < sec; t += dt) { app.t += dt; for (const f of app.frame) f(dt, app.t); } };
   return app;
@@ -209,6 +268,7 @@ function crop(geo, test) {
 // head: geometry centred on its centre of mass; shoulders: in plinth space (plinth top at PLINTH.h)
 export async function loadBust(url = '../model/bust.glb') {
   const { geo, map } = bake(await loadGltf(url));
+  const tex = bakeUV(geo, 'carrara', map, 0.7);
   const head = crop(geo, (x, y) => y > NECK);
   const shoulders = crop(geo, (x, y) => y <= NECK && inBust(x, y));
   // centre of mass of the head's vertices that are actually used
@@ -218,10 +278,14 @@ export async function loadBust(url = '../model/bust.glb') {
   const d = []; for (const i of used) d.push(Math.hypot(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])); // already centred
   d.sort((a, b) => a - b);
   shoulders.translate(0, PLINTH.h - 0.004 - CUT, 0);
-  return { head, shoulders, map, com, radius: d[Math.floor(d.length * 0.55)] };
+  return { head, shoulders, map, tex, com, radius: d[Math.floor(d.length * 0.55)] };
 }
 // little plaster busts (the low-poly scan) for pins and exhibits, scaled to `height` (base on y = 0)
-export async function loadMiniBust(height = 0.3, url = '../../scan/model/greevy-lowpoly.glb') {
+const miniCache = {};
+export function loadMiniBust(height = 0.3, url = '../../scan/model/greevy-lowpoly.glb') {
+  return (miniCache[height + url] ||= miniBust(height, url));
+}
+async function miniBust(height, url) {
   const { geo } = bake(await loadGltf(url));
   const g = crop(geo, (x, y) => inBust(x, y));
   g.computeBoundingBox(); const b = g.boundingBox;
@@ -232,14 +296,14 @@ export async function loadMiniBust(height = 0.3, url = '../../scan/model/greevy-
 }
 
 export function makeHead(bust) {
-  const m = new THREE.Mesh(bust.head, stoneMat('carrara', { map: bust.map, detail: 0.7, caps: true }));
+  const m = new THREE.Mesh(bust.head, stoneMat('carrara', { map: bust.tex, caps: true }));
   m.castShadow = m.receiveShadow = true;
   return m;
 }
 // the plinth with the shoulders still on it, where every game starts
 export function makePedestal(bust) {
   const g = new THREE.Group();
-  const mat = stoneMat('carrara', { scale: 1.7 });
+  const mat = stoneMat('carrara');
   const sx = PLINTH.w / 0.44, sz = PLINTH.d / 0.34, top = PLINTH.h - 0.004;
   const parts = [
     [new THREE.BoxGeometry(0.44 * sx, 0.045, 0.34 * sz), top - 0.0225 + 0.004],
@@ -248,8 +312,8 @@ export function makePedestal(bust) {
     [new THREE.BoxGeometry(0.30 * sx, 0.07, 0.26 * sz), 0.035],
   ];
   for (const [geo, y] of parts) { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = m.receiveShadow = true; g.add(m); }
-  const sh = new THREE.Mesh(bust.shoulders, stoneMat('carrara', { map: bust.map, detail: 0.7, caps: true }));
-  sh.castShadow = sh.receiveShadow = true; g.add(sh);
+  const sh = new THREE.Mesh(bust.shoulders, stoneMat('carrara', { map: bust.tex, caps: true }));
+  sh.castShadow = false; sh.receiveShadow = true; g.add(sh); // static: not worth 50k triangles in every shadow pass
   return g;
 }
 
@@ -332,8 +396,10 @@ export class Particles {
     const m = new THREE.ShaderMaterial({
       uniforms: { uScale: this.uScale },
       vertexShader: `attribute float size; attribute float alpha; attribute vec3 pcol; varying float vA; varying vec3 vC; uniform float uScale;
-        void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv;
-          gl_PointSize = max(1.0, size*uScale/(-mv.z)); vA = alpha; vC = pcol; }`,
+        void main(){ vA = alpha; vC = pcol;
+          if(alpha <= 0.002){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; } // dead: skip entirely
+          vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv;
+          gl_PointSize = min(256.0, max(1.0, size*uScale/(-mv.z))); }`,
       fragmentShader: `varying float vA; varying vec3 vC;
         void main(){ float d = length(gl_PointCoord-0.5)*2.0; float a = pow(max(0.,1.0-d),1.5) * vA;
           if(a<0.004) discard; gl_FragColor = vec4(vC, a);
@@ -362,6 +428,8 @@ export class Particles {
   }
   update(dt) {
     this.uScale.value = this.app.pxScale || 500;
+    if (this.idle && this.i === this.lastI) return;
+    this.lastI = this.i; let alive = 0;
     for (let i = 0; i < this.cap; i++) {
       if (this.life[i] <= 0) { this.alpha[i] = 0; continue; }
       this.life[i] -= dt;
@@ -371,8 +439,9 @@ export class Particles {
       if (this.pos[i * 3 + 1] < 0) { this.pos[i * 3 + 1] = 0; this.vel[i * 3 + 1] *= -0.2; }
       this.size[i] += this.grow[i] * dt;
       const t = this.life[i] / this.max[i];
-      this.alpha[i] = this.a0[i] * Math.min(1, t * 2.2) * Math.min(1, (1 - t) * 12);
+      this.alpha[i] = this.a0[i] * Math.min(1, t * 2.2) * Math.min(1, (1 - t) * 12); alive++;
     }
+    this.idle = alive === 0;
     const a = this.points.geometry.attributes;
     a.position.needsUpdate = a.size.needsUpdate = a.alpha.needsUpdate = a.pcol.needsUpdate = true;
   }
@@ -413,6 +482,9 @@ export function sfx(kind, p = 1) {
     case 'sink': tone(a, t, 0.15, 'sine', 520, 0.2, 0.5); tone(a, t + 0.12, 0.6, 'sine', 784, 0.12); tone(a, t + 0.24, 0.8, 'sine', 1046, 0.1); break;
     case 'win': [523, 659, 784, 1046].forEach((f, i) => tone(a, t + i * 0.11, 0.9, 'sine', f, 0.08)); break;
     case 'roll': noise(a, t, 0.25, 'lowpass', 300, 0.5, 0.05 * p); break;
+    case 'glass': noise(a, t, 0.6, 'highpass', 3500, 0.6, 0.5); noise(a, t, 0.25, 'bandpass', 6000, 2, 0.3); [2637, 3520, 4186, 3136].forEach((f, i) => tone(a, t + 0.03 * i + Math.random() * 0.05, 0.3, 'sine', f * j, 0.05)); break;
+    case 'fail': tone(a, t, 0.7, 'triangle', 330, 0.12, 0.4); tone(a, t + 0.15, 0.7, 'triangle', 247, 0.1, 0.4); break;
+    case 'land': tone(a, t, 0.2, 'sine', 120 * j, 0.35 * p, 0.6); noise(a, t, 0.1, 'lowpass', 900, 0.7, 0.2 * p); break;
   }
 }
 

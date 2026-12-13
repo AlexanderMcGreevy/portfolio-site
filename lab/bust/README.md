@@ -13,10 +13,13 @@ How the carving works: an unsigned distance field to the bust surface is built o
 
 ## Games (`game/`)
 
-What happens after the head falls off. These are three comedic mockups, and each opens with the Carrara head bonking down next to its plinth:
+What happens after the head falls off. These are four comedic mockups, and each opens with the Carrara head bonking down next to its plinth:
 
 - `roll.html` **Gallery Run**: roll around a sculpture hall collecting 12 bits of your face against the clock.
 - `golf.html` **Head Golf**: three holes of museum mini golf. Drag back and let go.
 - `bowl.html` **Bust Bowling**: you're the ball, and ten tiny plaster busts of you are the pins. Five frames.
+- `slope.html` **Out the Window**: roll through the gallery window onto an endless marble slide (in the style of Slope). It uses its own lightweight movement instead of cannon-es.
 
 `game/kit.js` is shared by all three: the head (split from `model/bust.glb` at the neck), the materials, cannon-es physics (the head is a sphere as far as physics knows), dust, sounds and the head's speech bubble. Add `?sound=0` to mute. The chisel page's end screen links to the three games.
+
+Performance: every marble or stone pattern is computed once into a texture at load (`bakeStone` / `bakeUV` in `kit.js`), then drawn as a plain textured surface. Computing it per pixel every frame was what made the games run at about 7 fps. Resolution is capped at 1.5× and drops automatically if frames get slow. Each game measured about 3–9 ms of rendering per frame at 2160×1350.
