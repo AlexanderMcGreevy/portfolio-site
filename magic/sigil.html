@@ -2528,7 +2528,7 @@ function buildCaster(cx, cy, half, src) {
   const S = SECRET.star;
   const app = new App('caster', { color: S.color, rgb: S.rgb, pi: S.pi, x: cx, y: cy, solid: false, label: 'The caster: me, from a phone scan, called up out of the star' });
   const room = wyOf(H - legendH) - wyOf(TOP);
-  const hgt = clamp(half * 3.2, 240, room * .84), foot = hgt * .44;
+  const hgt = Math.max(140, clamp(half * 3.2, 240, room * .84)), foot = hgt * .44;   /* never below 140: a squashed window still gets a figure (and positive radii) */
   app.grow(-hgt * .4, -hgt, hgt * .4, foot + hgt * .1);
   app.ready = false; app.t0 = now(); app.Td = 1e9;
   const GATHER = RM ? 0 : 1.7, HOLD = RM ? 7 : 4.6, DIS = RM ? .01 : 2.8, LIFE = 1.7;
