@@ -13,7 +13,7 @@ How the carving works: an unsigned distance field to the bust surface is built o
 
 ## Games (`game/`)
 
-What happens after the head falls off. These are nine comedic mockups. The first four open with the Carrara head bonking down next to its plinth; the rest take it outside:
+What happens after the head falls off. These are thirteen comedic mockups. The first four open with the Carrara head bonking down next to its plinth; the rest take it outside:
 
 - `roll.html` **Gallery Run**: roll around a sculpture hall collecting 12 bits of your face against the clock.
 - `golf.html` **Head Golf**: three holes of museum mini golf. Drag back and let go.
@@ -24,6 +24,10 @@ What happens after the head falls off. These are nine comedic mockups. The first
 - `hoops.html` **Head Hoops**: flick the head at a basketball hoop. Ten shots; the hoop moves after a few makes.
 - `whack.html` **Whack-a-Head**: bonk the little plaster heads popping out of a lawn, not the gnome. Thirty seconds.
 - `stack.html` **Plinth Stack**: drop sliding marble slabs to build the head a new plinth; overhang is sliced off.
+- `plinko.html` **Head Plinko**: drop the head down a peg board; the jackpot slots on the edges win A BODY.
+- `pinball.html` **Head Pinball**: the head is the ball, tiny busts are the bumpers, light H-E-A-D. Hand-rolled 2D physics.
+- `fling.html` **Fling It**: throw the head around a china shop for 45 seconds and run up the bill (cannon-es).
+- `sisyphus.html` **Sisyphus**: push the head up a Greek hill against a stamina bar; reach the temple and more hill appears.
 
 The plan is for the chosen game(s) to become their own page, like `magic/` or the Climb.
 

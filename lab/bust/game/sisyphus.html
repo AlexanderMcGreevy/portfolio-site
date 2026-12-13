@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sisyphus</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Cormorant+Garamond:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="game.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+}}
+</script>
+</head>
+<body>
+<div id="msg">finding a hill…</div>
+<div id="hud"><div class="title">Sisyphus</div><div class="stats"><div><b id="height">0</b><span>metres up</span></div><div><b id="best">0</b><span>best</span></div><div><b id="tries">1</b><span>attempt</span></div></div></div>
+<div id="help">hold (mouse, touch or space) to push · let go and it rolls back · rest on the flat bits</div>
+<div id="toast"></div>
+<div id="card" hidden></div>
+<div class="meter on" id="meter"><i></i></div>
+<a id="back" href="./">← games</a>
+<script type="module" src="sisyphus.js"></script>
+</body>
+</html>
