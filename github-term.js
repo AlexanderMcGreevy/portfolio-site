@@ -16,6 +16,25 @@
   const date = s => new Date(s + 'T12:00:00Z');
   const day = d => MON[d.getUTCMonth()] + ' ' + d.getUTCDate();
   const yr = d => '’' + String(d.getUTCFullYear()).slice(2);
+  const ME = [
+    "                   %##**",
+    "                ##@@@%%=-;",
+    "               #%@@@@@%+--",
+    "               +%@@@@%#+-:.",
+    "              ==*%@%##*+=,.",
+    "              -=#*;:;=,,....",
+    "              ++#@@#%@--=;,",
+    "               +*+;--;,;;,",
+    "                -----;,.,.",
+    "                =:-*+:,..",
+    "              =#*=;:,...:-",
+    "            ++.*#*+=:.,,,--,",
+    "           ++;,=*+==-;:.,;;..",
+    "        +++++.+==+*+=-----:..--",
+    "     +**+=;-:;*+=--;;-;;;;;..:----:",
+    "   +*****-;+++*+==---;;----.-,;----.",
+    "  +++**+:.==++*+++==---==*=,+;-;-;=.."
+  ];
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   async function load() {
@@ -83,6 +102,9 @@
       all: { cmd: 'gh stats --all-time', run: () => [
         '  <b>' + fmt(s.all_time.commits.total) + '</b> commits <span class="m">·</span> <b>' + fmt(s.all_time.pull_requests.total) + '</b> pull requests',
         '  ' + fmt(s.stars) + ' stars <span class="m">·</span> ' + fmt(s.visitors) + ' profile visitors'] },
+      /* hidden: not in help or the chips. A phone scan of me (Scaniverse), ray-cast into text */
+      whoami: { cmd: 'whoami', run: () => [...ME.map(l => '<span class="art">  ' + l + '</span>'), '',
+        '  <b>alexander mcgreevy</b>', '  <span class="m">a phone scan of me, drawn in text. you found the hidden command.</span>'] },
       help: { cmd: 'help', run: () => { const a = '  commands: <b>year</b>  <b>weekly</b>  <b>streak</b>  <b>langs</b>  <b>all</b>  <b>clear</b>', b = '<span class="m">(or the full gh stats --… form)</span>';
         return narrow ? [a, '  ' + b] : [a + '  ' + b]; } }
     };
@@ -125,7 +147,7 @@
       return busy;
     }
     const alias = t => { t = t.trim().toLowerCase().replace(/^gh stats\s*/, '').replace(/^--/, '');
-      return { languages: 'langs', lang: 'langs', 'all-time': 'all', alltime: 'all', week: 'weekly', weeks: 'weekly', '?': 'help', ls: 'help' }[t] || t; };
+      return { languages: 'langs', lang: 'langs', 'all-time': 'all', alltime: 'all', week: 'weekly', weeks: 'weekly', '?': 'help', ls: 'help', 'who am i': 'whoami', me: 'whoami' }[t] || t; };
     input.addEventListener('keydown', e => {
       if (e.key !== 'Enter') return;
       const t = input.value; input.value = ''; if (!t.trim()) return;

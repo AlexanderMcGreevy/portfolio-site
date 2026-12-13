@@ -63,17 +63,6 @@ body.building .fog::after{opacity:1}
 .sketch i{font-style:normal;font-size:14px}
 .sketch[aria-pressed=true]{background:#f4ecdc;color:#2b2620;text-shadow:none;border-color:#2b2620}
 body.sk canvas.sky{filter:grayscale(1)}
-/* in pencil, the page is graphite and I'm the only thing in colour: a watercolour of me (from a phone scan) standing off to
-   the side, looking out at the view with you */
-.me{position:absolute;right:clamp(0px,2.4vw,40px);bottom:0;height:min(66vh,780px);aspect-ratio:555/1000;z-index:5;pointer-events:none;margin:0;
-  opacity:0;transform:translateY(18px);transition:opacity 1.1s ease,transform 1.1s cubic-bezier(.2,.8,.2,1)}
-.me img{position:relative;display:block;height:100%;width:100%}
-/* the scene is erased behind me (a paper-coloured silhouette), so the wash reads as paint on the page, not a ghost */
-.me::before{content:"";position:absolute;inset:0;background:var(--paper,#f4ecdc);-webkit-mask:url(../img/summit-me-mask.webp) center/100% 100% no-repeat;mask:url(../img/summit-me-mask.webp) center/100% 100% no-repeat}
-body.sk .me.ready{opacity:1;transform:none}
-/* at night (white pencil on dark paper) the paint would go to mud: keep a lit patch of paper behind me, like a headlamp */
-body.nite .me::before{--paper:#e4dccb}
-body.nite .me{filter:drop-shadow(0 0 22px rgba(255,226,160,.22))}
 /* blending to or from a neighbour stop: the overlays wait (fading them over a live 3D layer cost ~10 fps), then fade in once
    you've arrived. Pulling back to the range the fog goes too, so the shrinking frame is just the two canvases */
 body.in .ui,body.in .tags,body.out .ui,body.out .tags,body.out .fog,body.out #toast{visibility:hidden}
@@ -121,12 +110,9 @@ body:not(.in):not(.out) .ui,body:not(.in):not(.out) .tags{animation:uin .45s eas
   .sketch{left:120px;bottom:16px}
   .tags span.st,.tags span.ft{display:none}
   .bear{display:none}
-  .me{height:40vh;right:0}
-  .card.open~.me{opacity:0!important}
 }
 @media (prefers-reduced-motion:reduce){
   .bear *{animation:none!important;transition:none!important}
-  .me{transition:none}
   .card,#toast,.ui{transition:none}
   .ui,.tags{animation:none!important}
 }
@@ -146,7 +132,6 @@ body:not(.in):not(.out) .ui,body:not(.in):not(.out) .tags{animation:uin .45s eas
   <ul class="goals" id="goals" aria-label="Where I'm headed"></ul>
   <div class="pks" id="pks"></div>
   <aside class="card" id="card" aria-live="polite"><p class="k" id="cardK"></p><h2 id="cardT"></h2><p class="where" id="cardW"></p><p class="t" id="cardX"></p></aside>
-  <figure class="me" id="me"><img src="../img/summit-me.webp" alt="A watercolour of me at the summit, the only colour on the pencil page" width="555" height="1000" decoding="async" onload="this.parentNode.classList.add('ready')"></figure>
   <div class="rose" id="rose"></div>
   <p class="face" id="face"></p>
   <button class="sketch" id="sketch" type="button" aria-pressed="true" title="Switch between the pencil sketch and full colour"><i aria-hidden="true">✎</i><span>Pencil</span></button>
@@ -581,10 +566,10 @@ function* buildGen(){
     rime.add(GBOX,M4().makeTranslation(0,SG,0).multiply(M4().makeRotationY(Math.PI-SIGN_FACE*D2R)).multiply(trs(0,2.09,0,0,2.04,.08,.15)),[.93,.97,1]);
     for(const x of [-.78,.78])rime.add(GBOX,M4().makeTranslation(0,SG,0).multiply(M4().makeRotationY(Math.PI-SIGN_FACE*D2R)).multiply(trs(x,2.32,-.13,0,.2,.07,.2)),[.93,.97,1])}
   yield;
-  /* ---- hikers: some standing about, some walking the real trails ---- */
-  const hb=Bake(),hr=Bake();
-  hb.add(GBOX,trs(0,1.22,0,0,.42,.6,.26),[1,1,1]);hb.add(GBOX,trs(0,1.25,-.2,0,.34,.48,.2),[.55,.55,.55]);for(const s of [-1,1])hb.add(GBOX,trs(s*.27,1.18,0,0,.11,.5,.12,0,s*.08),[1,1,1]);
-  for(const s of [-1,1])hr.add(GBOX,trs(s*.1,.45,0,0,.15,.9,.16),[.17,.18,.22]);hr.add(new THREE.IcosahedronGeometry(.14,1),trs(0,1.7,0),[.86,.68,.55]);hr.add(GBOX,trs(0,1.84,0,0,.3,.08,.3),[.2,.2,.24]);
+  /* ---- hikers: some standing about on the deck and the cone, some walking the real trails ----
+     Low-poly people: tapered torso and pack, a beanie in the jacket's colour, and legs and arms that swing as they walk
+     (four instanced meshes, one draw each; limbs pivot at hip and shoulder) */
+  const SKIN=[[.86,.68,.55],[.72,.52,.4],[.55,.38,.28],[.93,.78,.66]];
   const HK=[],JK=[[.85,.2,.15],[.15,.35,.7],[.95,.65,.12],[.2,.55,.3],[.6,.2,.55],[.9,.9,.9],[.1,.12,.15],[.95,.4,.2]],hrng=rng(41);
   const hpush=(x,z,ang,path)=>HK.push({x,z,ang,path,s:hrng()*1e3,v:.7+hrng()*.5,dir:hrng()<.5?1:-1,c:JK[Math.floor(hrng()*JK.length)]});
   if(DET){for(const D of DET.deck){const [cx,cz]=centroid(D);for(let k=0;k<9;k++){let x,z,t=0;do{x=cx+(hrng()-.5)*30;z=cz+(hrng()-.5)*20;t++}while(!inPoly(x,z,D)&&t<40);if(t<40)hpush(x,z,hrng()*TAU)}}
@@ -592,12 +577,40 @@ function* buildGen(){
     for(const P of DET.parking.slice(0,3)){const [cx,cz]=centroid(P);for(let k=0;k<3;k++)hpush(cx+(hrng()-.5)*14,cz+(hrng()-.5)*10,hrng()*TAU)}
     const near=DET.trails.filter(t=>t.pts.some(p=>Math.hypot(p[0],p[1])<400));for(let k=0;k<22;k++){const t=near[k%near.length];if(!t)break;const L=[];let acc=0;for(let i=0;i<t.pts.length;i++){if(i)acc+=Math.hypot(t.pts[i][0]-t.pts[i-1][0],t.pts[i][1]-t.pts[i-1][1]);L.push(acc)}
       hpush(0,0,0,{P:t.pts,L,len:acc})}}
-  const bodyM=new THREE.InstancedMesh(hb.mesh(flat).geometry,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true}),HK.length),restM=new THREE.InstancedMesh(hr.mesh(flat).geometry,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true}),HK.length);
-  HK.forEach((k,i)=>{bodyM.setColorAt(i,new THREE.Color(k.c[0],k.c[1],k.c[2]));restM.setColorAt(i,new THREE.Color(1,1,1))});bodyM.castShadow=restM.castShadow=false;scene.add(bodyM,restM);
-  const placeHikers=(t)=>{const m=M4();HK.forEach((k,i)=>{let x=k.x,z=k.z,ang=k.ang,bob=0;
+  const hb=Bake(),hr=Bake(),cyl=(rt,rb,h,n=8)=>new THREE.CylinderGeometry(rt,rb,h,n);
+  hb.add(cyl(.2,.165,.58),trs(0,1.2,0,0,1,1,.72),[1,1,1]);                                   /* jacket */
+  hb.add(cyl(.17,.2,.1),trs(0,1.48,0,0,1,1,.74),[.82,.82,.82]);                              /* collar */
+  hb.add(new THREE.SphereGeometry(.125,10,6,0,TAU,0,Math.PI*.55),trs(0,1.66,0,0,1,1.05,1),[.9,.9,.9]);   /* beanie */
+  hb.add(cyl(.02,.02,.06,5),trs(0,1.79,0),[.9,.9,.9]);
+  hr.add(new THREE.IcosahedronGeometry(.11,1),trs(0,1.63,.01,0,.95,1.08,1),[1,1,1]);         /* head (skin: instance colour) */
+  const packG=Bake();packG.add(new THREE.BoxGeometry(.3,.44,.17),trs(0,1.22,-.2,0,1,1,1,-.08),[.24,.25,.28]);packG.add(cyl(.07,.07,.3,8),trs(0,1.48,-.2,0,1,1,1,0,Math.PI/2),[.36,.42,.3]);
+  const legG=Bake();legG.add(cyl(.078,.062,.8),trs(0,-.4,0),[.19,.2,.24]);legG.add(new THREE.BoxGeometry(.11,.09,.22),trs(0,-.84,.04),[.13,.1,.08]);
+  const armG=Bake();armG.add(cyl(.058,.048,.56),trs(0,-.28,0),[1,1,1]);armG.add(new THREE.IcosahedronGeometry(.045,0),trs(0,-.58,0),[.55,.45,.38]);
+  const hmat=()=>new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:6,specular:0x161616});
+  const N=HK.length,bodyM=new THREE.InstancedMesh(hb.mesh(flat).geometry,hmat(),N),headM=new THREE.InstancedMesh(hr.mesh(flat).geometry,hmat(),N),packM=new THREE.InstancedMesh(packG.mesh(flat).geometry,hmat(),N),
+    legM=new THREE.InstancedMesh(legG.mesh(flat).geometry,hmat(),N*2),armM=new THREE.InstancedMesh(armG.mesh(flat).geometry,hmat(),N*2);
+  const tc=new THREE.Color();
+  HK.forEach((k,i)=>{k.h=.93+hrng()*.13;k.pose=k.path?0:hrng();tc.setRGB(k.c[0],k.c[1],k.c[2]);bodyM.setColorAt(i,tc);armM.setColorAt(i*2,tc);armM.setColorAt(i*2+1,tc);
+    const sk=SKIN[Math.floor(hrng()*SKIN.length)];headM.setColorAt(i,tc.setRGB(sk[0],sk[1],sk[2]));packM.setColorAt(i,tc.setRGB(1,1,1));legM.setColorAt(i*2,tc);legM.setColorAt(i*2+1,tc)});
+  for(const M of [bodyM,headM,packM,legM,armM]){M.castShadow=false;M.receiveShadow=true;scene.add(M)}
+  /* soft contact shadows (the shadow map only refreshes when the sun moves, so walkers can't cast real ones) */
+  const blobTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,2,32,32,31);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(.55,'rgba(0,0,0,.22)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+  const blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,fog:true});
+  const blobG=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),blobM=new THREE.InstancedMesh(blobG,blobMat,N);blobM.renderOrder=1;scene.add(blobM);R3m.blobMat=blobMat;R3m.blobG=blobG;
+  const hm=M4(),lm=M4(),hx=M4(),hq=new THREE.Quaternion(),he=new THREE.Euler(),hv=new THREE.Vector3(),hs=new THREE.Vector3();
+  const limb=(M,j,ox,oy,swing,roll)=>{he.set(swing,0,roll);lm.makeRotationFromEuler(he);lm.setPosition(ox,oy,0);hx.multiplyMatrices(hm,lm);M.setMatrixAt(j,hx)};
+  const placeHikers=(t)=>{HK.forEach((k,i)=>{let x=k.x,z=k.z,ang=k.ang,bob=0,sw=0;
     if(k.path){const P=k.path.P,L=k.path.L,len=Math.max(1,Math.min(k.path.len,420));let s=((k.s+(RM?0:t)*k.v*k.dir)%(2*len)+2*len)%(2*len);const back=s>len;if(back)s=2*len-s;
-      let j=1;while(j<L.length-1&&L[j]<s)j++;const a=P[j-1],b=P[j],f=clamp((s-L[j-1])/Math.max(.01,L[j]-L[j-1]),0,1);x=lerp(a[0],b[0],f);z=lerp(a[1],b[1],f);ang=Math.atan2(b[1]-a[1],b[0]-a[0])+(back?Math.PI:0);bob=RM?0:Math.abs(Math.sin(t*k.v*5+k.s))*.05}
-    m.copy(trs(x,ground(x,z)+bob,z,ryOf(ang)+Math.PI/2));bodyM.setMatrixAt(i,m);restM.setMatrixAt(i,m)});bodyM.instanceMatrix.needsUpdate=restM.instanceMatrix.needsUpdate=true};placeHikers(0);
+      let j=1;while(j<L.length-1&&L[j]<s)j++;const a=P[j-1],b=P[j],f=clamp((s-L[j-1])/Math.max(.01,L[j]-L[j-1]),0,1);x=lerp(a[0],b[0],f);z=lerp(a[1],b[1],f);ang=Math.atan2(b[1]-a[1],b[0]-a[0])+(back?Math.PI:0);
+      const ph=(RM?0:t)*k.v*4.2+k.s;sw=Math.sin(ph)*.5;bob=RM?0:Math.abs(Math.cos(ph))*.045}
+    hq.setFromAxisAngle(hv.set(0,1,0),ryOf(ang)+Math.PI/2);hs.setScalar(k.h);hm.compose(hv.set(x,ground(x,z)+bob,z),hq,hs);
+    bodyM.setMatrixAt(i,hm);headM.setMatrixAt(i,hm);packM.setMatrixAt(i,hm);
+    hs.set(.95,1,1.15);hx.compose(hv.set(x,ground(x,z)+.03,z),hq,hs);blobM.setMatrixAt(i,hx);
+    limb(legM,i*2,-.1,.92,sw,0);limb(legM,i*2+1,.1,.92,-sw,0);
+    /* standing about: some with hands in pockets, some pointing out at the view */
+    const pt=!k.path&&k.pose>.78,ar=k.path?-sw*.8:pt?-1.95-.08*Math.sin(t*.7+k.s):.06;
+    limb(armM,i*2,-.235,1.44,k.path?sw*.8:.06,-.1);limb(armM,i*2+1,.235,1.44,ar,pt?.25:.1)});
+    for(const M of [bodyM,headM,packM,legM,armM,blobM])M.instanceMatrix.needsUpdate=true};placeHikers(0);
   yield;
   /* ---- add the bakes ---- */
   const staticM=bk.mesh(flat);staticM.castShadow=staticM.receiveShadow=true;scene.add(staticM);
@@ -624,6 +637,32 @@ function* buildGen(){
   [['Great Gulf',900,-2300],['Tuckerman Ravine',1060,1400],['Lakes of the Clouds',-1210,1340],['Pinkham Notch',4010,1500],['Cog Railway ↓ Marshfield',-1800,-40],['Auto Road ↓ Glen House',2600,-1500],['Huntington Ravine',1450,250]].forEach(([t,x,z])=>addTag(t,x,z,8,'ft'));
   if(DET){const nb=n=>{const b=findB(n);return b?centroid(b.poly):null};[['Observatory',[OBS.x,OBS.z],null,obsTop+9],['Tip-Top House, 1853',nb('Tip Top House'),9],['Sherman Adams Building',nb('Sherman Adams Summit Building'),3],['Summit Stage Office',nb('Summit Stage Office'),7],['Cog platform',DET.platform[0]?centroid(DET.platform[0]):null,7],['Auto Road summit lot',DET.parking[0]?centroid(DET.parking[0]):null,4]]
     .forEach(([t,p,l,y])=>{if(p)addTag(t,p[0],p[1],l||6,'st',y)})}
+  /* ---- me, off in the distance: a phone scan of me (Scaniverse, room cut away) standing out on the cone, a little off
+     to the side of the view you arrive at. In pencil I'm the only colour on the page: I live on layer 1, which the
+     sketch pass draws on its own and lays over the graphite wherever I'm not hidden behind something. In full colour I'm
+     just part of the scene. data/summit-me.bin: int16 xyz (figure height = 32767), rgb per vertex, uint16 triangles */
+  fetch('../data/summit-me.bin').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(buf=>{
+    const hd=new Uint32Array(buf,0,2),nv=hd[0],nf=hd[1],q=new Int16Array(buf,8,nv*3),cb=new Uint8Array(buf,8+nv*6,nv*3),ix=new Uint16Array(buf,8+nv*9+(4-nv*9%4)%4,nf*3);
+    const HT=1.78,p=new Float32Array(nv*3);for(let i=0;i<nv*3;i++)p[i]=q[i]/32767*HT;
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(new Uint8Array(cb),3,true));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(ix),1));g.computeVertexNormals();
+    const mat=new THREE.ShaderMaterial({vertexColors:true,uniforms:{dim:{value:1}},
+      /* the summit renders with a logarithmic depth buffer: write depth the same way, or the terrain always wins */
+      vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vC,vN;void main(){vC=color;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);\n#include <logdepthbuf_vertex>\n}',
+      fragmentShader:'#include <logdepthbuf_pars_fragment>\nuniform float dim;varying vec3 vC,vN;void main(){\n#include <logdepthbuf_fragment>\nfloat d=max(dot(normalize(vN),normalize(vec3(-.35,.8,.5))),0.);gl_FragColor=vec4(vC*(.68+.45*d)*dim,1.);}'});
+    const me=new THREE.Mesh(g,mat);
+    const x=9.9,z=22.1;   /* ~32 m out on the open cone, left of the view you arrive at (the near rocks hide anything closer) */
+    /* stand on whatever is actually drawn there (the rock-strewn cone sits a little above the bare terrain) */
+    /* stand on whatever is actually drawn there (the rock-strewn cone sits a little above the bare terrain); waits for the
+       build to finish, since materials are swapped out while shaders compile */
+    const place=()=>{let gy=ground(x,z);const rc=new THREE.Raycaster(new THREE.Vector3(x,gy+50,z),new THREE.Vector3(0,-1,0),0,60),hit=[];
+      scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.visible&&o.material)hit.push(o)});
+      const h=rc.intersectObjects(hit,false)[0];if(h&&h.point.y<gy+4)gy=Math.max(gy,h.point.y);
+      me.position.set(x,gy-.06,z);me.rotation.y=Math.atan2(-x,-z)+.75;   /* turned three-quarters toward the sign */
+      me.layers.set(1);scene.add(me);R3m.me=me;
+      const sh=new THREE.Mesh(R3m.blobG,R3m.blobMat);sh.scale.set(1.1,1,1.3);sh.position.set(x,gy+.03,z);sh.renderOrder=1;scene.add(sh);   /* my shadow is graphite like everything else */addTag('me',x,z,HT+1.1,'ft');dirty=true};
+    if(R3)place();else R3m.placeMe=place;
+  }).catch(e=>console.warn('summit: no me',e));
   yield;
   /* compile shaders one material at a time (others hidden from compile), yielding between, instead of one ~1 s
      renderer.compile(); programs are cached by hash, so the work is the same, just never one long freeze */
@@ -635,7 +674,7 @@ function* buildGen(){
    finally{objs.forEach((o,i)=>{o.material=saved[i]})}}
   yield;
   Object.assign(R3m,{renderer,scene,camera,hemi,sun,clouds,ws,wsP,wsD,wsM,TAGS,G0:SG,winMat,rimeM,placeHikers,cupsGroup,vane,anemPos,steam,v3:new THREE.Vector3(),fw:new THREE.Vector3(),ca:new THREE.Color()});
-  R3=R3m;R3m.buildMs=Math.round(performance.now()-tBuild);
+  R3=R3m;if(R3m.placeMe){try{R3m.placeMe()}catch(e){console.warn('summit: no me',e)}}R3m.buildMs=Math.round(performance.now()-tBuild);
   if(document.fonts&&document.fonts.load)document.fonts.load("40px 'Archivo Black'").then(()=>{if(R3m.signTex)R3m.signTex.repaint();for(const k in R3m.boards||{})R3m.boards[k].redraw();dirty=true}).catch(()=>{});
   resize();
 }
@@ -654,7 +693,7 @@ const LT=Object.assign({},FL[curName]);
 let titleRect={right:0,bottom:0},avoid=[];
 function resize(){W=innerWidth;Hh=innerHeight;fit(skyc);const r=$('.title').getBoundingClientRect();titleRect={right:r.right,bottom:r.bottom};
   /* map labels never sit on top of the UI */
-  avoid=['.goals','.rose','.face','.bear','.me'].map(q=>$(q)).filter(e=>e&&e.offsetParent!==null).map(e=>e.getBoundingClientRect()).filter(b=>b.width>0);
+  avoid=['.goals','.rose','.face','.bear'].map(q=>$(q)).filter(e=>e&&e.offsetParent!==null).map(e=>e.getBoundingClientRect()).filter(b=>b.width>0);
   if(Climb.embedded)avoid.push({left:W-470,right:W,top:0,bottom:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h'))||54});if(!R3)return;const a=W/Math.max(1,Hh),vf=a<.8?66:a<1.4?54:44;R3.camera.fov=vf;R3.camera.aspect=a;R3.camera.updateProjectionMatrix();hfov=2*Math.atan(Math.tan(vf*D2R/2)*a)*R2D;
   R3.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,quality,sketchOn?1:9));   /* pencil lines don't need retina pixels */R3.renderer.setSize(W,Hh,false);dirty=true}
 addEventListener('resize',resize);
@@ -674,7 +713,7 @@ let quality=1.5,slowT=0,fogWarm=0;
    Toggle with the Pencil button (remembered). */
 let SK=null,sketchOn=true;try{sketchOn=localStorage.getItem('climb.sketch')!=='0'}catch(_){}
 const SK_FS=`precision highp float;
-uniform sampler2D tC,tD,tN;uniform vec2 res,proj;uniform float time,dpr,wash,lf,nite;uniform vec3 paperD,inkD,paperN,inkN;varying vec2 vUv;
+uniform sampler2D tC,tD,tN,tM,tMD;uniform vec2 res,proj;uniform float time,dpr,wash,lf,nite,meOn;uniform vec3 paperD,inkD,paperN,inkN;varying vec2 vUv;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){return texture2D(tN,p*(1./256.)).r;}
 float fbm(vec2 p){return texture2D(tN,p*(1./256.)).g;}
@@ -719,31 +758,43 @@ void main(){
   float hs=hatch(s.y+nz*3.,s.x,5.,.1)*smoothstep(.25,.85,vUv.y)*.3;
   float ki=max(hs,edge*.82)+.1*vig,wa=(.34+.1*fbm(s*.9))*gran*(1.-.55*nite);
   vec3 skyP=paper*pap*wa*(1.-ki)+inkc*ki;float skyA=wa*(1.-ki)+ki;
-  gl_FragColor=vec4(mix(skyP,geo,a),mix(skyA,1.,a));}`;
+  vec4 o4=vec4(mix(skyP,geo,a),mix(skyA,1.,a));
+  /* me, the one thing in colour: a wash of my own colours on paper, inked round the edge, wherever the scene isn't in front */
+  if(meOn>.5){vec4 mc=texture2D(tM,uv);
+    if(mc.a>.5&&texture2D(tMD,uv).r<=texture2D(tD,uv).r){float ea=0.;
+      for(int k=0;k<4;k++){float an=float(k)*1.5708;ea=max(ea,1.-texture2D(tM,uv+vec2(cos(an),sin(an))*o*1.3).a);}
+      vec3 mcol=mix(mix(paperD,paper,.4),mc.rgb*1.08,.92)*gran*pap;o4=vec4(mix(mcol,inkc,ea*.7),1.);}}
+  gl_FragColor=o4;}`;
 function noiseTex(){const N=256,lat=(seed,c)=>{const a=new Float32Array((N/c)*(N/c));let x=seed;for(let i=0;i<a.length;i++){x=(x*16807)%2147483647;a[i]=x/2147483647}return a},
     smp=(a,c,X,Y)=>{const n=N/c,x=X/c,y=Y/c,i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),w=fy*fy*(3-2*fy),g=(p,q)=>a[((q%n+n)%n)*n+((p%n+n)%n)];
       return (g(i,j)*(1-u)+g(i+1,j)*u)*(1-w)+(g(i,j+1)*(1-u)+g(i+1,j+1)*u)*w};
   const A=lat(7,1),B1=lat(11,2),B2=lat(13,1),d=new Uint8Array(N*N*4);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const k=(y*N+x)*4;d[k]=A[y*N+x]*255;d[k+1]=(smp(B1,2,x,y)*.62+B2[y*N+x]*.38)*255;d[k+2]=d[k];d[k+3]=255}
   const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t}
-function makeSketch(renderer){const v=new THREE.Vector2();let rt=null,dt=null;
-  const mat=new THREE.ShaderMaterial({uniforms:{tC:{value:null},tD:{value:null},tN:{value:noiseTex()},res:{value:new THREE.Vector2()},proj:{value:new THREE.Vector2(1,1)},dpr:{value:1},time:{value:0},wash:{value:.5},lf:{value:16},
+function makeSketch(renderer){const v=new THREE.Vector2(),cc=new THREE.Color();let rt=null,dt=null,rtM=null,dM=null;
+  const mat=new THREE.ShaderMaterial({uniforms:{tC:{value:null},tD:{value:null},tM:{value:null},tMD:{value:null},meOn:{value:0},tN:{value:noiseTex()},res:{value:new THREE.Vector2()},proj:{value:new THREE.Vector2(1,1)},dpr:{value:1},time:{value:0},wash:{value:.5},lf:{value:16},
       nite:{value:0},paperD:{value:new THREE.Color('#f4ecdc')},inkD:{value:new THREE.Color('#2b2620')},paperN:{value:new THREE.Color('#1c2130')},inkN:{value:new THREE.Color('#e9e4d4')}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:SK_FS,depthTest:false,depthWrite:false});
   const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat);quad.frustumCulled=false;const qs=new THREE.Scene();qs.add(quad);const qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-  const fit=()=>{renderer.getDrawingBufferSize(v);if(rt&&rt.width===v.x&&rt.height===v.y)return;if(rt){rt.dispose();dt.dispose()}
+  const fit=()=>{renderer.getDrawingBufferSize(v);if(rt&&rt.width===v.x&&rt.height===v.y)return;if(rt){rt.dispose();dt.dispose();rtM.dispose();dM.dispose()}
     dt=new THREE.DepthTexture(v.x,v.y);dt.type=THREE.UnsignedIntType;
     rt=new THREE.WebGLRenderTarget(v.x,v.y,{depthTexture:dt,depthBuffer:true,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
-    mat.uniforms.tC.value=rt.texture;mat.uniforms.tD.value=dt;mat.uniforms.res.value.set(v.x,v.y);mat.uniforms.dpr.value=renderer.getPixelRatio()};
+    dM=new THREE.DepthTexture(v.x,v.y);dM.type=THREE.UnsignedIntType;
+    rtM=new THREE.WebGLRenderTarget(v.x,v.y,{depthTexture:dM,depthBuffer:true,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
+    mat.uniforms.tC.value=rt.texture;mat.uniforms.tD.value=dt;mat.uniforms.tM.value=rtM.texture;mat.uniforms.tMD.value=dM;mat.uniforms.res.value.set(v.x,v.y);mat.uniforms.dpr.value=renderer.getPixelRatio()};
   return {render(scene,camera,t,nite){fit();mat.uniforms.nite.value=nite||0;const U=mat.uniforms,th=Math.tan(camera.fov*Math.PI/360);U.proj.value.set(th*camera.aspect,th);U.lf.value=Math.log2(camera.far+1);
-    renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(null);U.time.value=t;renderer.render(qs,qc)}};}
+    const lm=camera.layers.mask;camera.layers.set(0);renderer.setRenderTarget(rt);renderer.render(scene,camera);
+    /* me, on layer 1, into a target of my own (colour + depth) */
+    U.meOn.value=0;if(R3&&R3.me&&R3.me.visible){camera.layers.set(1);renderer.getClearColor(cc);const ca=renderer.getClearAlpha();renderer.setClearColor(0,0);renderer.setRenderTarget(rtM);renderer.clear();
+      const bg=scene.background;scene.background=null;renderer.render(scene,camera);scene.background=bg;renderer.setClearColor(cc,ca);U.meOn.value=1}
+    camera.layers.mask=lm;renderer.setRenderTarget(null);U.time.value=t;renderer.render(qs,qc)}};}
 const skBtn=$('#sketch');
 function setSketch(on){sketchOn=on;resize();skBtn.setAttribute('aria-pressed',String(on));document.body.classList.toggle('sk',on);try{localStorage.setItem('climb.sketch',on?'1':'0')}catch(_){}dirty=true;kick()}
 skBtn.addEventListener('click',()=>setSketch(!sketchOn));
 skBtn.setAttribute('aria-pressed',String(sketchOn));document.body.classList.toggle('sk',sketchOn);
 
 /* ---------------- frame ---------------- */
-const ui=$('#ui'),fogEl=$('#fog'),faceEl=$('#face');let faceTx='',time=0;let isNite=false;
+const ui=$('#ui'),fogEl=$('#fog'),faceEl=$('#face');let faceTx='',time=0;
 function frame(dt){
   time+=dt;stepPal(dt);anem.update(dt);bear.tick(dt);if(!RM){if(cur.storm>.4&&Math.random()<dt*.14)flash=1;flash*=Math.exp(-dt*5)}
   // free-turn offset: inertia / eased turns
@@ -784,9 +835,9 @@ function frame(dt){
   if(!RM)R3.placeHikers(time);
   const sp=(az,alt)=>{const a=az*D2R,e=alt*D2R;v3.set(Math.cos(e)*Math.sin(a),Math.sin(e),-Math.cos(e)*Math.cos(a));if(v3.dot(fw)<.1)return null;v3.multiplyScalar(5000).add(camera.position).project(camera);if(Math.abs(v3.x)>1.8)return null;return [(v3.x+1)/2*W,(1-v3.y)/2*Hh]};
   const hz=sp(yaw,0);paintSky(sctx,W,Hh,time,dt,sp,hz?hz[1]:Hh*.5,W/hfov);
+  camera.layers.mask=sketchOn?1:3;if(R3.me)R3.me.material.uniforms.dim.value=sketchOn?1:lerp(1,.45,c.nite||0)*(c.storm?.8:1);
   if(sketchOn){try{if(!SK)SK=makeSketch(renderer);SK.render(scene,camera,time,c.nite||0)}catch(e){console.error(e);sketchOn=false;skBtn.hidden=true;renderer.render(scene,camera)}}
   else renderer.render(scene,camera);
-  {const n=(c.nite||0)>.5;if(n!==isNite){isNite=n;document.body.classList.toggle('nite',n)}}   /* white pencil on dark paper: lift my watercolour so it still reads */
   // DOM overlays (flags, tags, anemometer)
   const o2=[0,0],pp=v3,proj=(p)=>{pp.copy(p).sub(camera.position);if(pp.dot(fw)<=0)return false;pp.copy(p).project(camera);o2[0]=(pp.x+1)/2*W;o2[1]=(1-pp.y)/2*Hh;return o2[0]>-40&&o2[0]<W+40&&o2[1]>-40&&o2[1]<Hh+40};
   const tb=titleRect,q3=new THREE.Vector3();
