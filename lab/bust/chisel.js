@@ -1,5 +1,5 @@
 // Chisel: the scan of me is hidden in a block of stone. Each click carves some away; at the end the head breaks off.
-// URL: ?v=<variant>&n=<strikes>&end=last|click&base=0|1&sound=0|1&neck=<m>&res=<grid>&auto=<strikes>&bare
+// URL: ?v=<variant>&n=<strikes>&end=last|click&base=0|1&sound=0|1&neck=<m>&res=<grid>&auto=<strikes>&model=<glb>&bare
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -12,7 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const Q = new URLSearchParams(location.search);
-const MODELS = Q.get('models') || '../scan/model/';
+const MODEL = Q.get('model') || 'model/bust.glb'; // bust-only crop of the full-res scan (body-scan/work/bust.py)
 const CUT = 1.30;                       // bust cut height (same as the Scan FX lab)
 const NECK = +(Q.get('neck') ?? 1.50);  // where the head breaks off
 const RES = +(Q.get('res') ?? 88);      // carving grid resolution (cells per side)
@@ -166,10 +166,11 @@ function stoneMat(kind, { space = 'object', clip = null, map = null, detail = 0,
         gRough = roughness; diffuseColor.rgb = stone(vO*uScale, gRough);
         #ifdef HAS_PUV
         if(uDetail>0.0 && gl_FrontFacing){
-          vec3 t = texture2D(uPhoto, vPUv).rgb; float l = dot(t, vec3(0.3,0.59,0.11));
-          vec3 tb = texture2D(uPhoto, vPUv, 3.0).rgb; float lb = dot(tb, vec3(0.3,0.59,0.11));
-          float hp = clamp((l - lb)*3.2 + 0.5, 0.0, 1.0);
-          diffuseColor.rgb *= mix(1.0, (0.45 + 1.1*hp) * mix(0.82, 1.0, smoothstep(0.05, 0.5, lb)), uDetail);
+          vec3 t = texture2D(uPhoto, vPUv, 1.0).rgb; float l = dot(t, vec3(0.3,0.59,0.11));
+          vec3 tb = texture2D(uPhoto, vPUv, 4.0).rgb; float lb = dot(tb, vec3(0.3,0.59,0.11));
+          float hp = clamp((l - lb)*2.4 + 0.5, 0.0, 1.0);
+          float k = clamp(0.74 + 0.52*hp, 0.62, 1.12) * mix(0.9, 1.0, smoothstep(0.05, 0.45, lb));
+          diffuseColor.rgb *= mix(1.0, k, uDetail);
         }
         #endif`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -419,7 +420,7 @@ const fall = {};
 
 // ---------- setup ----------
 async function setup() {
-  const gltf = await new Promise((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(MODELS + 'greevy.glb', g => res(g.scene), undefined, rej));
+  const gltf = await new Promise((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(MODEL, g => res(g.scene), undefined, rej));
   const { geo, map } = bakedGeo(gltf);
 
   // bust bounds and head centre
@@ -454,19 +455,21 @@ async function setup() {
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = VAR.env ?? 0.22;
-  const key = new THREE.DirectionalLight(0xfff1e0, VAR.render === 'wire' ? 0.5 : 3.0);
-  key.position.set(-2.2, CUT + 2.6, 1.6); key.target.position.set(0, CUT, 0);
+  const key = new THREE.DirectionalLight(0xfff1e0, VAR.render === 'wire' ? 0.5 : 3.4);
+  key.position.set(-2.0, CUT + 2.4, 1.0); key.target.position.set(0, CUT, 0);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.01;
   Object.assign(key.shadow.camera, { left: -0.9, right: 0.9, top: 0.9, bottom: -0.9, near: 0.5, far: 8 });
   scene.add(key, key.target);
   const rim = new THREE.DirectionalLight(0xbfd4ff, 1.4); rim.position.set(2, CUT + 1, -2.2); scene.add(rim);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x222222, 0.25));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x222222, 0.15));
+  const fill = new THREE.DirectionalLight(0xffe6cc, 0.35); fill.position.set(2.2, CUT + 0.4, 1.8); scene.add(fill);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMaterial({ opacity: VAR.render === 'wire' ? 0.15 : 0.38 }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR; floor.receiveShadow = true; scene.add(floor);
   scene.add(makePlinth());
 
   // the bust (whole until it breaks), plus the two halves it breaks into
-  const headMatOpts = { map, detail: VAR.head === 'gold' ? 0.6 : VAR.head === 'holo' ? 0 : 0.85, caps: true };
+  const DETAIL = +(Q.get('detail') ?? 0.7);
+  const headMatOpts = { map, detail: VAR.head === 'holo' ? 0 : VAR.head === 'gold' ? DETAIL * 0.7 : DETAIL, caps: true };
   bust = new THREE.Mesh(geo, stoneMat(VAR.head, { ...headMatOpts, clip: bustPlanes }));
   shoulders = new THREE.Mesh(geo, stoneMat(VAR.head, { ...headMatOpts, clip: shoulderPlanes }));
   headMesh = new THREE.Mesh(geo, stoneMat(VAR.head, { ...headMatOpts, clip: [headPlane] }));
@@ -859,6 +862,7 @@ function updateFall(dt) {
   controls.target.lerp(tmp, f);
   tmp2.copy(tmp).add(new THREE.Vector3(0.35 * fall.dir.x, 0.32, 0.9));
   camera.position.lerp(tmp2, f * 0.8);
+  camera.lookAt(controls.target);
 }
 function impact(p, pw) {
   sfx('thud', pw); shake = 0.025;
@@ -930,5 +934,5 @@ setup().then(() => {
   loop();
   const auto = +(Q.get('auto') ?? 0);
   for (let i = 0; i < Math.min(auto, STRIKES); i++) { const h = pick(new THREE.Vector2((rnd() - .5) * 0.5, (rnd() - .3) * 0.6)) || { p: bustCenter.clone() }; strike(h.p); }
-  window.CHISEL = { ready: true, fall, headG, sim(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { if (state === 'falling' || state === 'down') updateFall(dt); chips.update(dt); dust.update(dt); sparks.update(dt); } }, clickAt, knock, get state() { return state; }, get strikes() { return strikes; }, comHead, bustCenter, box: BOX, Dmax };
+  window.CHISEL = { ready: true, fall, headG, camera, controls, sim(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { if (state === 'falling' || state === 'down') updateFall(dt); chips.update(dt); dust.update(dt); sparks.update(dt); } }, clickAt, knock, get state() { return state; }, get strikes() { return strikes; }, comHead, bustCenter, box: BOX, Dmax };
 }).catch(e => { if (msg) msg.textContent = 'error: ' + e.message; console.error(e); });

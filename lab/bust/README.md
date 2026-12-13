@@ -4,7 +4,8 @@ I'm sealed inside a block. Clicking chisels it away. When the last stone comes o
 
 - `index.html`: a live viewer plus a picker for the look, the ending, the base, the strike count and sound.
 - `chisel.html?v=<look>`: one mockup. Options: `end=last|click`, `base=0|1`, `n=<strikes>`, `sound=0`, `neck=<m>` (break height), `res=<grid>` (carving resolution, default 88), `auto=<strikes>` (pre-carve), `bare` (no HUD).
-- `chisel.js`: everything else. It uses the scan from `../scan/model/greevy.glb` and three@0.160 from jsDelivr.
+- `chisel.js`: everything else, built on three@0.160 from jsDelivr.
+- `model/bust.glb` (1.9 MB): just the bust, cropped from the full-res scan (104k triangles, about 3× the old whole-body model's detail in this area). It's lightly smoothed, and the front of the face is relaxed so the scan's pits at the eyes and mouth don't read as black holes. The texture is cropped to the bust at 1024px and is only used, blurred, to carve soft brows and eyes into the stone. It's rebuilt by `body-scan/work/bust.py` (`work/bust.py <here>/model/bust.glb 8 1024 82 20`). Use `?model=../scan/model/greevy.glb` to compare with the old one, and `?detail=0..1` to set how much of the photo is pressed into the stone.
 
 Looks: `carrara`, `nero`, `granite`, `sandstone`, `plaster`, `ice`, `gold`, `magic`, `voxel`, `blueprint`.
 
