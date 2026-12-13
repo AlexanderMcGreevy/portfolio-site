@@ -167,6 +167,8 @@ const $=s=>document.querySelector(s),TAU=Math.PI*2,D2R=Math.PI/180,R2D=180/Math.
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 const wrap180=a=>((a%360)+540)%360-180,norm360=a=>((a%360)+360)%360,brgOf=(x,z)=>norm360(Math.atan2(x,-z)*R2D);
 const CARD=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],cardOf=b=>CARD[Math.round(norm360(b)/22.5)%16];
+/* phones and tablets: a lighter pixel ratio, and the calm scene runs at 30 fps (see loop) */
+const COARSE=matchMedia('(pointer: coarse)').matches;
 const mq=matchMedia('(prefers-reduced-motion: reduce)');let RM=mq.matches;if(mq.addEventListener)mq.addEventListener('change',e=>{RM=e.matches;dirty=true});
 const H=h=>{h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
 const rgba=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`,mixc=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
@@ -700,7 +702,7 @@ function resize(){W=innerWidth;Hh=innerHeight;fit(skyc);const r=$('.title').getB
   if(Climb.embedded)avoid.push({left:W-470,right:W,top:0,bottom:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h'))||54});if(!R3)return;const a=W/Math.max(1,Hh),vf=a<.8?66:a<1.4?54:44;R3.camera.fov=vf;R3.camera.aspect=a;R3.camera.updateProjectionMatrix();hfov=2*Math.atan(Math.tan(vf*D2R/2)*a)*R2D;
   R3.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,quality,sketchOn?1:9));   /* pencil lines don't need retina pixels */R3.renderer.setSize(W,Hh,false);dirty=true}
 addEventListener('resize',resize);
-let quality=1.5,slowT=0,fogWarm=0;
+let quality=COARSE?1.25:1.5,slowT=0,fogWarm=0;
 
 /* ---------------- pencil sketch (post-processing) ----------------
    The scene renders into a texture (colour + depth); one full-screen pass draws it as a sketchbook page:
@@ -850,7 +852,11 @@ function frame(dt){
   const okA=proj(R3.anemPos);anem.el.style.opacity=okA?1:0;anem.el.style.pointerEvents=okA?'auto':'none';if(okA)anem.el.style.transform=`translate3d(${(o2[0]-29).toFixed(1)}px,${(o2[1]-28).toFixed(1)}px,0)`;
 }
 let last=0,raf=0;
-function loop(ts){raf=0;if(!visible)return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+function loop(ts){raf=0;if(!visible)return;
+  /* phones: while nothing is being done to it, the scene's own life (clouds, flags, steam, hikers, wind) runs at 30 fps;
+     a scroll, a drag or a turn brings back the full rate at once */
+  if(COARSE&&R3&&!dirty&&!dragging&&!offAnim&&tw>=1&&Math.abs(offVel)<=.3&&veil<=0&&fogIn<=0&&ts-last<31){raf=requestAnimationFrame(loop);return}
+  const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
   if(!R3&&!failed)buildStep(14);
   if(RM&&!dirty&&tw>=1&&!dragging){raf=requestAnimationFrame(loop);return}
   const t0=performance.now();frame(RM?0:dt);dirty=false;

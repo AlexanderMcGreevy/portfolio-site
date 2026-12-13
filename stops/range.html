@@ -196,6 +196,7 @@ if(typeof THREE==='undefined'){const n=document.getElementById('nogl');if(n){n.h
    ===================================================================== */
 const V3=THREE.Vector3, C3=THREE.Color;
 const $=s=>document.querySelector(s);
+const COARSE=matchMedia('(pointer: coarse)').matches;   /* phones and tablets: lighter shadows and pixel ratio, 30 fps when calm */
 const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t;
 const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
@@ -817,7 +818,7 @@ function* sceneA3(ctx){   /* a generator: yields between the big steps so the bu
   const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:2.6*ctx.pr,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false}));snow.frustumCulled=false;snow.visible=false;scene.add(snow);
   /* --- lights --- */
   const sun=new THREE.DirectionalLight(0xfff2d0,1.15);sun.position.set(-58,78,44);sun.castShadow=true;
-  sun.shadow.mapSize.set(4096,4096);const sc=sun.shadow.camera;sc.left=-66;sc.right=66;sc.top=60;sc.bottom=-60;sc.near=20;sc.far=230;sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;
+  sun.shadow.mapSize.set(COARSE?2048:4096,COARSE?2048:4096);   /* phones: a quarter of the memory (16 MB, not 64) */const sc=sun.shadow.camera;sc.left=-66;sc.right=66;sc.top=60;sc.bottom=-60;sc.near=20;sc.far=230;sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;
   scene.add(sun,sun.target);const hemi=new THREE.HemisphereLight(0xc8e0ff,0x806f55,.55);scene.add(hemi);
   yield;
   const sunDir=sun.position.clone().normalize();
@@ -947,7 +948,7 @@ ctx.mkLab=(root,text,cls)=>{const d=document.createElement('div');d.className='l
 ctx.goto=id=>Climb.goto(id);
 try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:false,powerPreference:'high-performance'});if(!renderer.getContext())renderer=null}catch(e){renderer=null}
 if(renderer){
-  ctx.pr=Math.min(window.devicePixelRatio||1,1.5);
+  ctx.pr=Math.min(window.devicePixelRatio||1,COARSE?1.25:1.5);
   renderer.debug.checkShaderErrors=false;/* no sync error query after each compile: lets the browser compile shaders in parallel */renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0x9ec3e6);renderer.setPixelRatio(ctx.pr);
   post=new Post(renderer);
 }else{$('#nogl').hidden=false;$('#tools').hidden=true}
@@ -1078,6 +1079,8 @@ Climb.onTransition(({t,fx})=>{hold=fx==='pullback'&&t>0&&t<.6;document.body.clas
 function frame(now){if(!running)return;raf=requestAnimationFrame(frame);
   if(!renderer||!S)return;
   if(hold&&drawn&&!FC.on&&!drag)return;
+  /* phones: the calm scene (train, smoke, hikers) at 30 fps; anything you do, or a season or flag change, at full rate */
+  if(COARSE&&drawn&&dirty<=0&&!drag&&!FC.on&&!S.busy()&&now-last<31)return;
   const rdt=Math.min(.3,Math.max(0,(now-last)/1000));last=now;
   const dt=reduced?0:Math.min(rdt,.05);
   if(reduced&&dirty<=0&&!FC.on&&!S.busy())return;
@@ -1088,7 +1091,7 @@ function frame(now){if(!running)return;raf=requestAnimationFrame(frame);
   declutter();
   /* the 4096 shadow map is the priciest pass, and almost nothing that casts a shadow moves (the sun never does):
      redraw it every 4th frame for the train, smoke and hikers, every frame while seasons or flags change */
-  if(S.busy()||shadowN++%4===0)renderer.shadowMap.needsUpdate=true;
+  if(S.busy()||shadowN++%(COARSE?8:4)===0)renderer.shadowMap.needsUpdate=true;
   post.render(S.scene,cam,F,S.grade);drawn=true;
   if(dirty>0)dirty--;if(moving)dirty=Math.max(dirty,1);
 }

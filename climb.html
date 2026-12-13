@@ -238,7 +238,8 @@ html.steps,.steps body{overscroll-behavior:none}
    asks first (the page never waits), then touches its 1x1 context every 2 s: Chrome drops back to the slow GPU once a fast-GPU
    context sits idle for ~15 s, and the next 3D stop to load would pay the full second again (the old freeze in the hut) */
 try {
-  if (window.Worker && window.OffscreenCanvas) {
+  /* phones and tablets don't switch GPUs: skip it there */
+  if (window.Worker && window.OffscreenCanvas && matchMedia('(pointer: fine)').matches) {
     const src = "let g=null,iv=0;try{g=new OffscreenCanvas(1,1).getContext('webgl',{powerPreference:'high-performance',antialias:false,depth:false,stencil:false})}catch(e){}" +
       "const ping=()=>{if(g&&!g.isContextLost()){g.clear(g.COLOR_BUFFER_BIT);g.flush()}};" +
       "onmessage=e=>{clearInterval(iv);iv=0;if(e.data){ping();iv=setInterval(ping,2000)}};iv=setInterval(ping,2000);";
@@ -725,8 +726,11 @@ function frame(force) {
   STOPS.forEach(s => {
     const d = Math.abs(s.i - idx);
     const near = s.i > idx ? s.start - g < .9 + (TRANS[s.i - 1] ? TRANS[s.i - 1].len : 0) : s.i < idx ? g - s.end < .9 + (TRANS[s.i] ? TRANS[s.i].len : 0) : true;
-    if (active.includes(s) || (d === 1 && ((idle && trans == null) || near))) mount(s);   /* never start a preload mid-blend */
-    else if (d >= 2) unmount(s);
+    /* step mode (touch): the stop behind you stays mounted only while you're near it, so a phone never holds two 3D
+       scenes (e.g. Summit and Range around the Phone stop); Back from a stop's start still finds it ready */
+    const behind = STEPS && s.i < idx;
+    if (active.includes(s) || (d === 1 && ((idle && trans == null && !behind) || near))) mount(s);   /* never start a preload mid-blend */
+    else if (d >= 2 || (behind && !near)) unmount(s);
   });
   if (!idle && !idleT) idleT = setTimeout(() => { idleT = 0; frame(); }, 420);
 
@@ -896,6 +900,9 @@ frame(true);
 /* warm the cache for the heavy late stops: once the first screen is up and the visitor is idle, fetch three.js and the
    map data at low priority, so Summit and Range only have to build (not download) when you get there */
 addEventListener('load', () => setTimeout(() => {
+  /* not on Save-Data or a slow connection: that's ~2 MB the visitor may never scroll to */
+  const cn = navigator.connection;
+  if (cn && (cn.saveData || /(^|-)(2g|3g)$/.test(cn.effectiveType || ''))) return;
   const go = () => ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'data/summit-geo.js', 'data/summit-detail.js', 'data/range-geo.js',
     'stops/journey.html', 'stops/gear.html', 'stops/trail.html', 'stops/hut.html', 'stops/summit.html', 'stops/phone.html', 'stops/range.html']
     .forEach(h => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); });

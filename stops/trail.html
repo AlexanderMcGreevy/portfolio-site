@@ -1705,7 +1705,8 @@ const GX=(function(){
 forestWalk('G',GX);
 cur=V.G;cur.el.classList.add('on');
 let started=false,running=true;
-function start(){if(started)return;started=true;cur.build();cur.built=true;cur.resize();cur.dirty=true;requestAnimationFrame(loop);}
+let rafId=0;
+function start(){if(started){if(!rafId){lastT=performance.now();rafId=requestAnimationFrame(loop);}return;}started=true;cur.build();cur.built=true;cur.resize();cur.dirty=true;rafId=requestAnimationFrame(loop);}
 Climb.onProgress(p=>{cur.target=p;if(reduce)cur.pos=p;cur.dirty=true;});
 Climb.onVisible(v=>{running=v;if(v)start();});
 Climb.onTransition(m=>{const o=m.dir==='in'?m.t:1-m.t;document.documentElement.style.setProperty('--ui',clamp(o,0,1).toFixed(2));});
@@ -1713,7 +1714,7 @@ new ResizeObserver(()=>{if(cur.built){cur.resize();cur.dirty=true;}}).observe($(
 let lastT=performance.now();
 function loop(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
   if(running&&cur.built&&!document.hidden){try{cur.frame(dt);}catch(err){if(!loop.err){loop.err=1;console.error(err);}}}
-  requestAnimationFrame(loop);}
+  rafId=running?requestAnimationFrame(loop):0;}   /* hidden or preloaded: no frames at all until it's seen again */
 if(Climb.visible!==false)(document.readyState==='complete'?start():addEventListener('load',start));
 
 </script>
