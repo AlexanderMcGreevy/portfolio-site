@@ -272,7 +272,7 @@ body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidde
     <a href="../index.html">← portfolio</a>
   </nav>
   <div class="tools">
-    <button id="snd" type="button" aria-pressed="false">sound off</button>
+    <button id="snd" type="button" aria-pressed="true">sound on</button>
     <button id="plainBtn" type="button" aria-expanded="false" aria-controls="plain">read plainly</button>
   </div>
 </header>
@@ -633,9 +633,9 @@ const SPR = PAL.map((c, i) => {
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return cv;
 });
 
-/* ---------- sound (muted by default; created on first unmute, which is a user gesture) ---------- */
+/* ---------- sound (on by default; browsers only let audio start inside a user gesture, so it wakes on the first tap or key) ---------- */
 const Snd = {
-  on: false, ac: null, out: null, hissG: null, ks: [], begged: false,
+  on: false, want: true, ac: null, out: null, hissG: null, ks: [], begged: false,
   ensure() {
     if (!this.ac) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
@@ -651,7 +651,7 @@ const Snd = {
     if (this.ac.state === 'suspended') this.ac.resume();
     return true;
   },
-  set(on) { this.on = on && this.ensure(); if (!this.on && this.hissG) this.hissG.gain.value = 0; },
+  set(on) { this.want = on; this.on = on && this.ensure(); if (!this.on && this.hissG) this.hissG.gain.value = 0; },
   tone(f, t, dur, vol, type) {
     const ac = this.ac, o = ac.createOscillator(), g = ac.createGain();
     o.type = type || 'sine'; o.frequency.value = f;
@@ -3360,7 +3360,10 @@ function togglePlain(on) {
 }
 plainBtn.addEventListener('click', () => togglePlain(!plainOpen));
 const sndBtn = $('#snd');
-sndBtn.addEventListener('click', () => { Snd.set(!Snd.on); sndBtn.setAttribute('aria-pressed', String(Snd.on)); sndBtn.textContent = Snd.on ? 'sound on' : 'sound off'; sndBtn.classList.remove('beg'); if (Snd.on) Snd.chime(523.25); });
+sndBtn.addEventListener('click', () => { Snd.set(!Snd.want); sndBtn.setAttribute('aria-pressed', String(Snd.want)); sndBtn.textContent = Snd.want ? 'sound on' : 'sound off'; sndBtn.classList.remove('beg'); if (Snd.on) Snd.chime(523.25); });
+/* sound starts on: wake the audio on the first gesture anywhere (capture, so it is running before that gesture's own sounds) */
+const sndWake = () => { if (Snd.want) Snd.set(true); if (!Snd.want || (Snd.ac && Snd.ac.state === 'running')) ['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(t => removeEventListener(t, sndWake, true)); };
+['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(t => addEventListener(t, sndWake, true));
 
 /* ============ boot ============ */
 function cleanD(glyph, half) {

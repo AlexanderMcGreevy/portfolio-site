@@ -660,7 +660,7 @@ function* buildGen(){
       const h=rc.intersectObjects(hit,false)[0];if(h&&h.point.y<gy+4)gy=Math.max(gy,h.point.y);
       me.position.set(x,gy-.06,z);me.rotation.y=Math.atan2(-x,-z)+.75;   /* turned three-quarters toward the sign */
       me.layers.set(1);scene.add(me);R3m.me=me;
-      const sh=new THREE.Mesh(R3m.blobG,R3m.blobMat);sh.scale.set(1.1,1,1.3);sh.position.set(x,gy+.03,z);sh.renderOrder=1;scene.add(sh);   /* my shadow is graphite like everything else */addTag('me',x,z,HT+1.1,'ft');dirty=true};
+      const sh=new THREE.Mesh(R3m.blobG,R3m.blobMat);sh.scale.set(1.1,1,1.3);sh.position.set(x,gy+.03,z);sh.renderOrder=1;scene.add(sh);   /* my shadow is graphite like everything else */dirty=true};
     if(R3)place();else R3m.placeMe=place;
   }).catch(e=>console.warn('summit: no me',e));
   yield;
