@@ -149,8 +149,42 @@ body::-webkit-scrollbar{display:none}
   #go b{font-size:14px}#go{padding-right:16px}#gate .why{display:none}
   #blazes,#patches,#top .cl,#resume .rt{display:none}
   .pill #resume{padding:7px 9px}#resume .ic-cv{display:block}
+  .pill a,.pill button{min-width:40px;min-height:40px;justify-content:center}
+  #toast{width:max-content;max-width:calc(100vw - 24px)}
   #menuBtn{display:flex}
 }
+
+/* ---- step mode (touch screens): a bar under the scene with Back, where you are, and Next ---- */
+#steps{display:none}
+.steps #steps{display:flex}
+.steps #gate,.steps #cue,.steps #blazes{display:none!important}
+html.steps,.steps body{overscroll-behavior:none}
+#steps{position:fixed;z-index:56;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#steps button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#steps button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#steps button:disabled{opacity:.3;cursor:default}
+#steps svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#steps .bump{animation:gbump .45s}
+#sNum{font:500 10px/1 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#d9c48c}
+#sName{font:600 15px/1.1 'Oswald',sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sDots{display:flex;gap:4px;align-items:center;height:6px}
+#sDots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.22);transition:width .25s,background .25s}
+#sDots i.past{background:rgba(242,193,78,.45)}
+#sDots i.on{width:18px;background:var(--blaze-on)}
+#sDots.line i{position:relative;width:min(120px,100%);overflow:hidden;background:rgba(255,255,255,.18)}
+#sDots.line i::after{content:'';position:absolute;inset:0;background:var(--blaze-on);transform-origin:0 50%;transform:scaleX(var(--f,0));transition:transform .3s}
+#sNext{display:flex;align-items:center;justify-content:center;gap:10px;border:2px solid #d9c48c;background:#2f3b2c;color:#f6efd9;font:600 15px/1 'Oswald',sans-serif;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#sNext:active{background:#38472f}
+#steps.end #sNext::before{content:attr(data-n);flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#e9b949,#b8862a);border:2px solid #f6efd9;color:#3b2a0a;font:600 14px/1 'Oswald',sans-serif;letter-spacing:0}
+#steps.last #sNext svg{display:none}
+/* a solid strip under the scene; the scene is shortened to sit above it, so nothing in a stop is ever covered */
+.steps #stage{bottom:calc(76px + env(safe-area-inset-bottom))}
+.steps #steps{left:0;right:0;bottom:0;height:calc(76px + env(safe-area-inset-bottom));padding:12px 12px calc(12px + env(safe-area-inset-bottom));align-items:center;gap:10px;background:#1b1813;border-top:1px solid rgba(255,255,255,.08)}
+.steps #sBack{flex:none;width:52px;height:52px;border-radius:14px;border:1px solid var(--pill-line);background:rgba(255,255,255,.05);display:grid;place-items:center}
+.steps .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.steps #sNext{flex:none;height:52px;padding:0 16px 0 18px;border-radius:14px}
+.steps #steps.end #sNext{padding-left:10px}
+@media (prefers-reduced-motion:reduce){#steps *{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -193,6 +227,11 @@ body::-webkit-scrollbar{display:none}
   <button id="go" type="button"><span class="badge" id="gnum" aria-hidden="true">2</span><span><small id="gsmall">Camp reached</small><b id="glabel">Continue ↓</b></span></button>
 </div>
 
+<div id="steps" role="group" aria-label="Climb controls">
+  <button id="sBack" type="button" aria-label="Back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg></button>
+  <div class="mid"><span id="sNum"></span><b id="sName"></b><span id="sDots" aria-hidden="true"></span></div>
+  <button id="sNext" type="button"><span id="sNextT">Next</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
+</div>
 <script src="content.js"></script>
 <script>
 /* dual-GPU laptops: the 3D stops ask for the fast GPU, and the switch blocks whatever thread asks for about a second. So a worker
@@ -215,6 +254,11 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 /* dev: ?dir=_stubs loads placeholder stops */
 const DIR = (new URLSearchParams(location.search).get('dir') || 'stops').replace(/[^\w-]/g, '');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* touch screens climb in steps (Next / Back, one swipe = one beat) instead of scrubbing with the finger; see "step mode"
+   below. ?nav=bar forces it on, ?nav=scrub forces the scroll-driven climb */
+const NAV = new URLSearchParams(location.search).get('nav');
+const STEPS = NAV === 'bar' || (NAV !== 'scrub' && matchMedia('(pointer: coarse)').matches);
+if (STEPS) document.documentElement.classList.add('steps');
 
 /* ---------- the route ---------- */
 const STOPS = [
@@ -320,12 +364,13 @@ window.addEventListener('message', e => {
   const s = STOPS.find(x => x.frame && x.frame.contentWindow === e.source); if (!s) return;
   switch (m.type) {
     case 'ready': s.ready = true; s.el.classList.add('ready'); s.lastP = -1; s.lastVis = null; frame(true); if (!s.el.classList.contains('on')) prepaint(s); break;
-    case 'scroll': setMenu(false); nudge(m.dy, !!m.touch, m.time); break;
-    case 'touchstart': startTouch(m.time); break;
-    case 'touchend': fling(m.time); break;
-    case 'touchcancel': startTouch(); break;
+    case 'scroll': setMenu(false); if (STEPS) { m.touch ? stepTouchMove(m.dy) : stepWheel(m.dy); break; } nudge(m.dy, !!m.touch, m.time); break;
+    case 'touchstart': if (STEPS) { stepTouchStart(); break; } startTouch(m.time); break;
+    case 'touchend': if (STEPS) { stepTouchEnd(); break; } fling(m.time); break;
+    case 'touchcancel': if (STEPS) { stepTouchEnd(true); break; } startTouch(); break;
     /* at the camp, a deliberate key press (Space, PageDown, arrow) opens the gate too, so keyboard users never need the button */
     case 'key':
+      if (STEPS) { if (Math.abs(m.screens) < 50) step(Math.sign(m.screens)); else tweenTo(m.screens > 0 ? beatsG[beatsG.length - 1].g : 0); break; }
       if (m.screens > 0 && gateShown && performance.now() - gateAt > 700) { advance(); break; }
       nudge(m.screens * vh(), false); break;
     case 'patch': earn(m.stop || s.id); break;
@@ -339,8 +384,11 @@ window.addEventListener('message', e => {
     case 'classic': location.href = 'index.html'; break;
     case 'anchors':
       s.anchors = m.anchors;
+      if (STEPS) { buildBeats(); drawSteps(true); }
       if (pending && pending.stop === s.id) { const p = pending; pending = null; goto(p.stop, p.anchor, true); }
       break;
+    /* a stop can hand-pick its resting points for step mode (otherwise its anchors are used) */
+    case 'beats': s.beats = m.beats; if (STEPS) { buildBeats(); drawSteps(true); } break;
     case 'mapLand': MAP_LAND = Object.assign(MAP_LAND, m.land); break;
   }
 });
@@ -490,7 +538,13 @@ addEventListener('scroll', () => {
   if (scrollY > lim + .5) { scrollTo(0, lim); bump(); }   /* anything that scrolled the page itself (scrollbar, native keys) */
   lastScrollT = cueAt = performance.now(); if (!animating) { y = target = scrollY; } hideCue(); frame();
 }, { passive: true });
-addEventListener('resize', () => { stopFling(); sizeTrack(); frame(true); });
+/* the climb is measured in screens, so a rotation or a URL bar that changes the height keeps your place in screens */
+let lastVh = vh();
+addEventListener('resize', () => {
+  stopFling(); const g = scrollY / lastVh; lastVh = vh(); sizeTrack();
+  if (Math.abs(scrollY / lastVh - g) > 1e-3) { scrollTo(0, g * lastVh); y = target = scrollY; }
+  frame(true);
+});
 addEventListener('touchstart', () => startTouch(), { passive: true });
 
 /* ---------- jumping ---------- */
@@ -506,7 +560,8 @@ function goto(id, anchor, instant) {
   if (far && !instant && !RM) {
     const cv = document.getElementById('cover'); cv.style.opacity = 1;
     setTimeout(() => { animating = false; y = target = ty; scrollTo(0, ty); frame(true); setTimeout(() => cv.style.opacity = 0, 120); }, 230);
-  } else { animating = false; nudge(ty - scrollY, false, undefined, true); if (instant) { animating = false; y = target = ty; scrollTo(0, ty); } }
+  } else if (STEPS && !instant) tweenTo(ty / vh());
+  else { animating = false; nudge(ty - scrollY, false, undefined, true); if (instant) { animating = false; y = target = ty; scrollTo(0, ty); } }
 }
 
 /* ---------- patches ---------- */
@@ -715,11 +770,118 @@ function frame(force) {
   }
 
   /* the camp button: in the last third of the furthest stop you've opened, never mid-transition */
-  const gs = STOPS[reached], show = reached < LAST && trans == null && main === gs && g >= gs.end - .35;
+  if (STEPS) drawSteps();
+  const gs = STOPS[reached], show = !STEPS && reached < LAST && trans == null && main === gs && g >= gs.end - .35;
   if (show !== gateShown) { gateShown = show; gateAt = performance.now(); gateEl.classList.toggle('show', show); gateEl.inert = !show; if (!show) { gateEl.classList.remove('bump'); resetPush(); } }
-  cueOk = trans == null && !show && main.i < LAST && !(main.i === 0 && g < STOPS[0].len * .5);
+  cueOk = !STEPS && trans == null && !show && main.i < LAST && !(main.i === 0 && g < STOPS[0].len * .5);
   if (!cueOk) hideCue();
 }
+
+/* ---------- step mode (touch screens) ----------
+   The climb moves in beats instead of following the finger. A beat is a resting point inside a stop: the stop's own
+   anchors (trail signs, journey entries, summit goals...), its start and end, and fillers so no gap is longer than ~1.2
+   screens. One swipe (or wheel flick) eases to the neighbouring beat over a fixed time, but only within the stop you're
+   in: at its last beat a swipe just nudges the Next button, which is the only way on to the next stop (Back, likewise,
+   to the previous one; arrow keys work like the buttons). So a transition between stops plays as a short animation
+   rather than something you scrub, and nobody leaves a stop by accident. While a finger drags, the page peeks a little
+   in that direction, never past the stop's edge, so the swipe still feels physical. */
+let beatsG = [], stepTw = 0, stepTo = null, drag = null, wheelAcc = 0, wheelAt = 0, wheelArmed = true, drawKey = '';
+function buildBeats() {
+  const out = [];
+  STOPS.forEach(s => {
+    let ps = (s.beats || (s.anchors ? Object.values(s.anchors) : [])).filter(v => typeof v === 'number');
+    if (!ps.length) { const n = Math.max(1, Math.round(s.len / .9)); for (let k = 1; k < n; k++) ps.push(k / n); }
+    ps.push(0); if (!s.beats || Math.max(...ps) < .9) ps.push(1);   /* a hand-picked last beat near the end is the end */
+    ps = [...new Set(ps.map(p => Math.round(clamp(p) * 1000) / 1000))].sort((a, b) => a - b);
+    const full = [];
+    ps.forEach((p, i) => {
+      if (i) { const a = ps[i - 1], n = Math.floor((p - a) * s.len / 1.2); for (let k = 1; k <= n; k++) full.push(a + (p - a) * k / (n + 1)); }
+      full.push(p);
+    });
+    let last = -9;
+    full.forEach(p => { const g = s.start + Math.min(p, .999) * s.len + .001; if (g - last > .12) { out.push({ s, g }); last = g; } });
+  });
+  beatsG = out;
+}
+const curG = () => stepTo != null ? stepTo : scrollY / vh();
+function beatIndex(g) { let best = 0, bd = 1e9; beatsG.forEach((b, i) => { const d = Math.abs(b.g - g); if (d < bd) { bd = d; best = i; } }); return best; }
+/* inStop: a swipe, which never leaves the stop of the beat it started from */
+function step(dir, from = curG(), inStop = false) {
+  if (!dir) return;
+  const home = inStop ? beatsG[beatIndex(from)].s : null, ok = b => !home || b.s === home;
+  let i = -1;
+  if (dir > 0) i = beatsG.findIndex(b => b.g > from + .02 && ok(b));
+  else beatsG.forEach((b, k) => { if (b.g < from - .02 && ok(b)) i = k; });
+  if (i < 0) { stepBump(dir); if (drag === null && Math.abs(scrollY / vh() - from) > .002) tweenTo(from); return; }
+  tweenTo(beatsG[i].g);
+}
+function tweenTo(g) {
+  stopFling(); animating = false; setMenu(false); cancelAnimationFrame(stepTw);
+  const from = scrollY / vh(), dist = Math.abs(g - from);
+  if (RM || dist < 1e-3) { stepTw = 0; stepTo = null; scrollTo(0, g * vh()); drawSteps(true); return; }
+  /* about 0.4 s for a beat inside a stop, up to ~1.6 s for a stop-to-stop transition */
+  const dur = Math.min(1600, 360 + 480 * dist), t0 = performance.now();
+  stepTo = g; drawSteps(true);
+  const run = now => {
+    const t = Math.min(1, (now - t0) / dur);
+    scrollTo(0, (from + (g - from) * ease(t)) * vh());
+    if (t < 1) stepTw = requestAnimationFrame(run); else { stepTw = 0; stepTo = null; drawSteps(true); }
+  };
+  stepTw = requestAnimationFrame(run);
+}
+function stepTouchStart() { const base = curG(), s = beatsG.length ? beatsG[beatIndex(base)].s : STOPS[0]; drag = { base, s, live: !stepTw, dy: 0, hist: [] }; }
+function stepTouchMove(dy) {
+  if (!drag) stepTouchStart();
+  drag.dy += dy; const now = performance.now(); drag.hist.push([now, drag.dy]);
+  while (drag.hist.length > 2 && now - drag.hist[0][0] > 140) drag.hist.shift();
+  if (!drag.live) return;
+  /* the peek: follows the finger at first, then resists, never more than ~0.14 screens */
+  const peek = .14 * Math.tanh(drag.dy / vh() / .14 * .9);
+  scrollTo(0, clamp(drag.base + peek, drag.s.start + .001, drag.s.end - .001) * vh());
+}
+function stepTouchEnd(cancel) {
+  const d = drag; drag = null; if (!d) return;
+  /* release velocity (px per ms) from the last ~140 ms of movement; a finger that stopped before lifting has none */
+  const h = d.hist, n = h.length, held = n && performance.now() - h[n - 1][0] > 90;
+  const v = n > 1 && !held ? (h[n - 1][1] - h[0][1]) / Math.max(16, h[n - 1][0] - h[0][0]) : 0;
+  const dir = cancel ? 0 : Math.abs(d.dy) > 40 ? Math.sign(d.dy) : Math.abs(v) > .4 && Math.abs(d.dy) > 12 ? Math.sign(v) : 0;
+  if (dir) step(dir, d.base, true); else if (d.live && d.dy) tweenTo(d.base);
+}
+/* one step per wheel gesture: a trackpad's inertia keeps sending events for a second, so re-arm only after a pause */
+function stepWheel(dy) {
+  const now = performance.now();
+  if (now - wheelAt > 200) { wheelArmed = true; wheelAcc = 0; }
+  wheelAt = now; wheelAcc += dy;
+  if (wheelArmed && Math.abs(wheelAcc) > 30) { wheelArmed = false; step(Math.sign(wheelAcc), curG(), true); }
+}
+const sEl = document.getElementById('steps');
+const sBack = document.getElementById('sBack'), sNext = document.getElementById('sNext'), sNextT = document.getElementById('sNextT');
+const sName = document.getElementById('sName'), sNum = document.getElementById('sNum'), sDots = document.getElementById('sDots');
+function stepBump(dir) { const el = dir > 0 ? sNext : sBack; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+function drawSteps(force) {
+  if (!STEPS || !beatsG.length) return;
+  const i = beatIndex(curG()), b = beatsG[i], s = b.s, key = i + '|' + beatsG.length;
+  if (key === drawKey && !force) return; drawKey = key;
+  const mine = beatsG.filter(x => x.s === s), j = mine.indexOf(b), atEnd = j === mine.length - 1, nx = STOPS[s.i + 1];
+  sName.textContent = s.name; sNum.textContent = (s.i + 1) + ' / ' + STOPS.length;
+  /* up to 12 beats as dots; more (the trail's signs) as a progress line, so the bar never overflows */
+  sDots.classList.toggle('line', mine.length > 12);
+  sDots.innerHTML = mine.length > 12 ? '<i style="--f:' + ((j + 1) / mine.length).toFixed(3) + '"></i>' : mine.map((x, k) => '<i class="' + (k === j ? 'on' : k < j ? 'past' : '') + '"></i>').join('');
+  sBack.disabled = i === 0;
+  sEl.classList.toggle('end', atEnd);
+  if (atEnd && nx) { sNextT.textContent = nx.name.replace(/^The /, ''); sNext.dataset.n = nx.i + 1; sNext.setAttribute('aria-label', 'Continue to ' + nx.name); }
+  else if (atEnd) { sNextT.textContent = 'Portfolio'; sNext.dataset.n = '→'; sNext.setAttribute('aria-label', 'Open the main portfolio'); }
+  else { sNextT.textContent = 'Next'; sNext.setAttribute('aria-label', 'Next'); }
+  sEl.classList.toggle('last', atEnd && !nx);
+}
+if (STEPS) {
+  reached = LAST; gateText();
+  sNext.onclick = () => { if (sEl.classList.contains('last')) location.href = 'index.html'; else step(1); };
+  sBack.onclick = () => step(-1);
+  addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); step(1); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); step(-1); } });
+  addEventListener('wheel', e => { e.preventDefault(); stepWheel(e.deltaY); }, { passive: false });
+  buildBeats();
+} else sEl.remove();
 
 /* ---------- start ---------- */
 const [hStop, hAnchor] = location.hash.slice(1).split('/');

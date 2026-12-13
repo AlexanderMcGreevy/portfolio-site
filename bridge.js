@@ -21,6 +21,7 @@
    Climb.jump(anchorName)         instantly move to a named point registered with Climb.anchors in this stop
    Climb.goto(stopId, anchor?)    jump to 'home' | 'journey' | 'gear' | 'trail' | 'hut' | 'summit' | 'range'
      Climb.anchors({name: p})       register named progress points in this stop (shell re-sends on load)
+     Climb.beats([p, ...])          the points touch screens' Next / Back stop at (default: the anchors)
      Climb.classic()                open the classic portfolio
      Climb.ownWheel = true          while true, wheel/touch/keys are NOT forwarded (e.g. free cam, a zoomable map)
      data-own-wheel attribute       any element (or ancestor) with it keeps its own wheel events
@@ -33,7 +34,9 @@
   if (embedded) {
     document.documentElement.classList.add('climb-embedded');
     const st = document.createElement('style');
-    st.textContent = '.climb-embedded{--nav-h:54px;--rail:34px}@media (max-width:600px){.climb-embedded{--rail:0px}}';
+    st.textContent = '.climb-embedded{--nav-h:54px;--rail:34px}@media (max-width:600px){.climb-embedded{--rail:0px;--nav-h:62px}}';
+    /* step mode (touch screens): the shell has its own Next / Back, so the trail's sign dock steps aside */
+    try { if (window.parent.document.documentElement.classList.contains('steps')) { document.documentElement.classList.add('climb-steps'); st.textContent += '.climb-steps .dock{display:none!important}'; } } catch (e) {}
     document.head.appendChild(st);
   }
   const L = { prog: [], trans: [], vis: [] };
@@ -61,6 +64,8 @@
     jump(name) { const p = C._anchors && C._anchors[name]; if (p == null) return;
       if (embedded) post({ type: 'goto', stop: id, anchor: name, instant: 1 }); else setProgress(p); },
     /* register named progress points in this stop, e.g. {wins:.1, coop:.4, fbm:.45}; others can goto them */
+    /* hand-pick the resting points the Next / Back buttons stop at on touch screens (progress values 0..1); default: the anchors */
+    beats(arr) { C._beats = arr; post({ type: 'beats', stop: id, beats: arr }); },
     anchors(obj) { C._anchors = obj; post({ type: 'anchors', stop: id, anchors: obj });
       if (!embedded && location.hash && obj[location.hash.slice(1)] != null) setProgress(obj[location.hash.slice(1)]); },
     classic() { if (embedded) post({ type: 'classic' }); else location.href = '../index.html'; }

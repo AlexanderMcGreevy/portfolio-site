@@ -263,6 +263,8 @@ function paint(c,K,L,road){ const {w,h,m,ax,ay,aw,ah,P,Q,dy}=L, wp=L.prof, apex=
 const card=$('#card'), st=$('.stage'), cv=$('canvas',st), ctx=cv.getContext('2d'), head=$('.head',st), band=$('.band',st),
   sCue=$('.sign.cue',st), sClassic=$('.sign.classic',st), secret=$('.secret',st), toastEl=$('.toast',st), bearEl=$('.bear',st);
 bearEl.innerHTML=BEAR;
+/* touch screens climb with buttons, not by scrolling */
+if(document.documentElement.classList.contains('climb-steps')) $('.board',sCue).firstChild.textContent='Tap to start the climb ';
 /* every word comes from CONTENT.person */
 const NAME=PER.name||'', PLACE=PER.place||'', parts=PLACE.split('·').map(s=>s.trim()).filter(Boolean);
 $('.name',head).textContent=NAME; $('.cap',head).textContent=PLACE?'Greetings from '+PLACE:'';

@@ -60,6 +60,8 @@ button{font:inherit;color:inherit}
   const set=(id,t)=>{const e=document.getElementById(id);if(t)e.textContent=t;else e.remove()};
   set('eyebrow',P.eyebrow);set('hl',P.headline);set('sub',P.sub);set('look',P.look);
   Climb.anchors(Phone.anchors);
+  /* touch screens step through the three apps and the lift-off, not the home screen between each app */
+  const A=Phone.anchors;Climb.beats([A['ph-app0'],A['ph-app1'],A['ph-app2'],A['ph-aerial']]);
   Climb.onProgress(p=>Phone.update(p));
   Climb.onTransition(({dir,t,fx})=>{if(fx==='pullback')Phone.setOut(dir==='out'?t:0)});
 })();

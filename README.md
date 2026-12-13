@@ -30,6 +30,8 @@ A portfolio you scroll up a mountain. Eight stops on the way up Mt. Washington, 
 7. **Phone** – a phone at the summit with live GitHub stats (and a secret)
 8. **Range** – what's next and how to reach me
 
+On touch screens the Climb moves in steps instead of following your finger. A bar under the scene has Back, the stop you're on (with a dot per beat) and Next. A swipe moves one beat, but only within the current stop: the only way on to the next stop is the Next button, so its transition plays as a short animation. Beats are each stop's anchors, or the points it hands-picks with `Climb.beats([...])` (the phone does). `climb.html?nav=bar` turns step mode on with a mouse, and `?nav=scrub` turns it off on a phone.
+
 After the Summit you pull a phone out of your jacket pocket (its own stop). A finger opens three apps (Summit, Year, Live) and taps Aerial, and the climb lifts off to the Range. The apps are also clickable, so you can jump straight to one. The stop's patch is a secret: pull the top of the phone's screen down, like an iPhone. See "The phone stop" below.
 
 ## Run it
