@@ -464,6 +464,9 @@ const GlyphShapes = (() => {
   }
   return shapes;
 })();
+/* the outlined star (five points, five notches) calls the starfall. It is read by its shape features, never matched as a
+   template, so it only needs a clean form for the stroke to snap to */
+GlyphShapes.starOut = { closed: true, secret: true, forms: [(() => { const v = []; for (let k = 0; k <= 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? .42 : 1; v.push({ x: Math.cos(a) * r, y: Math.sin(a) * r }); } return v; })()] };
 
 /* Shape features for the hidden glyphs. Template matching can't see what makes them distinctive,
    and hands draw them loosely: a pentagram crosses itself five times, an infinity crosses itself once
@@ -544,7 +547,7 @@ const Features = (() => {
     /* pentagram: one closed line through five points, crossing itself */
     if (F.gap < .4 && F.sig.length >= 3 && F.sig.length <= 8 && F.corners >= 3 && F.corners <= 7) return { name: 'star', F };
     /* outlined star: five points, five deep notches between them */
-    if (F.closed && !F.sig.length && ((F.defects >= 4 && F.solidity < .82) || (F.defects >= 3 && F.solidity < .72))) return { name: 'star', F };
+    if (F.closed && !F.sig.length && ((F.defects >= 4 && F.solidity < .82) || (F.defects >= 3 && F.solidity < .72))) return { name: 'starOut', F };
     /* infinity (or an 8): one crossing with a lobe either side */
     const xc = big.length === 1 && F.sig.length <= 2 ? big[0] : (!big.length && !F.sig.length ? F.pinch : null);
     if (F.gap < .42 && xc && lobesApart(F, xc) && F.corners <= 5) return { name: 'infinity', F };
@@ -609,7 +612,8 @@ const BY_ID = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
 const SECRET = {
   heart: { id: 'guitar', color: '#ffb36b', rgb: [255, 179, 107], note: 329.63 },
   infinity: { id: 'mead', color: '#ffc85c', rgb: [255, 200, 92], note: 293.66 },
-  star: { id: 'starfall', color: '#dfe9ff', rgb: [223, 233, 255], note: 880 },
+  star: { id: 'caster', color: '#b9a4ff', rgb: [185, 164, 255], note: 659.25 * .75 },
+  starOut: { id: 'starfall', color: '#dfe9ff', rgb: [223, 233, 255], note: 880 },
   ess: { id: 'fencing', color: '#d8e6ff', rgb: [216, 230, 255], note: 987.77 }
 };
 
@@ -2455,11 +2459,11 @@ function shatter(works, sg) {
   };
 }
 let starApp = null;
-/* the pentagram: every work falls across the sky as a shooting star; catch one to open it */
+/* the outlined star: every work falls across the sky as a shooting star; catch one to open it */
 function starfall() {
   hideHint();
   if (starApp) starApp.remove();
-  const S = SECRET.star;
+  const S = SECRET.starOut;
   const app = new App('starfall', { color: S.color, rgb: S.rgb, pi: S.pi, x: 0, y: 0, solid: false, label: 'A fall of every work' });
   starApp = app;
   const vx0 = wxOf(0), vx1 = wxOf(W), vy0 = wyOf(TOP), vy1 = wyOf(H - legendH), r = rng(Date.now() & 0xffff);
@@ -2497,6 +2501,132 @@ function starfall() {
   };
   app.hit = function (wx, wy) { for (const st of this.stars) if (st.born && !st.gone && Math.hypot(wx - st.x, wy - st.y) < 28 / cam.z) return { type: 'star', p: st.p, x: st.x, y: st.y }; return null; };
   whisper('Every work, falling. Catch one.', 3000);
+  return app;
+}
+/* the pentagram: the caster. Me, from a phone scan, called up out of the star as a few thousand motes of light. They
+   stream in off the lines you drew, stand on a seal and turn for a few breaths, then come apart from the feet up: each
+   mote flares gold at the edge and drifts off as a spark. Slash or scribble over me to let go early. The points live in
+   caster.js (60 KB), fetched the first time the void wakes, so a quick hand never waits on it. */
+let casterData = null, casterLoad = null;
+function loadCaster() {
+  if (casterData) return Promise.resolve(casterData);
+  if (casterLoad) return casterLoad;
+  casterLoad = new Promise(res => {
+    const s = document.createElement('script'); s.src = 'caster.js'; s.async = true;
+    s.onload = () => {
+      try { const K = window.CASTER, b = atob(K.b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); casterData = { n: K.n, u }; delete window.CASTER; }
+      catch (e) { casterData = null; }
+      res(casterData);
+    };
+    s.onerror = () => { casterLoad = null; res(null); };
+    document.head.appendChild(s);
+  });
+  return casterLoad;
+}
+const CASTER_BUCKETS = [[PI_INK2, .22], [PI_INK2, .45], [PI_INK, .55], [PI_INK, .85], [PI_WHITE, .8], [PI_WHITE, 1], [PI_GOLD, .8], [PI_GOLD, .5], [PI_INK, .42], [PI_INK2, .24]];
+function buildCaster(cx, cy, half, src) {
+  const S = SECRET.star;
+  const app = new App('caster', { color: S.color, rgb: S.rgb, pi: S.pi, x: cx, y: cy, solid: false, label: 'The caster: me, from a phone scan, called up out of the star' });
+  const room = wyOf(H - legendH) - wyOf(TOP);
+  const hgt = Math.max(140, clamp(half * 3.2, 240, room * .84)), foot = hgt * .44;   /* never below 140: a squashed window still gets a figure (and positive radii) */
+  app.grow(-hgt * .4, -hgt, hgt * .4, foot + hgt * .1);
+  app.ready = false; app.t0 = now(); app.Td = 1e9;
+  const GATHER = RM ? 0 : 1.7, HOLD = RM ? 7 : 4.6, DIS = RM ? .01 : 2.8, LIFE = 1.7;
+  app.dismiss = function () {
+    if (this.dying || !this.ready) { if (!this.ready) App.prototype.dismiss.call(this, 'fade'); return; }
+    const u = now() - this.t0; if (u < this.Td) this.Td = Math.max(u, Math.min(this.Td, GATHER * .6));
+    this.el.setAttribute('aria-hidden', 'true');
+  };
+  loadCaster().then(d => {
+    if (!d || app.dying || apps.indexOf(app) < 0) { if (!d) { app.remove(); whisper('The star flickers, but nothing answers. Try again.', 2600); } return; }
+    const n = Math.min(d.n, compact ? 3600 : RM ? 2200 : d.n), u8 = d.u, k = hgt / 255;
+    const P = app.P = new Float32Array(n * 7), r = rng(4242);
+    const m = src ? src.length / 2 : 0;
+    app.SP = new Float32Array(n * 2); app.R = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      const o = i * 7, q = i * 7;
+      P[q] = (u8[o] - 128) * k; P[q + 1] = foot - u8[o + 1] * k; P[q + 2] = (u8[o + 2] - 128) * k;
+      P[q + 3] = u8[o + 3] / 127.5 - 1; P[q + 4] = u8[o + 4] / 127.5 - 1; P[q + 5] = u8[o + 5] / 127.5 - 1; P[q + 6] = u8[o + 6] / 255;
+      /* each mote sets out from somewhere on the star you drew */
+      const j = m ? (r() * m) | 0 : 0;
+      app.SP[i * 2] = m ? src[j * 2] - cx : (r() - .5) * hgt * .6; app.SP[i * 2 + 1] = m ? src[j * 2 + 1] - cy : foot;
+      /* R: when it sets out, and its own noise (where the dissolve edge finds it, and how its spark drifts) */
+      app.R[i * 2] = r(); app.R[i * 2 + 1] = r();
+    }
+    app.n = n; app.OX = new Float32Array(n); app.OY = new Float32Array(n); app.OB = new Uint8Array(n);
+    app.ready = true; app.t0 = now(); app.Td = GATHER + HOLD;
+    app.seal = starPath(5, 2, hgt * .3, -Math.PI / 2); app.ring = circlePath(hgt * .34); app.ring2 = circlePath(hgt * .37);
+    wake();
+  });
+  app.update = function () {
+    if (!this.ready) { wantFrames.v = 2; return; }
+    const u = now() - this.t0;
+    if (u > this.Td + DIS + LIFE) { this.remove(); return; }
+    wantFrames.v = 2;
+  };
+  app.draw = function (t) {
+    const u = t - this.t0;
+    setLocal(this.x, this.y, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    /* the seal under my feet: the star you drew, laid flat and turning */
+    const sa = this.ready ? clamp(u / .6, 0, 1) * (1 - clamp((u - this.Td - DIS * .5) / (DIS * .5 + LIFE * .5), 0, 1)) : .35 + .25 * Math.sin(t * 6);
+    if (sa > .01 && this.seal) {
+      setLocal(this.x, this.y + foot, 0); ctx.scale(1, .26); ctx.rotate(RM ? 0 : t * .35);
+      ctx.strokeStyle = col(this.pi, .5 * sa); ctx.lineWidth = 2.2; ctx.stroke(this.seal); ctx.stroke(this.ring);
+      ctx.strokeStyle = col(PI_WHITE, .22 * sa); ctx.lineWidth = 1; ctx.stroke(this.ring2);
+      setLocal(this.x, this.y, 0);
+      ctx.globalAlpha = .5 * sa; ctx.drawImage(SPR[this.pi], -hgt * .36, foot - hgt * .09, hgt * .72, hgt * .18); ctx.globalAlpha = 1;
+    } else if (!this.ready) { setLocal(this.x, this.y + foot, 0); ctx.globalAlpha = sa; ctx.drawImage(SPR[this.pi], -40, -14, 80, 28); ctx.globalAlpha = 1; setLocal(this.x, this.y, 0); }
+    if (!this.ready) { ctx.globalCompositeOperation = 'source-over'; return; }
+    /* turn slowly, starting three-quarters on */
+    const th = -.6 + (RM ? 0 : u * .55), c = Math.cos(th), s = Math.sin(th);
+    const lx = -.45, ly = -.55, lz = .7;   /* light from upper left, in front */
+    const P = this.P, SP = this.SP, R = this.R, OX = this.OX, OY = this.OY, OB = this.OB, n = this.n;
+    const td0 = this.Td;
+    for (let i = 0; i < n; i++) {
+      const q = i * 7, x0 = P[q], y0 = P[q + 1], z0 = P[q + 2];
+      let x = x0 * c + z0 * s, y = y0;
+      const z = -x0 * s + z0 * c, nx = P[q + 3] * c + P[q + 5] * s, nz = -P[q + 3] * s + P[q + 5] * c, ny = -P[q + 4];
+      /* gathering: fly in from the star, on a curve */
+      const ga = GATHER ? clamp((u - R[i * 2] * GATHER * .55) / (GATHER * .45), 0, 1) : 1;
+      if (ga < 1) {
+        const e = easeInOut(ga), bend = Math.sin(e * Math.PI) * (R[i * 2 + 1] - .5) * hgt * .5;
+        x = SP[i * 2] + (x - SP[i * 2]) * e + bend; y = SP[i * 2 + 1] + (y - SP[i * 2 + 1]) * e - Math.sin(e * Math.PI) * hgt * .08;
+      }
+      /* dissolving: the edge climbs from the feet; past it, a spark */
+      const hN = (foot - y0) / hgt, tDet = td0 + clamp(hN + (R[i * 2 + 1] - .5) * .16, 0, 1) * DIS, w = u - tDet;
+      let b;
+      if (w > 0) {
+        if (w > LIFE) { OB[i] = 255; continue; }
+        const f = R[i * 2 + 1] * 6.28;
+        x += Math.sin(f + w * 2.6) * hgt * .03 * w + Math.cos(f) * hgt * .05 * w; y -= hgt * (.07 * w + .1 * w * w) * (.6 + R[i * 2] * .8);
+        b = w < .3 ? 6 : w < .8 ? 7 : w < 1.25 ? 8 : 9;
+      } else if (w > -.22) b = 6;
+      else {
+        const lam = Math.max(0, nx * lx + ny * ly + nz * lz), rim = Math.pow(1 - Math.abs(nz), 3);
+        let v = P[q + 6] * (.3 + .7 * lam) * .9 + rim * .55 + .05;
+        if (nz < -.1) v *= .35;   /* the far side shows through, faintly: it is light, not stone */
+        if (ga < 1) v = Math.max(v, .6);
+        b = v < .16 ? 0 : v < .3 ? 1 : v < .46 ? 2 : v < .62 ? 3 : v < .8 ? 4 : 5;
+      }
+      OX[i] = x; OY[i] = y; OB[i] = b;
+    }
+    const ps = Math.max(1.1, hgt / 340), pm = ps * 1.7;
+    for (let b = 0; b < CASTER_BUCKETS.length; b++) {
+      const [pi, a] = CASTER_BUCKETS[b], sz = b >= 6 ? pm : ps, hs = sz / 2;
+      ctx.beginPath(); let any = false;
+      for (let i = 0; i < n; i++) if (OB[i] === b) { ctx.rect(OX[i] - hs, OY[i] - hs, sz, sz); any = true; }
+      if (any) { ctx.fillStyle = col(pi, a); ctx.fill(); }
+    }
+    /* a soft glow on the brightest motes and every fresh spark */
+    const gs = hgt * .035;
+    for (let i = 0; i < n; i += 4) {
+      const b = OB[i]; if (b !== 5 && b !== 6) continue;
+      ctx.globalAlpha = b === 5 ? .1 : .09; ctx.drawImage(SPR[b === 5 ? PI_INK : PI_GOLD], OX[i] - gs, OY[i] - gs, gs * 2, gs * 2);
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  };
+  whisper('The pentagram calls up its caster.', 3600);
   return app;
 }
 /* the heart: a guitar of light you strum with any stroke */
@@ -2615,6 +2745,7 @@ function summon(what, cx, cy, half, src, opt) {
     if (what.secret === 'heart') app = buildGuitar(cx, cy, half);
     else if (what.secret === 'infinity') app = buildMead(cx, cy, half);
     else if (what.secret === 'ess') app = buildFencing(cx, cy);
+    else if (what.secret === 'star') { buildCaster(cx, cy, half, src); addRing(cx, cy, what.pi, 420); Snd.chime(what.note); setTimeout(() => Snd.chime(what.note * 1.5), 140); hideHint(); return null; }
     else { starfall(); Snd.chime(what.note); return null; }
   } else {
     const old = live(what.id); if (old) old.dismiss('fade');
@@ -2647,6 +2778,7 @@ function ignite(wx, wy) {
   if (!RM) SECTIONS.forEach((s2, i) => setTimeout(() => addRing(wx, wy, s2.pi, 300 + i * 110), 120 + i * 110));
   if (Snd.on) SECTIONS.forEach((s2, i) => setTimeout(() => Snd.chime(s2.note), 200 + i * 90));
   setTimeout(() => { famSpawn(sx(wx), sy(wy)); wake(); }, RM ? 0 : 900);
+  setTimeout(loadCaster, 2500);   /* the pentagram's points, ahead of need */
   setTimeout(() => whisper('A wisp of ink slipped out of your circle. It follows the pen, and it knows where things hide. Tap it.', 5200), 7200);
 }
 function hideHint() { const h = $('#hint'); if (!h.classList.contains('gone')) { h.classList.add('gone'); setTimeout(() => { h.style.display = 'none'; }, 900); } }
@@ -2806,7 +2938,7 @@ function finishStroke(s) {
   if (encirclesGreat(pts, diag)) { effects.push({ kind: 'ink', pts: toFlat(pts), t: 0 }); breakGreat(); return; }
   /* the hidden glyphs are read by their shape first: a star or an infinity wins over anything else */
   const fe = Features.secret(pts), feat = fe && fe.name;
-  if (feat === 'star' || feat === 'infinity') { castSecret(feat, pts); return; }
+  if (feat === 'star' || feat === 'starOut' || feat === 'infinity') { castSecret(feat, pts); return; }
   const r = Unistroke.recognize(pts);
   const leg = r.ranked.filter(x => !GlyphShapes[x[0]].secret), sec = r.ranked.filter(x => GlyphShapes[x[0]].secret);
   const L0 = leg[0], L1 = leg[1], S0 = sec[0];
@@ -3288,7 +3420,7 @@ function warmMeasures() {
 window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (BY_ID[id] && !live(id)) castKey(BY_ID[id]); });
 wake();
 /* a small handle for automated checks (frame timing, casting without a mouse) */
-window.__sigil = { fam, great: () => greatApp, wx: wxOf, wy: wyOf, sx, sy, stats: () => Array.from(STATS.slice(0, Math.min(statN, STATS.length))), resetStats: () => { statN = 0; }, castKey: id => castKey(BY_ID[id]), openProject, apps, live, cam, starfall, togglePlain };
+window.__sigil = { caster: (x, y, h) => buildCaster(x, y, h, null), loadCaster, fam, great: () => greatApp, wx: wxOf, wy: wyOf, sx, sy, stats: () => Array.from(STATS.slice(0, Math.min(statN, STATS.length))), resetStats: () => { statN = 0; }, castKey: id => castKey(BY_ID[id]), openProject, apps, live, cam, starfall, togglePlain };
 })();
 </script>
 </body>
