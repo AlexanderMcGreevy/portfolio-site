@@ -101,6 +101,10 @@ h3{margin:0}
 .pc{min-width:0;grid-column:span 2;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:border-color .2s,transform .2s}
 .pc.lead{grid-column:span 3}
 .pc[hidden]{display:none}
+/* phones: the first six projects, then a button for the rest (fold() in the script) */
+.pmore{display:none;width:100%;margin:16px 0 0;padding:14px 16px;border:1px solid var(--line2);border-radius:var(--r);background:var(--card);color:var(--ink);font:500 13px/1.2 var(--mono);cursor:pointer}
+.pmore span{color:var(--acc);margin-left:6px}
+.pmore:hover,.pmore:focus-visible{border-color:var(--acc);outline:none}
 .pc:hover{border-color:var(--line2)}
 .pc:target{border-color:var(--acc);box-shadow:0 0 0 3px rgba(124,242,154,.2)}
 .pc .media{flex:none;min-height:0;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;aspect-ratio:16/10;padding:16px;margin:0;border:0;border-bottom:1px solid var(--line);background:radial-gradient(70% 80% at 50% 100%,rgba(124,242,154,.08),transparent 70%),var(--card2);cursor:zoom-in;position:relative;overflow:hidden;font:inherit;color:inherit}
@@ -263,7 +267,7 @@ noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var
   .facts{grid-template-columns:repeat(2,1fr)}.facts div:nth-child(3){border-left:0}.facts div:nth-child(n+3){border-top:1px solid var(--line)}
   .next{grid-template-columns:1fr}.top nav a:not(.keep){display:none}
 }
-@media (max-width:620px){.w{width:90vw}.pgrid{grid-template-columns:1fr}.facts{grid-template-columns:1fr}.facts div{border-left:0;border-top:1px solid var(--line)}.facts div:first-child{border-top:0}
+@media (max-width:620px){.pgrid.fold .pc.more{display:none}.pgrid.fold+.pmore:not([hidden]){display:block}.w{width:90vw}.pgrid{grid-template-columns:1fr}.facts{grid-template-columns:1fr}.facts div{border-left:0;border-top:1px solid var(--line)}.facts div:first-child{border-top:0}
   .top .me .full{display:none}.top .me .ini{display:inline}.btn{flex:1 1 auto;justify-content:center}.model .hint{font-size:11px}}
 @media print{
   body{background:#fff;color:#000;font-size:12px}body::before,.clothbg,.gridbg,#github,.top,.model,.big,.pfilter,#play,.cta,footer,.pc .media,.pc .noimg,dialog{display:none!important}
@@ -412,14 +416,36 @@ const FILTERS = [['all', 'All'], ['work', 'Work'], ['hackathon', 'Hackathons'], 
 $('pcount').textContent = byDate.length + ' projects, newest first. ' + (matchMedia('(hover: none)').matches ? 'Tap' : 'Click') + ' a picture to see every screenshot.';
 $('projlist').innerHTML = '<div class="pfilter" role="group" aria-label="Filter projects">' +
   FILTERS.map(([k, n], i) => '<button type="button" data-f="' + k + '" aria-pressed="' + (i === 0) + '">' + n + '<span>' + count[k] + '</span></button>').join('') + '</div>' +
-  '<div class="pgrid">' + byDate.map(card).join('') + '</div>';
+  '<div class="pgrid fold">' + byDate.map(card).join('') + '</div><button type="button" class="pmore" hidden></button>';
 /* the newest two on show that have pictures get the big slots, and move to the front */
 const lead = () => { const g = $('projlist').querySelector('.pgrid'); let n = 0;
   g.querySelectorAll('.pc').forEach(c => c.classList.remove('lead'));
   [...g.querySelectorAll('.pc')].forEach(c => { if (!c.hidden && n < 2 && c.querySelector('.media')) { c.classList.add('lead'); n++; } });
   [...g.querySelectorAll('.pc.lead')].reverse().forEach(c => g.prepend(c)); };
 const ORDER = [...$('projlist').querySelectorAll('.pc')];
-lead();
+/* phones only (the CSS hides .more cards under 620px): after the first FOLD projects on show, one button opens the rest,
+   and they stay open from then on, filters included */
+const FOLD = 6, grid = $('projlist').querySelector('.pgrid'), more = $('projlist').querySelector('.pmore');
+const fold = () => {
+  const on = [...grid.querySelectorAll('.pc')].filter(c => !c.hidden);
+  on.forEach((c, i) => c.classList.toggle('more', i >= FOLD));
+  ORDER.forEach(c => { if (c.hidden) c.classList.remove('more'); });
+  more.hidden = !grid.classList.contains('fold') || on.length <= FOLD;
+  more.innerHTML = 'Show all ' + on.length + ' projects<span aria-hidden="true">↓</span>';
+};
+const unfold = () => {
+  if (!grid.classList.contains('fold')) return;
+  const first = grid.querySelector('.pc.more');
+  grid.classList.remove('fold'); more.hidden = true;
+  return first;
+};
+more.addEventListener('click', () => { const first = unfold(); if (first) { first.tabIndex = -1; first.focus({ preventScroll: true }); } });
+/* a link to a folded project (experience, hackathons, an old #p- link) opens the list first, so the jump lands */
+const openFor = id => { const c = document.getElementById(id); if (c && c.classList.contains('more')) unfold(); };
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="#p-"]'); if (a) openFor(a.getAttribute('href').slice(1)); }, true);
+addEventListener('hashchange', () => openFor(location.hash.slice(1)));
+lead(); fold();
+if (/^#p-/.test(location.hash) && document.getElementById(location.hash.slice(1))?.classList.contains('more')) { unfold(); document.getElementById(location.hash.slice(1)).scrollIntoView(); }
 $('projlist').addEventListener('click', e => {
   const b = e.target.closest('[data-f]'); if (!b) return;
   const f = b.dataset.f;
@@ -427,7 +453,7 @@ $('projlist').addEventListener('click', e => {
   const g = $('projlist').querySelector('.pgrid');
   ORDER.forEach(c => g.appendChild(c));   /* back to newest first, then pick the leads again */
   ORDER.forEach(c => { c.hidden = !(f === 'all' || c.dataset.type === f); });
-  lead();
+  lead(); fold();
 });
 /* image viewer: every screenshot of a project, starting on the one clicked */
 document.addEventListener('click', e => {
