@@ -13,7 +13,7 @@ How the carving works: an unsigned distance field to the bust surface is built o
 
 ## Games (`game/`)
 
-What happens after the head falls off. These are six comedic mockups. The first four open with the Carrara head bonking down next to its plinth; the last two take it outside:
+What happens after the head falls off. These are nine comedic mockups. The first four open with the Carrara head bonking down next to its plinth; the rest take it outside:
 
 - `roll.html` **Gallery Run**: roll around a sculpture hall collecting 12 bits of your face against the clock.
 - `golf.html` **Head Golf**: three holes of museum mini golf. Drag back and let go.
@@ -21,6 +21,11 @@ What happens after the head falls off. These are six comedic mockups. The first 
 - `slope.html` **Out the Window**: roll through the gallery window onto an endless marble slide (in the style of Slope). It uses its own lightweight movement instead of cannon-es.
 - `skip.html` **Stone Skip**: skip the head across a White Mountains lake. Five throws, plus a loon.
 - `keepy.html` **Keepy-Uppy**: click the head to keep it off a backyard lawn while gravity and wind ramp up and a garden gnome judges.
+- `hoops.html` **Head Hoops**: flick the head at a basketball hoop. Ten shots; the hoop moves after a few makes.
+- `whack.html` **Whack-a-Head**: bonk the little plaster heads popping out of a lawn, not the gnome. Thirty seconds.
+- `stack.html` **Plinth Stack**: drop sliding marble slabs to build the head a new plinth; overhang is sliced off.
+
+The plan is for the chosen game(s) to become their own page, like `magic/` or the Climb.
 
 `game/kit.js` is shared by all three: the head (split from `model/bust.glb` at the neck), the materials, cannon-es physics (the head is a sphere as far as physics knows), dust, sounds and the head's speech bubble. Add `?sound=0` to mute. The chisel page's end screen links to the three games.
 
