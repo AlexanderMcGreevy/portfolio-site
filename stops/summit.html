@@ -601,7 +601,7 @@ function* buildGen(){
   const limb=(M,j,ox,oy,swing,roll)=>{he.set(swing,0,roll);lm.makeRotationFromEuler(he);lm.setPosition(ox,oy,0);hx.multiplyMatrices(hm,lm);M.setMatrixAt(j,hx)};
   const placeHikers=(t)=>{HK.forEach((k,i)=>{let x=k.x,z=k.z,ang=k.ang,bob=0,sw=0;
     if(k.path){const P=k.path.P,L=k.path.L,len=Math.max(1,Math.min(k.path.len,420));let s=((k.s+(RM?0:t)*k.v*k.dir)%(2*len)+2*len)%(2*len);const back=s>len;if(back)s=2*len-s;
-      let j=1;while(j<L.length-1&&L[j]<s)j++;const a=P[j-1],b=P[j],f=clamp((s-L[j-1])/Math.max(.01,L[j]-L[j-1]),0,1);x=lerp(a[0],b[0],f);z=lerp(a[1],b[1],f);ang=Math.atan2(b[1]-a[1],b[0]-a[0])+(back?Math.PI:0);
+      let j=1;while(j<L.length-1&&L[j]<s)j++;const a=P[j-1],b=P[j],f=clamp((s-L[j-1])/Math.max(.01,L[j]-L[j-1]),0,1);x=lerp(a[0],b[0],f);z=lerp(a[1],b[1],f);ang=Math.atan2(b[1]-a[1],b[0]-a[0])+((k.dir>0)!==back?0:Math.PI);   /* face the way they're actually going: the path runs a→b only when dir and the bounce agree */
       const ph=(RM?0:t)*k.v*4.2+k.s;sw=Math.sin(ph)*.5;bob=RM?0:Math.abs(Math.cos(ph))*.045}
     hq.setFromAxisAngle(hv.set(0,1,0),ryOf(ang)+Math.PI/2);hs.setScalar(k.h);hm.compose(hv.set(x,ground(x,z)+bob,z),hq,hs);
     bodyM.setMatrixAt(i,hm);headM.setMatrixAt(i,hm);packM.setMatrixAt(i,hm);

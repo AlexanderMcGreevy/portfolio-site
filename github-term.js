@@ -16,25 +16,9 @@
   const date = s => new Date(s + 'T12:00:00Z');
   const day = d => MON[d.getUTCMonth()] + ' ' + d.getUTCDate();
   const yr = d => '’' + String(d.getUTCFullYear()).slice(2);
-  const ME = [
-    "                   %##**",
-    "                ##@@@%%=-;",
-    "               #%@@@@@%+--",
-    "               +%@@@@%#+-:.",
-    "              ==*%@%##*+=,.",
-    "              -=#*;:;=,,....",
-    "              ++#@@#%@--=;,",
-    "               +*+;--;,;;,",
-    "                -----;,.,.",
-    "                =:-*+:,..",
-    "              =#*=;:,...:-",
-    "            ++.*#*+=:.,,,--,",
-    "           ++;,=*+==-;:.,;;..",
-    "        +++++.+==+*+=-----:..--",
-    "     +**+=;-:;*+=--;;-;;;;;..:----:",
-    "   +*****-;+++*+==---;;----.-,;----.",
-    "  +++**+:.==++*+++==---==*=,+;-;-;=.."
-  ];
+  /* whoami's frames: fetched the first time someone asks */
+  let ME = null, meLoad = null, stopSpin = null;
+  const loadMe = () => ME ? Promise.resolve(ME) : (meLoad = meLoad || fetch('data/whoami.json').then(r => r.ok ? r.json() : null).then(j => (ME = j && j.frames && j.frames.length ? j : null, meLoad = null, ME)).catch(() => (meLoad = null, null)));
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   async function load() {
@@ -102,13 +86,40 @@
       all: { cmd: 'gh stats --all-time', run: () => [
         '  <b>' + fmt(s.all_time.commits.total) + '</b> commits <span class="m">·</span> <b>' + fmt(s.all_time.pull_requests.total) + '</b> pull requests',
         '  ' + fmt(s.stars) + ' stars <span class="m">·</span> ' + fmt(s.visitors) + ' profile visitors'] },
-      /* hidden: not in help or the chips. A phone scan of me (Scaniverse), ray-cast into text */
-      whoami: { cmd: 'whoami', run: () => [...ME.map(l => '<span class="art">  ' + l + '</span>'), '',
-        '  <b>alexander mcgreevy</b>', '  <span class="m">a phone scan of me, drawn in text. you found the hidden command.</span>'] },
+      /* hidden: not in help or the chips. A phone scan of me (Scaniverse), ray-cast into text at 36 angles; it turns on
+         its own and you can drag it (or use the arrow keys) to turn it. Frames load the first time it's asked for */
+      whoami: { cmd: 'whoami', pre: loadMe, run: () => ME ? ['<span class="art spin" role="img" tabindex="0" aria-label="A turning text portrait of me. Drag, or use the arrow keys, to turn it.">' + ME.frames[0] + '</span>', '',
+        '  <b>alexander mcgreevy</b>', '  <span class="m">a phone scan of me, drawn in text. drag to turn me. you found the hidden command.</span>']
+        : ['  <span class="a">couldn\'t reach the scan.</span> try again in a bit'] },
       help: { cmd: 'help', run: () => { const a = '  commands: <b>year</b>  <b>weekly</b>  <b>streak</b>  <b>langs</b>  <b>all</b>  <b>clear</b>', b = '<span class="m">(or the full gh stats --… form)</span>';
         return narrow ? [a, '  ' + b] : [a + '  ' + b]; } }
     };
     const ORDER = ['year', 'weekly', 'streak', 'langs', 'all'];
+    function spin(el) {
+      if (stopSpin) stopSpin();
+      const F = ME.frames, n = F.length, step = 360 / n;
+      let a = 0, shown = -1, drag = null, last = performance.now(), auto = !reduced, resumeT = 0, raf = 0, seen = true, alive = true;
+      el.style.cursor = 'grab'; el.style.touchAction = 'pan-y'; el.style.userSelect = 'none'; el.style.display = 'inline-block'; el.style.paddingLeft = '2ch';
+      const draw = () => { const i = ((Math.round(a / step) % n) + n) % n; if (i !== shown) { shown = i; el.textContent = F[i]; } };
+      const tick = now => {
+        raf = 0; if (!alive || !el.isConnected) return stop();
+        const dt = Math.min(.05, (now - last) / 1000); last = now;
+        if (auto && !drag) a += 40 * dt;   /* a slow turntable: 9 s a turn */
+        draw(); if (seen && (auto || drag)) raf = requestAnimationFrame(tick);
+      };
+      const kick = () => { if (!raf && seen) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+      const pause = () => { auto = false; clearTimeout(resumeT); if (!reduced) resumeT = setTimeout(() => { auto = true; kick(); }, 1600); };
+      el.addEventListener('pointerdown', e => { drag = { x: e.clientX, a }; el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing'; pause(); kick(); e.preventDefault(); });
+      el.addEventListener('pointermove', e => { if (!drag) return; a = drag.a + (e.clientX - drag.x) * 1.3; draw(); });
+      const up = () => { if (!drag) return; drag = null; el.style.cursor = 'grab'; pause(); };
+      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      el.addEventListener('click', e => e.stopPropagation());   /* turning me isn't a click into the prompt */
+      el.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); a += e.key === 'ArrowRight' ? step : -step; pause(); draw(); });
+      const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { seen = es.some(x => x.isIntersecting); if (seen) kick(); }) : null;
+      if (io) io.observe(el);
+      function stop() { alive = false; clearTimeout(resumeT); if (raf) cancelAnimationFrame(raf); raf = 0; if (io) io.disconnect(); if (stopSpin === stop) stopSpin = null; }
+      stopSpin = stop; draw(); kick();
+    }
     chips.innerHTML = ORDER.map(k => '<button type="button" data-k="' + k + '">' + C[k].cmd.replace('gh stats ', '') + '</button>').join('') + '<button type="button" data-k="clear">clear</button>';
 
     /* the prompt at the bottom is a real input */
@@ -139,9 +150,11 @@
         const c = C[k];
         if (typed === undefined) await type(c.cmd); else add('<span class="p">❯</span> <span class="c">' + esc(typed) + '</span>');
         if (!c) { add('  <span class="a">command not found.</span> try <b>help</b>'); add(''); return; }
+        if (c.pre) await c.pre();
         await wait(160);
         for (const l of c.run()) { add(l); await wait(45); }
         add('');
+        if (k === 'whoami' && ME) { const sp = out.querySelectorAll('.art.spin'); spin(sp[sp.length - 1]); }
         if (typed !== undefined) prompt.scrollIntoView({ block: 'nearest' });
       });
       return busy;
