@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The Bust · chisel mockups</title>
+<meta name="description" content="Mockups for the marble-head idea: I'm hidden in a block, you chisel me out, and the last strike knocks the head off into a game. Test page, not linked from the site.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0a0b0a;--card:#0f110f;--ink:#e8ece7;--mute:#8c968b;--acc:#7cf29a;--line:#1d211d}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+  header{padding:48px 0 4px;font-family:"JetBrains Mono",monospace}
+  .kicker{color:var(--acc);font-size:13px;letter-spacing:.06em;margin:0 0 10px}
+  h1{font:700 clamp(30px,6vw,52px)/1.05 "JetBrains Mono",monospace;margin:0 0 14px;letter-spacing:-.02em}
+  h1 span{color:var(--acc)}
+  header p{color:var(--mute);max-width:66ch;margin:0;font:15px/1.6 Inter,sans-serif}
+  .live{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:28px;align-items:start;padding:32px 0 56px}
+  .stage{position:relative;aspect-ratio:4/5;background:#000;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .under{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font:12.5px "JetBrains Mono",monospace;color:var(--mute)}
+  .under button,.under a{font:inherit;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .picker h2{font:500 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 8px;letter-spacing:.06em;text-transform:uppercase}
+  .group{margin:0 0 18px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font:13px "JetBrains Mono",monospace;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer}
+  .chip:hover{border-color:#3a4a3a}
+  .chip[aria-pressed=true]{background:var(--acc);color:#06210f;border-color:var(--acc)}
+  .now{font:14px/1.6 Inter,sans-serif;color:var(--mute);margin:20px 0 0;min-height:4.8em;max-width:56ch}
+  .now b{color:var(--ink);font-weight:600}
+  .notes{border-top:1px solid var(--line);padding:40px 0 72px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
+  .notes h3{font:500 13px "JetBrains Mono",monospace;color:var(--acc);margin:0 0 8px;letter-spacing:.04em}
+  .notes p,.notes li{color:var(--mute);font-size:14.5px;margin:0 0 8px}
+  .notes ul{margin:0;padding-left:18px}
+  code{font:13px "JetBrains Mono",monospace;color:var(--ink)}
+  @media (max-width:820px){.live{grid-template-columns:1fr}.stage{max-width:520px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">lab / the bust / mockups</p>
+    <h1>Chisel me <span>out.</span></h1>
+    <p>I start sealed inside a block. Every click knocks stone off, bigger chunks first and then finer work, until it's just me on the plinth. The last strike (or a click on the head, if you pick that ending) snaps the head off at the neck. It falls, and that's where the game would start. Drag to turn it. Each look below is the same carving system with a different material and effect.</p>
+  </header>
+
+  <section class="live">
+    <div>
+      <div class="stage"><iframe id="view" title="Chisel mockup" src="chisel.html?v=carrara"></iframe></div>
+      <div class="under"><button id="restart" type="button">restart</button><a id="open" href="chisel.html?v=carrara" target="_blank" rel="noopener">open full screen ↗</a></div>
+    </div>
+    <div class="picker">
+      <div class="group"><h2>Stone</h2><div class="chips" data-key="v">
+        <button class="chip" data-val="carrara" aria-pressed="true">carrara</button>
+        <button class="chip" data-val="nero">nero marquina</button>
+        <button class="chip" data-val="granite">granite</button>
+        <button class="chip" data-val="sandstone">sandstone</button>
+        <button class="chip" data-val="plaster">plaster</button>
+      </div></div>
+      <div class="group"><h2>Something inside something</h2><div class="chips" data-key="v">
+        <button class="chip" data-val="ice">frozen in ice</button>
+        <button class="chip" data-val="gold">gold in rock</button>
+        <button class="chip" data-val="magic">obsidian (magic)</button>
+      </div></div>
+      <div class="group"><h2>Not stone</h2><div class="chips" data-key="v">
+        <button class="chip" data-val="voxel">voxels</button>
+        <button class="chip" data-val="blueprint">blueprint</button>
+      </div></div>
+      <div class="group"><h2>Ending</h2><div class="chips" data-key="end">
+        <button class="chip" data-val="last" aria-pressed="true">last strike knocks it off</button>
+        <button class="chip" data-val="click">click the head to knock it off</button>
+      </div></div>
+      <div class="group"><h2>Base</h2><div class="chips" data-key="base">
+        <button class="chip" data-val="" aria-pressed="true">look's default</button>
+        <button class="chip" data-val="1">leave a rough base</button>
+        <button class="chip" data-val="0">carve it clean</button>
+      </div></div>
+      <div class="group"><h2>Strikes</h2><div class="chips" data-key="n">
+        <button class="chip" data-val="8">8</button>
+        <button class="chip" data-val="14" aria-pressed="true">14</button>
+        <button class="chip" data-val="24">24</button>
+      </div></div>
+      <div class="group"><h2>Sound</h2><div class="chips" data-key="sound">
+        <button class="chip" data-val="1" aria-pressed="true">on</button>
+        <button class="chip" data-val="0">off</button>
+      </div></div>
+      <p class="now" id="now"></p>
+    </div>
+  </section>
+
+  <section class="notes">
+    <div>
+      <h3>How the carving works</h3>
+      <p>The block is a distance field around the scan, drawn with marching cubes. A click digs a crater where you hit and also shaves the whole block a little closer to the figure, so the job is done in the set number of strikes wherever you click.</p>
+    </div>
+    <div>
+      <h3>What each look changes</h3>
+      <ul>
+        <li>The block, figure and plinth materials (they can differ: ice around marble, rock around gold)</li>
+        <li>The debris: chips, dust, sand pours, sparks or embers</li>
+        <li>Facets (flat-shaded chisel cuts) or smooth</li>
+        <li>The strike sound</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Not built yet</h3>
+      <ul>
+        <li>The game itself. The mockup stops at the hand-off.</li>
+        <li>A lighter model for phones. The carving grid is 88³ and each strike takes about 50 ms on a laptop.</li>
+        <li>A real fracture at the neck. Right now it's a clean cut.</li>
+      </ul>
+      <p>Notes: <code>docs/marble-head.md</code></p>
+    </div>
+  </section>
+</div>
+<script>
+  const DESC = {
+    carrara: '<b>Carrara.</b> White marble with grey veins, the classic museum bust. The veining runs straight through from block to face, so it reads as one stone. A rough base is left underneath, like Michelangelo\'s unfinished Prisoners.',
+    nero: '<b>Nero Marquina.</b> Black marble with gold veins, on onyx with a brass plaque. Every strike throws gold sparks.',
+    granite: '<b>Granite.</b> Grey speckle and lichen. Faceted chisel cuts, sparks and grit. The hardest-looking stone.',
+    sandstone: '<b>Sandstone.</b> Layered red-brown bands. Strikes pour sand instead of throwing chips.',
+    plaster: '<b>Plaster.</b> A chalky white block that throws big dust clouds. Carved clean down to the plinth.',
+    ice: '<b>Frozen in ice.</b> You can make out the marble head through the ice before you start. Clear, faceted shards and a higher-pitched sound.',
+    gold: '<b>Gold in rock.</b> Dark ore flecked with gold, and the figure underneath is solid gold. Each crater shows a little more of it shining through.',
+    magic: '<b>Obsidian (magic).</b> Dark glass with pulsing violet and gold fissures, embers that float up, and a gold figure. Fits the magic theme.',
+    voxel: '<b>Voxels.</b> The block is made of cubes that pop off as you carve, with a smooth plaster figure inside.',
+    blueprint: '<b>Blueprint.</b> A wireframe block with a glowing hologram figure inside it. Fits the code side of the site.',
+  };
+  const state = { v: 'carrara', end: 'last', base: '', n: '14', sound: '1' };
+  const view = document.getElementById('view'), open = document.getElementById('open'), now = document.getElementById('now');
+  function url() {
+    const q = new URLSearchParams({ v: state.v });
+    if (state.end !== 'last') q.set('end', state.end);
+    if (state.base !== '') q.set('base', state.base);
+    if (state.n !== '14') q.set('n', state.n);
+    if (state.sound === '0') q.set('sound', '0');
+    return 'chisel.html?' + q;
+  }
+  function apply() { const u = url(); view.src = u; open.href = u; now.innerHTML = DESC[state.v]; }
+  document.querySelectorAll('.chips').forEach(g => g.addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    const key = g.dataset.key;
+    document.querySelectorAll(`.chips[data-key="${key}"] .chip`).forEach(c => c.setAttribute('aria-pressed', c === b));
+    state[key] = b.dataset.val; apply();
+  }));
+  document.getElementById('restart').addEventListener('click', () => { view.src = url(); });
+  apply();
+</script>
+</body>
+</html>

@@ -1,0 +1,933 @@
+// Chisel: the scan of me is hidden in a block of stone. Each click carves some away; at the end the head breaks off.
+// URL: ?v=<variant>&n=<strikes>&end=last|click&base=0|1&sound=0|1&neck=<m>&res=<grid>&auto=<strikes>&bare
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const Q = new URLSearchParams(location.search);
+const MODELS = Q.get('models') || '../scan/model/';
+const CUT = 1.30;                       // bust cut height (same as the Scan FX lab)
+const NECK = +(Q.get('neck') ?? 1.50);  // where the head breaks off
+const RES = +(Q.get('res') ?? 88);      // carving grid resolution (cells per side)
+const STRIKES = Math.max(3, +(Q.get('n') ?? 14));
+const END = Q.get('end') === 'click' ? 'click' : 'last';
+let soundOn = Q.get('sound') !== '0';
+const $ = id => document.getElementById(id);
+const msg = $('msg');
+let rs = 9137; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// ---------- variants ----------
+const VARIANTS = {
+  carrara:   { title: 'Carrara', block: 'carrara', head: 'carrara', plinth: 'carrara', bg: ['#3d3832', '#0e0c0a'], exp: 0.8, env: 0.22, dust: '#efe9df', dustN: 1.2, sound: 'stone', base: 1 },
+  nero:      { title: 'Nero Marquina', block: 'nero', head: 'nero', plinth: 'onyx', bg: ['#2a2420', '#060504'], exp: 1.1, env: 0.55, dust: '#5d564f', sparks: '#ffc46a', sparkN: 1, sound: 'stone', base: 1 },
+  granite:   { title: 'Granite', block: 'granite', head: 'granite', plinth: 'granite', bg: ['#c9d1c8', '#6f7a72'], exp: 0.95, flat: true, dust: '#b9b7b0', sparks: '#ffb35c', sparkN: 0.6, sound: 'stone', base: 1 },
+  sandstone: { title: 'Sandstone', block: 'sandstone', head: 'sandstone', plinth: 'sandstone', bg: ['#efe2c9', '#a98e6a'], exp: 0.95, dust: '#d9b88f', dustN: 2.2, chipN: 0.35, grains: true, sound: 'sand', base: 1 },
+  plaster:   { title: 'Plaster', block: 'plaster', head: 'plaster', plinth: 'plaster', bg: ['#575a5e', '#141516'], exp: 0.85, dust: '#f2f0ea', dustN: 3, sound: 'plaster', base: 0 },
+  ice:       { title: 'Ice', block: 'ice', head: 'carrara', plinth: 'onyx', bg: ['#22394a', '#05090d'], exp: 1.0, env: 0.6, flat: true, dust: '#e6f6ff', dustN: 0.7, sparks: '#e8f8ff', sparkN: 0.8, sound: 'ice', base: 0 },
+  gold:      { title: 'Gold in rock', block: 'rock', head: 'gold', plinth: 'onyx', bg: ['#3a1f1a', '#080404'], exp: 1.0, env: 1.0, flat: true, dust: '#7a6a58', sparks: '#ffd27a', sparkN: 0.8, bloom: [0.55, 0.4, 0.86], sound: 'stone', base: 1 },
+  magic:     { title: 'Obsidian (magic)', block: 'obsidian', head: 'gold', plinth: 'onyx', bg: ['#1d1530', '#07060c'], exp: 0.8, env: 0.2, flat: true, dust: '#8a6cff', dustN: 0.8, sparks: '#ffcf7a', sparkN: 1.6, bloom: [0.7, 0.45, 0.7], sound: 'magic', base: 1 },
+  voxel:     { title: 'Voxels', block: 'voxel', head: 'plaster', plinth: 'plaster', bg: ['#a8d0ee', '#4a6f93'], exp: 0.8, env: 0.15, render: 'voxel', dust: '#ffffff', dustN: 0.6, sound: 'blip', base: 1 },
+  blueprint: { title: 'Blueprint', block: 'wire', head: 'holo', plinth: 'wire', bg: ['#174576', '#061a33'], exp: 1.0, render: 'wire', dust: '#9fe3ff', dustN: 0.5, sparks: '#9fe3ff', sparkN: 1.2, bloom: [0.6, 0.4, 0.5], sound: 'blip', base: 0 },
+};
+const VN = VARIANTS[Q.get('v')] ? Q.get('v') : 'carrara';
+const VAR = VARIANTS[VN];
+const BASE = Q.has('base') ? Q.get('base') === '1' : !!VAR.base;
+
+// ---------- renderer ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = VAR.exp ?? 0.95;
+renderer.localClippingEnabled = true;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.02, 40);
+let composer = null;
+
+// ---------- GLSL ----------
+const NOISE = /* glsl */`
+float h3(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vnoise(vec3 x){vec3 i=floor(x);vec3 f=fract(x);f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vnoise(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s;}
+`;
+// stone(p, roughness) -> albedo, in model-space metres. Marble/granite/sandstone/plaster/gold/onyx match the Scan FX lab.
+const STONES = {
+  carrara: { rough: 0.32, coat: 0.5, glsl: `vec3 stone(vec3 p, inout float r){
+      float n = fbm(p*3.0);
+      float v = abs(sin((p.x*1.3+p.y*2.1+p.z*0.7)*9.0 + n*9.0));
+      float fine = abs(sin((p.x*-0.8+p.y*1.4+p.z*1.9)*23.0 + fbm(p*7.0)*7.0));
+      float vein = pow(1.0-v, 10.0)*0.75 + pow(1.0-fine, 22.0)*0.35;
+      vec3 base = mix(vec3(0.93,0.92,0.89), vec3(0.97,0.96,0.94), fbm(p*11.0));
+      return mix(base, vec3(0.42,0.43,0.45), clamp(vein,0.,1.)); }` },
+  nero: { rough: 0.22, coat: 0.9, glsl: `vec3 stone(vec3 p, inout float r){
+      float n = fbm(p*2.6);
+      float v = abs(sin((p.x*1.6-p.y*1.1+p.z*0.9)*7.0 + n*11.0));
+      float fine = abs(sin((p.x*0.4+p.y*1.7-p.z*1.3)*19.0 + fbm(p*6.0)*8.0));
+      float gold = pow(1.0-v, 14.0); float white = pow(1.0-fine, 26.0)*0.45;
+      vec3 base = mix(vec3(0.018,0.017,0.02), vec3(0.05,0.045,0.05), fbm(p*9.0));
+      vec3 c = mix(base, vec3(0.75,0.74,0.72), white);
+      c = mix(c, vec3(0.85,0.62,0.28), clamp(gold*1.1,0.,1.));
+      r = mix(0.22, 0.12, gold); return c; }` },
+  granite: { rough: 0.78, glsl: `vec3 stone(vec3 p, inout float r){
+      float g = vnoise(p*620.0), g2 = vnoise(p*380.0+7.0);
+      vec3 c = vec3(0.47,0.46,0.44);
+      c = mix(c, vec3(0.16,0.16,0.17), smoothstep(0.66,0.8,g)*0.85);
+      c = mix(c, vec3(0.80,0.78,0.74), smoothstep(0.70,0.82,g2));
+      c *= 0.85 + 0.3*fbm(p*6.0);
+      c *= 0.9 + 0.15*fbm(vec3(p.x*2.0, p.y*14.0, p.z*2.0));
+      float lich = smoothstep(0.58,0.66,fbm(p*9.0+3.1)) * smoothstep(0.2,0.6,fbm(p*30.0));
+      c = mix(c, vec3(0.58,0.62,0.38), lich*0.8);
+      c = mix(c, vec3(0.80,0.55,0.20), smoothstep(0.64,0.7,fbm(p*12.0+9.7))*0.6);
+      r = 0.8 - 0.3*smoothstep(0.8,0.9,g2); return c; }` },
+  sandstone: { rough: 0.9, glsl: `vec3 stone(vec3 p, inout float r){
+      float y = p.y + fbm(p*2.0)*0.06 + p.x*0.04;
+      float b = fbm(vec3(p.x*1.5, y*40.0, p.z*1.5));
+      vec3 c = mix(vec3(0.78,0.58,0.40), vec3(0.62,0.40,0.26), smoothstep(0.25,0.75, sin(y*38.0+b*5.0)*0.5+0.5));
+      c = mix(c, vec3(0.86,0.72,0.55), smoothstep(0.6,0.8,b));
+      return c * (0.88 + 0.2*vnoise(p*400.0)); }` },
+  plaster: { rough: 0.95, glsl: `vec3 stone(vec3 p, inout float r){ return vec3(0.9,0.89,0.86)*(0.97+0.05*vnoise(p*300.0)); }` },
+  gold: { rough: 0.25, metal: 1, coat: 0.4, glsl: `vec3 stone(vec3 p, inout float r){
+      float n = fbm(p*24.0); r = 0.2 + 0.14*n; return vec3(1.0,0.77,0.34)*(0.9+0.12*n); }` },
+  onyx: { rough: 0.15, coat: 1.0, glsl: `vec3 stone(vec3 p, inout float r){ return vec3(0.02,0.02,0.022)*(0.8+0.4*fbm(p*5.0)); }` },
+  // new for the block
+  rock: { rough: 0.95, glsl: `vec3 stone(vec3 p, inout float r){
+      float n = fbm(p*8.0); float g = vnoise(p*300.0);
+      vec3 c = mix(vec3(0.045,0.04,0.038), vec3(0.13,0.115,0.10), n) * (0.75+0.4*g);
+      float q = smoothstep(0.88,0.92,vnoise(p*90.0+4.0));
+      c = mix(c, vec3(0.95,0.72,0.32), q*0.9); r = mix(0.85, 0.25, q); return c; }` },
+  obsidian: { rough: 0.3, coat: 0.5, glsl: `vec3 stone(vec3 p, inout float r){
+      return mix(vec3(0.025,0.02,0.04), vec3(0.08,0.055,0.13), fbm(p*4.0)); }`,
+    glow: `{ float v = abs(sin((vO.x*1.7+vO.y*2.3-vO.z*1.1)*7.0 + fbm(vO*4.0)*9.0));
+      float line = pow(1.0-v, 60.0);
+      float pulse = 0.55 + 0.45*sin(uTime*1.7 + fbm(vO*3.0)*7.0);
+      totalEmissiveRadiance += mix(vec3(0.55,0.22,1.0), vec3(1.0,0.72,0.32), fbm(vO*2.0+1.0))*line*1.6*pulse; }` },
+  voxel: { rough: 0.8, glsl: `vec3 stone(vec3 p, inout float r){
+      float h = h3(floor(p*79.0+0.5)); vec3 c = mix(vec3(0.62,0.60,0.56), vec3(0.36,0.35,0.34), h*h);
+      c = mix(c, vec3(0.40,0.52,0.30), step(0.93, h3(floor(p*79.0+0.5)+7.0))*0.8); return c; }` },
+  holo: { rough: 1.0, glsl: `vec3 stone(vec3 p, inout float r){ return vec3(0.02,0.06,0.12); }`,
+    glow: `{ float fr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.2);
+      float scan = smoothstep(0.35,0.5, fract(vO.y*140.0 - uTime*0.6))*0.35;
+      totalEmissiveRadiance += vec3(0.45,0.85,1.0)*(fr*1.5 + scan*0.25 + 0.05); }` },
+};
+
+let matSeq = 0;
+// space: 'object' (pattern rides with the mesh), 'world' (block: continuous with the bust at rest), 'voxel' (one colour per instance)
+function stoneMat(kind, { space = 'object', clip = null, map = null, detail = 0, caps = false, flat = false, scale = 1 } = {}) {
+  const S = STONES[kind];
+  const m = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, roughness: S.rough ?? 0.4, metalness: S.metal ?? 0, clearcoat: S.coat ?? 0, clearcoatRoughness: 0.3,
+    side: THREE.DoubleSide, clippingPlanes: clip, clipShadows: !!clip, flatShading: flat,
+  });
+  const key = 'chisel-' + kind + '-' + (matSeq++);
+  m.customProgramCacheKey = () => key;
+  m.userData.uTime = { value: 0 };
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uScale = { value: scale }; sh.uniforms.uPhoto = { value: map }; sh.uniforms.uDetail = { value: map ? detail : 0 };
+    sh.uniforms.uTime = m.userData.uTime;
+    const defs = `#define SPACE_${space.toUpperCase()}\n${map ? '#define HAS_PUV\n' : ''}${caps ? '#define CAPS\n' : ''}`;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>\n${defs}varying vec3 vO; varying vec2 vPUv;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #if defined(SPACE_WORLD)
+          vec4 wq = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+          wq = instanceMatrix * wq;
+          #endif
+          vO = (modelMatrix * wq).xyz;
+        #elif defined(SPACE_VOXEL)
+          vO = (modelMatrix * instanceMatrix * vec4(0.,0.,0.,1.)).xyz;
+        #else
+          vO = position;
+        #endif
+        #ifdef HAS_PUV
+          vPUv = uv;
+        #endif`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\n${defs}
+        varying vec3 vO; varying vec2 vPUv; uniform float uScale; uniform float uTime; float gRough;
+        uniform sampler2D uPhoto; uniform float uDetail;
+        ${NOISE}
+        ${S.glsl}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        gRough = roughness; diffuseColor.rgb = stone(vO*uScale, gRough);
+        #ifdef HAS_PUV
+        if(uDetail>0.0 && gl_FrontFacing){
+          vec3 t = texture2D(uPhoto, vPUv).rgb; float l = dot(t, vec3(0.3,0.59,0.11));
+          vec3 tb = texture2D(uPhoto, vPUv, 3.0).rgb; float lb = dot(tb, vec3(0.3,0.59,0.11));
+          float hp = clamp((l - lb)*3.2 + 0.5, 0.0, 1.0);
+          diffuseColor.rgb *= mix(1.0, (0.45 + 1.1*hp) * mix(0.82, 1.0, smoothstep(0.05, 0.5, lb)), uDetail);
+        }
+        #endif`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = gRough;`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #ifdef CAPS
+        if(!gl_FrontFacing){ // looking into a clipped mesh: shade it as a flat cut face
+          reflectedLight.directDiffuse = diffuseColor.rgb*0.7; reflectedLight.indirectDiffuse = vec3(0.);
+          reflectedLight.directSpecular = vec3(0.); reflectedLight.indirectSpecular = vec3(0.);
+          #ifdef USE_CLEARCOAT
+          clearcoatSpecularDirect = vec3(0.); clearcoatSpecularIndirect = vec3(0.);
+          #endif
+        }
+        #endif
+        ${S.glow || ''}`);
+  };
+  return m;
+}
+function iceMat(flat) {
+  return new THREE.MeshPhysicalMaterial({
+    color: 0xe6f6ff, roughness: 0.1, metalness: 0, transmission: 1, thickness: 0.12, ior: 1.31,
+    attenuationColor: new THREE.Color('#9fd4f0'), attenuationDistance: 0.35, clearcoat: 1, clearcoatRoughness: 0.15,
+    side: THREE.DoubleSide, flatShading: flat, specularIntensity: 1,
+  });
+}
+function wireMat(op = 0.5) { return new THREE.MeshBasicMaterial({ color: 0x8fdcff, wireframe: true, transparent: true, opacity: op, depthWrite: false }); }
+function blockMat(opts = {}) {
+  if (VAR.block === 'ice') return iceMat(true);
+  if (VAR.block === 'wire') return wireMat(0.4);
+  return stoneMat(VAR.block, { space: VAR.render === 'voxel' ? 'voxel' : 'world', flat: VAR.flat, ...opts });
+}
+
+// ---------- helpers ----------
+function canvasTex(c) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function bgGradient(inner, outer) {
+  const c = document.createElement('canvas'); c.width = 600; c.height = 750;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(300, 315, 20, 300, 315, 585);
+  gr.addColorStop(0, inner); gr.addColorStop(1, outer);
+  g.fillStyle = gr; g.fillRect(0, 0, 600, 750);
+  if (VAR.render === 'wire') { // blueprint grid
+    g.strokeStyle = 'rgba(160,220,255,0.12)'; g.lineWidth = 1;
+    for (let x = 0; x <= 600; x += 25) { g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, 750); g.stroke(); }
+    for (let y = 0; y <= 750; y += 25) { g.beginPath(); g.moveTo(0, y + .5); g.lineTo(600, y + .5); g.stroke(); }
+  }
+  return canvasTex(c);
+}
+function plaqueTex(brass) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const g = c.getContext('2d');
+  if (brass) {
+    const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#e9c46a'); gr.addColorStop(0.5, '#b8873a'); gr.addColorStop(1, '#8a6228');
+    g.fillStyle = gr; g.fillRect(0, 0, 512, 128); g.strokeStyle = '#5b3d14'; g.lineWidth = 6; g.strokeRect(8, 8, 496, 112);
+    g.fillStyle = '#3b260c';
+  } else g.fillStyle = 'rgba(40,36,32,0.75)';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '600 46px Georgia, "Times New Roman", serif'; g.fillText('A · McGREEVY', 256, 56);
+  g.font = 'italic 24px Georgia, serif'; g.fillText('MMXXVI', 256, 98);
+  return canvasTex(c);
+}
+
+// value noise for the carving field (JS side)
+function hh(x, y, z) { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); }
+function vnoise(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  let xf = x - xi, yf = y - yi, zf = z - zi;
+  xf = xf * xf * (3 - 2 * xf); yf = yf * yf * (3 - 2 * yf); zf = zf * zf * (3 - 2 * zf);
+  const a = lerp(hh(xi, yi, zi), hh(xi + 1, yi, zi), xf), b = lerp(hh(xi, yi + 1, zi), hh(xi + 1, yi + 1, zi), xf);
+  const c = lerp(hh(xi, yi, zi + 1), hh(xi + 1, yi, zi + 1), xf), d = lerp(hh(xi, yi + 1, zi + 1), hh(xi + 1, yi + 1, zi + 1), xf);
+  return lerp(lerp(a, b, yf), lerp(c, d, yf), zf);
+}
+
+// ---------- bust clipping (same planes as Scan FX) ----------
+const SHOULDER = { a: 1.25, xr: 0.13, xl: -0.13 };
+function plane(nx, ny, nz, c) { const p = new THREE.Plane(new THREE.Vector3(nx, ny, nz), c); const l = p.normal.length(); p.normal.divideScalar(l); p.constant /= l; return p; }
+const bustPlanes = [
+  plane(0, 1, 0, -CUT),
+  plane(-SHOULDER.a, 1, 0, SHOULDER.a * SHOULDER.xr - CUT),
+  plane(SHOULDER.a, 1, 0, -SHOULDER.a * SHOULDER.xl - CUT),
+];
+const inBust = (x, y, z) => bustPlanes.every(p => p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant >= 0);
+const shoulderPlanes = [...bustPlanes, plane(0, -1, 0, NECK)];
+const headBase = plane(0, 1, 0, -NECK);
+const headPlane = headBase.clone();
+
+// ---------- particles (dust, sparks, grains) ----------
+class Particles {
+  constructor(cap, additive) {
+    this.cap = cap; this.i = 0;
+    this.pos = new Float32Array(cap * 3); this.col = new Float32Array(cap * 3);
+    this.size = new Float32Array(cap); this.alpha = new Float32Array(cap);
+    this.vel = new Float32Array(cap * 3); this.life = new Float32Array(cap); this.max = new Float32Array(cap).fill(1);
+    this.grav = new Float32Array(cap); this.drag = new Float32Array(cap); this.grow = new Float32Array(cap); this.a0 = new Float32Array(cap);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('pcol', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('size', new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1).setUsage(THREE.DynamicDrawUsage));
+    this.uScale = { value: 500 };
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uScale: this.uScale, uHard: { value: additive ? 0.0 : 1.0 } },
+      vertexShader: `attribute float size; attribute float alpha; attribute vec3 pcol; varying float vA; varying vec3 vC; uniform float uScale;
+        void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv;
+          gl_PointSize = max(1.0, size*uScale/(-mv.z)); vA = alpha; vC = pcol; }`,
+      fragmentShader: `varying float vA; varying vec3 vC; uniform float uHard;
+        void main(){ float d = length(gl_PointCoord-0.5)*2.0; float a = mix(pow(max(0.,1.0-d),1.5), 1.0-smoothstep(0.6,1.0,d), 0.0) * vA;
+          if(a<0.004) discard; gl_FragColor = vec4(vC, a);
+          #include <colorspace_fragment>
+        }`,
+      transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    });
+    this.points = new THREE.Points(g, m); this.points.frustumCulled = false;
+    scene.add(this.points);
+  }
+  emit(p, v, color, size, life, { grav = 0, drag = 1, grow = 0, alpha = 1 } = {}) {
+    const i = this.i; this.i = (this.i + 1) % this.cap;
+    this.pos.set([p.x, p.y, p.z], i * 3); this.vel.set([v.x, v.y, v.z], i * 3);
+    this.col.set([color.r, color.g, color.b], i * 3);
+    this.size[i] = size; this.life[i] = life; this.max[i] = life; this.grav[i] = grav; this.drag[i] = drag; this.grow[i] = grow; this.a0[i] = alpha;
+  }
+  update(dt) {
+    for (let i = 0; i < this.cap; i++) {
+      if (this.life[i] <= 0) { this.alpha[i] = 0; continue; }
+      this.life[i] -= dt;
+      const k = Math.exp(-this.drag[i] * dt);
+      this.vel[i * 3] *= k; this.vel[i * 3 + 1] = this.vel[i * 3 + 1] * k - this.grav[i] * dt; this.vel[i * 3 + 2] *= k;
+      this.pos[i * 3] += this.vel[i * 3] * dt; this.pos[i * 3 + 1] += this.vel[i * 3 + 1] * dt; this.pos[i * 3 + 2] += this.vel[i * 3 + 2] * dt;
+      if (this.pos[i * 3 + 1] < FLOOR) { this.pos[i * 3 + 1] = FLOOR; this.vel[i * 3 + 1] *= -0.2; }
+      this.size[i] += this.grow[i] * dt;
+      const t = this.life[i] / this.max[i];
+      this.alpha[i] = this.a0[i] * Math.min(1, t * 2.2) * Math.min(1, (1 - t) * 12);
+    }
+    const a = this.points.geometry.attributes;
+    a.position.needsUpdate = a.size.needsUpdate = a.alpha.needsUpdate = a.pcol.needsUpdate = true;
+  }
+}
+
+// ---------- chips (instanced rigid bits) ----------
+class Chips {
+  constructor(cap, geo, mat) {
+    this.cap = cap; this.i = 0;
+    this.mesh = new THREE.InstancedMesh(geo, mat, cap);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.castShadow = true; this.mesh.frustumCulled = false;
+    this.p = new Float32Array(cap * 3); this.v = new Float32Array(cap * 3); this.r = new Float32Array(cap * 3); this.w = new Float32Array(cap * 3);
+    this.s = new Float32Array(cap); this.state = new Uint8Array(cap); // 0 dead, 1 flying, 2 resting
+    this.o = new THREE.Object3D();
+    for (let i = 0; i < cap; i++) { this.o.scale.setScalar(0); this.o.updateMatrix(); this.mesh.setMatrixAt(i, this.o.matrix); }
+    scene.add(this.mesh);
+  }
+  emit(p, v, s) {
+    const i = this.i; this.i = (this.i + 1) % this.cap;
+    this.p.set([p.x, p.y, p.z], i * 3); this.v.set([v.x, v.y, v.z], i * 3);
+    this.r.set([rnd() * 6, rnd() * 6, rnd() * 6], i * 3); this.w.set([(rnd() - .5) * 30, (rnd() - .5) * 30, (rnd() - .5) * 30], i * 3);
+    this.s[i] = s; this.state[i] = 1;
+  }
+  update(dt) {
+    const o = this.o;
+    for (let i = 0; i < this.cap; i++) {
+      if (!this.state[i]) continue;
+      const j = i * 3, s = this.s[i];
+      if (this.state[i] === 1) {
+        this.v[j + 1] -= 9.8 * dt;
+        for (let k = 0; k < 3; k++) { this.p[j + k] += this.v[j + k] * dt; this.r[j + k] += this.w[j + k] * dt; }
+        const x = this.p[j], z = this.p[j + 2];
+        let ground = FLOOR;
+        if (Math.abs(x) < PLINTH.w / 2 && Math.abs(z) < PLINTH.d / 2) ground = PLINTH.top;
+        if (BASE && Math.abs(x - BOX.cx) < BOX.hx && Math.abs(z - BOX.cz) < BOX.hz) ground = Math.max(ground, CUT + BASE_H);
+        if (this.p[j + 1] - s < ground && this.v[j + 1] < 0 && this.p[j + 1] > ground - 0.06) {
+          this.p[j + 1] = ground + s * 0.6;
+          this.v[j + 1] *= -0.28; this.v[j] *= 0.55; this.v[j + 2] *= 0.55;
+          for (let k = 0; k < 3; k++) this.w[j + k] *= 0.5;
+          if (Math.abs(this.v[j + 1]) < 0.35) this.state[i] = 2;
+        } else if (this.p[j + 1] < FLOOR - 0.06) this.state[i] = 0;
+      }
+      o.position.set(this.p[j], this.p[j + 1], this.p[j + 2]);
+      o.rotation.set(this.r[j], this.r[j + 1], this.r[j + 2]);
+      o.scale.setScalar(this.state[i] ? s : 0);
+      o.updateMatrix(); this.mesh.setMatrixAt(i, o.matrix);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+function chipGeo() {
+  if (VAR.render === 'voxel') return new THREE.BoxGeometry(1.6, 1.6, 1.6);
+  const g = new THREE.IcosahedronGeometry(1, 0);
+  const p = g.attributes.position;
+  const seen = new Map();
+  for (let i = 0; i < p.count; i++) { // jitter shared corners the same way so chips stay closed
+    const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(3)).join();
+    if (!seen.has(k)) seen.set(k, 0.55 + rnd() * 0.75);
+    const f = seen.get(k); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.7, p.getZ(i) * f);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+// ---------- sound (tiny WebAudio synth) ----------
+let ac = null, noiseBuf = null;
+function audio() {
+  if (!soundOn) return null;
+  if (!ac) {
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { soundOn = false; return null; }
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function noise(a, t, dur, type, freq, q, gain) {
+  const s = a.createBufferSource(); s.buffer = noiseBuf;
+  const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = a.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(a.destination); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+}
+function tone(a, t, dur, type, freq, gain, glide = 1) {
+  const o = a.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * glide, t + dur);
+  const g = a.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+function sfx(kind, power = 1) {
+  const a = audio(); if (!a) return; const t = a.currentTime + 0.005, j = 0.9 + Math.random() * 0.2;
+  const P = power;
+  switch (kind) {
+    case 'stone': noise(a, t, 0.12, 'bandpass', 2600 * j, 1.1, 0.5 * P); tone(a, t, 0.16, 'triangle', 1850 * j, 0.12 * P, 0.97); tone(a, t, 0.08, 'sine', 140, 0.35 * P, 0.6); break;
+    case 'sand': noise(a, t, 0.35, 'lowpass', 900 * j, 0.7, 0.45 * P); noise(a, t + 0.05, 0.5, 'bandpass', 3000, 0.6, 0.06 * P); break;
+    case 'plaster': noise(a, t, 0.1, 'bandpass', 1300 * j, 0.9, 0.55 * P); tone(a, t, 0.07, 'sine', 180, 0.3 * P, 0.6); noise(a, t + 0.02, 0.4, 'lowpass', 600, 0.5, 0.12 * P); break;
+    case 'ice': noise(a, t, 0.09, 'highpass', 4200 * j, 0.7, 0.35 * P); tone(a, t, 0.35, 'sine', 3150 * j, 0.08 * P, 1.01); tone(a, t + 0.02, 0.28, 'sine', 4720 * j, 0.05 * P); break;
+    case 'magic': noise(a, t, 0.1, 'bandpass', 2400 * j, 1, 0.3 * P); tone(a, t, 0.8, 'sine', 660 * j, 0.08 * P, 1.5); tone(a, t + 0.03, 0.9, 'sine', 990 * j, 0.05 * P, 1.5); break;
+    case 'blip': tone(a, t, 0.07, 'square', 520 * j, 0.06 * P, 1.6); tone(a, t + 0.05, 0.06, 'square', 780 * j, 0.04 * P, 1.4); break;
+    case 'crack': noise(a, t, 0.5, 'highpass', 1800, 0.5, 0.5); noise(a, t, 0.25, 'bandpass', 700, 1.2, 0.5); tone(a, t, 0.2, 'sine', 95, 0.5, 0.5); break;
+    case 'thud': tone(a, t, 0.35, 'sine', 90 * j, 0.6 * P, 0.45); noise(a, t, 0.18, 'lowpass', 700, 0.7, 0.4 * P); break;
+    case 'reveal': tone(a, t, 1.6, 'sine', 523, 0.06, 1); tone(a, t + 0.08, 1.6, 'sine', 659, 0.05, 1); tone(a, t + 0.16, 1.8, 'sine', 784, 0.05, 1); break;
+  }
+}
+
+// ---------- globals filled in setup ----------
+let FLOOR = CUT - 0.257;
+const PLINTH = { w: 0.44, d: 0.34, top: CUT + 0.004 };
+const BOX = { cx: 0, cz: 0, hx: 0.2, hz: 0.15, y0: CUT, y1: 1.85 };
+const BASE_H = 0.07;
+let N, N2, N3, half, S, C, gx, gy, gz, cell;
+let D, BOXF, T, F, PREV, NZ, BASEF, Dmax = 0.3;
+let mc = null, vox = null, chips, dust, sparks, bust, shoulders, headG, headMesh, controls;
+let state = 'carving', strikes = 0, shake = 0, comHead, bustCenter;
+const fall = {};
+
+// ---------- setup ----------
+async function setup() {
+  const gltf = await new Promise((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(MODELS + 'greevy.glb', g => res(g.scene), undefined, rej));
+  const { geo, map } = bakedGeo(gltf);
+
+  // bust bounds and head centre
+  const P = geo.attributes.position.array;
+  const bb = new THREE.Box3(); const hc = new THREE.Vector3(); let hn = 0; const bc = new THREE.Vector3(); let bn = 0;
+  for (let i = 0; i < P.length; i += 3) {
+    const x = P[i], y = P[i + 1], z = P[i + 2];
+    if (!inBust(x, y, z)) continue;
+    bb.expandByPoint(new THREE.Vector3(x, y, z)); bc.x += x; bc.y += y; bc.z += z; bn++;
+    if (y > NECK) { hc.x += x; hc.y += y; hc.z += z; hn++; }
+  }
+  comHead = hc.divideScalar(hn); bustCenter = bc.divideScalar(bn);
+  const m = 0.03;
+  BOX.cx = (bb.min.x + bb.max.x) / 2; BOX.cz = (bb.min.z + bb.max.z) / 2;
+  BOX.hx = (bb.max.x - bb.min.x) / 2 + m; BOX.hz = (bb.max.z - bb.min.z) / 2 + m;
+  BOX.y0 = CUT; BOX.y1 = bb.max.y + 0.035;
+  PLINTH.w = Math.max(0.44, BOX.hx * 2 + 0.05); PLINTH.d = Math.max(0.34, BOX.hz * 2 + 0.05);
+
+  // carving grid: a cube of N^3 cells around the block
+  N = RES; N2 = N * N; N3 = N2 * N; half = N / 2;
+  S = Math.max(BOX.hx * 2, BOX.y1 - BOX.y0, BOX.hz * 2) * (N / (N - 7));
+  C = new THREE.Vector3(BOX.cx, (BOX.y0 + BOX.y1) / 2, BOX.cz);
+  cell = S / N;
+  gx = new Float32Array(N); gy = new Float32Array(N); gz = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const f = (i - half) / half * S / 2; gx[i] = C.x + f; gy[i] = C.y + f; gz[i] = C.z + f; }
+
+  buildDistance(geo);
+  buildFields();
+
+  // scene
+  scene.background = bgGradient(VAR.bg[0], VAR.bg[1]);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = VAR.env ?? 0.22;
+  const key = new THREE.DirectionalLight(0xfff1e0, VAR.render === 'wire' ? 0.5 : 3.0);
+  key.position.set(-2.2, CUT + 2.6, 1.6); key.target.position.set(0, CUT, 0);
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.01;
+  Object.assign(key.shadow.camera, { left: -0.9, right: 0.9, top: 0.9, bottom: -0.9, near: 0.5, far: 8 });
+  scene.add(key, key.target);
+  const rim = new THREE.DirectionalLight(0xbfd4ff, 1.4); rim.position.set(2, CUT + 1, -2.2); scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x222222, 0.25));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMaterial({ opacity: VAR.render === 'wire' ? 0.15 : 0.38 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR; floor.receiveShadow = true; scene.add(floor);
+  scene.add(makePlinth());
+
+  // the bust (whole until it breaks), plus the two halves it breaks into
+  const headMatOpts = { map, detail: VAR.head === 'gold' ? 0.6 : VAR.head === 'holo' ? 0 : 0.85, caps: true };
+  bust = new THREE.Mesh(geo, stoneMat(VAR.head, { ...headMatOpts, clip: bustPlanes }));
+  shoulders = new THREE.Mesh(geo, stoneMat(VAR.head, { ...headMatOpts, clip: shoulderPlanes }));
+  headMesh = new THREE.Mesh(geo, stoneMat(VAR.head, { ...headMatOpts, clip: [headPlane] }));
+  headMesh.position.copy(comHead).multiplyScalar(-1);
+  headG = new THREE.Group(); headG.position.copy(comHead); headG.add(headMesh);
+  for (const o of [bust, shoulders, headMesh]) { o.castShadow = o.receiveShadow = true; }
+  shoulders.visible = headG.visible = false;
+  scene.add(bust, shoulders, headG);
+
+  // the block
+  if (VAR.render === 'voxel') {
+    const cap = Math.ceil(N / 2) ** 3;
+    vox = new THREE.InstancedMesh(new THREE.BoxGeometry(cell * 2 * 0.985, cell * 2 * 0.985, cell * 2 * 0.985), blockMat(), cap);
+    vox.castShadow = vox.receiveShadow = true; vox.frustumCulled = false;
+    scene.add(vox);
+  } else {
+    mc = new MarchingCubes(N, blockMat(), false, false, 400000);
+    mc.isolation = 0; mc.position.copy(C); mc.scale.setScalar(S / 2);
+    mc.castShadow = VAR.render !== 'wire'; mc.receiveShadow = true; mc.frustumCulled = false;
+    if (VAR.render === 'wire') mc.add(new THREE.Mesh(mc.geometry, new THREE.MeshBasicMaterial({ color: 0x2b7fd0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })));
+    scene.add(mc);
+  }
+  remesh();
+
+  // debris
+  const cm = VAR.block === 'ice' ? iceMat(true) : VAR.block === 'wire' ? wireMat(0.8) : stoneMat(VAR.block, { space: 'object', flat: true, scale: 3 });
+  chips = new Chips(VAR.render === 'voxel' ? 900 : 500, chipGeo(), cm);
+  if (VAR.render === 'voxel') chips.mesh.material = stoneMat('voxel', { space: 'voxel' });
+  dust = new Particles(2600, false);
+  sparks = new Particles(900, true);
+
+  if (VAR.bloom) {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), ...VAR.bloom));
+    composer.addPass(new OutputPass());
+  }
+
+  // camera + drag-to-turn
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.minPolarAngle = 0.55; controls.maxPolarAngle = 1.75; controls.minDistance = 0.8; controls.maxDistance = 4;
+  controls.rotateSpeed = 0.6;
+  frameCamera();
+  addEventListener('resize', resize); resize();
+  bindInput();
+}
+
+function bakedGeo(root) {
+  let mesh; root.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+  root.updateMatrixWorld(true);
+  const src = mesh.geometry, geo = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'uv']) {
+    const a = src.attributes[name]; if (!a) continue;
+    const f = new Float32Array(a.count * a.itemSize);
+    const get = [a.getX, a.getY, a.getZ, a.getW];
+    for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = get[k].call(a, i);
+    geo.setAttribute(name, new THREE.BufferAttribute(f, a.itemSize));
+  }
+  geo.setIndex(src.index ? Array.from(src.index.array) : null);
+  geo.applyMatrix4(mesh.matrixWorld);
+  if (!geo.attributes.normal) geo.computeVertexNormals();
+  return { geo, map: mesh.material.map };
+}
+
+// unsigned distance from every grid cell to the bust surface (sampled), via a two-pass vector propagation
+function buildDistance(geo) {
+  const P = geo.attributes.position.array, I = geo.index.array;
+  const nt = I.length / 3;
+  const tris = [], area = [];
+  let tot = 0;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let t = 0; t < nt; t++) {
+    a.fromArray(P, I[t * 3] * 3); b.fromArray(P, I[t * 3 + 1] * 3); c.fromArray(P, I[t * 3 + 2] * 3);
+    const cx = (a.x + b.x + c.x) / 3, cy = (a.y + b.y + c.y) / 3, cz = (a.z + b.z + c.z) / 3;
+    if (!inBust(cx, cy, cz)) continue;
+    tot += b.sub(a).cross(c.sub(a)).length() / 2; tris.push(t); area.push(tot);
+  }
+  const ns = 90000, seeds = new Float32Array(ns * 3);
+  for (let i = 0; i < ns; i++) {
+    const r = rnd() * tot; let lo = 0, hi = tris.length - 1;
+    while (lo < hi) { const mI = (lo + hi) >> 1; if (area[mI] < r) lo = mI + 1; else hi = mI; }
+    const t = tris[lo]; let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const w = 1 - u - v;
+    for (let k = 0; k < 3; k++) seeds[i * 3 + k] = P[I[t * 3] * 3 + k] * w + P[I[t * 3 + 1] * 3 + k] * u + P[I[t * 3 + 2] * 3 + k] * v;
+  }
+  const near = new Int32Array(N3).fill(-1), d2 = new Float32Array(N3).fill(1e9);
+  const toI = (v, o) => Math.round((v - o) / (S / 2) * half + half);
+  for (let s = 0; s < ns; s++) {
+    const x = seeds[s * 3], y = seeds[s * 3 + 1], z = seeds[s * 3 + 2];
+    const ix = toI(x, C.x), iy = toI(y, C.y), iz = toI(z, C.z);
+    if (ix < 0 || iy < 0 || iz < 0 || ix >= N || iy >= N || iz >= N) continue;
+    const q = ix + iy * N + iz * N2;
+    const dd = (gx[ix] - x) ** 2 + (gy[iy] - y) ** 2 + (gz[iz] - z) ** 2;
+    if (dd < d2[q]) { d2[q] = dd; near[q] = s; }
+  }
+  const fwd = [[-1, 0, 0], [0, -1, 0], [0, 0, -1], [-1, -1, 0], [1, -1, 0], [-1, 0, -1], [1, 0, -1], [0, -1, -1], [0, 1, -1], [-1, -1, -1], [1, -1, -1], [-1, 1, -1], [1, 1, -1]];
+  const pass = sign => {
+    const offs = fwd.map(([dx, dy, dz]) => [dx * sign, dy * sign, dz * sign]);
+    for (let zz = 0; zz < N; zz++) {
+      const z = sign > 0 ? zz : N - 1 - zz;
+      for (let yy = 0; yy < N; yy++) {
+        const y = sign > 0 ? yy : N - 1 - yy;
+        for (let xx = 0; xx < N; xx++) {
+          const x = sign > 0 ? xx : N - 1 - xx;
+          const q = x + y * N + z * N2;
+          let best = d2[q], bs = near[q];
+          for (let k = 0; k < 13; k++) {
+            const o = offs[k], nx = x + o[0], ny = y + o[1], nz = z + o[2];
+            if (nx < 0 || ny < 0 || nz < 0 || nx >= N || ny >= N || nz >= N) continue;
+            const s = near[nx + ny * N + nz * N2];
+            if (s < 0 || s === bs) continue;
+            const dd = (gx[x] - seeds[s * 3]) ** 2 + (gy[y] - seeds[s * 3 + 1]) ** 2 + (gz[z] - seeds[s * 3 + 2]) ** 2;
+            if (dd < best) { best = dd; bs = s; }
+          }
+          d2[q] = best; near[q] = bs;
+        }
+      }
+    }
+  };
+  pass(1); pass(-1); pass(1);
+  D = new Float32Array(N3);
+  for (let q = 0; q < N3; q++) D[q] = Math.sqrt(d2[q]);
+}
+
+function buildFields() {
+  BOXF = new Float32Array(N3); T = new Float32Array(N3).fill(10); F = new Float32Array(N3); PREV = new Float32Array(N3);
+  NZ = new Float32Array(N3); BASEF = new Float32Array(N3).fill(-1);
+  for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const q = x + y * N + z * N2, px = gx[x], py = gy[y], pz = gz[z];
+    const rough = (vnoise(px * 70, py * 70, pz * 70) - 0.5) * 0.003 + (vnoise(px * 9, py * 9, pz * 9) - 0.5) * 0.004; // quarried faces, not machined
+    const sides = Math.min(BOX.hx - Math.abs(px - BOX.cx), BOX.hz - Math.abs(pz - BOX.cz), BOX.y1 - py) + rough;
+    BOXF[q] = Math.min(sides, py - BOX.y0);
+    NZ[q] = vnoise(px * 22 + 5, py * 22, pz * 22);
+    if (BASE) BASEF[q] = Math.min(BOXF[q], CUT + BASE_H + (vnoise(px * 18, 3, pz * 18) - 0.5) * 0.03 - py);
+    if (BOXF[q] > 0) Dmax = Math.max(Dmax, D[q]);
+  }
+  recompute();
+}
+function recompute() {
+  for (let q = 0; q < N3; q++) F[q] = Math.max(Math.min(BOXF[q], T[q] - D[q]), BASEF[q]);
+}
+function remesh() {
+  if (mc) {
+    mc.field.set(F); mc.normal_cache.fill(0); mc.update();
+  } else if (vox) {
+    const o = new THREE.Object3D(); let n = 0;
+    const solid = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < N && y < N && z < N && F[x + y * N + z * N2] > 0;
+    for (let z = 1; z < N - 1; z += 2) for (let y = 1; y < N - 1; y += 2) for (let x = 1; x < N - 1; x += 2) {
+      if (!solid(x, y, z)) continue;
+      if (solid(x + 2, y, z) && solid(x - 2, y, z) && solid(x, y + 2, z) && solid(x, y - 2, z) && solid(x, y, z + 2) && solid(x, y, z - 2)) continue;
+      o.position.set(gx[x] + cell / 2, gy[y] + cell / 2, gz[z] + cell / 2); o.updateMatrix();
+      vox.setMatrixAt(n++, o.matrix);
+    }
+    vox.count = n; vox.instanceMatrix.needsUpdate = true;
+  }
+}
+
+function makePlinth() {
+  const g = new THREE.Group();
+  const wire = VAR.plinth === 'wire';
+  const mat = wire ? null : stoneMat(VAR.plinth, { space: 'object', scale: 1.7 });
+  const sx = PLINTH.w / 0.44, sz = PLINTH.d / 0.34;
+  const parts = [
+    [new THREE.BoxGeometry(0.44 * sx, 0.045, 0.34 * sz), CUT - 0.0225 + 0.004],
+    [new THREE.BoxGeometry(0.40 * sx, 0.012, 0.30 * sz), CUT - 0.051],
+    [new THREE.CylinderGeometry(0.085 * sx, 0.11 * sx, 0.13, 64), CUT - 0.057 - 0.065],
+    [new THREE.BoxGeometry(0.30 * sx, 0.07, 0.26 * sz), CUT - 0.187 - 0.035],
+  ];
+  for (const [geo, y] of parts) {
+    const m = wire ? new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), new THREE.LineBasicMaterial({ color: 0x8fdcff, transparent: true, opacity: 0.7 }))
+      : new THREE.Mesh(geo, mat);
+    m.position.set(BOX.cx * 0, y, 0); m.castShadow = m.receiveShadow = true; g.add(m);
+  }
+  if (!wire) {
+    const brass = ['nero', 'gold', 'magic', 'ice'].includes(VN);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.05), brass
+      ? new THREE.MeshStandardMaterial({ map: plaqueTex(true), metalness: 0.85, roughness: 0.35 })
+      : new THREE.MeshStandardMaterial({ map: plaqueTex(false), transparent: true, roughness: 0.9 }));
+    p.position.set(0, CUT - 0.222, 0.13 * sz + 0.0005); g.add(p);
+  }
+  return g;
+}
+
+// ---------- camera ----------
+let homeTarget = new THREE.Vector3(), homeDist = 2;
+function frameCamera() {
+  const y0 = FLOOR - 0.02, y1 = BOX.y1 + 0.06;
+  homeTarget.set(0, (y0 + y1) / 2, 0);
+  const asp = Math.max(1, innerWidth) / Math.max(1, innerHeight);
+  const halfH = (y1 - y0) / 2 * 1.06, halfW = 0.42;
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  homeDist = Math.max(halfH / t, halfW / (t * asp));
+  controls.target.copy(homeTarget);
+  camera.position.set(0, homeTarget.y + homeDist * 0.12, homeDist);
+  controls.update();
+}
+function resize() {
+  const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (composer) composer.setSize(w, h);
+  const px = h * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  if (dust) { dust.uScale.value = px; sparks.uScale.value = px; }
+  if (state === 'carving') frameCamera();
+}
+
+// ---------- picking ----------
+const ray = new THREE.Raycaster();
+function sampleF(p) {
+  const ix = Math.round((p.x - C.x) / (S / 2) * half + half), iy = Math.round((p.y - C.y) / (S / 2) * half + half), iz = Math.round((p.z - C.z) / (S / 2) * half + half);
+  if (ix < 0 || iy < 0 || iz < 0 || ix >= N || iy >= N || iz >= N) return -1;
+  return F[ix + iy * N + iz * N2];
+}
+function sampleD(p) {
+  const ix = Math.round((p.x - C.x) / (S / 2) * half + half), iy = Math.round((p.y - C.y) / (S / 2) * half + half), iz = Math.round((p.z - C.z) / (S / 2) * half + half);
+  if (ix < 0 || iy < 0 || iz < 0 || ix >= N || iy >= N || iz >= N) return 0;
+  return D[ix + iy * N + iz * N2];
+}
+function pick(ndc) {
+  ray.setFromCamera(ndc, camera);
+  const o = ray.ray.origin, d = ray.ray.direction;
+  // march the carving field
+  let blockT = Infinity;
+  const box = new THREE.Box3(new THREE.Vector3(C.x - S / 2, C.y - S / 2, C.z - S / 2), new THREE.Vector3(C.x + S / 2, C.y + S / 2, C.z + S / 2));
+  const enter = new THREE.Vector3();
+  if (ray.ray.intersectBox(box, enter)) {
+    const t0 = enter.distanceTo(o), step = cell * 0.5, p = new THREE.Vector3();
+    for (let t = t0; t < t0 + S * 1.8; t += step) {
+      p.copy(d).multiplyScalar(t).add(o);
+      if (sampleF(p) > 0) { blockT = t; break; }
+    }
+  }
+  // the carved figure itself
+  const hit = ray.intersectObject(bust, false).find(h => inBust(h.point.x, h.point.y, h.point.z));
+  const bustT = hit ? hit.distance : Infinity;
+  if (blockT === Infinity && bustT === Infinity) return null;
+  if (blockT <= bustT) return { p: d.clone().multiplyScalar(blockT).add(o), block: true };
+  return { p: hit.point.clone(), block: false, bust: true };
+}
+
+// ---------- carving ----------
+const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+const DUST = new THREE.Color(VAR.dust || '#ffffff'), SPARK = new THREE.Color(VAR.sparks || '#ffffff');
+function strike(hit) {
+  strikes++;
+  const k = strikes / STRIKES, last = strikes >= STRIKES;
+  PREV.set(F);
+  if (last) T.fill(-1);
+  else {
+    const rho = lerp(0.12, 0.05, k), keep = lerp(0.5, 0.3, k), dh = sampleD(hit);
+    const seed = rnd() * 50;
+    const r = Math.ceil(rho * 1.5 / cell);
+    const cx = Math.round((hit.x - C.x) / (S / 2) * half + half), cy = Math.round((hit.y - C.y) / (S / 2) * half + half), cz = Math.round((hit.z - C.z) / (S / 2) * half + half);
+    for (let z = Math.max(0, cz - r); z < Math.min(N, cz + r + 1); z++)
+      for (let y = Math.max(0, cy - r); y < Math.min(N, cy + r + 1); y++)
+        for (let x = Math.max(0, cx - r); x < Math.min(N, cx + r + 1); x++) {
+          const r2 = (gx[x] - hit.x) ** 2 + (gy[y] - hit.y) ** 2 + (gz[z] - hit.z) ** 2;
+          if (r2 > (rho * 1.5) ** 2) continue;
+          const jag = (vnoise(gx[x] * 55 + seed, gy[y] * 55, gz[z] * 55) - 0.5) * 0.35 * rho;
+          const tc = dh * keep + r2 / rho * 1.1 + jag;
+          const q = x + y * N + z * N2;
+          if (tc < T[q]) T[q] = tc;
+        }
+    // roughing out: the whole block creeps in toward the figure, so it is finished in STRIKES clicks wherever you hit
+    const skin = 0.008;
+    const tg = skin + (Dmax - skin) * (1 - smooth(0.12, 1, strikes / (STRIKES - 1)));
+    if (tg < Dmax) for (let q = 0; q < N3; q++) { const v = tg * (0.8 + 0.4 * NZ[q]); if (v < T[q]) T[q] = v; }
+  }
+  recompute();
+  // where did stone go? sample removed cells near the hit (chips) and elsewhere (a few)
+  const nearR2 = (0.06 + 0.1 * (1 - k)) ** 2;
+  const nearRes = [], farRes = [], NK = last ? 220 : Math.round(55 * (VAR.chipN ?? 1)), FK = last ? 0 : 14;
+  let nn = 0, fn = 0;
+  for (let z = 1; z < N - 1; z++) for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+    const q = x + y * N + z * N2;
+    if (!(PREV[q] > 0 && F[q] <= 0)) continue;
+    const r2 = last ? 0 : (gx[x] - hit.x) ** 2 + (gy[y] - hit.y) ** 2 + (gz[z] - hit.z) ** 2;
+    if (r2 < nearR2) { nn++; if (nearRes.length < NK) nearRes.push(q); else { const j = Math.floor(rnd() * nn); if (j < NK) nearRes[j] = q; } }
+    else { fn++; if (farRes.length < FK) farRes.push(q); else { const j = Math.floor(rnd() * fn); if (j < FK) farRes[j] = q; } }
+  }
+  remesh();
+  effects(hit, nearRes, farRes, last, k);
+  updateHud();
+  if (last) {
+    state = 'revealed'; hint('');
+    setTimeout(() => sfx('reveal'), 250);
+    if (END === 'last') setTimeout(knock, 1100);
+    else hint('now strike the head');
+  }
+}
+function cellPos(q, out) { const x = q % N, y = Math.floor(q / N) % N, z = Math.floor(q / N2); return out.set(gx[x], gy[y], gz[z]); }
+function effects(hit, nearRes, farRes, last, k) {
+  sfx(VAR.sound, last ? 1.3 : 1);
+  shake = Math.max(shake, last ? 0.012 : 0.005);
+  const out = new THREE.Vector3();
+  const chipS = VAR.render === 'voxel' ? cell * 0.62 : 0;
+  for (const q of nearRes.concat(farRes)) {
+    cellPos(q, tmp);
+    out.copy(tmp).sub(bustCenter); out.y *= 0.4; out.normalize();
+    const sp = (0.6 + rnd() * 1.4) * (last ? 0.8 : 1);
+    tmp2.set(out.x * sp + (rnd() - .5) * 0.6, 0.8 + rnd() * 1.4, out.z * sp + (rnd() - .5) * 0.6 + 0.2);
+    const s = chipS || (VAR.grains ? 0.002 + rnd() * 0.004 : (0.003 + rnd() * rnd() * 0.016) * lerp(1.3, 0.7, k));
+    chips.emit(tmp, tmp2, s);
+  }
+  const nd = Math.round((last ? 140 : 50) * (VAR.dustN ?? 1));
+  for (let i = 0; i < nd; i++) {
+    if (last && nearRes.length) cellPos(nearRes[Math.floor(rnd() * nearRes.length)], tmp); else tmp.copy(hit);
+    tmp.x += (rnd() - .5) * 0.02; tmp.y += (rnd() - .5) * 0.02; tmp.z += (rnd() - .5) * 0.02;
+    out.copy(tmp).sub(bustCenter).normalize();
+    tmp2.set(out.x * 0.4 + (rnd() - .5) * 0.5, 0.15 + rnd() * 0.4, out.z * 0.4 + (rnd() - .5) * 0.5);
+    const c = DUST.clone().multiplyScalar(0.85 + rnd() * 0.3);
+    dust.emit(tmp, tmp2, c, 0.006 + rnd() * 0.014, 0.9 + rnd() * 1.6, { grav: VAR.grains ? 1.2 : 0.06, drag: 2.2, grow: 0.018, alpha: last ? 0.28 : 0.4 });
+  }
+  if (VAR.grains) for (let i = 0; i < (last ? 400 : 120); i++) { // sand pours
+    tmp.copy(hit); tmp.x += (rnd() - .5) * 0.05; tmp.z += (rnd() - .5) * 0.05;
+    tmp2.set((rnd() - .5) * 0.3, rnd() * 0.3, (rnd() - .5) * 0.3 + 0.1);
+    dust.emit(tmp, tmp2, DUST.clone().multiplyScalar(0.7 + rnd() * 0.4), 0.0035, 1.2 + rnd(), { grav: 6, drag: 0.4, alpha: 0.9 });
+  }
+  if (VAR.sparks) {
+    const ns = Math.round((last ? 140 : 36) * (VAR.sparkN ?? 1));
+    for (let i = 0; i < ns; i++) {
+      tmp.copy(hit); out.copy(hit).sub(bustCenter).normalize();
+      tmp2.set(out.x * 1.5 + (rnd() - .5) * 2.2, 0.6 + rnd() * 2.0, out.z * 1.5 + (rnd() - .5) * 2.2);
+      sparks.emit(tmp, tmp2, SPARK.clone().multiplyScalar(1.5 + rnd() * 2), 0.003 + rnd() * 0.004, 0.25 + rnd() * 0.7, { grav: VN === 'magic' ? -0.3 : 5, drag: VN === 'magic' ? 1.5 : 0.6, alpha: 1 });
+    }
+  }
+}
+
+// ---------- the break ----------
+function knock() {
+  if (state === 'falling' || state === 'down') return;
+  state = 'falling'; hint('');
+  sfx('crack'); shake = 0.02;
+  bust.visible = false; shoulders.visible = headG.visible = true;
+  controls.enabled = false;
+  const side = rnd() < 0.5 ? -1 : 1; // topple off to one side, a little toward you
+  fall.dir = new THREE.Vector3(side * (0.8 + rnd() * 0.2), 0, 0.45 + rnd() * 0.2).normalize();
+  fall.axis = new THREE.Vector3(0, 1, 0).cross(fall.dir).normalize();
+  fall.pivot = new THREE.Vector3(comHead.x, NECK, comHead.z).addScaledVector(fall.dir, 0.05);
+  fall.th = 0; fall.w = 1.5; fall.phase = 'tip'; fall.v = new THREE.Vector3(); fall.wv = new THREE.Vector3(); fall.hits = 0; fall.rest = 0;
+  // crack ring at the neck
+  for (let i = 0; i < 90; i++) {
+    const a = rnd() * Math.PI * 2;
+    tmp.set(comHead.x + Math.cos(a) * 0.055, NECK, comHead.z + Math.sin(a) * 0.05);
+    tmp2.set(Math.cos(a) * 0.4, 0.1 + rnd() * 0.3, Math.sin(a) * 0.4);
+    dust.emit(tmp, tmp2, DUST, 0.01 + rnd() * 0.015, 1 + rnd() * 1.5, { grav: 0.05, drag: 2, grow: 0.02, alpha: 0.55 });
+    if (i % 4 === 0) chips.emit(tmp, tmp2.clone().multiplyScalar(2.2).setY(0.6 + rnd()), 0.003 + rnd() * 0.006);
+    if (VAR.sparks && i % 2 === 0) sparks.emit(tmp, tmp2.clone().multiplyScalar(3), SPARK.clone().multiplyScalar(2.5), 0.004, 0.5, { grav: 3, drag: 0.8 });
+  }
+}
+const RH = 0.11, qtmp = new THREE.Quaternion();
+function updateFall(dt) {
+  if (fall.phase === 'tip') {
+    fall.w += 16 * dt; fall.th += fall.w * dt; fall.t = (fall.t || 0) + dt;
+    headG.quaternion.setFromAxisAngle(fall.axis, fall.th);
+    headG.position.copy(comHead).sub(fall.pivot).applyQuaternion(headG.quaternion).add(fall.pivot);
+    if (fall.th > 0.5) {
+      fall.phase = 'free';
+      fall.wv.copy(fall.axis).multiplyScalar(fall.w);
+      fall.v.copy(fall.wv).cross(tmp.copy(headG.position).sub(fall.pivot)).addScaledVector(fall.dir, 0.55);
+    }
+  } else if (fall.phase === 'free') {
+    fall.v.y -= 9.8 * dt;
+    headG.position.addScaledVector(fall.v, dt);
+    const wl = fall.wv.length();
+    if (wl > 1e-4) { qtmp.setFromAxisAngle(tmp.copy(fall.wv).divideScalar(wl), wl * dt); headG.quaternion.premultiply(qtmp); }
+    const p = headG.position;
+    let ground = FLOOR;
+    if (Math.abs(p.x) < PLINTH.w / 2 && Math.abs(p.z) < PLINTH.d / 2 && p.y > PLINTH.top) ground = PLINTH.top;
+    if (p.y - RH < ground) {
+      p.y = ground + RH;
+      if (fall.v.y < -0.4) {
+        const pw = Math.min(1.5, -fall.v.y / 3);
+        if (ground === FLOOR && fall.hits === 0) impact(p, pw);
+        else sfx('thud', pw * 0.6);
+        fall.hits++;
+      }
+      fall.v.y = Math.abs(fall.v.y) * 0.3; fall.v.x *= 0.5; fall.v.z *= 0.5; fall.wv.multiplyScalar(0.65);
+      if (ground === PLINTH.top) fall.v.addScaledVector(fall.dir, 0.6); // roll off the edge
+      if (fall.v.length() < 0.3 || fall.hits > 8) { fall.phase = 'rest'; fall.rest = 0; }
+    }
+  } else if (fall.phase === 'rest') {
+    fall.rest += dt;
+    if (fall.rest > 1.3 && state !== 'down') { state = 'down'; showGame(); }
+  }
+  headG.updateMatrixWorld(true);
+  headPlane.copy(headBase).applyMatrix4(headMesh.matrixWorld);
+  // camera follows the head down
+  const f = 1 - Math.exp(-dt * 2.2);
+  tmp.copy(headG.position); tmp.y = Math.max(tmp.y, FLOOR + 0.12);
+  controls.target.lerp(tmp, f);
+  tmp2.copy(tmp).add(new THREE.Vector3(0.35 * fall.dir.x, 0.32, 0.9));
+  camera.position.lerp(tmp2, f * 0.8);
+}
+function impact(p, pw) {
+  sfx('thud', pw); shake = 0.025;
+  for (let i = 0; i < 160; i++) {
+    const a = rnd() * Math.PI * 2, r = rnd() * 0.08;
+    tmp.set(p.x + Math.cos(a) * r, FLOOR + 0.01, p.z + Math.sin(a) * r);
+    tmp2.set(Math.cos(a) * (0.5 + rnd()), 0.1 + rnd() * 0.5, Math.sin(a) * (0.5 + rnd()));
+    dust.emit(tmp, tmp2, DUST, 0.015 + rnd() * 0.03, 1.5 + rnd() * 2, { grav: 0.02, drag: 2.5, grow: 0.03, alpha: 0.5 });
+    if (i % 5 === 0) chips.emit(tmp, tmp2.clone().multiplyScalar(1.4).setY(0.8 + rnd()), 0.004 + rnd() * 0.008);
+  }
+}
+
+// ---------- HUD ----------
+function hint(t) { const h = $('hint'); if (h) { h.textContent = t; h.style.opacity = t ? 1 : 0; } }
+function updateHud() {
+  const el = $('tally'); if (!el) return;
+  el.innerHTML = Array.from({ length: STRIKES }, (_, i) => `<i class="${i < strikes ? 'on' : ''}"></i>`).join('');
+  if (strikes === 1) hint('keep going');
+  if (strikes === Math.floor(STRIKES * 0.6)) hint('someone in there');
+  if (strikes === STRIKES - 1) hint('one more');
+}
+function showGame() {
+  const g = $('game'); if (!g) return;
+  g.hidden = false; requestAnimationFrame(() => g.classList.add('on'));
+}
+
+// ---------- input ----------
+const ndc = new THREE.Vector2();
+function bindInput() {
+  const el = renderer.domElement;
+  let down = null;
+  el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  el.addEventListener('pointerup', e => {
+    if (!down) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
+    if (moved > 6 || dt > 600) return;
+    clickAt((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  });
+  $('again')?.addEventListener('click', () => location.reload());
+  $('mute')?.addEventListener('click', () => { soundOn = !soundOn; $('mute').textContent = soundOn ? 'sound on' : 'sound off'; });
+  if ($('mute')) $('mute').textContent = soundOn ? 'sound on' : 'sound off';
+}
+function clickAt(x, y) {
+  ndc.set(x, y);
+  if (state === 'carving') { const h = pick(ndc); if (h) strike(h.p); }
+  else if (state === 'revealed' && END === 'click') { const h = pick(ndc); if (h && h.bust) knock(); }
+}
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+function loop() {
+  const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+  if (state === 'falling' || state === 'down') updateFall(dt); else controls.update();
+  chips.update(dt); dust.update(dt); sparks.update(dt);
+  scene.traverse(o => { const u = o.material?.userData?.uTime; if (u) u.value = t; });
+  shake *= Math.exp(-dt * 9);
+  const sv = new THREE.Vector3((rnd() - .5) * shake, (rnd() - .5) * shake, 0);
+  camera.position.add(sv);
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  camera.position.sub(sv);
+  requestAnimationFrame(loop);
+}
+
+setup().then(() => {
+  msg?.remove();
+  const tl = $('title'); if (tl) tl.textContent = VAR.title;
+  updateHud(); hint('click the block');
+  loop();
+  const auto = +(Q.get('auto') ?? 0);
+  for (let i = 0; i < Math.min(auto, STRIKES); i++) { const h = pick(new THREE.Vector2((rnd() - .5) * 0.5, (rnd() - .3) * 0.6)) || { p: bustCenter.clone() }; strike(h.p); }
+  window.CHISEL = { ready: true, fall, headG, sim(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { if (state === 'falling' || state === 'down') updateFall(dt); chips.update(dt); dust.update(dt); sparks.update(dt); } }, clickAt, knock, get state() { return state; }, get strikes() { return strikes; }, comHead, bustCenter, box: BOX, Dmax };
+}).catch(e => { if (msg) msg.textContent = 'error: ' + e.message; console.error(e); });
