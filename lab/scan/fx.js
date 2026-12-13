@@ -59,6 +59,7 @@ function bgGradient(inner, outer, cx = 0.5, cy = 0.42, extra) {
   return canvasTex(c);
 }
 function frame(y0, y1, margin = 1.12, fov = 30, lift = 0.06) {
+  if (Q.has('frame')) [y0, y1, margin] = Q.get('frame').split(',').map(Number); // ?frame=y0,y1,margin overrides a look's framing
   camera.fov = fov; camera.updateProjectionMatrix();
   const half = (y1 - y0) / 2 * margin;
   const d = half / Math.tan(THREE.MathUtils.degToRad(fov / 2));
@@ -457,7 +458,7 @@ for (const name of Object.keys(INK_MODES)) {
     scene.add(new THREE.AmbientLight(0xffffff, { sketch: 0.7, watercolor: 1.3, comic: 0.55, riso: 0.6, blueprint: 0.6 }[name]));
     const tLit = rt(true), tN = rt(), tW = rt();
     const pass = fsPass(/* glsl */`
-      varying vec2 vUv; uniform sampler2D tLit,tN,tD,tW; uniform vec2 res; uniform float near,far,mode,fadeY;
+      varying vec2 vUv; uniform sampler2D tLit,tN,tD,tW; uniform vec2 res; uniform float near,far,mode,fadeY,white;
       ${NOISE}
       float lin(float d){ float z=d*2.-1.; return 2.*near*far/(far+near-z*(far-near)); }
       float hl(vec2 p, float ang, float sp, float w){
@@ -494,6 +495,7 @@ for (const name of Object.keys(INK_MODES)) {
         vec3 albedo = bg ? vec3(1.) : clamp(lit/max(Lw,0.08), 0., 1.);
         vec3 paper = vec3(0.957,0.941,0.902);
         paper *= 0.965 + 0.035*vnoise(vec3(fc*0.6,0.)) + 0.02*vnoise(vec3(fc*0.05,3.));
+        if(white>0.5) paper = vec3(1.);   // ?paper=white: a clean sheet, for cutting the figure out
         vec3 ink = vec3(0.16,0.15,0.14);
         vec3 col = paper;
         if(mode<0.5){
@@ -574,7 +576,7 @@ for (const name of Object.keys(INK_MODES)) {
       }`, {
       tLit: { value: tLit.texture }, tN: { value: tN.texture }, tW: { value: tW.texture }, tD: { value: tLit.depthTexture },
       res: { value: new THREE.Vector2(W, H) }, near: { value: camera.near }, far: { value: camera.far },
-      mode: { value: mode }, fadeY: { value: mode <= 1 ? 0.08 : -1 },
+      mode: { value: mode }, fadeY: { value: +(Q.get('fade') ?? (mode <= 1 ? 0.08 : -1)) }, white: { value: Q.get('paper') === 'white' ? 1 : 0 },
     });
     draw = () => {
       renderer.setClearColor(0xffffff, 1);
@@ -1031,7 +1033,7 @@ function render(t) {
   draw();
   o2d.clearRect(0, 0, W, H);
   o2d.drawImage(renderer.domElement, 0, 0);
-  if (post2d) { o2d.save(); post2d(); o2d.restore(); }
+  if (post2d && !Q.has('plain')) { o2d.save(); post2d(); o2d.restore(); }
 }
 window.FX = {
   looks: Object.keys(LOOKS), render, setAngle(deg) { angle = deg * Math.PI / 180; },

@@ -62,7 +62,18 @@ body.building .fog::after{opacity:1}
 .sketch:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .sketch i{font-style:normal;font-size:14px}
 .sketch[aria-pressed=true]{background:#f4ecdc;color:#2b2620;text-shadow:none;border-color:#2b2620}
-body.sk canvas.sky{filter:saturate(.7)}
+body.sk canvas.sky{filter:grayscale(1)}
+/* in pencil, the page is graphite and I'm the only thing in colour: a watercolour of me (from a phone scan) standing off to
+   the side, looking out at the view with you */
+.me{position:absolute;right:clamp(0px,2.4vw,40px);bottom:0;height:min(66vh,780px);aspect-ratio:555/1000;z-index:5;pointer-events:none;margin:0;
+  opacity:0;transform:translateY(18px);transition:opacity 1.1s ease,transform 1.1s cubic-bezier(.2,.8,.2,1)}
+.me img{position:relative;display:block;height:100%;width:100%}
+/* the scene is erased behind me (a paper-coloured silhouette), so the wash reads as paint on the page, not a ghost */
+.me::before{content:"";position:absolute;inset:0;background:var(--paper,#f4ecdc);-webkit-mask:url(../img/summit-me-mask.webp) center/100% 100% no-repeat;mask:url(../img/summit-me-mask.webp) center/100% 100% no-repeat}
+body.sk .me.ready{opacity:1;transform:none}
+/* at night (white pencil on dark paper) the paint would go to mud: keep a lit patch of paper behind me, like a headlamp */
+body.nite .me::before{--paper:#e4dccb}
+body.nite .me{filter:drop-shadow(0 0 22px rgba(255,226,160,.22))}
 /* blending to or from a neighbour stop: the overlays wait (fading them over a live 3D layer cost ~10 fps), then fade in once
    you've arrived. Pulling back to the range the fog goes too, so the shrinking frame is just the two canvases */
 body.in .ui,body.in .tags,body.out .ui,body.out .tags,body.out .fog,body.out #toast{visibility:hidden}
@@ -110,9 +121,12 @@ body:not(.in):not(.out) .ui,body:not(.in):not(.out) .tags{animation:uin .45s eas
   .sketch{left:120px;bottom:16px}
   .tags span.st,.tags span.ft{display:none}
   .bear{display:none}
+  .me{height:40vh;right:0}
+  .card.open~.me{opacity:0!important}
 }
 @media (prefers-reduced-motion:reduce){
   .bear *{animation:none!important;transition:none!important}
+  .me{transition:none}
   .card,#toast,.ui{transition:none}
   .ui,.tags{animation:none!important}
 }
@@ -132,6 +146,7 @@ body:not(.in):not(.out) .ui,body:not(.in):not(.out) .tags{animation:uin .45s eas
   <ul class="goals" id="goals" aria-label="Where I'm headed"></ul>
   <div class="pks" id="pks"></div>
   <aside class="card" id="card" aria-live="polite"><p class="k" id="cardK"></p><h2 id="cardT"></h2><p class="where" id="cardW"></p><p class="t" id="cardX"></p></aside>
+  <figure class="me" id="me"><img src="../img/summit-me.webp" alt="A watercolour of me at the summit, the only colour on the pencil page" width="555" height="1000" decoding="async" onload="this.parentNode.classList.add('ready')"></figure>
   <div class="rose" id="rose"></div>
   <p class="face" id="face"></p>
   <button class="sketch" id="sketch" type="button" aria-pressed="true" title="Switch between the pencil sketch and full colour"><i aria-hidden="true">✎</i><span>Pencil</span></button>
@@ -639,7 +654,7 @@ const LT=Object.assign({},FL[curName]);
 let titleRect={right:0,bottom:0},avoid=[];
 function resize(){W=innerWidth;Hh=innerHeight;fit(skyc);const r=$('.title').getBoundingClientRect();titleRect={right:r.right,bottom:r.bottom};
   /* map labels never sit on top of the UI */
-  avoid=['.goals','.rose','.face','.bear'].map(q=>$(q)).filter(e=>e&&e.offsetParent!==null).map(e=>e.getBoundingClientRect()).filter(b=>b.width>0);
+  avoid=['.goals','.rose','.face','.bear','.me'].map(q=>$(q)).filter(e=>e&&e.offsetParent!==null).map(e=>e.getBoundingClientRect()).filter(b=>b.width>0);
   if(Climb.embedded)avoid.push({left:W-470,right:W,top:0,bottom:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h'))||54});if(!R3)return;const a=W/Math.max(1,Hh),vf=a<.8?66:a<1.4?54:44;R3.camera.fov=vf;R3.camera.aspect=a;R3.camera.updateProjectionMatrix();hfov=2*Math.atan(Math.tan(vf*D2R/2)*a)*R2D;
   R3.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,quality,sketchOn?1:9));   /* pencil lines don't need retina pixels */R3.renderer.setSize(W,Hh,false);dirty=true}
 addEventListener('resize',resize);
@@ -695,7 +710,7 @@ void main(){
   float ht=max(h1,max(h2,h3))*(.55+.45*noise(s*1.3+tq));
   /* watercolour wash with granulation, on paper with fibres */
   float gran=.93+.12*fbm(s*.22),vig=pow(clamp(length(vUv-.5)*1.45,0.,1.),2.5);
-  vec3 base=mix(paper,col,mix(wash,.62,nite))*gran*mix(.9+.1*L,1.,nite);
+  vec3 base=mix(paper,vec3(lum(col))*mix(paper,vec3(1.),.5),mix(wash,.62,nite))*gran*mix(.9+.1*L,1.,nite);   /* graphite: the light without the hue, so the only colour on the page is me */
   float pap=.965+.035*fbm(s*.9)-.025*fbm(vec2(s.x*.04,s.y*1.1));
   vec3 inkc=ink*(.85+.3*noise(s*.35));
   vec3 geo=mix(mix(base,inkc,ht*.55)*pap,inkc,edge*.82)*(1.-.13*vig);
@@ -728,7 +743,7 @@ skBtn.addEventListener('click',()=>setSketch(!sketchOn));
 skBtn.setAttribute('aria-pressed',String(sketchOn));document.body.classList.toggle('sk',sketchOn);
 
 /* ---------------- frame ---------------- */
-const ui=$('#ui'),fogEl=$('#fog'),faceEl=$('#face');let faceTx='',time=0;
+const ui=$('#ui'),fogEl=$('#fog'),faceEl=$('#face');let faceTx='',time=0;let isNite=false;
 function frame(dt){
   time+=dt;stepPal(dt);anem.update(dt);bear.tick(dt);if(!RM){if(cur.storm>.4&&Math.random()<dt*.14)flash=1;flash*=Math.exp(-dt*5)}
   // free-turn offset: inertia / eased turns
@@ -771,6 +786,7 @@ function frame(dt){
   const hz=sp(yaw,0);paintSky(sctx,W,Hh,time,dt,sp,hz?hz[1]:Hh*.5,W/hfov);
   if(sketchOn){try{if(!SK)SK=makeSketch(renderer);SK.render(scene,camera,time,c.nite||0)}catch(e){console.error(e);sketchOn=false;skBtn.hidden=true;renderer.render(scene,camera)}}
   else renderer.render(scene,camera);
+  {const n=(c.nite||0)>.5;if(n!==isNite){isNite=n;document.body.classList.toggle('nite',n)}}   /* white pencil on dark paper: lift my watercolour so it still reads */
   // DOM overlays (flags, tags, anemometer)
   const o2=[0,0],pp=v3,proj=(p)=>{pp.copy(p).sub(camera.position);if(pp.dot(fw)<=0)return false;pp.copy(p).project(camera);o2[0]=(pp.x+1)/2*W;o2[1]=(1-pp.y)/2*Hh;return o2[0]>-40&&o2[0]<W+40&&o2[1]>-40&&o2[1]<Hh+40};
   const tb=titleRect,q3=new THREE.Vector3();
