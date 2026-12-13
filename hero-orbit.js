@@ -218,6 +218,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       '.ho-cap .t{display:block;font-weight:600;font-size:14px;color:#e8ece7}.ho-cap .t b{font-weight:500;color:#7cf29a;margin-left:8px}' +
       '.ho-dots{display:flex;gap:4px;justify-content:center;margin-top:4px;pointer-events:auto}' +
       '.ho-dots button{width:22px;height:18px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}' +
+      '@media (pointer:coarse){.ho-dots button{width:36px;height:32px}}' +
       '.ho-dots button::before{content:"";width:8px;height:8px;border-radius:50%;border:1px solid #8c968b;transition:background .25s,border-color .25s}' +
       '.ho-dots button[aria-current=true]::before{background:#7cf29a;border-color:#7cf29a;box-shadow:0 0 8px #7cf29a}' +
       '@media (prefers-reduced-motion:reduce){.ho-pin .r{display:none}}';

@@ -49,6 +49,18 @@ button{font:inherit;color:inherit}
   #card{max-width:80%;padding:8px 10px}
   #card span{font-size:12px}
 }
+/* portrait phones: the room is a short band, so it sits near the top and the card and hint go in the space under it
+   instead of covering the scene */
+@media (max-aspect-ratio:3/4){
+  #room{place-items:start center;align-content:start;padding-top:calc(var(--nav-h,0px) + 4vh)}
+  #frame{overflow:visible}
+  #card{left:12px;right:12px;bottom:auto;top:calc(100% + 26px);max-width:none;padding:12px 14px}
+  #card span{font-size:14px}
+  #card small{font-size:9px}
+  #card .x{right:2px;top:0;width:40px;height:40px}
+  #hint{bottom:auto;top:calc(100% + 18px);font-size:9px}
+  #card.on~#hint{opacity:0}
+}
 @media (prefers-reduced-motion:reduce){#card,#note{transition:none}}
 </style>
 <script src="../content.js"></script>
@@ -758,6 +770,7 @@ function quantize(src, dst) {
 /* ---- DOM ---- */
 const $ = s => document.querySelector(s);
 const cv = $('#cv'), ctx = cv.getContext('2d'), frameEl = $('#frame'), card = $('#card'), note = $('#note'), hint = $('#hint'), closeBtn = card.querySelector('.x');
+if (window.matchMedia && matchMedia('(hover: none)').matches) hint.textContent = 'Tap the outlined things';
 ctx.imageSmoothingEnabled = false;
 const off = document.createElement('canvas'); off.width = W; off.height = H0;
 /* the palette + Bayer dither runs as a tiny WebGL shader (same LUT, same thresholds, pixel-identical), so the room is

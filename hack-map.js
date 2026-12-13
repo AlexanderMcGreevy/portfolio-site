@@ -36,19 +36,20 @@
       const ang = -Math.PI / 2 + m * 2 * Math.PI / n, off = n > 1 ? 8 : 0;
       const cities = [...new Set(ms.map(k => items[k].city))];
       const c = [xy[ms[0]][0], xy[ms[0]][1]];
-      return { h, i, first, p: [c[0] + Math.cos(ang) * off, c[1] + Math.sin(ang) * off], c, label: cities.join(' / ') + (n > 1 ? ' ×' + n : '') };
+      return { h, i, first, p: [c[0] + Math.cos(ang) * off, c[1] + Math.sin(ang) * off], c, label: cities.join(' / ') + (n > 1 ? ' ×' + n : ''), short: cities[cities.length - 1] + (n > 1 ? ' ×' + n : '') };
     });
     const heads = pins.filter(q => q.first);
     const svg = '<svg viewBox="0 0 ' + M.w + ' ' + M.h + '" role="img" aria-label="Map of the hackathons I have been to">' +
       '<path class="hm-far" d="' + far + '"/><path class="hm-near" d="' + near + '"/>' +
       pins.map(q => {
         const h = q.h;
+        /* a wide invisible ring makes a lone pin easy to tap (fanned-out cluster pins keep theirs small so they don't cover each other) */
         /* labels sit above the pin, towards the middle of the map; one that would run into a pin to its left goes below instead */
         const anchor = q.c[0] > M.w * .55 ? 'end' : 'start', dx = anchor === 'end' ? -16 : 16;
         const crowd = heads.some(o => o !== q && o.c[0] < q.c[0] && q.c[0] - o.c[0] < 150 && Math.abs(o.c[1] - q.c[1]) < 34);
         return '<g class="hm-pin ' + esc(h.place || 'built') + '" data-i="' + q.i + '" transform="translate(' + q.p[0].toFixed(1) + ' ' + q.p[1].toFixed(1) + ')" tabindex="0" role="button" aria-label="' + esc(h.title + ', ' + h.event) + '">' +
-          '<circle class="r" r="6"/><circle class="c" r="' + (h.place ? 7 : 5) + '"/>' +
-          (q.first ? '<text x="' + dx + '" y="' + (crowd ? 26 : -10) + '" text-anchor="' + anchor + '">' + esc(q.label) + '</text>' : '') + '</g>';
+          '<circle class="hit" r="' + (members[root(q.i)].length > 1 ? 9 : 30) + '"/><circle class="r" r="6"/><circle class="c" r="' + (h.place ? 7 : 5) + '"/>' +
+          (q.first ? '<text x="' + dx + '" y="' + (crowd ? 26 : -10) + '" text-anchor="' + anchor + '">' + (q.short === q.label ? esc(q.label) : '<tspan class="lf">' + esc(q.label) + '</tspan><tspan class="ls">' + esc(q.short) + '</tspan>') + '</text>' : '') + '</g>';
       }).join('') + '</svg>';
 
     const row = (h, i) => '<button type="button" class="hm-row" data-i="' + i + '" aria-pressed="false">' +

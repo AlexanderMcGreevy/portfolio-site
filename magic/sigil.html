@@ -226,7 +226,7 @@ body.unlit #hint .g-run { stroke-width: 3; filter: drop-shadow(0 0 6px var(--c))
 #tip b { font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: .06em; display: block; color: var(--c); }
 
 /* ---------- read plainly: the one conventional page ---------- */
-#plain { position: fixed; inset: 0; z-index: 40; overflow-y: auto; background: #0b0918; color: var(--ink); -webkit-user-select: text; user-select: text; touch-action: pan-y;
+#plain { position: fixed; inset: 0; z-index: 40; overflow-y: auto; background: #0b0918; color: var(--ink); -webkit-user-select: text; user-select: text; touch-action: pan-y pinch-zoom;
   -webkit-overflow-scrolling: touch; padding: 70px 20px 60px; }
 #plain[hidden] { display: none; }
 #plain .wrap { max-width: 720px; margin: 0 auto; }
@@ -244,9 +244,9 @@ body.unlit #hint .g-run { stroke-width: 3; filter: drop-shadow(0 0 6px var(--c))
 body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidden; }
 
 @media (max-width: 640px) {
-  .top a, .top button { font-size: 10px; padding: 5px 8px; letter-spacing: .08em; }
+  .top a, .top button { font-size: 10px; padding: 5px 10px; letter-spacing: .08em; min-height: 36px; display: inline-flex; align-items: center; }
   #legend svg { width: 28px; height: 28px; }
-  #legend .lb { font-size: 9px; letter-spacing: .04em; }
+  #legend .lb { font-size: 10.5px; letter-spacing: .03em; }
   #legend button { padding: 5px 2px 3px; }
 }
 @media (prefers-reduced-motion: reduce) {

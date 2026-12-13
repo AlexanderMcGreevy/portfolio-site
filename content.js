@@ -217,7 +217,7 @@ window.CONTENT = {
      from these: run node scripts/hack-map.js after adding one outside the Northeast). place: 'win' | 'podium' | '' (shipped).
      proj = id of the matching entry in `projects` (the pin links to its card). logo: img/projects/. */
   hackathons: {
-    sub: 'Every pin is a weekend. Click one for what I built.',
+    sub: 'Every pin is a weekend. Pick one to see what I built.',
     items: [
       { id: 'makespp21', event: 'MakeSPP 2021', when: 'Spring 2021', date: '2021-04', city: 'Jersey City', st: 'NJ', lat: 40.7178, lon: -74.0431, place: '', title: 'Typing game',
         one: 'My first hackathon. We aimed at a 3D environment simulation and scaled it down to a typing game with live accuracy, CPM and WPM.', stack: ['JavaScript'], logo: 'img/projects/makespp-typing.svg' },   /* TODO confirm the year (sophomore year) */
@@ -291,7 +291,7 @@ window.CONTENT = {
     headline: 'Say hi',
     line: 'Hiring for a co-op, internship or new-grad role? I\'d love to hear about it.',
     /* the sign-off at the bottom of the register; leave note empty to drop it */
-    note: 'Thanks for making the climb! I wanted to have some fun with this one, so poke around: click the train, maybe not the hikers. For a more straightforward look at my projects, head back to the main portfolio, or find me on GitHub and LinkedIn.',
+    note: 'Thanks for making the climb! I wanted to have some fun with this one, so poke around: try the train, maybe not the hikers. For a more straightforward look at my projects, head back to the main portfolio, or find me on GitHub and LinkedIn.',
     signoff: 'Alexander'
   },
 

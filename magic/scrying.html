@@ -40,8 +40,8 @@ a{color:var(--aqua)}
   background:rgba(4,12,12,.66);border:1px solid rgba(160,190,180,.22);cursor:pointer}
 .chip:hover,.chip:focus-visible{border-color:rgba(126,245,214,.6);color:#fff;outline:none;box-shadow:0 0 14px rgba(126,245,214,.25)}
 .chip[aria-pressed="true"]{border-color:rgba(126,245,214,.55);color:var(--aqua)}
-.hatch{position:fixed;top:10px;left:10px;display:flex;gap:6px;z-index:5}
-.tools{position:fixed;top:10px;right:10px;display:flex;gap:6px;z-index:5}
+.hatch{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));display:flex;gap:6px;z-index:5}
+.tools{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;gap:6px;z-index:5}
 
 /* carved input on the bottom of the rim */
 #ask{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;border-radius:999px;
@@ -107,7 +107,7 @@ a{color:var(--aqua)}
 @media (max-width:420px){ .sndw{display:none} #sndBtn[aria-pressed="false"]{opacity:.6} }
 @media (max-width:640px){
   #whisper{font-size:16.5px}
-  .chip{padding:7px 8px;font-size:10.5px;letter-spacing:.04em}
+  .chip{padding:7px 10px;font-size:10.5px;letter-spacing:.04em;min-height:36px;display:inline-flex;align-items:center}
   .hatch,.tools{gap:4px;top:8px}.hatch{left:8px}.tools{right:8px}
   .lrune span{font-size:13px}
   #q{font-size:17px}

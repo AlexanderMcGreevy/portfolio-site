@@ -47,7 +47,7 @@ svg.i{width:16px;height:16px;flex:none;display:block}
 
 /* top bar */
 /* no backdrop blur: blurring the live cloth canvas under a sticky bar costs a full-width blur every scroll frame */
-.top{position:sticky;top:0;z-index:20;background:rgba(10,11,10,.92);border-bottom:1px solid var(--line);transition:box-shadow .25s}
+.top{position:sticky;top:0;z-index:20;background:rgba(10,11,10,.97);border-bottom:1px solid var(--line);transition:box-shadow .25s}
 .top.up{box-shadow:0 10px 30px -12px rgba(0,0,0,.8)}
 .top .w{display:flex;align-items:center;gap:18px;height:62px}
 .top .me{font:600 15px/1 var(--mono);color:var(--ink);text-decoration:none;letter-spacing:-.02em;white-space:nowrap}
@@ -145,6 +145,7 @@ h3{margin:0}
 .hm-pin.win .r{stroke:var(--amber)}.hm-pin.podium .r{stroke:#d5dde3}
 @keyframes hmping{from{transform:scale(.4);opacity:1}to{transform:scale(3);opacity:0}}
 .hm-pin.sel .c,.hm-pin:focus-visible .c{stroke:#fff;stroke-width:2}
+.hm-pin .hit{fill:transparent}
 .hm-pin text{font:500 12px var(--mono);fill:var(--soft);pointer-events:none;paint-order:stroke;stroke:#0a0b0a;stroke-width:4px;stroke-linejoin:round}
 .hm-side{display:grid;gap:8px}
 .hm-list{display:grid;gap:8px}
@@ -157,7 +158,8 @@ h3{margin:0}
 .hm-det h3{font:600 18px/1.2 var(--mono);letter-spacing:-.03em}.hm-m{font:500 12px/1.4 var(--mono);color:var(--mute);margin:4px 0 8px}
 .hm-aw{font:500 12.5px/1.35 var(--mono);color:var(--amber);margin:0 0 8px}.hm-det p{margin:0 0 4px;color:var(--soft);font-size:14.5px;line-height:1.55}.hm-det .chips{margin-top:8px;padding-top:0}
 @media (max-width:900px){.hm{grid-template-columns:1fr}.hm-det{order:-1}}
-@media (max-width:620px){.hm-pin text{font-size:21px;stroke-width:6px}.hm-pin .c{r:9px}.hm-pin.win .c,.hm-pin.podium .c{r:11px}}
+.hm-pin .ls{display:none}
+@media (max-width:620px){.hm-pin .lf{display:none}.hm-pin .ls{display:inline}.hm-pin text{font-size:21px;stroke-width:6px}.hm-pin .c{r:9px}.hm-pin.win .c,.hm-pin.podium .c{r:11px}}
 
 /* experience: a centred timeline, alternating sides on wide screens */
 .trail{position:relative;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:16px 72px}
@@ -232,7 +234,7 @@ a.xp:hover .im img{transform:scale(1.03)}
 .xp h3 span{color:var(--acc);font-weight:500}
 .xp p{margin:8px 0 12px;color:var(--soft);font-size:15px}
 .xp.soon{opacity:.6;border-style:dashed}
-dialog{width:min(980px,92vw);max-height:88vh;padding:0;border:1px solid var(--line2);border-radius:var(--r);background:var(--bg);color:var(--ink);box-shadow:0 40px 120px rgba(0,0,0,.7)}
+dialog{width:min(980px,92vw);max-height:88vh;max-height:88dvh;padding:0;border:1px solid var(--line2);border-radius:var(--r);background:var(--bg);color:var(--ink);box-shadow:0 40px 120px rgba(0,0,0,.7)}
 dialog::backdrop{background:rgba(0,0,0,.62);backdrop-filter:blur(3px)}
 dialog[open]{animation:pop .22s ease}@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}}
 .dh{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
@@ -255,7 +257,7 @@ footer a{color:var(--soft)}
 noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var(--mono);color:var(--soft)}
 
 @media (max-width:1100px){
-  .hero{grid-template-columns:1fr}.model{max-width:640px;width:100%;margin:0 auto;aspect-ratio:16/11}
+  .hero{grid-template-columns:1fr}.model{max-width:640px;width:100%;margin:0 auto;aspect-ratio:16/11;overflow:clip}   /* a back world's pin label can't float up over the buttons */
   .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pc,.pc.lead{grid-column:span 1}
   .trail{grid-template-columns:1fr}.trail::before,.job::before{display:none}.job:nth-child(even){margin-top:0}
   .facts{grid-template-columns:repeat(2,1fr)}.facts div:nth-child(3){border-left:0}.facts div:nth-child(n+3){border-top:1px solid var(--line)}
@@ -407,7 +409,7 @@ const card = p => '<article class="pc" id="p-' + esc(p.id) + '" data-type="' + e
 const byDate = C.projects.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 const count = { all: byDate.length }; byDate.forEach(p => { count[p.type] = (count[p.type] || 0) + 1; });
 const FILTERS = [['all', 'All'], ['work', 'Work'], ['hackathon', 'Hackathons'], ['side', 'Side projects']].filter(([k]) => count[k]);
-$('pcount').textContent = byDate.length + ' projects, newest first. Click a picture to see every screenshot.';
+$('pcount').textContent = byDate.length + ' projects, newest first. ' + (matchMedia('(hover: none)').matches ? 'Tap' : 'Click') + ' a picture to see every screenshot.';
 $('projlist').innerHTML = '<div class="pfilter" role="group" aria-label="Filter projects">' +
   FILTERS.map(([k, n], i) => '<button type="button" data-f="' + k + '" aria-pressed="' + (i === 0) + '">' + n + '<span>' + count[k] + '</span></button>').join('') + '</div>' +
   '<div class="pgrid">' + byDate.map(card).join('') + '</div>';

@@ -99,7 +99,7 @@ body:not(.in):not(.out) .ui,body:not(.in):not(.out) .tags{animation:uin .45s eas
 .nogl[hidden]{display:none}
 .nogl h3{font:800 22px Archivo,sans-serif;margin:0 0 8px}
 @media (max-width:760px){
-  .title{max-width:calc(100% - 32px)}
+  .title{max-width:calc(100% - 80px)}
   .climb-embedded .title{top:calc(14px + var(--nav-h,0px))}   /* clear the shell's nav pill */
   .title h1{font-size:30px}.title .look{font-size:11px}
   .goals{display:none}
@@ -107,7 +107,10 @@ body:not(.in):not(.out) .ui,body:not(.in):not(.out) .tags{animation:uin .45s eas
   .rose{width:96px;bottom:auto;top:auto;left:12px;bottom:calc(12px + 0px)}
   .card.open~.rose,.card.open~.face{opacity:0}
   .face{display:none}
-  .sketch{left:120px;bottom:16px}
+  /* the goal card fills the bottom on phones, so the pencil toggle becomes a round button top-right, under the nav */
+  .sketch{left:auto;right:12px;bottom:auto;top:calc(14px + var(--nav-h,0px));width:44px;height:44px;padding:0;justify-content:center;border-radius:50%}
+  .sketch span{display:none}
+  .sketch i{font-size:18px}
   .tags span.st,.tags span.ft{display:none}
   .bear{display:none}
 }
