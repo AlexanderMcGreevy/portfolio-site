@@ -10,3 +10,13 @@ I'm sealed inside a block. Clicking chisels it away. When the last stone comes o
 Looks: `carrara`, `nero`, `granite`, `sandstone`, `plaster`, `ice`, `gold`, `magic`, `voxel`, `blueprint`.
 
 How the carving works: an unsigned distance field to the bust surface is built on an 88³ grid at load. The block is `min(box, T - distance)`, drawn with three's MarchingCubes (or as cubes for `voxel`). Each strike lowers `T` in a crater around the hit and slightly everywhere else, so the figure is fully revealed after `n` strikes wherever you click. The last strike clears what's left. The head and shoulders are the same mesh clipped at `neck`, and the head falls with simple rigid-body physics.
+
+## Games (`game/`)
+
+What happens after the head falls off. These are three comedic mockups, and each opens with the Carrara head bonking down next to its plinth:
+
+- `roll.html` **Gallery Run**: roll around a sculpture hall collecting 12 bits of your face against the clock.
+- `golf.html` **Head Golf**: three holes of museum mini golf. Drag back and let go.
+- `bowl.html` **Bust Bowling**: you're the ball, and ten tiny plaster busts of you are the pins. Five frames.
+
+`game/kit.js` is shared by all three: the head (split from `model/bust.glb` at the neck), the materials, cannon-es physics (the head is a sphere as far as physics knows), dust, sounds and the head's speech bubble. Add `?sound=0` to mute. The chisel page's end screen links to the three games.

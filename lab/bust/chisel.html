@@ -24,6 +24,9 @@
   #game b{font:700 clamp(20px,5vw,34px)/1.1 "JetBrains Mono",Menlo,monospace;letter-spacing:.04em}
   #game span{opacity:.7;max-width:36ch}
   #game button{font:inherit;font-size:13px;color:#000;background:#fff;border:0;border-radius:999px;padding:8px 16px;cursor:pointer}
+  #game .games{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  #game .games a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:7px 14px}
+  #game .games a:hover{background:rgba(255,255,255,.12)}
   body.bare #hud,body.bare #game{display:none}
 </style>
 <script type="importmap">
@@ -43,7 +46,8 @@
 </div>
 <div id="game" hidden>
   <b>▶ the game starts here</b>
-  <span>Mockup ends at the hand-off. The head is on the floor; this is where the camera would carry on into the game.</span>
+  <span>The head is on the floor. Pick a game:</span>
+  <nav class="games"><a href="game/roll.html">Gallery Run</a><a href="game/golf.html">Head Golf</a><a href="game/bowl.html">Bust Bowling</a></nav>
   <button id="again" type="button">carve again</button>
 </div>
 <script>if (new URLSearchParams(location.search).has('bare')) document.body.classList.add('bare');</script>

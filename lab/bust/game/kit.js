@@ -1,0 +1,453 @@
+// Shared kit for the bust game mockups: the Carrara head (fresh off the plinth), museum materials,
+// cannon-es physics helpers, dust, sound and a few HUD bits. Floor is y = 0, metres.
+import * as THREE from 'three';
+import * as CANNON from 'cannon-es';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+export { THREE, CANNON };
+
+export const CUT = 1.30, NECK = 1.50;
+export const PLINTH = { w: 0.58, d: 0.44, h: 0.261 }; // same plinth as the chisel page; h = top surface
+const Q = new URLSearchParams(location.search);
+export const soundOn = { v: Q.get('sound') !== '0' };
+let rs = 4242; export const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
+
+// ---------- materials ----------
+const NOISE = /* glsl */`
+float h3(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vnoise(vec3 x){vec3 i=floor(x);vec3 f=fract(x);f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vnoise(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s;}
+`;
+const STONES = {
+  carrara: { rough: 0.32, coat: 0.5, glsl: `vec3 stone(vec3 p, inout float r){
+      float n = fbm(p*3.0);
+      float v = abs(sin((p.x*1.3+p.y*2.1+p.z*0.7)*9.0 + n*9.0));
+      float fine = abs(sin((p.x*-0.8+p.y*1.4+p.z*1.9)*23.0 + fbm(p*7.0)*7.0));
+      float vein = pow(1.0-v, 10.0)*0.75 + pow(1.0-fine, 22.0)*0.35;
+      vec3 base = mix(vec3(0.93,0.92,0.89), vec3(0.97,0.96,0.94), fbm(p*11.0));
+      return mix(base, vec3(0.42,0.43,0.45), clamp(vein,0.,1.)); }` },
+  plaster: { rough: 0.95, glsl: `vec3 stone(vec3 p, inout float r){ return vec3(0.9,0.89,0.86)*(0.97+0.05*vnoise(p*300.0)); }` },
+  wall: { rough: 0.95, glsl: `vec3 stone(vec3 p, inout float r){
+      vec3 c = vec3(0.78,0.74,0.68)*(0.96+0.06*fbm(p*4.0));
+      return p.y < 0.32 ? vec3(0.16,0.14,0.13)*(0.9+0.2*fbm(p*8.0)) : c; }` }, // dado rail colour below 32 cm
+  nero: { rough: 0.2, coat: 0.9, glsl: `vec3 stone(vec3 p, inout float r){
+      float v = abs(sin((p.x*1.6-p.y*1.1+p.z*0.9)*7.0 + fbm(p*2.6)*11.0));
+      vec3 c = mix(vec3(0.02,0.02,0.022), vec3(0.05,0.045,0.05), fbm(p*9.0));
+      return mix(c, vec3(0.85,0.62,0.28), pow(1.0-v,22.0)*0.7); }` },
+  tiles: { rough: 0.2, coat: 0.8, glsl: `vec3 stone(vec3 p, inout float r){
+      vec2 q = p.xz / 0.6; vec2 c = floor(q); vec2 f = fract(q);
+      float checker = mod(c.x + c.y, 2.0);
+      float n = fbm(p*2.5 + vec3(c.x*1.7, 0., c.y*2.3));
+      float v = abs(sin((p.x*1.3+p.z*2.1)*7.0 + n*9.0));
+      vec3 white = mix(mix(vec3(0.90,0.89,0.86), vec3(0.95,0.94,0.92), fbm(p*9.0)), vec3(0.5,0.5,0.52), pow(1.0-v,10.0)*0.6);
+      vec3 black = mix(vec3(0.035,0.033,0.037), vec3(0.62,0.6,0.56), pow(1.0-v,16.0)*0.45);
+      vec3 col = mix(white, black, checker);
+      float e = min(min(f.x,1.-f.x), min(f.y,1.-f.y));
+      float grout = smoothstep(0.004, 0.012, e);
+      r = mix(0.7, 0.18, grout);
+      return mix(vec3(0.3,0.28,0.25), col, grout); }` },
+  lane: { rough: 0.15, coat: 1.0, glsl: `vec3 stone(vec3 p, inout float r){
+      // long polished marble boards, with the aiming arrows inlaid in nero
+      float board = floor(p.x / 0.105);
+      float n = fbm(vec3(p.x*20.0, p.y, p.z*0.6) + board*3.1);
+      vec3 c = mix(vec3(0.92,0.9,0.86), vec3(0.84,0.82,0.78), n) * (0.97 + 0.05*h3(vec3(board)));
+      float seam = smoothstep(0.0, 0.004, abs(fract(p.x/0.105)-0.5)*0.105*2.0 - 0.0);
+      c *= mix(0.86, 1.0, smoothstep(0.0015, 0.004, min(fract(p.x/0.105), 1.0-fract(p.x/0.105))*0.105));
+      float az = -p.z - 4.6; float ax = abs(p.x);
+      float arrow = step(0.0, az) * step(az, 0.12) * step(ax, 0.42) * step(abs(mod(ax+0.0525, 0.21) - 0.105), 0.03 - az*0.2);
+      return mix(c, vec3(0.05,0.045,0.05), arrow); }` },
+  brass: { rough: 0.3, metal: 1, glsl: `vec3 stone(vec3 p, inout float r){ return vec3(0.95,0.72,0.36)*(0.9+0.1*fbm(p*30.0)); }` },
+  velvet: { rough: 0.9, glsl: `vec3 stone(vec3 p, inout float r){ return vec3(0.42,0.04,0.07)*(0.85+0.2*fbm(p*40.0)); }` },
+  felt: { rough: 1.0, glsl: `vec3 stone(vec3 p, inout float r){ return vec3(0.18,0.36,0.22)*(0.9+0.15*vnoise(p*500.0)); }` },
+};
+let seq = 0;
+// space: 'object' (pattern sticks to the mesh) or 'world'
+export function stoneMat(kind, { space = 'object', map = null, detail = 0, caps = false, scale = 1, emissive = null } = {}) {
+  const S = STONES[kind];
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: S.rough ?? 0.4, metalness: S.metal ?? 0, clearcoat: S.coat ?? 0, clearcoatRoughness: 0.25, side: caps ? THREE.DoubleSide : THREE.FrontSide });
+  if (emissive) { m.emissive = new THREE.Color(emissive); m.emissiveIntensity = 0.6; }
+  const key = 'kit-' + kind + '-' + (seq++);
+  m.customProgramCacheKey = () => key;
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uScale = { value: scale }; sh.uniforms.uPhoto = { value: map }; sh.uniforms.uDetail = { value: map ? detail : 0 };
+    const defs = `#define SPACE_${space.toUpperCase()}\n${map ? '#define HAS_PUV\n' : ''}${caps ? '#define CAPS\n' : ''}`;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>\n${defs}varying vec3 vO; varying vec2 vPUv;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef SPACE_WORLD
+          vec4 wq = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+          wq = instanceMatrix * wq;
+          #endif
+          vO = (modelMatrix * wq).xyz;
+        #else
+          vO = position;
+        #endif
+        #ifdef HAS_PUV
+          vPUv = uv;
+        #endif`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\n${defs}
+        varying vec3 vO; varying vec2 vPUv; uniform float uScale; float gRough;
+        uniform sampler2D uPhoto; uniform float uDetail;
+        ${NOISE}
+        ${S.glsl}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        gRough = roughness; diffuseColor.rgb = stone(vO*uScale, gRough);
+        #ifdef HAS_PUV
+        if(uDetail>0.0 && gl_FrontFacing){
+          vec3 t = texture2D(uPhoto, vPUv, 1.0).rgb; float l = dot(t, vec3(0.3,0.59,0.11));
+          vec3 tb = texture2D(uPhoto, vPUv, 4.0).rgb; float lb = dot(tb, vec3(0.3,0.59,0.11));
+          float hp = clamp((l - lb)*2.4 + 0.5, 0.0, 1.0);
+          float k = clamp(0.74 + 0.52*hp, 0.62, 1.12) * mix(0.9, 1.0, smoothstep(0.05, 0.45, lb));
+          diffuseColor.rgb *= mix(1.0, k, uDetail);
+        }
+        #endif`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = gRough;`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #ifdef CAPS
+        if(!gl_FrontFacing){ // the broken neck: a flat, unlit-ish cut face
+          reflectedLight.directDiffuse = diffuseColor.rgb*0.62; reflectedLight.indirectDiffuse = vec3(0.);
+          reflectedLight.directSpecular = vec3(0.); reflectedLight.indirectSpecular = vec3(0.);
+          #ifdef USE_CLEARCOAT
+          clearcoatSpecularDirect = vec3(0.); clearcoatSpecularIndirect = vec3(0.);
+          #endif
+        }
+        #endif`);
+  };
+  return m;
+}
+
+// ---------- app (renderer, museum light, loop) ----------
+export function createApp({ bg = ['#3d3832', '#0e0c0a'], exposure = 0.85, env = 0.28, fov = 45, fog = null } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = exposure;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const c = document.createElement('canvas'); c.width = 600; c.height = 750;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(300, 315, 20, 300, 315, 585);
+  gr.addColorStop(0, bg[0]); gr.addColorStop(1, bg[1]); g.fillStyle = gr; g.fillRect(0, 0, 600, 750);
+  scene.background = new THREE.CanvasTexture(c); scene.background.colorSpace = THREE.SRGBColorSpace;
+  if (fog) scene.fog = new THREE.Fog(fog[0], fog[1], fog[2]);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = env;
+  const camera = new THREE.PerspectiveCamera(fov, 1, 0.03, 80);
+  const key = new THREE.DirectionalLight(0xfff1e0, 3.0);
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+  Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 14 });
+  scene.add(key, key.target);
+  const fill = new THREE.DirectionalLight(0xffe6cc, 0.4); fill.position.set(4, 3, 5); scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0xfff4e6, 0x2a2420, 0.35));
+  const KEY_OFF = new THREE.Vector3(-2.2, 5, 2.6);
+  const app = {
+    renderer, scene, camera, key, frame: [], t: 0,
+    // keep the shadow camera centred on the action
+    lightAt(v) { key.position.copy(v).add(KEY_OFF); key.target.position.copy(v); },
+    onFrame(fn) { this.frame.push(fn); },
+  };
+  app.lightAt(new THREE.Vector3());
+  const resize = () => {
+    const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
+    renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+    app.pxScale = h * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    app.frame.forEach(f => f.resize?.());
+  };
+  addEventListener('resize', resize); resize();
+  const clock = new THREE.Clock();
+  app.start = () => {
+    const loop = () => {
+      const dt = Math.min(0.05, clock.getDelta()); app.t += dt;
+      for (const f of app.frame) f(dt, app.t);
+      renderer.render(scene, camera);
+      requestAnimationFrame(loop);
+    };
+    resize(); loop();
+  };
+  // fixed-step for tests when the tab is hidden
+  app.sim = (sec, dt = 1 / 60) => { for (let t = 0; t < sec; t += dt) { app.t += dt; for (const f of app.frame) f(dt, app.t); } };
+  return app;
+}
+
+// ---------- the bust ----------
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const loadGltf = url => new Promise((res, rej) => loader.load(url, g => res(g.scene), undefined, rej));
+function bake(root) {
+  let mesh; root.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+  root.updateMatrixWorld(true);
+  const src = mesh.geometry, geo = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'uv']) {
+    const a = src.attributes[name]; if (!a) continue;
+    const f = new Float32Array(a.count * a.itemSize);
+    const get = [a.getX, a.getY, a.getZ, a.getW];
+    for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = get[k].call(a, i);
+    geo.setAttribute(name, new THREE.BufferAttribute(f, a.itemSize));
+  }
+  geo.setIndex(src.index ? Array.from(src.index.array) : null);
+  geo.applyMatrix4(mesh.matrixWorld);
+  return { geo, map: mesh.material.map };
+}
+const SH = { a: 1.25, xr: 0.13, xl: -0.13 };
+const inBust = (x, y) => y > CUT && y > CUT + SH.a * (x - SH.xr) && y > CUT - SH.a * (x - SH.xl);
+// keep the triangles whose centre passes test(x,y,z)
+function crop(geo, test) {
+  const P = geo.attributes.position.array, I = geo.index.array, keep = [];
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+    if (test((P[a] + P[b] + P[c]) / 3, (P[a + 1] + P[b + 1] + P[c + 1]) / 3, (P[a + 2] + P[b + 2] + P[c + 2]) / 3)) keep.push(I[t], I[t + 1], I[t + 2]);
+  }
+  const g = geo.clone(); g.setIndex(keep); return g;
+}
+// head: geometry centred on its centre of mass; shoulders: in plinth space (plinth top at PLINTH.h)
+export async function loadBust(url = '../model/bust.glb') {
+  const { geo, map } = bake(await loadGltf(url));
+  const head = crop(geo, (x, y) => y > NECK);
+  const shoulders = crop(geo, (x, y) => y <= NECK && inBust(x, y));
+  // centre of mass of the head's vertices that are actually used
+  const P = head.attributes.position.array, used = new Set(head.index.array);
+  const com = new THREE.Vector3(); for (const i of used) com.add(new THREE.Vector3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])); com.divideScalar(used.size);
+  head.translate(-com.x, -com.y, -com.z);
+  const d = []; for (const i of used) d.push(Math.hypot(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])); // already centred
+  d.sort((a, b) => a - b);
+  shoulders.translate(0, PLINTH.h - 0.004 - CUT, 0);
+  return { head, shoulders, map, com, radius: d[Math.floor(d.length * 0.55)] };
+}
+// little plaster busts (the low-poly scan) for pins and exhibits, scaled to `height` (base on y = 0)
+export async function loadMiniBust(height = 0.3, url = '../../scan/model/greevy-lowpoly.glb') {
+  const { geo } = bake(await loadGltf(url));
+  const g = crop(geo, (x, y) => inBust(x, y));
+  g.computeBoundingBox(); const b = g.boundingBox;
+  const s = height / (b.max.y - CUT);
+  g.translate(-(b.min.x + b.max.x) / 2, -CUT, -(b.min.z + b.max.z) / 2); g.scale(s, s, s);
+  g.computeVertexNormals();
+  return g;
+}
+
+export function makeHead(bust) {
+  const m = new THREE.Mesh(bust.head, stoneMat('carrara', { map: bust.map, detail: 0.7, caps: true }));
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+// the plinth with the shoulders still on it, where every game starts
+export function makePedestal(bust) {
+  const g = new THREE.Group();
+  const mat = stoneMat('carrara', { scale: 1.7 });
+  const sx = PLINTH.w / 0.44, sz = PLINTH.d / 0.34, top = PLINTH.h - 0.004;
+  const parts = [
+    [new THREE.BoxGeometry(0.44 * sx, 0.045, 0.34 * sz), top - 0.0225 + 0.004],
+    [new THREE.BoxGeometry(0.40 * sx, 0.012, 0.30 * sz), top - 0.051],
+    [new THREE.CylinderGeometry(0.085 * sx, 0.11 * sx, 0.13, 48), top - 0.122],
+    [new THREE.BoxGeometry(0.30 * sx, 0.07, 0.26 * sz), 0.035],
+  ];
+  for (const [geo, y] of parts) { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = m.receiveShadow = true; g.add(m); }
+  const sh = new THREE.Mesh(bust.shoulders, stoneMat('carrara', { map: bust.map, detail: 0.7, caps: true }));
+  sh.castShadow = sh.receiveShadow = true; g.add(sh);
+  return g;
+}
+
+// ---------- physics ----------
+export function createWorld() {
+  const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.82, 0) });
+  world.broadphase = new CANNON.SAPBroadphase(world);
+  world.allowSleep = true;
+  world.defaultContactMaterial.friction = 0.3; world.defaultContactMaterial.restitution = 0.15;
+  const M = { floor: new CANNON.Material('floor'), head: new CANNON.Material('head'), wall: new CANNON.Material('wall'), pin: new CANNON.Material('pin') };
+  world.addContactMaterial(new CANNON.ContactMaterial(M.floor, M.head, { friction: 0.6, restitution: 0.18 }));
+  world.addContactMaterial(new CANNON.ContactMaterial(M.wall, M.head, { friction: 0.1, restitution: 0.55 }));
+  world.addContactMaterial(new CANNON.ContactMaterial(M.pin, M.head, { friction: 0.1, restitution: 0.35 }));
+  world.addContactMaterial(new CANNON.ContactMaterial(M.pin, M.pin, { friction: 0.3, restitution: 0.4 }));
+  world.addContactMaterial(new CANNON.ContactMaterial(M.pin, M.floor, { friction: 0.4, restitution: 0.2 }));
+  const floor = new CANNON.Body({ mass: 0, material: M.floor, shape: new CANNON.Plane() });
+  floor.quaternion.setFromEuler(-Math.PI / 2, 0, 0); world.addBody(floor);
+  const pairs = [];
+  return {
+    world, M, pairs,
+    link(mesh, body) { pairs.push([mesh, body]); return body; },
+    step(dt) {
+      world.step(1 / 120, dt, 8);
+      for (const [m, b] of pairs) { m.position.copy(b.position); m.quaternion.copy(b.quaternion); }
+    },
+  };
+}
+// static box: half extents, centre, optional y rotation; adds a mesh with `mat` if given
+export function staticBox(phys, scene, he, pos, mat, { rotY = 0, rotX = 0, material = phys.M.wall, cast = true } = {}) {
+  const b = new CANNON.Body({ mass: 0, material, shape: new CANNON.Box(new CANNON.Vec3(he.x, he.y, he.z)) });
+  b.position.set(pos.x, pos.y, pos.z); b.quaternion.setFromEuler(rotX, rotY, 0);
+  phys.world.addBody(b);
+  if (mat) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(he.x * 2, he.y * 2, he.z * 2), mat);
+    m.position.copy(b.position); m.quaternion.copy(b.quaternion); m.castShadow = cast; m.receiveShadow = true; scene.add(m);
+    b.mesh = m;
+  }
+  return b;
+}
+export function staticCylinder(phys, scene, r, h, pos, mat, material = phys.M.wall) {
+  const b = new CANNON.Body({ mass: 0, material, shape: new CANNON.Cylinder(r, r, h, 20) });
+  b.position.set(pos.x, pos.y ?? h / 2, pos.z); phys.world.addBody(b);
+  if (mat) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 40), mat); m.position.copy(b.position); m.castShadow = m.receiveShadow = true; scene.add(m); }
+  return b;
+}
+export function headBody(phys, radius, pos) {
+  const b = new CANNON.Body({ mass: 5, material: phys.M.head, shape: new CANNON.Sphere(radius), linearDamping: 0.12, angularDamping: 0.3, allowSleep: false });
+  b.position.set(pos.x, pos.y, pos.z);
+  phys.world.addBody(b);
+  return b;
+}
+// the opening beat: the head drops off the pedestal height onto the floor. calls onLand(impactSpeed) once
+export function dropIn(body, at, onLand) {
+  body.position.set(at.x, PLINTH.h + 0.32, at.z);
+  body.velocity.set(0.25, 0, 0.35); body.angularVelocity.set(rnd() * 4 - 2, rnd() * 2 - 1, rnd() * 4 - 2);
+  body.quaternion.setFromEuler(rnd() * 0.6, rnd() * 6, rnd() * 0.6);
+  let landed = false;
+  const h = e => {
+    if (landed) return;
+    const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
+    if (v > 0.5) { landed = true; onLand(v); body.removeEventListener('collide', h); }
+  };
+  body.addEventListener('collide', h);
+}
+
+// ---------- dust & sparkles ----------
+export class Particles {
+  constructor(app, cap = 1500, additive = false) {
+    this.app = app; this.cap = cap; this.i = 0;
+    this.pos = new Float32Array(cap * 3); this.col = new Float32Array(cap * 3);
+    this.size = new Float32Array(cap); this.alpha = new Float32Array(cap);
+    this.vel = new Float32Array(cap * 3); this.life = new Float32Array(cap); this.max = new Float32Array(cap).fill(1);
+    this.grav = new Float32Array(cap); this.drag = new Float32Array(cap); this.grow = new Float32Array(cap); this.a0 = new Float32Array(cap);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    g.setAttribute('pcol', new THREE.BufferAttribute(this.col, 3));
+    g.setAttribute('size', new THREE.BufferAttribute(this.size, 1));
+    g.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1));
+    this.uScale = { value: 500 };
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uScale: this.uScale },
+      vertexShader: `attribute float size; attribute float alpha; attribute vec3 pcol; varying float vA; varying vec3 vC; uniform float uScale;
+        void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv;
+          gl_PointSize = max(1.0, size*uScale/(-mv.z)); vA = alpha; vC = pcol; }`,
+      fragmentShader: `varying float vA; varying vec3 vC;
+        void main(){ float d = length(gl_PointCoord-0.5)*2.0; float a = pow(max(0.,1.0-d),1.5) * vA;
+          if(a<0.004) discard; gl_FragColor = vec4(vC, a);
+          #include <colorspace_fragment>
+        }`,
+      transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    });
+    this.points = new THREE.Points(g, m); this.points.frustumCulled = false;
+    app.scene.add(this.points);
+    app.onFrame(dt => this.update(dt));
+  }
+  emit(p, v, color, size, life, { grav = 0, drag = 1, grow = 0, alpha = 1 } = {}) {
+    const i = this.i; this.i = (this.i + 1) % this.cap;
+    this.pos.set([p.x, p.y, p.z], i * 3); this.vel.set([v.x, v.y, v.z], i * 3);
+    this.col.set([color.r, color.g, color.b], i * 3);
+    this.size[i] = size; this.life[i] = life; this.max[i] = life; this.grav[i] = grav; this.drag[i] = drag; this.grow[i] = grow; this.a0[i] = alpha;
+  }
+  puff(p, n, color, { spread = 0.6, size = 0.03, life = 1.6, up = 0.25, alpha = 0.45, grav = 0.02 } = {}) {
+    const c = new THREE.Color(color), q = new THREE.Vector3(), v = new THREE.Vector3();
+    for (let k = 0; k < n; k++) {
+      const a = rnd() * Math.PI * 2, s = spread * (0.3 + rnd());
+      q.set(p.x + (rnd() - .5) * 0.06, p.y + rnd() * 0.03, p.z + (rnd() - .5) * 0.06);
+      v.set(Math.cos(a) * s, up * rnd(), Math.sin(a) * s);
+      this.emit(q, v, c, size * (0.6 + rnd()), life * (0.6 + rnd() * 0.8), { grav, drag: 2.4, grow: size * 1.2, alpha });
+    }
+  }
+  update(dt) {
+    this.uScale.value = this.app.pxScale || 500;
+    for (let i = 0; i < this.cap; i++) {
+      if (this.life[i] <= 0) { this.alpha[i] = 0; continue; }
+      this.life[i] -= dt;
+      const k = Math.exp(-this.drag[i] * dt);
+      this.vel[i * 3] *= k; this.vel[i * 3 + 1] = this.vel[i * 3 + 1] * k - this.grav[i] * dt; this.vel[i * 3 + 2] *= k;
+      for (let j = 0; j < 3; j++) this.pos[i * 3 + j] += this.vel[i * 3 + j] * dt;
+      if (this.pos[i * 3 + 1] < 0) { this.pos[i * 3 + 1] = 0; this.vel[i * 3 + 1] *= -0.2; }
+      this.size[i] += this.grow[i] * dt;
+      const t = this.life[i] / this.max[i];
+      this.alpha[i] = this.a0[i] * Math.min(1, t * 2.2) * Math.min(1, (1 - t) * 12);
+    }
+    const a = this.points.geometry.attributes;
+    a.position.needsUpdate = a.size.needsUpdate = a.alpha.needsUpdate = a.pcol.needsUpdate = true;
+  }
+}
+
+// ---------- sound ----------
+let ac = null, noiseBuf = null;
+function audio() {
+  if (!soundOn.v) return null;
+  if (!ac) {
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { soundOn.v = false; return null; }
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function noise(a, t, dur, type, freq, q, gain) {
+  const s = a.createBufferSource(); s.buffer = noiseBuf;
+  const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = a.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(a.destination); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+}
+function tone(a, t, dur, type, freq, gain, glide = 1) {
+  const o = a.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * glide, t + dur);
+  const g = a.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+export function sfx(kind, p = 1) {
+  const a = audio(); if (!a) return; const t = a.currentTime + 0.005, j = 0.9 + Math.random() * 0.2;
+  p = Math.min(1.5, p);
+  switch (kind) {
+    case 'thud': tone(a, t, 0.35, 'sine', 90 * j, 0.6 * p, 0.45); noise(a, t, 0.18, 'lowpass', 700, 0.7, 0.4 * p); break;
+    case 'knock': tone(a, t, 0.12, 'sine', 160 * j, 0.35 * p, 0.6); noise(a, t, 0.08, 'bandpass', 1800 * j, 1, 0.25 * p); break;
+    case 'clack': noise(a, t, 0.09, 'bandpass', 2600 * j, 2, 0.35 * p); tone(a, t, 0.1, 'triangle', 900 * j, 0.08 * p, 0.8); break;
+    case 'ping': tone(a, t, 0.35, 'sine', 1320 * j, 0.12, 1.01); tone(a, t + 0.06, 0.4, 'sine', 1980 * j, 0.08); break;
+    case 'whoosh': noise(a, t, 0.35, 'bandpass', 900, 0.8, 0.18 * p); break;
+    case 'sink': tone(a, t, 0.15, 'sine', 520, 0.2, 0.5); tone(a, t + 0.12, 0.6, 'sine', 784, 0.12); tone(a, t + 0.24, 0.8, 'sine', 1046, 0.1); break;
+    case 'win': [523, 659, 784, 1046].forEach((f, i) => tone(a, t + i * 0.11, 0.9, 'sine', f, 0.08)); break;
+    case 'roll': noise(a, t, 0.25, 'lowpass', 300, 0.5, 0.05 * p); break;
+  }
+}
+
+// ---------- HUD ----------
+export function $(id) { return document.getElementById(id); }
+export function toast(text, ms = 1600) {
+  const el = $('toast'); if (!el) return;
+  el.textContent = text; el.classList.add('on');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), ms);
+}
+export function card(html, buttons = []) {
+  const el = $('card'); el.innerHTML = `<div class="in">${html}<div class="btns"></div></div>`;
+  const row = el.querySelector('.btns');
+  for (const [label, fn] of buttons) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { fn(); }; row.appendChild(b); }
+  el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
+}
+export function hideCard() { const el = $('card'); el.classList.remove('on'); setTimeout(() => { el.hidden = true; }, 300); }
+
+// a speech bubble that follows something around (the head has opinions)
+export function talker(app, getPos) {
+  const el = document.createElement('div'); el.className = 'bubble'; document.body.appendChild(el);
+  let until = 0, last = 0;
+  const v = new THREE.Vector3();
+  app.onFrame(() => {
+    if (app.t > until) { el.classList.remove('on'); return; }
+    v.copy(getPos()); v.y += 0.2; v.project(app.camera);
+    el.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - v.y) / 2 * innerHeight) + 'px';
+  });
+  return {
+    say(text, ms = 1300, force = false) {
+      if (!force && app.t - last < 1.4) return; // don't be chatty
+      last = app.t; until = app.t + ms / 1000;
+      el.textContent = Array.isArray(text) ? text[Math.floor(Math.random() * text.length)] : text;
+      el.classList.add('on');
+    },
+  };
+}
+export const OW = ['ow', 'my nose!', 'OW.', 'that was marble', 'ow ow ow', 'not the face', 'I had a nose a minute ago', 'rude', 'bonk', 'ouch, sir'];
