@@ -484,6 +484,11 @@ export function sfx(kind, p = 1) {
     case 'roll': noise(a, t, 0.25, 'lowpass', 300, 0.5, 0.05 * p); break;
     case 'glass': noise(a, t, 0.6, 'highpass', 3500, 0.6, 0.5); noise(a, t, 0.25, 'bandpass', 6000, 2, 0.3); [2637, 3520, 4186, 3136].forEach((f, i) => tone(a, t + 0.03 * i + Math.random() * 0.05, 0.3, 'sine', f * j, 0.05)); break;
     case 'fail': tone(a, t, 0.7, 'triangle', 330, 0.12, 0.4); tone(a, t + 0.15, 0.7, 'triangle', 247, 0.1, 0.4); break;
+    case 'plip': tone(a, t, 0.12, 'sine', 700 * p * j, 0.12, 1.8); noise(a, t, 0.12, 'bandpass', 2500, 1.2, 0.12); break;
+    case 'plunk': tone(a, t, 0.25, 'sine', 260 * j, 0.3, 0.5); noise(a, t, 0.5, 'lowpass', 1200, 0.6, 0.3); break;
+    case 'kick': tone(a, t, 0.09, 'sine', 140 * j, 0.45, 0.5); noise(a, t, 0.05, 'bandpass', 1500 * j, 1, 0.25); break;
+    case 'loon': tone(a, t, 0.5, 'sine', 620, 0.07, 1.5); tone(a, t + 0.45, 0.9, 'sine', 930, 0.07, 0.85); break;
+    case 'wind': noise(a, t, 1.4, 'bandpass', 500, 0.4, 0.12); break;
     case 'land': tone(a, t, 0.2, 'sine', 120 * j, 0.35 * p, 0.6); noise(a, t, 0.1, 'lowpass', 900, 0.7, 0.2 * p); break;
   }
 }
