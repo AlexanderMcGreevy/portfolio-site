@@ -237,7 +237,7 @@ function end(title, lines) {
   const d = Math.floor(Math.max(0, P.startZ - P.z));
   const newBest = d > best; if (newBest) { best = d; try { localStorage.setItem('bust-slope-best', d); } catch { } $('best').textContent = best; }
   setTimeout(() => card(`<h2>${title}</h2><p>${d} m${newBest ? ' · new best!' : ` · best ${best} m`}</p><p>${lines[Math.floor(Math.random() * lines.length)]}</p>`,
-    [['again', restart], ['other games', () => { location.href = './'; }]]), 900);
+    [['again', restart], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]), 900);
 }
 function crash(o) {
   sfx('thud', 1.2); sparks.puff(head.position, 40, '#fff2c8', { spread: 1.4, size: 0.01, life: 0.5, alpha: 1 });

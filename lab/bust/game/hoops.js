@@ -125,7 +125,7 @@ function finish() {
   B.phase = 'done';
   const nb = S.score > S.best; if (nb) { S.best = S.score; try { localStorage.setItem('bust-hoops-best', S.best); } catch { } $('best').textContent = S.best; }
   card(`<h2>${S.score}/10</h2><p>${nb ? 'new best!' : `best ${S.best}`}</p><p>${S.score >= 8 ? 'Scouts are on the phone.' : S.score >= 5 ? 'Solid. For a head with no hands.' : 'The rim has filed a complaint.'}</p>`,
-    [['shoot again', () => location.reload()], ['other games', () => { location.href = './'; }]]);
+    [['shoot again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]);
 }
 
 // ---------- loop ----------

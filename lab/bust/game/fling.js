@@ -167,7 +167,7 @@ function finish() {
   const broken = items.filter(i => i.broken).length;
   chat.say(['act natural', 'it was like this when I got here', 'I\'m just a decorative bust'], 2000, true);
   card(`<h2>$${bill.toLocaleString()}</h2><p>${broken} pieces broken${nb ? ' · new record!' : ''}</p><p>${bill > 30000 ? 'The owner has fainted.' : bill > 10000 ? 'The owner would like a word.' : bill > 2000 ? 'The owner is choosing to believe it was the cat.' : 'Barely a scratch. Suspiciously well-behaved.'}</p>`,
-    [['smash again', () => location.reload()], ['other games', () => { location.href = './'; }]]);
+    [['smash again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]);
 }
 
 loadBust().then(b => {

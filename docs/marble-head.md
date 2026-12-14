@@ -19,3 +19,7 @@ Start from a sealed block instead of a finished bust. Each click chisels it away
 ## Idea: fall through into the arcade (Dec 2026, not built yet)
 
 After the head is chiselled out and knocked off, it hits the floor and cracks spread across it. Then the floor gives way, and the head drops through into an arcade on the floor below. The arcade is the game hub. For now it has three machines: **bowling**, **plinko** and **pinball** (PINHEAD). Pinball comes first; get it really good before building the arcade.
+
+## The page (Dec 2026, on `bust-chisel` only)
+
+`bust.html` (+ `bust/page.js`, `bust/arcade.js`) is the real page. It opens straight into the marble block, with a minimal gallery label on the left ("Untitled. Self-portrait (unfinished). Carrara marble. Please touch."). Nothing says what's under the floor; the room hints at it instead: a hairline crack near the plinth leaks pink and blue light, and once sound is on a muffled beat comes up through the floor, louder as the floor cracks. The last strike knocks the head off, it lands, cracks spread, the floor gives way and the head drops into The Basement: bowling, PINHEAD and HEAD·INKO. Each machine opens its game with `?from=arcade`, whose back link returns to `bust.html#arcade` (straight into the room). Not linked from the homepage yet.

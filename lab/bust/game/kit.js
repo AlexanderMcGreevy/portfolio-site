@@ -544,3 +544,8 @@ export function talker(app, getPos) {
   };
 }
 export const OW = ['ow', 'my nose!', 'OW.', 'that was marble', 'ow ow ow', 'not the face', 'I had a nose a minute ago', 'rude', 'bonk', 'ouch, sir'];
+
+// arriving from the basement arcade (bust.html): the back link (and "other games") return there instead of the lab index
+export const FROM_ARCADE = new URLSearchParams(location.search).get('from') === 'arcade';
+export const backHref = () => FROM_ARCADE ? '../../../bust.html#arcade' : './';
+if (FROM_ARCADE) { const a = document.getElementById('back'); if (a) { a.href = backHref(); a.textContent = '← the arcade'; } }

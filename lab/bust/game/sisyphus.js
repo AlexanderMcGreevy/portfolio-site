@@ -123,7 +123,7 @@ function rollOff() {
   S.phase = 'falling'; S.fallDir = Math.sign(S.x) || 1; S.fall = { t: 0, x: S.x, vx: S.fallDir * 1.5, y: 0, vy: 0 };
   sfx('fail'); chat.say(['NOOO', 'not again', 'catch it catch it catch it', 'I had ONE job'], 1500, true);
   const h = Math.floor(yAt(S.s)); const nb = h > S.best; if (nb) { S.best = h; try { localStorage.setItem('bust-sisyphus-best', h); } catch { } $('best').textContent = h; }
-  setTimeout(() => { S.phase = 'over'; card(`<h2>${h} m up</h2><p>${nb ? 'new best!' : `best ${S.best} m`}${summits ? ` · ${summits} summit${summits > 1 ? 's' : ''}` : ''}</p><p>${['One must imagine him happy.', 'It rolled. It always rolls.', 'The boulder sends its regards.', 'Eternity is long. Try again.'][Math.floor(Math.random() * 4)]}</p>`, [['push again', retry], ['other games', () => { location.href = './'; }]]); }, 2200);
+  setTimeout(() => { S.phase = 'over'; card(`<h2>${h} m up</h2><p>${nb ? 'new best!' : `best ${S.best} m`}${summits ? ` · ${summits} summit${summits > 1 ? 's' : ''}` : ''}</p><p>${['One must imagine him happy.', 'It rolled. It always rolls.', 'The boulder sends its regards.', 'Eternity is long. Try again.'][Math.floor(Math.random() * 4)]}</p>`, [['push again', retry], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]); }, 2200);
 }
 function retry() {
   hideCard(); S.tries++; $('tries').textContent = S.tries; document.querySelector('#tries + span').textContent = 'attempts';

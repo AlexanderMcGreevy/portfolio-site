@@ -163,7 +163,7 @@ function finish() {
   G.phase = 'done';
   const s = score();
   card(`<h2>${s}</h2><p>${G.frames.map(marks).join(' &nbsp;|&nbsp; ')}</p><p>${s >= 100 ? 'A perfect bust. Er. Best.' : s >= 50 ? 'Not bad for a head with no arms.' : 'The tiny busts are unionising.'}</p>`,
-    [['bowl again', () => location.reload()], ['other games', () => { location.href = './'; }]]);
+    [['bowl again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]);
 }
 
 // ---------- loop ----------

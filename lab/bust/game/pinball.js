@@ -749,7 +749,7 @@ async function gameOver() {
   async function showBoard() {
     say('GAME OVER', 99, true);
     card(`<h2>${s.toLocaleString()}</h2><p>${nb ? 'new personal best!' : `your best ${G.best.toLocaleString()}`}</p><ol class="board">${await list()}</ol><p style="opacity:.5">top 10 · ${scope}</p>`,
-      [['play again', () => location.reload()], ['other games', () => { location.href = './'; }]]);
+      [['play again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]);
   }
 }
 

@@ -94,7 +94,7 @@ function miss(p) {
   setTimeout(() => { HEAD.falling = true; HEAD.v.set((Math.random() - 0.5) * 1.5, 2.5, 1.2); chat.say(['NOOOO', 'goodbye, world', 'tell the gnome'], 1500, true); }, 600);
   const nb = G.score > G.best; if (nb) { G.best = G.score; try { localStorage.setItem('bust-stack-best', G.best); } catch { } $('best').textContent = G.best; }
   setTimeout(() => card(`<h2>${G.score} slab${G.score === 1 ? '' : 's'}</h2><p>${nb ? 'new best!' : `best ${G.best}`}</p><p>${G.score >= 30 ? 'A plinth fit for a god. Or at least a head.' : G.score >= 15 ? 'Museum-grade plinth.' : G.score >= 5 ? 'A modest plinth. Like a footstool.' : 'That\'s a coaster.'}</p>`,
-    [['build again', restart], ['other games', () => { location.href = './'; }]]), 1800);
+    [['build again', restart], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]), 1800);
 }
 function restart() {
   hideCard();

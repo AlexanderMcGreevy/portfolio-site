@@ -155,7 +155,7 @@ function finish() {
   for (const h of HOLES) if (h.who && h.state !== 'bonked') { h.state = 'sinking'; h.t = 0; }
   const nb = G.score > G.best; if (nb) { G.best = G.score; try { localStorage.setItem('bust-whack-best', G.best); } catch { } $('best').textContent = G.best; }
   card(`<h2>${G.score} bonks</h2><p>${nb ? 'new best!' : `best ${G.best}`}</p><p>${G.score >= 40 ? 'Every head in the county has been bonked.' : G.score >= 20 ? 'The heads have formed a support group.' : 'The heads are mostly fine.'}</p>`,
-    [['bonk again', start], ['other games', () => { location.href = './'; }]]);
+    [['bonk again', start], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]);
 }
 
 Promise.all([loadBust(), loadMiniBust(0.44)]).then(([b, g]) => {

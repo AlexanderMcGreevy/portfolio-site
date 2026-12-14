@@ -175,7 +175,7 @@ function finish() {
   S.phase = 'done'; sfx('win');
   const par = HOLES.reduce((a, h) => a + h.par, 0), d = S.total - par;
   card(`<h2>${d < 0 ? 'Under par!' : d === 0 ? 'Even par' : `+${d}`}</h2><p>${S.cards.join('<br>')}</p><p>${d <= 0 ? 'The museum would like its head back.' : 'Gift shop sells better putters. And noses.'}</p>`,
-    [['play again', () => location.reload()], ['other games', () => { location.href = './'; }]]);
+    [['play again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]);
 }
 function startHole(i) {
   const H = HOLES[i];

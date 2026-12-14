@@ -156,7 +156,7 @@ function finish() {
   S.phase = 'done';
   const total = S.results.reduce((a, r) => a + r.skips, 0), top = Math.max(...S.results.map(r => r.skips)), far = Math.max(...S.results.map(r => r.dist));
   card(`<h2>${total} skips</h2><p>best throw ${top} · furthest ${far.toFixed(0)} m</p><p>${top >= 10 ? 'The loons would like your autograph.' : top >= 5 ? 'Respectable. For a head.' : 'The lake remains unimpressed.'}</p>`,
-    [['throw again', () => location.reload()], ['other games', () => { location.href = './'; }]]);
+    [['throw again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]);
 }
 
 // ---------- loop ----------

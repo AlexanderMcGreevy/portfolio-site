@@ -95,7 +95,7 @@ function over() {
   if (newBest) { K.best = s; try { localStorage.setItem('bust-keepy-best', s); } catch { } $('best').textContent = s; }
   chat.say(s === 0 ? 'you didn\'t even try' : ['thud.', 'grass. tastes like grass.', 'the gnome saw that', 'I regret everything'], 1600, true);
   setTimeout(() => card(`<h2>${s} kick${s === 1 ? '' : 's'}</h2><p>${newBest ? 'new best!' : `best ${K.best}`}</p><p>${s >= 30 ? 'Scouts have been notified.' : s >= 15 ? 'The gnome nods, slowly.' : s >= 5 ? 'Not bad for a head with no feet.' : 'The lawn wins this round.'}</p>`,
-    [['again', again], ['other games', () => { location.href = './'; }]]), 900);
+    [['again', again], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]), 900);
 }
 function again() {
   hideCard(); K.streak = 0; $('streak').textContent = 0; K.g = 9; K.wind = 0; K.windT = 0;

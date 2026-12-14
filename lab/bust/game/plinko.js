@@ -405,7 +405,7 @@ function finish() {
   B.phase = 'done';
   const nb = S.score > S.best; if (nb) { S.best = S.score; try { localStorage.setItem('bust-plinko-best', S.best); } catch { } $('best').textContent = S.best; }
   card(`<h2>${S.score.toLocaleString()}</h2><p>${nb ? 'new high score!' : `best ${S.best.toLocaleString()}`}</p><p>${S.score > 6000 ? 'The machine is legally required to give you a body.' : S.score > 2500 ? 'Big winner. The lights agree.' : 'The house always wins. The house is a pachinko machine.'}</p>`,
-    [['play again', () => location.reload()], ['other games', () => { location.href = './'; }]]);
+    [['play again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]);
 }
 
 // ---------- input: hold to set power, release to launch ----------

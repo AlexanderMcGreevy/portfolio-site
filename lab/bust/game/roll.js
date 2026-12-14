@@ -148,7 +148,7 @@ function win() {
   state.phase = 'done'; sfx('win');
   chat.say('I feel... structurally questionable', 2200, true);
   card(`<h2>Whole again*</h2><p>All ${chips.length} bits of face in ${state.t.toFixed(1)} s.</p><p>*glue sold separately in the gift shop</p>`,
-    [['run it again', () => location.reload()], ['other games', () => { location.href = './'; }]]);
+    [['run it again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]);
 }
 
 // ---------- go ----------
