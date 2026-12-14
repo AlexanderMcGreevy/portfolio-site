@@ -115,7 +115,7 @@ function path(g, pts) { g.beginPath(); pts.forEach(([x, y], i) => { const [px, p
 const INSERTS = [
   { x: -1.05, y: 1.95, rot: 0, c: [3, 0.6, 1.8], id: 'spin', shape: 'arrow', paint: '#ff5ad0', text: 'SPIN' },
   { x: 0.5, y: 2.4, rot: -0.25, c: [0.4, 2.6, 3], id: 'ramp', shape: 'arrow', paint: '#2fb8e0', text: 'RAMP' },
-  { x: SCOOP.x + 0.24, y: SCOOP.y - 0.2, rot: 0.75, c: [3, 2.4, 0.3], id: 'lock', shape: 'arrow', paint: '#ffd23f', text: 'LOCK' },
+  { x: -0.47, y: 1.84, rot: 0.35, c: [3, 2.4, 0.3], id: 'lock', shape: 'arrow', paint: '#ffd23f', text: 'LOCK' },
   { x: 0.36, y: 1.5, rot: -0.42, c: [3, 0.5, 0.3], id: 'nose', shape: 'arrow', paint: '#e8402e', text: 'NOSE' },
   { x: C, y: 0.26, rot: 0, c: [0.4, 3, 0.8], id: 'save', shape: 'circle', r: 0.07, text: 'SAVE', paint: '#2e8b57' },
   { x: C, y: 1.98, rot: 0, c: [3, 3, 3], id: 'jackpot', shape: 'star', paint: '#ffffff' },
@@ -296,15 +296,17 @@ const slingMat = [-1, 1].map(() => new THREE.MeshStandardMaterial({ color: 0xf4f
 const LOOK = { rail: chrome, guide: chrome, post: gold, target: new THREE.MeshStandardMaterial({ color: 0xffd23f, roughness: 0.25, emissive: 0x402a00 }) };
 for (const s of SEG) {
   if (s.look === 'hidden') continue;
-  const len = Math.hypot(s.bx - s.ax, s.by - s.ay), h = s.look === 'target' ? 0.12 : 0.08;
-  const m = new THREE.Mesh(new THREE.BoxGeometry(s.look === 'target' ? 0.035 : 0.03, h, len), s.look === 'sling' ? slingMat[s.side < 0 ? 0 : 1] : LOOK[s.look] || chrome);
+  const len = Math.hypot(s.bx - s.ax, s.by - s.ay), h = s.look === 'target' ? 0.14 : 0.08;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(s.look === 'target' ? 0.045 : 0.03, h, len), s.look === 'sling' ? slingMat[s.side < 0 ? 0 : 1] : LOOK[s.look] || chrome);
   m.position.copy(W3((s.ax + s.bx) / 2, (s.ay + s.by) / 2, h / 2)); m.rotation.y = Math.atan2(s.bx - s.ax, -(s.by - s.ay)); m.castShadow = true; scene.add(m); s.mesh = m;
 }
 { const g = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, Math.hypot(GATE.bx - GATE.ax, GATE.by - GATE.ay)), gold); g.position.copy(W3((GATE.ax + GATE.bx) / 2, (GATE.ay + GATE.by) / 2, 0.06)); g.rotation.y = Math.atan2(GATE.bx - GATE.ax, -(GATE.by - GATE.ay)); scene.add(g); }
 // white posts with red rubber rings (instanced): at the sling corners and under every plastic corner
 const POSTS = [];
 function letterTex(ch, fg = '#fff') { return canvasTex(64, 64, g => { g.fillStyle = fg; g.font = `900 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 32, 35); }); }
-TARGETS.forEach(t => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: letterTex(t.ch, '#1a0a00'), transparent: true })); m.position.copy(W3(t.cx - 0.05, t.cy, 0.13)); m.rotation.x = -Math.PI / 2; scene.add(m); t.label = m; });
+// drop targets: chunky yellow blocks with the letter printed on both faces
+TARGETS.forEach(t => { const face = new THREE.MeshStandardMaterial({ roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.12, map: canvasTex(128, 104, (g, w, h) => { g.fillStyle = '#ffd23f'; g.fillRect(0, 0, w, h); g.lineWidth = 8; g.strokeStyle = INK; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = INK; g.font = `900 78px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.ch, w / 2, h / 2 + 5); }) }); t.face = face; t.s.mesh.material = [face, face, LOOK.target, LOOK.target, LOOK.target, LOOK.target]; });
+TARGETS.forEach(t => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: letterTex(t.ch, '#1a0a00'), transparent: true })); m.position.copy(W3(t.cx - 0.05, t.cy, 0.13)); m.rotation.x = -Math.PI / 2; scene.add(m); t.label = m; m.position.y = 0.143; });
 LET.forEach(L => { L.m = new THREE.Mesh(new THREE.CircleGeometry(0.085, 24), new THREE.MeshBasicMaterial({ map: letterTex(L.ch), color: 0x4a3a66, transparent: true, toneMapped: false })); L.m.rotation.x = -Math.PI / 2; L.m.position.copy(W3(L.x, L.y, 0.004)); scene.add(L.m); });
 // pop bumpers: white base, translucent coloured skirt, a starburst cap, and a tiny plaster bust standing on it
 const capTex = BUMP.map(b => canvasTex(256, 256, (g, w) => {
