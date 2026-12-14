@@ -200,6 +200,12 @@ box(TW + 0.4, BB.y0 + BB.h + 0.3, 0.5, 0, (BB.y0 + BB.h + 0.3) / 2 - 0.15, BB.z 
 const BGW = TW + 0.1, BGH = BGW * 760 / 1024;
 const bgMat = new THREE.MeshBasicMaterial({ toneMapped: false, color: 0xd0d0d0 });
 const bg = new THREE.Mesh(new THREE.PlaneGeometry(BGW, BGH), bgMat); bg.position.set(0, BB.y0 + BB.h - BGH / 2 - 0.05, BB.z + 0.11); scene.add(bg);
+// light zones behind the backglass: the title, the big face and each head in the crowd light up on their own
+const zoneTex = canvasTex(128, 128, (g, w) => { g.filter = 'blur(14px)'; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(22, 22, w - 44, w - 44, 30); g.fill(); });
+const BGZ = [['title', 512, 118, 960, 175], ['face', 512, 440, 420, 400], ...[0.06, 0.18, 0.3, 0.7, 0.82, 0.94].map((fx, i) => ['crowd' + i, fx * 1024, 631, 200, 200])].map(([id, u, v, w, h]) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w / 1024 * BGW * 1.15, h / 760 * BGH * 1.15), new THREE.MeshBasicMaterial({ map: zoneTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  m.position.set((u / 1024 - 0.5) * BGW, bg.position.y + (0.5 - v / 760) * BGH, BB.z + 0.115); scene.add(m); return { id, m };
+});
 function paintBackglass(g, w, h, F) {
   const gr = g.createRadialGradient(w / 2, h * 0.55, 20, w / 2, h * 0.55, w * 0.75); gr.addColorStop(0, '#ffe08a'); gr.addColorStop(0.4, '#e8402e'); gr.addColorStop(1, '#3a0a3a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
   g.globalAlpha = 0.28; sunburst(g, w / 2, h * 0.58, 36, '#fff3b0', '#e8402e', 1200); g.globalAlpha = 1;
@@ -354,6 +360,16 @@ let rampNeon;
   rampNeon = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(RAMP.getPoints(80).map(p => p.clone().add(new THREE.Vector3(0, -0.04, 0)))), 80, 0.01, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 2.4, 2.8), toneMapped: false })); scene.add(rampNeon);
   for (const t of [0.12, 0.3, 0.5, 0.7, 0.85]) { const p = RAMP.getPoint(t); if (p.y < 0.12) continue; const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, p.y), chrome); post.position.set(p.x, p.y / 2, p.z); scene.add(post); }
 }
+// a lit sign over the ramp mouth that says what the ramp will do next
+const rampSign = { tex: {}, mesh: null };
+for (const [k, txt, col] of [['ramp', 'RAMP', '#ff9a2a'], ['eat', 'EAT ME', '#ff5ad0'], ['jump', 'JUMP!', '#5ae8ff']]) rampSign.tex[k] = canvasTex(256, 112, (g, w, h) => { g.fillStyle = '#140c24'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 18); g.fill(); g.lineWidth = 6; g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = 14; g.stroke(); g.font = `900 62px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(txt, w / 2, h / 2 + 4); g.shadowBlur = 0; g.lineWidth = 2; g.strokeStyle = col; g.strokeText(txt, w / 2, h / 2 + 4); });
+{
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.13), new THREE.MeshBasicMaterial({ map: rampSign.tex.ramp, toneMapped: false, transparent: true })); m.position.copy(W3(0.62, 2.8, 0.34)); m.rotation.x = -0.25; scene.add(m); rampSign.mesh = m;
+  for (const dx of [-0.12, 0.12]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.3, 6), chrome); p.position.copy(W3(0.62 + dx, 2.81, 0.15)); scene.add(p); }
+}
+const flashEl = Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;pointer-events:none;z-index:4;mix-blend-mode:screen;opacity:0' }); document.body.append(flashEl);
+let flashA = 0; const flashScreen = (col, a = 0.35) => { flashEl.style.background = col; flashA = Math.max(flashA, a); };
+
 // the apron: a metal plate over the drain with the price card and the instructions
 {
   const ap = new THREE.Mesh(new THREE.BoxGeometry(LANE_X + TW / 2, 0.2, 0.47), new THREE.MeshStandardMaterial({ color: 0x1b2450, metalness: 0.5, roughness: 0.35 })); ap.position.set((LANE_X - TW / 2) / 2, 0.1, 0.4 - 0.47 / 2); ap.castShadow = ap.receiveShadow = true; scene.add(ap);
@@ -563,7 +579,7 @@ function award(why) { // light the next P-I-N-H-E-A-D letter
   say(PH.map(l => l.on ? l.ch : '·').join(' '), 1.6, true);
 }
 function pinheadMode() {
-  G.modeOn = true; G.mode = app.t + 25;
+  G.modeOn = true; G.mode = app.t + 25; flashScreen('#ff5ad0', 0.5);
   sfx('win'); setTimeout(() => sfx('cash'), 300); say('PINHEAD MODE', 3, true); toast('PINHEAD MODE · everything x3', 1800); show('rainbow', 2.5);
   chat.say(['why is my big head so small', 'PINHEAD MODE', 'everything x3!!', 'I\'m GOLD now'], 1800, true); confettiCannon(); fireworks(4); flash(0); flash(1); flash(2); flash(3);
 }
@@ -580,7 +596,7 @@ function litBumper(bp) {
   if (bp.lit || G.feedLit) return; bp.lit = true;
   if (BUMP.every(q => q.lit)) { G.feedLit = true; BUMP.forEach(q => { q.lit = false; }); say('FEED THE HEAD', 2, true); show('sweep', 0.8); chat.say(['I\'m hungry', 'feed me the ramp', 'snack time'], 1300, true); }
 }
-function skillShot() { fireworks(2); add(5000); say('SKILL SHOT  +5000', 2, true); show('rainbow', 1); sfx('win'); BIG.spin += Math.PI * 2; chat.say(['nailed it', 'SKILL SHOT', 'that was on purpose'], 1100, true); }
+function skillShot() { flashScreen('#5ae8ff', 0.35); fireworks(2); add(5000); say('SKILL SHOT  +5000', 2, true); show('rainbow', 1); sfx('win'); BIG.spin += Math.PI * 2; chat.say(['nailed it', 'SKILL SHOT', 'that was on purpose'], 1100, true); }
 // the giant bust eats a head off the ramp, chews it, and spits it back onto the table
 const mouthPos = () => BIG.head.localToWorld(BIG.mouth.clone());
 function spit(b) {
@@ -592,7 +608,7 @@ function spit(b) {
 const JUMP_TO = [[C, 1.95], [0.15, 1.7], [-0.42, 1.95]];
 function land(b) {
   const to = b.jump.to; b.jump = null; b.x = to.x; b.y = -to.z; b.vx = (Math.random() - 0.5) * 1.6; b.vy = -1.2;
-  SHAKE.v = 0.1; burst(b.x, b.y, 40, '#ffd23f', 3, 0.05); sfx('thud', 1); sfx('clack', 1); add(7500); fireworks(2); BIG.spin += Math.PI * 2;
+  SHAKE.v = 0.1; flashScreen('#ffffff', 0.3); burst(b.x, b.y, 40, '#ffd23f', 3, 0.05); sfx('thud', 1); sfx('clack', 1); add(7500); fireworks(2); BIG.spin += Math.PI * 2;
   say('STUCK THE LANDING', 2, true); chat.say(['10/10', 'nailed it. face first.', 'I believe I can fly'], 1200, true); award('JUMP');
 }
 function fireworks(n = 3) {
@@ -606,7 +622,7 @@ function nudge() {
   if (G.tilted || G.phase !== 'play') return;
   G.tilt += 1; SHAKE.v = 0.07; sfx('thud', 0.8);
   const dx = (Math.random() - 0.5) * 1.4; for (const b of balls) if (!b.inRamp && !b.eaten && !b.jump && !b.hold && b !== G.plunger) { b.vx += dx; b.vy += 0.7; }
-  if (G.tilt > 3.2) { G.tilted = true; flips.forEach(f => { f.on = false; }); say('T I L T', 99, true); show('out', 99); sfx('fail'); chat.say(['you TILTED me', 'rude.', 'my face!! my dignity!!'], 1500, true); }
+  if (G.tilt > 3.2) { G.tilted = true; flips.forEach(f => { f.on = false; }); say('T I L T', 99, true); show('out', 99); flashScreen('#ff2020', 0.5); sfx('fail'); chat.say(['you TILTED me', 'rude.', 'my face!! my dignity!!'], 1500, true); }
   else if (G.tilt > 2.1) { say('DANGER', 1.2, true); chat.say(['careful...', 'stop shaking me', 'easy!!'], 900, true); }
 }
 function enterRamp(b, speed) {
@@ -631,14 +647,14 @@ function scoop(b) {
   }
 }
 function startMultiball() {
-  G.multiball = true; G.locked = 0; sfx('win'); setTimeout(() => sfx('cash'), 350);
+  G.multiball = true; G.locked = 0; flashScreen('#7cf2c8', 0.4); sfx('win'); setTimeout(() => sfx('cash'), 350);
   say('M U L T I B A L L', 3, true); toast('MULTIBALL', 1600); show('rainbow', 3);
   chat.say(['THERE ARE THREE OF ME', 'oh no. oh YES.', 'so many of me', 'why is one of me jade'], 2000, true);
   for (let i = 0; i < 3; i++) setTimeout(() => { const nb = newBall(SCOOP.x, SCOOP.y, 1.8 + Math.random(), -0.5 - Math.random()), v = VARIANTS[1 + Math.floor(Math.random() * (VARIANTS.length - 1))]; nb.mat = v.m; if (i === 0) say(`${v.name} ME`, 1.4, true); burst(SCOOP.x, SCOOP.y, 30, '#ffd23f', 3); sfx('kick'); }, 300 + i * 650);
   G.saveUntil = app.t + 6;
   confettiCannon();
 }
-function jackpot() { flash(0); flash(1); flash(2); flash(3); show('strobe', 1.2); BIG.spin += Math.PI * 4; confettiCannon(); fireworks(3); chat.say(['JACKPOT', 'I\'M RICH (in points)', 'the lights!!'], 1200, true); }
+function jackpot() { flashScreen('#ffd23f', 0.45); flash(0); flash(1); flash(2); flash(3); show('strobe', 1.2); BIG.spin += Math.PI * 4; confettiCannon(); fireworks(3); chat.say(['JACKPOT', 'I\'M RICH (in points)', 'the lights!!'], 1200, true); }
 function confettiCannon() { const c = new THREE.Color(); for (const sx of [-1, 1]) for (let i = 0; i < 80; i++) { c.setHSL(Math.random(), 0.9, 0.6); confetti.emit(W3(sx * 1.1, 0.4, 0.3), new THREE.Vector3(-sx * (0.5 + Math.random() * 1.5), 2 + Math.random() * 3, -(1 + Math.random() * 3)), c.clone(), 0.03, 2.2, { grav: 4, drag: 0.7, alpha: 1 }); } }
 function serve() { // a fresh head waits in the shooter lane
   const b = newBall(1.06, 0.3); G.plunger = b; G.phase = 'plunger'; G.saveUntil = 0;
@@ -707,14 +723,24 @@ const up = e => { const w = pointers.get(e.pointerId); pointers.delete(e.pointer
 el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 
 // ======================= DMD DRAWING =======================
+const DMDFACE = { n: 24, px: null };
+function dmdSprite(g, x, y, flip = false) { const F = DMDFACE; if (!F.px) return; for (let j = 0; j < F.n; j++) for (let i = 0; i < F.n; i++) { const v = F.px[j * F.n + (flip ? F.n - 1 - i : i)]; if (v) { g.fillStyle = v > 1 ? '#fff' : '#777'; g.fillRect(x + i, y + j, 1, 1); } } g.fillStyle = '#fff'; }
 function drawDMD(t) {
   const g = dmdLogic.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, DMD.W, DMD.H);
   g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'center';
   while (G.msgs.length && app.t - G.msgs[0].born > G.msgs[0].t) G.msgs.shift();
-  const m = G.msgs[G.msgs.length - 1];
+  const m = G.msgs[G.msgs.length - 1], attract = G.phase === 'plunger' && G.score === 0;
   if (m) {
     if (m.big && Math.floor(t * 8) % 2) { g.fillRect(0, 0, DMD.W, 2); g.fillRect(0, DMD.H - 2, DMD.W, 2); }
-    g.font = `bold ${m.big ? 15 : 12}px monospace`; g.fillText(m.msg, DMD.W / 2 + (m.big ? Math.sin(t * 30) * 0.6 : 0), DMD.H / 2 + 1);
+    g.font = `bold ${m.big ? 15 : 12}px monospace`; const w = g.measureText(m.msg).width, faces = m.big && w < DMD.W - 54;
+    if (faces) { const bob = Math.abs(Math.sin(t * 9)) * 3; dmdSprite(g, 1, 5 - bob); dmdSprite(g, DMD.W - 25, 5 - Math.abs(Math.sin(t * 9 + 1.5)) * 3, true); }
+    g.fillText(m.msg, DMD.W / 2 + (m.big ? Math.sin(t * 30) * 0.6 : 0), DMD.H / 2 + 1);
+  } else if (attract) {
+    const page = Math.floor(t / 3) % 4;
+    if (page === 0) { dmdSprite(g, 2 + Math.sin(t * 2) * 2, 4); dmdSprite(g, DMD.W - 26 - Math.sin(t * 2) * 2, 4, true); g.font = 'bold 17px monospace'; g.fillText('PINHEAD', DMD.W / 2, 13); g.font = '8px monospace'; g.fillText('CHISEL & CO.', DMD.W / 2, 27); }
+    else if (page === 1) { g.font = 'bold 8px monospace'; g.fillText('HIGH SCORES', DMD.W / 2, 5); g.font = '8px monospace'; (G.board || []).slice(0, 3).forEach((e, i) => { g.textAlign = 'left'; g.fillText(`${i + 1} ${e.name}`, 14, 14 + i * 8); g.textAlign = 'right'; g.fillText(e.score.toLocaleString(), DMD.W - 14, 14 + i * 8); }); if (!(G.board || []).length) g.fillText('BE THE FIRST', DMD.W / 2, 19); g.textAlign = 'center'; }
+    else if (page === 2) { g.font = 'bold 14px monospace'; g.fillText('PRESS SPACE', DMD.W / 2, 10); g.font = '9px monospace'; g.fillText('TO LAUNCH YOUR HEAD', DMD.W / 2, 24); }
+    else { const k = (t % 3) / 3; dmdSprite(g, -24 + k * (DMD.W + 24), 4 + Math.abs(Math.sin(t * 6)) * -3); g.font = 'bold 9px monospace'; g.fillText('FREE PLAY', DMD.W / 2, 27); }
   } else if (G.modeOn) {
     g.font = 'bold 11px monospace'; g.fillText('PINHEAD MODE  X3', DMD.W / 2, 8); g.font = 'bold 14px monospace'; g.fillText(G.score.toLocaleString(), DMD.W / 2, 20);
     g.fillRect(4, 28, (DMD.W - 8) * Math.max(0, (G.mode - app.t) / 25), 3);
@@ -726,11 +752,11 @@ function drawDMD(t) {
   if ((G.multiball || G.modeOn) && !(m && m.big)) { // little busts bouncing along the bottom
     for (let k = 0; k < 3; k++) { const bx = 20 + k * 44 + Math.sin(t * 2 + k) * 6, by = 26 - Math.abs(Math.sin(t * 7 + k * 1.3)) * 8, hs = G.modeOn ? 1 : 3; g.fillRect(bx - hs, by - 4 - hs * 1.5, hs * 2, hs * 2); g.fillRect(bx - 6, by - 1, 12, 4); }
   }
-  if (m && m.big && /JACKPOT|M U L T I|PINHEAD MODE/.test(m.msg)) { const k = (t * 3) % 1; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = 4 + k * 70; g.fillRect(DMD.W / 2 + Math.cos(a) * r, DMD.H / 2 + Math.sin(a) * r * 0.4, 2, 2); } }
-  // logical pixels -> dots
+  if (m && m.big && /JACKPOT|M U L T I|PINHEAD MODE|LANDING|MARBLE/.test(m.msg)) { const k = (t * 3) % 1; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = 4 + k * 70; g.fillRect(DMD.W / 2 + Math.cos(a) * r, DMD.H / 2 + Math.sin(a) * r * 0.4, 2, 2); } }
+  // logical pixels -> round dots in three brightness levels
   const px = g.getImageData(0, 0, DMD.W, DMD.H).data, o = dmdCanvas.getContext('2d');
   o.fillStyle = '#0a0300'; o.fillRect(0, 0, 512, 128);
-  for (let y = 0; y < DMD.H; y++) for (let x = 0; x < DMD.W; x++) { const v = px[(y * DMD.W + x) * 4]; o.fillStyle = v > 100 ? '#ff8a1a' : '#2a1000'; o.fillRect(x * 4 + 0.5, y * 4 + 0.5, 3, 3); }
+  for (let y = 0; y < DMD.H; y++) for (let x = 0; x < DMD.W; x++) { const v = px[(y * DMD.W + x) * 4]; o.fillStyle = v > 170 ? '#ff9a2a' : v > 70 ? '#9a4208' : '#2a1000'; o.fillRect(x * 4 + 0.5, y * 4 + 0.5, 3, 3); }
   dmdTex.needsUpdate = true;
 }
 
@@ -795,6 +821,15 @@ function lights(t, dt) {
     if (DISCO.spots.visible) { const o = DISCO.o ||= new THREE.Object3D(), k = Math.max(0, Math.min(1, (2.4 - gp.y) / 1.2));
       DISCO.data.forEach((d, i) => { const a = d.a + t * 0.9, x = Math.max(-TW / 2 + 0.06, Math.min(LANE_X - 0.06, C + Math.cos(a) * d.r)), y = Math.max(0.3, Math.min(4.2, 2.0 + Math.sin(a) * d.r * 1.6)); o.position.copy(W3(x, y, 0.009)); o.scale.setScalar(0.8 + 0.4 * Math.sin(t * 9 + i)); o.updateMatrix(); DISCO.spots.setMatrixAt(i, o.matrix); tc.setHSL((d.h + t * 0.3) % 1, 1, 0.6).multiplyScalar(2.6 * k); DISCO.spots.setColorAt(i, tc); });
       DISCO.spots.instanceMatrix.needsUpdate = true; DISCO.spots.instanceColor.needsUpdate = true; } }
+  BGZ.forEach((z, i) => {
+    let k; if (z.id === 'title') { tc.setRGB(1, 0.75, 0.3); k = 0.18 + 0.22 * Math.max(0, Math.sin(t * 2.5)); }
+    else if (z.id === 'face') { tc.setRGB(1, 0.45, 0.8); k = 0.12 + 0.1 * Math.sin(t * 1.3) + FLASH[0].v * 0.6; }
+    else { tc.setRGB(0.9, 0.85, 1); k = Math.floor(t * 5) % 6 === i - 2 ? 0.45 : 0.06; }
+    if (wild) { tc.setHSL((t * 0.8 + i * 0.13) % 1, 1, 0.55); k = 0.25 + 0.25 * Math.sin(t * 14 + i); }
+    if (kind === 'out') k *= 0.1; z.m.material.color.copy(tc).multiplyScalar(k);
+  });
+  { const key = G.feedLit ? 'eat' : G.jumpLit ? 'jump' : 'ramp'; if (rampSign.mesh.material.map !== rampSign.tex[key]) { rampSign.mesh.material.map = rampSign.tex[key]; rampSign.mesh.material.needsUpdate = true; } rampSign.mesh.material.color.setScalar((key === 'ramp' ? (G.comboT > 0 ? (fast ? 1.8 : 0.9) : 1.05) : (fast ? 2 : 0.8)) * Math.max(0.15, gi)); }
+  flashA *= Math.exp(-dt * 7); flashEl.style.opacity = flashA.toFixed(3);
   if (BIG.halo) BIG.halo.material.color.setRGB(0.4, 0.3, 0.15).multiplyScalar(wild ? 1.4 + Math.sin(t * 12) * 0.4 : gi);
 }
 
@@ -898,6 +933,9 @@ loadBust().then(b => {
   const F = faceMaker(b);
   const art = canvasTex(TEXW, TEXH, g => paintTable(g, F)); table.material.map = art; table.material.emissiveMap = art; table.material.needsUpdate = true;
   bgMat.map = canvasTex(1024, 760, (g, w, h) => paintBackglass(g, w, h, F)); bgMat.needsUpdate = true;
+  { const c = document.createElement('canvas'), n = DMDFACE.n; c.width = c.height = n; const g = c.getContext('2d'); g.drawImage(F(0, 'marble'), 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data; DMDFACE.px = new Uint8Array(n * n);
+    for (let i = 0; i < n * n; i++) { if (d[i * 4 + 3] < 100) continue; const l = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 765; DMDFACE.px[i] = l > 0.62 ? 2 : l > 0.3 ? 1 : 0; } }
+  Board.top('pinball', 3).then(l => { G.board = l; }).catch(() => { });
   buildPlastics(F); F.done();
   buildBigBust(b);
   chat = talker(app, () => (balls[0]?.mesh.position || W3(0, 1)).clone());
