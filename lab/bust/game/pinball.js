@@ -525,8 +525,8 @@ function buildBigBust(b) {
   BIG.g.position.copy(W3(0, 4.62, -0.02)); scene.add(BIG.g);
   plinth.castShadow = false;
   // a spotlight halo on the curtain behind it
-  BIG.halo = new THREE.Mesh(new THREE.CircleGeometry(0.75, 40), new THREE.MeshBasicMaterial({ map: glowTex, color: new THREE.Color(1.6, 1.2, 0.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  BIG.halo.position.set(0, 0.55, BB.z + 0.12); scene.add(BIG.halo);
+  BIG.halo = new THREE.Mesh(new THREE.CircleGeometry(0.6, 40), new THREE.MeshBasicMaterial({ map: glowTex, color: new THREE.Color(1.6, 1.2, 0.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  BIG.halo.position.set(0, 0.36, BB.z + 0.107); scene.add(BIG.halo); // in front of the curtain, behind the display (same depth as the display made them z-fight)
 }
 
 // lightning for BUMPER FRENZY: jagged arcs between the bumper busts, and onto heads that hit them
