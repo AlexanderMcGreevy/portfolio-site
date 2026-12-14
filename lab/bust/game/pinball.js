@@ -5,6 +5,7 @@
 // Hand-rolled 2D physics on the table plane (x across, y up); drawn with z = -y.
 import { THREE, createApp, loadBust, loadMiniBust, makeHead, stoneMat, Particles, sfx, toast, card, $, talker, OW, CUT, PLINTH } from './kit.js';
 import * as Board from './leaderboard.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const app = createApp({ exposure: 0.92, env: 0.32, fov: 44, bg: ['#2a1d40', '#07050c'], bloom: [0.48, 0.4, 1.6] });
 const { scene, camera } = app;
@@ -42,7 +43,7 @@ for (const dx of [-0.3, 0, 0.3]) seg(C + dx, 3.5, C + dx, 3.78, { look: 'post' }
 const TARGETS = ['N', 'O', 'S', 'E'].map((ch, i) => { const t = i / 4, ax = 0.42 + t * 0.32, ay = 1.66 + t * 0.72; return { ch, s: seg(ax, ay, ax + 0.07, ay + 0.16, { look: 'target' }), down: false, cx: ax + 0.035, cy: ay + 0.08 }; });
 // sensors
 const RAMP_IN = { x0: 0.4, x1: 0.84, y0: 2.5, y1: 2.72 };
-const SCOOP = { x: -0.56, y: 2.08, r: 0.13 };
+const SCOOP = { x: -0.56, y: 2.08, r: 0.105 };
 const SPIN = { x0: -1.2, x1: -0.9, y: 2.3, a: 0, w: 0 };
 const BUMP = [[C - 0.32, 2.85], [C + 0.32, 2.85], [C, 2.38]].map(([x, y], i) => ({ x, y, r: 0.14, flash: 0, col: ['#ffd23f', '#e8402e', '#ffd23f'][i] }));
 const LET = ['H', 'E', 'A', 'D'].map((ch, i) => ({ ch, x: C + (i - 1.5) * 0.3, y: 3.62, on: false }));
@@ -307,14 +308,15 @@ table.rotation.x = -Math.PI / 2; table.position.set(0, 0, -(TL + 0.4) / 2 + 0.4)
 const slingMat = [-1, 1].map(() => new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.5, emissive: new THREE.Color(1, 0.3, 0.1), emissiveIntensity: 0 }));
 const LOOK = { rail: chrome, guide: chrome, post: gold, target: new THREE.MeshStandardMaterial({ color: 0xffd23f, roughness: 0.25, emissive: 0x402a00 }) };
 for (const s of SEG) {
-  if (s.look === 'hidden') continue;
-  const len = Math.hypot(s.bx - s.ax, s.by - s.ay), h = s.look === 'target' ? 0.14 : 0.08;
-  const m = new THREE.Mesh(new THREE.BoxGeometry(s.look === 'target' ? 0.045 : 0.03, h, len), s.look === 'sling' ? slingMat[s.side < 0 ? 0 : 1] : LOOK[s.look] || chrome);
+  if (s.look === 'hidden' || s.look === 'sling') continue;
+  const len = Math.hypot(s.bx - s.ax, s.by - s.ay), h = s.look === 'target' ? 0.14 : 0.08, wdt = s.look === 'target' ? 0.045 : 0.03;
+  const m = new THREE.Mesh(new RoundedBoxGeometry(wdt, h, len + (s.look === 'target' ? 0 : 0.01), 2, Math.min(wdt, h) * 0.45), s.look === 'sling' ? slingMat[s.side < 0 ? 0 : 1] : LOOK[s.look] || chrome);
   m.position.copy(W3((s.ax + s.bx) / 2, (s.ay + s.by) / 2, h / 2)); m.rotation.y = Math.atan2(s.bx - s.ax, -(s.by - s.ay)); m.castShadow = true; scene.add(m); s.mesh = m;
 }
 { const g = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, Math.hypot(GATE.bx - GATE.ax, GATE.by - GATE.ay)), gold); g.position.copy(W3((GATE.ax + GATE.bx) / 2, (GATE.ay + GATE.by) / 2, 0.06)); g.rotation.y = Math.atan2(GATE.bx - GATE.ax, -(GATE.by - GATE.ay)); scene.add(g); }
 // white posts with red rubber rings (instanced): at the sling corners and under every plastic corner
 const POSTS = [];
+for (const dx of [-0.3, 0, 0.3]) POSTS.push([C + dx, 3.5, 0.1], [C + dx, 3.78, 0.1]);
 function letterTex(ch, fg = '#fff') { return canvasTex(64, 64, g => { g.fillStyle = fg; g.font = `900 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 32, 35); }); }
 // drop targets: chunky yellow blocks with the letter printed on both faces
 TARGETS.forEach(t => { const face = new THREE.MeshStandardMaterial({ roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.12, map: canvasTex(128, 104, (g, w, h) => { g.fillStyle = '#ffd23f'; g.fillRect(0, 0, w, h); g.lineWidth = 8; g.strokeStyle = INK; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = INK; g.font = `900 78px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.ch, w / 2, h / 2 + 5); }) }); t.face = face; t.s.mesh.material = [face, face, LOOK.target, LOOK.target, LOOK.target, LOOK.target]; });
@@ -332,11 +334,12 @@ const bumpParts = BUMP.map((b, i) => {
   const skirt = new THREE.Mesh(new THREE.CylinderGeometry(b.r * 0.82, b.r * 0.9, 0.07, 28, 1, true), new THREE.MeshStandardMaterial({ color: b.col, transparent: true, opacity: 0.8, roughness: 0.2, emissive: b.col, emissiveIntensity: 0.3, side: THREE.DoubleSide })); skirt.position.copy(W3(b.x, b.y, 0.065)); scene.add(skirt);
   const capM = new THREE.MeshBasicMaterial({ map: capTex[i], toneMapped: false });
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r, 0.025, 32), [whitePlastic, capM, whitePlastic]); cap.position.copy(W3(b.x, b.y, 0.112)); cap.castShadow = true; scene.add(cap);
-  return { skirt, capM };
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(b.r * 0.97, 0.01, 8, 32), chrome); ring.rotation.x = Math.PI / 2; ring.position.copy(W3(b.x, b.y, 0.09)); scene.add(ring);
+  return { skirt, capM, ring };
 });
 loadMiniBust(0.12).then(g => BUMP.forEach(b => { const m = new THREE.Mesh(g, stoneMat('plaster')); m.position.copy(W3(b.x, b.y, 0.125)); m.castShadow = true; scene.add(m); b.bust = m; }));
 // spinner (a flat plate on a wire across the orbit lane)
-const spinner = new THREE.Group(); { const p = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.09, 0.012), new THREE.MeshStandardMaterial({ color: 0xff5ad0, metalness: 0.6, roughness: 0.2, emissive: 0x401030 })); spinner.add(p); const w = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.34, 6), chrome); w.rotation.z = Math.PI / 2; w.position.y = 0.05; spinner.add(w); }
+const spinner = new THREE.Group(); { const edge = new THREE.MeshStandardMaterial({ color: 0xff5ad0, metalness: 0.6, roughness: 0.2, emissive: 0x401030 }); spinner.faceMat = new THREE.MeshStandardMaterial({ roughness: 0.25, metalness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.2 }); const p = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.09, 0.012), [edge, edge, edge, edge, spinner.faceMat, spinner.faceMat]); spinner.add(p); const w = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.34, 6), chrome); w.rotation.z = Math.PI / 2; w.position.y = 0.05; spinner.add(w); }
 spinner.position.copy(W3(-1.05, SPIN.y, 0.09)); scene.add(spinner);
 for (const x of [-1.2, -0.9]) POSTS.push([x, SPIN.y, 0.14]);
 // the scoop (the lock)
@@ -366,19 +369,50 @@ let rampNeon;
 }
 // flippers and the plunger
 const flipMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.3 });
+// a real flipper bat: a tapered, bevelled white body, a red rubber ring around it, a gold pivot cap and a printed decal
+function batOutline(sh, len, r1, r2, hole = false) {
+  const cb = (r1 - r2) / len, b = Math.acos(Math.max(-1, Math.min(1, cb)));
+  if (!hole) { sh.moveTo(len + r2 * Math.cos(-b), r2 * Math.sin(-b)); sh.absarc(len, 0, r2, -b, b, false); sh.lineTo(r1 * Math.cos(b), r1 * Math.sin(b)); sh.absarc(0, 0, r1, b, Math.PI * 2 - b, false); sh.closePath(); }
+  else { sh.moveTo(len + r2 * Math.cos(b), r2 * Math.sin(b)); sh.absarc(len, 0, r2, b, -b, true); sh.lineTo(r1 * Math.cos(-b), r1 * Math.sin(-b)); sh.absarc(0, 0, r1, -b, -Math.PI * 2 + b, true); sh.closePath(); }
+  return sh;
+}
+const batDecal = canvasTex(256, 48, (g, w, h) => { g.font = `900 34px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5; g.strokeStyle = '#fff'; g.strokeText('PINHEAD', w / 2, h / 2 + 2); g.fillStyle = '#d81e3a'; g.fillText('PINHEAD', w / 2, h / 2 + 2); });
 function flipper(side, px = side < 0 ? FL.lx : FL.rx, py = FL.y, len = FL.len) {
-  const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(len, 0.07, 0.075), flipMat); body.position.x = len / 2; g.add(body);
-  const r = new THREE.Mesh(new THREE.BoxGeometry(len, 0.035, 0.088), rubber); r.position.set(len / 2, 0.01, 0); g.add(r);
-  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.085, 14), gold); g.add(pin);
-  g.position.copy(W3(px, py, 0.04)); g.traverse(o => { o.castShadow = true; }); scene.add(g);
-  return { side, a: FL.rest, w: 0, on: false, g, px, py, len };
+  const g = new THREE.Group(), r1 = 0.04, r2 = 0.021, H = 0.05;
+  const mat = flipMat.clone(); mat.emissive = new THREE.Color(1, 0.55, 0.25); mat.emissiveIntensity = 0;
+  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(batOutline(new THREE.Shape(), len, r1, r2), { depth: H, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 3, curveSegments: 16 }).rotateX(-Math.PI / 2), mat);
+  body.position.y = -0.02; g.add(body);
+  const rs = batOutline(new THREE.Shape(), len, r1 + 0.013, r2 + 0.013); rs.holes.push(batOutline(new THREE.Path(), len, r1 + 0.002, r2 + 0.002, true));
+  const ring = new THREE.Mesh(new THREE.ExtrudeGeometry(rs, { depth: 0.026, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.004, bevelSegments: 2, curveSegments: 18 }).rotateX(-Math.PI / 2), rubber); ring.position.y = -0.005; g.add(ring);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.012, 20), gold); cap.position.y = H + 0.002; g.add(cap);
+  const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.006, 6), chrome); bolt.position.y = H + 0.01; g.add(bolt);
+  const dec = new THREE.Mesh(new THREE.PlaneGeometry(len * 0.62, len * 0.62 * 48 / 256).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: batDecal, transparent: true })); dec.position.set(len * 0.52, H - 0.008 + 0.001, 0); if (side > 0) dec.rotation.y = Math.PI; g.add(dec);
+  g.position.copy(W3(px, py, 0.03)); body.castShadow = ring.castShadow = true; scene.add(g);
+  return { side, a: FL.rest, w: 0, on: false, g, px, py, len, mat, glow: 0 };
 }
 // the two main flippers, plus two staggered upper ones like a real machine: one under the orbit exit (left button),
 // one by the shooter-lane gate that catches heads coming off the top (right button)
 const flips = [flipper(-1), flipper(1), flipper(-1, -0.88, 1.62, 0.34), flipper(1, 0.8, 3.42, 0.3)];
-const setFlip = (side, on) => { if (G.tilted) on = false; let any = false; for (const f of flips) if (f.side === side && f.on !== on) { f.on = on; any = true; } if (on && any) sfx('kick', 0.25); };
+const setFlip = (side, on) => { if (G.tilted) on = false; let any = false; for (const f of flips) if (f.side === side && f.on !== on) { f.on = on; any = true; if (on) f.glow = 1; } if (on && any) sfx('kick', 0.25); };
 const flipDir = (f, a) => f.side < 0 ? [Math.cos(a), Math.sin(a)] : [-Math.cos(a), Math.sin(a)];
 const plunger = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.25, 12), chrome); plunger.rotation.x = Math.PI / 2; scene.add(plunger);
+// out front: the plunger rod, its spring and a red knob; flipper buttons on the cabinet sides
+const knob = new THREE.Group(); {
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.42, 10).rotateX(Math.PI / 2), chrome); rod.position.z = -0.12; knob.add(rod);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.055, 20, 14), new THREE.MeshStandardMaterial({ color: 0xd81e3a, roughness: 0.15, transparent: true, opacity: 0.92, emissive: 0x400008 })); ball.scale.z = 0.8; ball.position.z = 0.1; knob.add(ball);
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.01, 24).rotateX(Math.PI / 2), chrome); plate.position.z = -0.005; scene.add(plate); plate.position.set(1.06, -0.12, 0.556);
+  knob.position.set(1.06, -0.12, 0.74); scene.add(knob);
+}
+const spring = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 90 }, (_, i) => new THREE.Vector3(Math.cos(i * 0.62) * 0.026, Math.sin(i * 0.62) * 0.026, i / 89))), 180, 0.004, 5), chrome);
+spring.position.set(1.06, -0.12, 0.56); scene.add(spring);
+const buttons = [-1, 1].map(s => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 20).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd81e3a, roughness: 0.2, emissive: 0xff2040, emissiveIntensity: 0.2 })); b.position.set(s * (TW / 2 + 0.19), -0.14, 0.3); scene.add(b); return b; });
+// cabinet side art: flames and a comic head on each side
+const sideArt = canvasTex(1024, 256, (g, w, h) => {
+  g.fillStyle = '#1b0f30'; g.fillRect(0, 0, w, h);
+  for (let x = -40; x < w; x += 60) { const fl = g.createLinearGradient(0, h, 0, h * 0.2); fl.addColorStop(0, '#ffd23f'); fl.addColorStop(0.5, '#e8402e'); fl.addColorStop(1, 'rgba(196,58,154,0)'); g.fillStyle = fl; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + 20, h * 0.5, x + 50 + Math.sin(x) * 20, h * (0.15 + 0.15 * Math.abs(Math.sin(x * 0.3)))); g.quadraticCurveTo(x + 50, h * 0.6, x + 90, h); g.fill(); }
+  label(g, 'PINHEAD', w * 0.5, h * 0.42, 120, '#ffd23f', INK, -0.04, FONT, 16);
+});
+for (const sx of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(TL + 0.85, 0.5), new THREE.MeshStandardMaterial({ map: sideArt, roughness: 0.4, emissive: 0xffffff, emissiveMap: sideArt, emissiveIntensity: 0.25 })); m.rotation.y = sx * Math.PI / 2; m.position.set(sx * ((TW + 0.34) / 2 + 0.002), -0.3, -TL / 2 + 0.1); scene.add(m); }
 // plastics: printed, translucent, standing on posts over the slingshots and in the top corners
 const plastics = [];
 function plasticPiece(pts, h, paint) {
@@ -415,6 +449,13 @@ function buildPlastics(F) {
   postM.castShadow = true; scene.add(postM, ringM);
 }
 for (const T of [SL.tri, SR.tri]) T.forEach(([x, y]) => POSTS.push([x, y, 0.1]));
+const slingRubber = [SL, SR].map((S, i) => {
+  const T = S.tri, cx = (T[0][0] + T[1][0] + T[2][0]) / 3, cy = (T[0][1] + T[1][1] + T[2][1]) / 3, pts = [];
+  T.forEach(([x, y], k) => { const a0 = Math.atan2(y - cy, x - cx); for (let j = -2; j <= 2; j++) { const a = a0 + j * 0.45; pts.push(W3(x + Math.cos(a) * 0.028, y + Math.sin(a) * 0.028, 0.05)); } });
+  const g = new THREE.Group(); g.position.copy(W3(cx, cy, 0)); scene.add(g);
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => p.sub(W3(cx, cy, 0))), true, 'centripetal'), 90, 0.011, 8, true), slingMat[i]); tube.castShadow = true; g.add(tube);
+  return { g, n: S.n };
+});
 // the giant bust toy at the back: it watches the ball, spins on a jackpot and shakes its head when you drain
 const BIG = { g: new THREE.Group(), head: null, s: 1.5, spin: 0, shake: 0, scale: 1 };
 function buildBigBust(b) {
@@ -509,7 +550,7 @@ function stepBall(b, h) {
   for (const L of LET) if (!L.on && Math.hypot(b.x - L.x, b.y - L.y) < 0.09) { if (G.skill >= 0) { if (LET.indexOf(L) === G.skill && app.t < G.skillUntil) skillShot(); G.skill = -1; } L.on = true; add(50); sfx('ping'); if (LET.every(l => l.on)) { add(1000); G.mult = Math.min(6, G.mult + 1); say(`H·E·A·D  X${G.mult}`, 2, true); flash(0); flash(1); show('sweep', 1); chat.say(['that\'s my name!', 'HEAD!!', 'spell it out'], 1200, true); award('LANES'); setTimeout(() => LET.forEach(l => { l.on = false; }), 900); } }
   if (b.x > SPIN.x0 && b.x < SPIN.x1 && Math.abs(b.y - SPIN.y) < 0.05 && Math.abs(b.vy) > 0.5) { SPIN.w = Math.max(SPIN.w, Math.abs(b.vy) * 14); }
   if (b.x > RAMP_IN.x0 && b.x < RAMP_IN.x1 && b.y > RAMP_IN.y0 && b.y < RAMP_IN.y1 && b.vy > 1.8) enterRamp(b, Math.hypot(b.vx, b.vy));
-  if (Math.hypot(b.x - SCOOP.x, b.y - SCOOP.y) < SCOOP.r * 0.8 && sp < 4.5 && !b.scooped && !(b.scoopCool > 0)) scoop(b);
+  if (Math.hypot(b.x - SCOOP.x, b.y - SCOOP.y) < SCOOP.r * 0.7 && sp < 3.3 && !b.scooped && !(b.scoopCool > 0)) scoop(b);
 }
 function stepFlippers(h) { for (const f of flips) { const target = f.on ? FL.up : FL.rest, prev = f.a; f.a += Math.sign(target - f.a) * Math.min(Math.abs(target - f.a), (f.on ? 22 : 14) * h); f.w = (f.a - prev) / h * (f.side < 0 ? 1 : -1); } }
 
@@ -522,7 +563,7 @@ function award(why) { // light the next P-I-N-H-E-A-D letter
   say(PH.map(l => l.on ? l.ch : '·').join(' '), 1.6, true);
 }
 function pinheadMode() {
-  G.modeOn = true; G.mode = app.t + 25; G.saveUntil = Math.max(G.saveUntil, app.t + 6);
+  G.modeOn = true; G.mode = app.t + 25;
   sfx('win'); setTimeout(() => sfx('cash'), 300); say('PINHEAD MODE', 3, true); toast('PINHEAD MODE · everything x3', 1800); show('rainbow', 2.5);
   chat.say(['why is my big head so small', 'PINHEAD MODE', 'everything x3!!', 'I\'m GOLD now'], 1800, true); confettiCannon(); fireworks(4); flash(0); flash(1); flash(2); flash(3);
 }
@@ -594,7 +635,7 @@ function startMultiball() {
   say('M U L T I B A L L', 3, true); toast('MULTIBALL', 1600); show('rainbow', 3);
   chat.say(['THERE ARE THREE OF ME', 'oh no. oh YES.', 'so many of me', 'why is one of me jade'], 2000, true);
   for (let i = 0; i < 3; i++) setTimeout(() => { const nb = newBall(SCOOP.x, SCOOP.y, 1.8 + Math.random(), -0.5 - Math.random()), v = VARIANTS[1 + Math.floor(Math.random() * (VARIANTS.length - 1))]; nb.mat = v.m; if (i === 0) say(`${v.name} ME`, 1.4, true); burst(SCOOP.x, SCOOP.y, 30, '#ffd23f', 3); sfx('kick'); }, 300 + i * 650);
-  G.saveUntil = app.t + 10;
+  G.saveUntil = app.t + 6;
   confettiCannon();
 }
 function jackpot() { flash(0); flash(1); flash(2); flash(3); show('strobe', 1.2); BIG.spin += Math.PI * 4; confettiCannon(); fireworks(3); chat.say(['JACKPOT', 'I\'M RICH (in points)', 'the lights!!'], 1200, true); }
@@ -607,8 +648,8 @@ function drained(b) {
   removeBall(b);
   if (G.tilted && balls.length === 0 && !G.plunger) { G.tilted = false; G.tilt = 0; SHOW.kind = null; G.msgs.length = 0; G.saveUntil = 0; G.saveArmed = false; }
   if (balls.length > 0 || G.plunger) { if (G.multiball && balls.length === 1) { G.multiball = false; say('multiball over', 1.5); } return; }
-  if (app.t < G.saveUntil || G.saveArmed) { G.saveArmed = false; say('HEAD SAVED', 1.8, true); show('strobe', 0.6); chat.say(['saved!', 'second chance', 'phew'], 1000, true); return serve(); }
-  G.multiball = false; G.mult = 1; G.balls--; $('balls').textContent = G.balls; sfx('fail'); show('out', 1.3); BIG.shake = 1.2;
+  if (app.t < G.saveUntil && !G.saveUsed) { G.saveUsed = true; G.saveUntil = 0; say('HEAD SAVED', 1.8, true); show('strobe', 0.6); chat.say(['saved!', 'second chance', 'phew'], 1000, true); return serve(); }
+  G.multiball = false; G.mult = 1; G.saveUsed = false; G.balls--; $('balls').textContent = G.balls; sfx('fail'); show('out', 1.3); BIG.shake = 1.2;
   chat.say(['DRAIN', 'nooo the gutter', 'flippers?? hello??', 'I slipped'], 1300, true);
   say(G.balls > 0 ? `HEAD ${4 - G.balls} OF 3` : 'GAME OVER', 2.2, true);
   if (G.balls <= 0) return setTimeout(gameOver, 1500);
@@ -616,7 +657,7 @@ function drained(b) {
 }
 function launch() {
   const b = G.plunger; if (!b) return;
-  b.vy = 5.4 + G.power * 4.3; b.vx = 0; G.plunger = null; G.phase = 'play'; G.skillUntil = app.t + 4; G.saveUntil = Math.max(G.saveUntil, app.t + 8); G.saveArmed = false;
+  b.vy = 5.4 + G.power * 4.3; b.vx = 0; G.plunger = null; G.phase = 'play'; G.skillUntil = app.t + 4; if (!G.saveUsed) G.saveUntil = Math.max(G.saveUntil, app.t + 3); G.saveArmed = false;
   sfx('whoosh', 0.8); chat.say(['LAUNCH', 'wheee', 'here we go again'], 800);
 }
 
@@ -727,8 +768,8 @@ function lights(t, dt) {
     ins.cur.multiplyScalar(k); ins.mesh.material.color.copy(ins.cur);
   }
   FLASH.forEach(f => { f.v = Math.max(0, f.v - dt * 3); f.m.material.color.setRGB(...f.c.map(v => 0.12 + v * f.v)); });
-  BUMP.forEach((b, i) => { b.flash = Math.max(0, b.flash - dt * 3.6); const P = bumpParts[i]; P.capM.color.setScalar(0.85 * gi + b.flash * 1.6); P.skirt.material.emissiveIntensity = 0.25 * gi + b.flash * 2.5; if (b.bust) { b.bust.scale.setScalar(1 + b.flash * 0.25); b.spin = (b.spin || 0) * Math.exp(-dt * 2.5); b.bust.rotation.y += b.spin * dt; } if (b.lit) P.capM.color.setRGB(1.6, 1.3, 0.7); });
-  slingFlash.forEach((v, i) => { slingFlash[i] = Math.max(0, v - dt * 5); slingMat[i].emissiveIntensity = slingFlash[i] * 3; });
+  BUMP.forEach((b, i) => { b.flash = Math.max(0, b.flash - dt * 3.6); const P = bumpParts[i]; P.ring.position.y = 0.09 - Math.min(1, b.flash * 1.6) * 0.06; P.capM.color.setScalar(0.85 * gi + b.flash * 1.6); P.skirt.material.emissiveIntensity = 0.25 * gi + b.flash * 2.5; if (b.bust) { b.bust.scale.setScalar(1 + b.flash * 0.25); b.spin = (b.spin || 0) * Math.exp(-dt * 2.5); b.bust.rotation.y += b.spin * dt; } if (b.lit) P.capM.color.setRGB(1.6, 1.3, 0.7); });
+  slingFlash.forEach((v, i) => { slingFlash[i] = Math.max(0, v - dt * 5); slingMat[i].emissiveIntensity = slingFlash[i] * 3; const R = slingRubber[i], k = Math.sin(Math.min(1, slingFlash[i]) * Math.PI) * 0.03; R.g.position.copy(W3((SL.tri[0][0] + SL.tri[1][0] + SL.tri[2][0]) / 3 * (i ? 0 : 1) + (SR.tri[0][0] + SR.tri[1][0] + SR.tri[2][0]) / 3 * (i ? 1 : 0) + R.n[0] * k, (i ? (SR.tri[0][1] + SR.tri[1][1] + SR.tri[2][1]) : (SL.tri[0][1] + SL.tri[1][1] + SL.tri[2][1])) / 3 + R.n[1] * k, 0)); });
   LET.forEach((L, i) => { const sk = i === G.skill && (G.phase === 'plunger' || app.t < G.skillUntil); if (sk) L.m.material.color.setRGB(fast ? 0.4 : 0.1, fast ? 3 : 0.6, fast ? 3 : 0.6); else L.m.material.color.setRGB(L.on ? 3 : 0.3, L.on ? 2.4 : 0.23, L.on ? 0.4 : 0.4); });
   // glow pools
   GLOW.forEach((Gw, i) => {
@@ -799,8 +840,11 @@ app.onFrame((dt, t) => {
     b.mesh.position.copy(W3(b.x, b.y, BR)); b.blob.position.copy(W3(b.x, b.y, 0.007)); b.blob.scale.setScalar(1);
     const sp = Math.hypot(b.vx, b.vy); if (sp > 0.01) { q.setFromAxisAngle(axis.set(-b.vy, 0, -b.vx).normalize(), sp * dt / BR); b.mesh.quaternion.premultiply(q); }
   }
-  for (const f of flips) f.g.rotation.y = f.side < 0 ? f.a : Math.PI - f.a;
+  for (const f of flips) { f.g.rotation.y = f.side < 0 ? f.a : Math.PI - f.a; f.glow = Math.max(0, f.glow - dt * 4); f.mat.emissiveIntensity = f.glow * 0.9 + (G.modeOn ? 0.25 + 0.2 * Math.sin(app.t * 12) : 0); }
   plunger.position.copy(W3(1.06, 0.3 - BR - 0.14 - (G.charging ? G.power * 0.15 : 0), 0.06));
+  { const pull = G.charging ? G.power * 0.12 : 0; G.pullV = (G.pullV || 0) + ((pull - (G.pullShown || 0)) * 260 - (G.pullV || 0) * 14) * dt; G.pullShown = (G.pullShown || 0) + G.pullV * dt; if (G.charging) { G.pullShown = pull; G.pullV = 0; }
+    knob.position.z = 0.74 + G.pullShown; spring.scale.z = 0.18 + G.pullShown; }
+  buttons.forEach((b, i) => { const on = flips.some(f => f.on && f.side === (i ? 1 : -1)); b.position.x = (i ? 1 : -1) * (TW / 2 + 0.19 - (on ? 0.018 : 0)); b.material.emissiveIntensity = on ? 1.2 : 0.2; });
   // the giant bust: looks at the lead ball, spins on big shots, shakes its head on a drain, shrinks to a pin in PINHEAD MODE
   let lead = null; for (const b of balls) if (!lead || b.y > lead.y) lead = b;
   if (BIG.head) {
