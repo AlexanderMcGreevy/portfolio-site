@@ -217,12 +217,14 @@ export function createApp({ bg = ['#3d3832', '#0e0c0a'], exposure = 0.85, env = 
   addEventListener('resize', resize); resize();
   const clock = new THREE.Clock();
   // adaptive resolution: if frames are slow, render fewer pixels; creep back up when there's headroom
-  let ema = 1 / 60, since = 0, good = 0;
+  // with hysteresis: if a step up is followed by a drop within a few seconds, that level becomes the ceiling, so the
+  // resolution doesn't flip-flop (every change reallocates the render targets, which is itself a hitch)
+  let ema = 1 / 60, since = 0, good = 0, cap = MAX_DPR, lastUp = -99, clockT = 0;
   const govern = dt => {
-    ema += (dt - ema) * 0.1; since += dt;
+    ema += (dt - ema) * 0.1; since += dt; clockT += dt;
     if (since < 1) return; since = 0;
-    if (ema > 1 / 48 && dpr > 0.6) { dpr = Math.max(0.6, dpr - 0.2); good = 0; renderer.setPixelRatio(dpr); resize(); }
-    else if (ema < 1 / 57 && dpr < MAX_DPR && ++good >= 3) { dpr = Math.min(MAX_DPR, dpr + 0.1); good = 0; renderer.setPixelRatio(dpr); resize(); }
+    if (ema > 1 / 48 && dpr > 0.6) { if (clockT - lastUp < 5) cap = Math.max(0.6, dpr - 0.1); dpr = Math.max(0.6, dpr - 0.2); good = 0; renderer.setPixelRatio(dpr); resize(); }
+    else if (ema < 1 / 57 && dpr < cap - 1e-6 && ++good >= 4) { dpr = Math.min(cap, dpr + 0.1); good = 0; lastUp = clockT; renderer.setPixelRatio(dpr); resize(); }
   };
   app.start = () => {
     scene.traverse(o => { if (o.isMesh && o.material?.userData?.patch) worldUV(o, o.material.userData.patch); });

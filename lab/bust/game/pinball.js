@@ -6,9 +6,11 @@
 import { THREE, createApp, loadBust, loadMiniBust, makeHead, stoneMat, Particles, sfx, toast, card, $, talker, OW, CUT, PLINTH } from './kit.js';
 import * as Board from './leaderboard.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const app = createApp({ exposure: 0.92, env: 0.32, fov: 44, bg: ['#2a1d40', '#07050c'], bloom: [0.48, 0.4, 1.6] });
 const { scene, camera } = app;
+{ const bl = app.bloom, set = bl.setSize.bind(bl); bl.setSize = (w, h) => set(Math.max(1, w / 2), Math.max(1, h / 2)); bl.setSize(innerWidth * app.renderer.getPixelRatio(), innerHeight * app.renderer.getPixelRatio()); }
 app.key.intensity = 1.5;
 
 const TW = 2.4, TL = 4.4, C = -0.14, LANE_X = 0.92, TOPR = 1.2, TOPY = TL - TOPR;
@@ -54,7 +56,7 @@ function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.w
 const wood = new THREE.MeshStandardMaterial({ color: 0x2a1640, roughness: 0.45, metalness: 0.2 }), chrome = new THREE.MeshStandardMaterial({ color: 0xb8c0ca, metalness: 1, roughness: 0.32 });
 const black = new THREE.MeshStandardMaterial({ color: 0x0b0b10, roughness: 0.5 }), gold = new THREE.MeshStandardMaterial({ color: 0xd4a640, metalness: 1, roughness: 0.3 });
 const whitePlastic = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.3 }), rubber = new THREE.MeshStandardMaterial({ color: 0xd81e3a, roughness: 0.6 });
-function box(w, h, d, x, y, z, m, parent = scene) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; }
+function box(w, h, d, x, y, z, m, parent = scene) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.receiveShadow = true; parent.add(o); return o; }
 const INK = '#1d1838', FONT = 'Impact, "Arial Black", sans-serif';
 
 // ======================= COMIC FACES =======================
@@ -325,6 +327,35 @@ for (const s of SEG) {
 // white posts with red rubber rings (instanced): at the sling corners and under every plastic corner
 const POSTS = [];
 for (const dx of [-0.3, 0, 0.3]) POSTS.push([C + dx, 3.5, 0.1], [C + dx, 3.78, 0.1]);
+// vertex clustering: merge every vertex in the same grid cell, drop collapsed triangles. The heads are tiny on screen,
+// so a few thousand triangles look the same as fifty thousand.
+function decimate(geo, cells = 44) {
+  const P = geo.attributes.position, UV = geo.attributes.uv; geo.computeBoundingBox(); const bb = geo.boundingBox, size = bb.getSize(new THREE.Vector3()), cs = Math.max(size.x, size.y, size.z) / cells;
+  const map = new Map(), remap = new Int32Array(P.count), pos = [], uv = [], cnt = [];
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), key = Math.floor((x - bb.min.x) / cs) + Math.floor((y - bb.min.y) / cs) * 4096 + Math.floor((z - bb.min.z) / cs) * 16777216;
+    let k = map.get(key); if (k === undefined) { k = cnt.length; map.set(key, k); pos.push(0, 0, 0); cnt.push(0); if (UV) uv.push(UV.getX(i), UV.getY(i)); }
+    pos[k * 3] += x; pos[k * 3 + 1] += y; pos[k * 3 + 2] += z; cnt[k]++; remap[i] = k;
+  }
+  for (let k = 0; k < cnt.length; k++) { pos[k * 3] /= cnt[k]; pos[k * 3 + 1] /= cnt[k]; pos[k * 3 + 2] /= cnt[k]; }
+  const src = geo.index.array, idx = [];
+  for (let t = 0; t < src.length; t += 3) { const a = remap[src[t]], b = remap[src[t + 1]], c = remap[src[t + 2]]; if (a !== b && b !== c && a !== c) idx.push(a, b, c); }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (UV) out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); out.setIndex(idx); out.computeVertexNormals(); return out;
+}
+// merge every static mesh that shares a plain material (chrome, gold, wood, plastic, rubber) into one mesh per
+// material: ~80 fewer draw calls per pass, which is most of the per-frame cost
+function mergeStatic(exclude) {
+  const plain = [chrome, gold, wood, black, whitePlastic, rubber], groups = new Map();
+  for (const o of [...scene.children]) {
+    if (!o.isMesh || o.isInstancedMesh || !o.visible || exclude.has(o) || !plain.includes(o.material)) continue;
+    o.updateMatrixWorld(true); let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    if (!g.attributes.normal) g.computeVertexNormals(); g.applyMatrix4(o.matrixWorld);
+    const key = o.material.uuid + (o.castShadow ? 's' : ''); if (!groups.has(key)) groups.set(key, { m: o.material, cast: o.castShadow, list: [] }); groups.get(key).list.push(g); scene.remove(o);
+  }
+  for (const { m, cast, list } of groups.values()) { const mesh = new THREE.Mesh(mergeGeometries(list), m); mesh.castShadow = cast; mesh.receiveShadow = true; scene.add(mesh); }
+  return groups.size;
+}
 function letterTex(ch, fg = '#fff') { return canvasTex(64, 64, g => { g.fillStyle = fg; g.font = `900 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 32, 35); }); }
 // drop targets: chunky yellow blocks with the letter printed on both faces
 TARGETS.forEach(t => { const face = new THREE.MeshStandardMaterial({ roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.12, map: canvasTex(128, 104, (g, w, h) => { g.fillStyle = '#ffd23f'; g.fillRect(0, 0, w, h); g.lineWidth = 8; g.strokeStyle = INK; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = INK; g.font = `900 78px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.ch, w / 2, h / 2 + 5); }) }); t.face = face; t.s.mesh.material = [face, face, LOOK.target, LOOK.target, LOOK.target, LOOK.target]; });
@@ -473,7 +504,7 @@ function buildBigBust(b) {
   const s = BIG.s, plinth = box(0.62, 0.1, 0.34, 0, 0.05, 0, stoneMat('carrara'), BIG.g);
   const sh = new THREE.Mesh(b.shoulders, stoneMat('carrara', { map: b.tex, caps: true })); sh.scale.setScalar(s); sh.position.y = 0.1 - (PLINTH.h - 0.004 - CUT) * s - CUT * s; BIG.g.add(sh);
   BIG.head = makeHead(b); BIG.head.material.color.setScalar(0.72); sh.material.color.setScalar(0.72); plinth.material.color.setScalar(0.72); BIG.head.scale.setScalar(s); BIG.head.rotation.order = 'YXZ'; BIG.head.position.set(b.com.x * s, 0.1 - CUT * s + b.com.y * s, b.com.z * s); BIG.g.add(BIG.head);
-  BIG.headY = BIG.head.position.y;
+  BIG.headY = BIG.head.position.y; BIG.head.castShadow = false;
   // find the nose tip on the scan (frontmost point on the midline), and place the mouth and eyes from it
   { const P = b.head.attributes.position.array; let nose = null; for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (Math.abs(x) < 0.03 && y > -0.08 && y < 0.06 && (!nose || z > nose.z)) nose = new THREE.Vector3(x, y, z); }
     BIG.mouth = nose.clone().add(new THREE.Vector3(0, -0.048, -0.012)); BIG.eyes = [-1, 1].map(s => nose.clone().add(new THREE.Vector3(s * 0.033, 0.038, -0.028))); }
@@ -903,7 +934,7 @@ app.onFrame((dt, t) => {
     if (b.eaten) { const e = b.eaten, k = Math.min(1, e.t / 0.5); b.mesh.position.lerpVectors(e.from, mouthPos(), k * k); b.mesh.position.y += Math.sin(k * Math.PI) * 0.3; b.mesh.scale.copy(headProto.scale).multiplyScalar(1 - k * 0.85); b.mesh.visible = k < 1; b.blob.visible = false; b.mesh.rotateY(dt * 20); continue; }
     const sp0 = Math.hypot(b.vx, b.vy); if ((sp0 > 4.5 || G.modeOn || G.multiball || b.inRamp) && Math.random() < 0.7) { if (G.modeOn || G.multiball) trailC.setHSL((app.t * 2 + Math.random() * 0.2) % 1, 1, 0.6).multiplyScalar(2.2); else trailC.setRGB(2.6, 1.8, 0.6); sparks.emit(b.mesh.position.clone(), new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.15, (Math.random() - 0.5) * 0.3), trailC, 0.013, 0.35, { grav: 0, drag: 3 }); }
     if (b.inRamp) { const p = RAMP.getPoint(Math.min(1, b.inRamp.t)); b.mesh.position.set(p.x, p.y + BR, p.z); b.mesh.rotateX(-dt * 14); b.blob.position.set(p.x, 0.007, p.z); b.blob.scale.setScalar(1 + p.y * 2); continue; }
-    b.mesh.position.copy(W3(b.x, b.y, BR)); b.blob.position.copy(W3(b.x, b.y, 0.007)); b.blob.scale.setScalar(1);
+    b.mesh.position.set(b.x, BR, -b.y); b.blob.position.set(b.x, 0.007, -b.y); b.blob.scale.setScalar(1);
     const sp = Math.hypot(b.vx, b.vy); if (sp > 0.01) { q.setFromAxisAngle(axis.set(-b.vy, 0, -b.vx).normalize(), sp * dt / BR); b.mesh.quaternion.premultiply(q); }
   }
   for (const f of flips) { f.g.rotation.y = f.side < 0 ? f.a : Math.PI - f.a; f.glow = Math.max(0, f.glow - dt * 4); f.mat.emissiveIntensity = f.glow * 0.9 + (G.modeOn ? 0.25 + 0.2 * Math.sin(app.t * 12) : 0); }
@@ -952,7 +983,7 @@ app.onFrame((dt, t) => {
 
 loadBust().then(b => {
   let far = 0; const Pp = b.head.attributes.position.array; for (const i of b.head.index.array) far = Math.max(far, Math.hypot(Pp[i * 3], Pp[i * 3 + 1], Pp[i * 3 + 2]));
-  headProto = makeHead(b); headProto.scale.setScalar(BR / far * 1.04);
+  headProto = makeHead(b); headProto.geometry = decimate(b.head); headProto.scale.setScalar(BR / far * 1.04);
   // other stones for multiball heads (and gold for PINHEAD MODE): the same carved head, re-dressed
   VARIANTS = [['GOLD', 0xffc94a, 1, 0.28], ['NERO', 0x46414e, 0, 0.22], ['JADE', 0x6fdba6, 0, 0.3], ['ROSE QUARTZ', 0xff9ac8, 0, 0.25], ['ICE', 0xc4ecff, 0.1, 0.05], ['CHROME', 0xe6ecf2, 1, 0.12]].map(([name, col, metal, rough]) => {
     const m = headProto.material.clone(); m.onBeforeCompile = headProto.material.onBeforeCompile; m.color = new THREE.Color(col); m.metalness = metal; m.roughness = rough; if (name === 'ICE') { m.transparent = true; m.opacity = 0.82; } return { name, m };
@@ -960,7 +991,7 @@ loadBust().then(b => {
   // a dark ink outline, so the white head reads against the bright table (same ink as the comic art)
   { const m = new THREE.MeshBasicMaterial({ color: 0x14102a, side: THREE.BackSide });
     m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(normal) * 0.016;'); };
-    const ol = new THREE.Mesh(b.head, m); ol.castShadow = false; headProto.add(ol); }
+    const ol = new THREE.Mesh(headProto.geometry, m); ol.castShadow = false; headProto.add(ol); }
   // paint everything that uses the comic faces
   const F = faceMaker(b);
   const art = canvasTex(TEXW, TEXH, g => paintTable(g, F)); table.material.map = art; table.material.emissiveMap = art; table.material.needsUpdate = true;
@@ -970,6 +1001,7 @@ loadBust().then(b => {
   Board.top('pinball', 3).then(l => { G.board = l; }).catch(() => { });
   buildPlastics(F); F.done();
   buildBigBust(b);
+  mergeStatic(new Set([plunger, spring, ...bumpParts.map(p => p.ring)]));
   chat = talker(app, () => (balls[0]?.mesh.position || W3(0, 1)).clone());
   cameraGoal(0, 1.6); camera.position.copy(camGoal); look.copy(lookGoal);
   $('msg')?.remove();
