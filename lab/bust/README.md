@@ -25,7 +25,9 @@ What happens after the head falls off. These are thirteen comedic mockups. The f
 - `whack.html` **Whack-a-Head**: bonk the little plaster heads popping out of a lawn, not the gnome. Thirty seconds.
 - `stack.html` **Plinth Stack**: drop sliding marble slabs to build the head a new plinth; overhang is sliced off.
 - `plinko.html` **HEAD·INKO**: a pachinko-style cabinet. Launch rail, pins, windmills, bumpers, tulips, a reel screen with REACH and FEVER, chasing bulbs, neon and bloom. The narrow edge slots win A BODY.
-- `pinball.html` **Head Pinball**: the head is the ball, tiny busts are the bumpers, light H-E-A-D. Hand-rolled 2D physics.
+- `pinball.html` **HEAD PINBALL**: a full machine. Cabinet, backglass, dot-matrix display, toppers, inserts, flashers, bloom; spinner orbit, ramp, N-O-S-E drop targets, lock scoop and multiball (several heads at once). Hand-rolled 2D physics. Arcade initials + top 10 at game over.
+
+`game/leaderboard.js` stores scores in this browser. To make the board global, point it at a scores API (`window.BUST_SCORES_URL` or `?scores=<url>`): `GET <url>?game=<id>` returns `[{name, score, at}]` best first, `POST <url>` takes `{game, name, score}`.
 - `fling.html` **Fling It**: throw the head around a china shop for 45 seconds and run up the bill (cannon-es).
 - `sisyphus.html` **Sisyphus**: a guy pushes a 2 m marble head up a narrowing ridge; hold to push, steer to keep it balanced (an unstable balance with wind). Reach the temple and more hill appears.
 
