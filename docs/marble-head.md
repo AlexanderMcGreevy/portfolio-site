@@ -15,3 +15,7 @@ Open questions: which break looks better, what the game actually is once it star
 ## New direction: chisel me out (Dec 2026)
 
 Start from a sealed block instead of a finished bust. Each click chisels it away to reveal the scanned head. On the last strike, or on a click on the head (still to decide), the head snaps off at the neck and falls, and that starts the game. Mockups are in `lab/bust/` with ten materials and effects (Carrara, Nero, granite, sandstone, plaster, ice, gold in rock, obsidian/magic, voxels, blueprint), both endings, an option to leave a rough base, and a choice of strike count. See `lab/bust/README.md`.
+
+## Idea: fall through into the arcade (Dec 2026, not built yet)
+
+After the head is chiselled out and knocked off, it hits the floor and cracks spread across it. Then the floor gives way, and the head drops through into an arcade on the floor below. The arcade is the game hub. For now it has three machines: **bowling**, **plinko** and **pinball** (PINHEAD). Pinball comes first; get it really good before building the arcade.
