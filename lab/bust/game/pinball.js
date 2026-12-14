@@ -360,13 +360,6 @@ let rampNeon;
   rampNeon = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(RAMP.getPoints(80).map(p => p.clone().add(new THREE.Vector3(0, -0.04, 0)))), 80, 0.01, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 2.4, 2.8), toneMapped: false })); scene.add(rampNeon);
   for (const t of [0.12, 0.3, 0.5, 0.7, 0.85]) { const p = RAMP.getPoint(t); if (p.y < 0.12) continue; const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, p.y), chrome); post.position.set(p.x, p.y / 2, p.z); scene.add(post); }
 }
-// a lit sign over the ramp mouth that says what the ramp will do next
-const rampSign = { tex: {}, mesh: null };
-for (const [k, txt, col] of [['ramp', 'RAMP', '#ff9a2a'], ['eat', 'EAT ME', '#ff5ad0'], ['jump', 'JUMP!', '#5ae8ff']]) rampSign.tex[k] = canvasTex(256, 112, (g, w, h) => { g.fillStyle = '#140c24'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 18); g.fill(); g.lineWidth = 6; g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = 14; g.stroke(); g.font = `900 62px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(txt, w / 2, h / 2 + 4); g.shadowBlur = 0; g.lineWidth = 2; g.strokeStyle = col; g.strokeText(txt, w / 2, h / 2 + 4); });
-{
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.13), new THREE.MeshBasicMaterial({ map: rampSign.tex.ramp, toneMapped: false, transparent: true })); m.position.copy(W3(0.62, 2.8, 0.34)); m.rotation.x = -0.25; scene.add(m); rampSign.mesh = m;
-  for (const dx of [-0.12, 0.12]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.3, 6), chrome); p.position.copy(W3(0.62 + dx, 2.81, 0.15)); scene.add(p); }
-}
 const flashEl = Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;pointer-events:none;z-index:4;mix-blend-mode:screen;opacity:0' }); document.body.append(flashEl);
 let flashA = 0; const flashScreen = (col, a = 0.35) => { flashEl.style.background = col; flashA = Math.max(flashA, a); };
 
@@ -828,7 +821,6 @@ function lights(t, dt) {
     if (wild) { tc.setHSL((t * 0.8 + i * 0.13) % 1, 1, 0.55); k = 0.25 + 0.25 * Math.sin(t * 14 + i); }
     if (kind === 'out') k *= 0.1; z.m.material.color.copy(tc).multiplyScalar(k);
   });
-  { const key = G.feedLit ? 'eat' : G.jumpLit ? 'jump' : 'ramp'; if (rampSign.mesh.material.map !== rampSign.tex[key]) { rampSign.mesh.material.map = rampSign.tex[key]; rampSign.mesh.material.needsUpdate = true; } rampSign.mesh.material.color.setScalar((key === 'ramp' ? (G.comboT > 0 ? (fast ? 1.8 : 0.9) : 1.05) : (fast ? 2 : 0.8)) * Math.max(0.15, gi)); }
   flashA *= Math.exp(-dt * 7); flashEl.style.opacity = flashA.toFixed(3);
   if (BIG.halo) BIG.halo.material.color.setRGB(0.4, 0.3, 0.15).multiplyScalar(wild ? 1.4 + Math.sin(t * 12) * 0.4 : gi);
 }
