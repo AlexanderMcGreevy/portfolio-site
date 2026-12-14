@@ -1,6 +1,7 @@
 // Shared kit for the bust game mockups: the Carrara head (fresh off the plinth), museum materials,
 // cannon-es physics helpers, dust, sound and a few HUD bits. Floor is y = 0, metres.
 import * as THREE from 'three';
+import { loadCarraraSatin } from '../carrara.js';
 import * as CANNON from 'cannon-es';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -151,6 +152,7 @@ export function stoneMat(kind, { space = 'object', map = null, caps = false, emi
   const S = STONES[kind] || {}, P = PLAIN[kind];
   const m = new THREE.MeshStandardMaterial({ color: P ? P.color : 0xffffff, roughness: P ? P.rough : (S.rough ?? 0.4), metalness: P ? (P.metal ?? 0) : (S.metal ?? 0), side: caps ? THREE.DoubleSide : THREE.FrontSide });
   if (!P) m.map = map || bakeStone(kind);
+  if (map?.name === 'CarraraSatin') m.roughness = 0.36;
   if (emissive) { m.emissive = new THREE.Color(emissive); m.emissiveIntensity = 0.6; }
   if (caps) m.onBeforeCompile = CAPS;
   if (space === 'world' && !P) m.userData.patch = kind === 'tiles' ? 2.4 : PATCH;
@@ -280,8 +282,9 @@ function crop(geo, test) {
 }
 // head: geometry centred on its centre of mass; shoulders: in plinth space (plinth top at PLINTH.h)
 export async function loadBust(url = '../model/bust.glb') {
-  const { geo, map } = bake(await loadGltf(url));
-  const tex = bakeUV(geo, 'carrara', map, 0.7);
+  const [root, satin] = await Promise.all([loadGltf(url), loadCarraraSatin(url)]);
+  const { geo, map } = bake(root);
+  const tex = satin ?? bakeUV(geo, 'carrara', map, 0.7);
   const head = crop(geo, (x, y) => y > NECK);
   const shoulders = crop(geo, (x, y) => y <= NECK && inBust(x, y));
   // centre of mass of the head's vertices that are actually used

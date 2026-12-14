@@ -1,6 +1,7 @@
 // Chisel: the scan of me is hidden in a block of stone. Each click carves some away; at the end the head breaks off.
 // URL: ?v=<variant>&n=<strikes>&end=last|click&base=0|1&sound=0|1&neck=<m>&res=<grid>&auto=<strikes>&model=<glb>&bare
 import * as THREE from 'three';
+import { loadCarraraSatin } from '../lab/bust/carrara.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -128,12 +129,14 @@ const STONES = {
 
 let matSeq = 0;
 // space: 'object' (pattern rides with the mesh), 'world' (block: continuous with the bust at rest), 'voxel' (one colour per instance)
-function stoneMat(kind, { space = 'object', clip = null, map = null, detail = 0, caps = false, flat = false, scale = 1 } = {}) {
+function stoneMat(kind, { space = 'object', clip = null, map = null, satin = null, detail = 0, caps = false, flat = false, scale = 1 } = {}) {
   const S = STONES[kind];
   const m = new THREE.MeshPhysicalMaterial({
     color: 0xffffff, roughness: S.rough ?? 0.4, metalness: S.metal ?? 0, clearcoat: S.coat ?? 0, clearcoatRoughness: 0.3,
     side: THREE.DoubleSide, clippingPlanes: clip, clipShadows: !!clip, flatShading: flat,
   });
+  // Satin already contains the veins and shading. Keep the original clipping and cut faces.
+  if (satin) { m.map = satin; m.roughness = 0.36; m.clearcoat = 0.12; }
   const key = 'chisel-' + kind + '-' + (matSeq++);
   m.customProgramCacheKey = () => key;
   m.userData.uTime = { value: 0 };
@@ -164,7 +167,8 @@ function stoneMat(kind, { space = 'object', clip = null, map = null, detail = 0,
         uniform sampler2D uPhoto; uniform float uDetail;
         ${NOISE}
         ${S.glsl}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
+      .replace('#include <color_fragment>', satin ? `#include <color_fragment>
+        gRough = roughness;` : `#include <color_fragment>
         gRough = roughness; diffuseColor.rgb = stone(vO*uScale, gRough);
         #ifdef HAS_PUV
         if(uDetail>0.0 && gl_FrontFacing){
@@ -463,8 +467,11 @@ async function prepBlock() {
   dropBlock();
 }
 async function setup() {
-  const gltf = await new Promise((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(MODEL, g => res(g.scene), undefined, rej));
-  const { geo, map } = bakedGeo(gltf);
+  const [gltf, satin] = await Promise.all([
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(MODEL),
+    VN === 'carrara' ? loadCarraraSatin(MODEL) : null,
+  ]);
+  const { geo, map } = bakedGeo(gltf.scene);
 
   // bust bounds and head centre
   const P = geo.attributes.position.array;
@@ -516,7 +523,7 @@ async function setup() {
 
   // the bust (whole until it breaks), plus the two halves it breaks into
   const DETAIL = +(Q.get('detail') ?? 0.7);
-  const headMatOpts = { map, detail: VAR.head === 'holo' ? 0 : VAR.head === 'gold' ? DETAIL * 0.7 : DETAIL, caps: true };
+  const headMatOpts = { satin, map: satin ? null : map, detail: VAR.head === 'holo' ? 0 : VAR.head === 'gold' ? DETAIL * 0.7 : DETAIL, caps: true };
   bust = new THREE.Mesh(geo, stoneMat(VAR.head, { ...headMatOpts, clip: bustPlanes }));
   shoulders = new THREE.Mesh(geo, stoneMat(VAR.head, { ...headMatOpts, clip: shoulderPlanes }));
   headMesh = new THREE.Mesh(geo, stoneMat(VAR.head, { ...headMatOpts, clip: [headPlane] }));
