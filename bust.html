@@ -44,9 +44,6 @@ h1 .small{font-size:.42em;letter-spacing:.24em;font-weight:800;margin-left:.1em}
 @media (max-aspect-ratio:11/10){
   #ph{left:50%;bottom:6vh}
   html,body{background-image:radial-gradient(80% 60% at 50% 62%,#3d3832,#0e0c0a 75%)}#intro .label{border-left:0;padding-left:0}}
-#tally{display:flex;gap:4px;margin-bottom:10px;opacity:0;animation:in 1s .8s forwards}
-#tally i{display:block;width:5px;height:16px;background:var(--ink);opacity:.18;transition:opacity .2s,background .2s}
-#tally i.on{opacity:.9;background:var(--gold)}
 #hint{min-height:1.5em;color:var(--gold);letter-spacing:.06em;transition:opacity .4s}
 @keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 body.fallen #intro{opacity:0;transform:translate(-30px,-50%)}
@@ -72,16 +69,16 @@ body.arcade #arc{opacity:1;pointer-events:auto}
 @media (max-aspect-ratio:11/10){
   #intro{left:0;right:0;top:9vh;transform:none;width:auto;text-align:center;padding:0 18px}
   #intro p{margin:0 auto 14px}
-  #tally{justify-content:center}
   body.fallen #intro{transform:translateY(-20px)}
   h1{font-size:clamp(40px,11vw,84px)}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.eyebrow,h1,#intro p,#tally{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.eyebrow,h1,#intro p{opacity:1}}
 </style>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
 }}
 </script>
 </head>
@@ -92,7 +89,6 @@ body.arcade #arc{opacity:1;pointer-events:auto}
   <div class="eyebrow">Alexander McGreevy</div>
   <h1 id="title"><span>Head?</span></h1>
   <p class="label"><i>Self-portrait (unfinished)</i><br>Carrara marble, 2026<br>Please touch.</p>
-  <div id="tally"></div>
   <div id="hint"></div>
 </section>
 <div id="arc">

@@ -1,12 +1,11 @@
 // Chisel: the scan of me is hidden in a block of stone. Each click carves some away; at the end the head breaks off.
-// URL: ?v=<variant>&n=<strikes>&end=last|click&base=0|1&sound=0|1&neck=<m>&res=<grid>&auto=<strikes>&model=<glb>&bare
 import * as THREE from 'three';
 import { loadCarraraSatin } from '../lab/bust/carrara.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
+import { fractureBlock } from './fracture.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -17,9 +16,7 @@ const Q = new URLSearchParams(location.search);
 const MODEL = Q.get('model') || 'lab/bust/model/bust.glb'; // bust-only crop of the full-res scan (body-scan/work/bust.py)
 const CUT = 1.30;                       // bust cut height (same as the Scan FX lab)
 const NECK = +(Q.get('neck') ?? 1.50);  // where the head breaks off
-const RES = +(Q.get('res') ?? 88);      // carving grid resolution (cells per side)
 const STRIKES = Math.max(3, +(Q.get('n') ?? 9));
-const END = 'click'; // the last strike finishes the statue; one more click knocks the head off
 const START_IN_ARCADE = location.hash.startsWith('#arcade'), FROM_GAME = location.hash.split('-')[1] || null; // #arcade-pinball: back from that machine
 let soundOn = Q.get('sound') !== '0';
 const $ = id => document.getElementById(id);
@@ -240,16 +237,6 @@ function plaqueTex(brass) {
 
 // value noise for the carving field (JS side)
 // integer hash on the lattice (much cheaper than a sin hash; this runs millions of times while the block is built)
-function hh(x, y, z) { let h = (x * 374761393 + y * 668265263 + z * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
-function vnoise(x, y, z) {
-  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
-  let xf = x - xi, yf = y - yi, zf = z - zi;
-  xf = xf * xf * (3 - 2 * xf); yf = yf * yf * (3 - 2 * yf); zf = zf * zf * (3 - 2 * zf);
-  const a = lerp(hh(xi, yi, zi), hh(xi + 1, yi, zi), xf), b = lerp(hh(xi, yi + 1, zi), hh(xi + 1, yi + 1, zi), xf);
-  const c = lerp(hh(xi, yi, zi + 1), hh(xi + 1, yi, zi + 1), xf), d = lerp(hh(xi, yi + 1, zi + 1), hh(xi + 1, yi + 1, zi + 1), xf);
-  return lerp(lerp(a, b, yf), lerp(c, d, yf), zf);
-}
-
 // ---------- bust clipping (same planes as Scan FX) ----------
 const SHOULDER = { a: 1.25, xr: 0.13, xl: -0.13 };
 function plane(nx, ny, nz, c) { const p = new THREE.Plane(new THREE.Vector3(nx, ny, nz), c); const l = p.normal.length(); p.normal.divideScalar(l); p.constant /= l; return p; }
@@ -426,9 +413,7 @@ let FLOOR = CUT - 0.257;
 const PLINTH = { w: 0.44, d: 0.34, top: CUT + 0.004 };
 const BOX = { cx: 0, cz: 0, hx: 0.2, hz: 0.15, y0: CUT, y1: 1.85 };
 const BASE_H = 0.07;
-let N, N2, N3, half, S, C, gx, gy, gz, cell;
-let D, BOXF, T, F, PREV, NZ, BASEF, Dmax = 0.3;
-let mc = null, vox = null, chips, dust, sparks, bust, shoulders, headG, headMesh, controls;
+let quarry, block, foot, chips, dust, sparks, bust, shoulders, headG, headMesh, controls;
 let state = 'loading', strikes = 0, shake = 0, comHead, bustCenter;
 const fall = {};
 let BLOOM = null, beatT = 0, beatN = 0, floorMat, floorMesh, Y_ARC = -4, ARC = null; const GL = { list: [] };
@@ -436,34 +421,29 @@ const LAY = { k: 1 }; // 1: statue beside (or under) the title, 0: centred
 const CR = { t: 0, c: null, lines: null, decal: null, ctx: null, tex: null, hole: null, shards: [] };
 
 // ---------- setup ----------
-const step = t => new Promise(r => { if (msg) msg.textContent = t; setTimeout(r, 30); }); // a beat for the caption to paint (setTimeout, so a background tab doesn't stall)
-let GEO = null;
-// yield to the browser between slices: a MessageChannel task (timers get throttled to ~1/s in background tabs, which would stall the prep)
-const YC = new MessageChannel(), yq = []; YC.port1.onmessage = () => yq.shift()?.();
-const pause = () => new Promise(r => { yq.push(r); YC.port2.postMessage(0); });
-let lastYield = 0; async function breathe() { if (performance.now() - lastYield > 12) { await pause(); lastYield = performance.now(); } } // let a frame through
 function buildArc() { if (!ARC) ARC = buildArcade(THREE, scene, Y_ARC, { games: ['bowl', 'pinball', 'plinko'], sound: (k, p) => { if (ac && (state === 'arcade' || state === 'going')) sfx(k, p); } }); }
-// the heavy part: measure the face and rough out the block, in slices so the gallery keeps running; then drop the block in
-async function prepBlock() {
-  if (msg) msg.textContent = 'quarrying the marble…';
-  await buildDistance(GEO); await pause();
-  buildArc(); await pause();
-  await buildFields();
-  // the block (made once the fields exist)
-  if (VAR.render === 'voxel') {
-    const cap = Math.ceil(N / 2) ** 3;
-    vox = new THREE.InstancedMesh(new THREE.BoxGeometry(cell * 2 * 0.985, cell * 2 * 0.985, cell * 2 * 0.985), blockMat(), cap);
-    vox.castShadow = vox.receiveShadow = true; vox.frustumCulled = false;
-    scene.add(vox);
-  } else {
-    mc = new MarchingCubes(N, blockMat(), false, false, 400000);
-    mc.isolation = 0; mc.position.copy(C); mc.scale.setScalar(S / 2);
-    mc.castShadow = VAR.render !== 'wire'; mc.receiveShadow = true; mc.frustumCulled = false;
-    if (VAR.render === 'wire') mc.add(new THREE.Mesh(mc.geometry, new THREE.MeshBasicMaterial({ color: 0x2b7fd0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })));
-    scene.add(mc);
+function prepBlock() {
+  const bottom = CUT + (BASE ? BASE_H : 0);
+  const surface = [], positions = bust.geometry.attributes.position;
+  for (let i = 0; i < positions.count; i += 12) {
+    const p = new THREE.Vector3().fromBufferAttribute(positions, i);
+    if (inBust(p.x, p.y, p.z)) surface.push(p);
   }
-  remesh();
-
+  quarry = fractureBlock({
+    bounds: BOX, bottom, plinth: PLINTH, floor: FLOOR, surface,
+    material: blockMat(), onBreak: splinter, onLand: clatter, onCrumble: crumble,
+  });
+  block = new THREE.Group();
+  block.add(quarry.mesh);
+  if (BASE) {
+    foot = new THREE.Mesh(new THREE.BoxGeometry(2*BOX.hx, BASE_H, 2*BOX.hz), blockMat());
+    foot.position.set(BOX.cx, CUT + BASE_H/2, BOX.cz);
+    foot.castShadow = foot.receiveShadow = true;
+    block.add(foot);
+  }
+  scene.add(block);
+  buildArc();
+  ARC.group.visible = false;
   dropBlock();
 }
 async function setup() {
@@ -488,16 +468,6 @@ async function setup() {
   BOX.hx = (bb.max.x - bb.min.x) / 2 + m; BOX.hz = (bb.max.z - bb.min.z) / 2 + m;
   BOX.y0 = CUT; BOX.y1 = bb.max.y + 0.035;
   PLINTH.w = Math.max(0.44, BOX.hx * 2 + 0.05); PLINTH.d = Math.max(0.34, BOX.hz * 2 + 0.05);
-
-  // carving grid: a cube of N^3 cells around the block
-  N = RES; N2 = N * N; N3 = N2 * N; half = N / 2;
-  S = Math.max(BOX.hx * 2, BOX.y1 - BOX.y0, BOX.hz * 2) * (N / (N - 7));
-  C = new THREE.Vector3(BOX.cx, (BOX.y0 + BOX.y1) / 2, BOX.cz);
-  cell = S / N;
-  gx = new Float32Array(N); gy = new Float32Array(N); gz = new Float32Array(N);
-  for (let i = 0; i < N; i++) { const f = (i - half) / half * S / 2; gx[i] = C.x + f; gy[i] = C.y + f; gz[i] = C.z + f; }
-
-  GEO = geo;
 
   // scene
   scene.background = bgGradient(VAR.bg[0], VAR.bg[1]);
@@ -575,101 +545,6 @@ function bakedGeo(root) {
   return { geo, map: mesh.material.map };
 }
 
-// unsigned distance from every grid cell to the bust surface (sampled), via a two-pass vector propagation
-async function buildDistance(geo) {
-  const P = geo.attributes.position.array, I = geo.index.array;
-  const nt = I.length / 3;
-  const tris = [], area = [];
-  let tot = 0;
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-  for (let t = 0; t < nt; t++) {
-    a.fromArray(P, I[t * 3] * 3); b.fromArray(P, I[t * 3 + 1] * 3); c.fromArray(P, I[t * 3 + 2] * 3);
-    const cx = (a.x + b.x + c.x) / 3, cy = (a.y + b.y + c.y) / 3, cz = (a.z + b.z + c.z) / 3;
-    if (!inBust(cx, cy, cz)) continue;
-    tot += b.sub(a).cross(c.sub(a)).length() / 2; tris.push(t); area.push(tot);
-  }
-  const ns = 90000, seeds = new Float32Array(ns * 3);
-  for (let i = 0; i < ns; i++) {
-    const r = rnd() * tot; let lo = 0, hi = tris.length - 1;
-    while (lo < hi) { const mI = (lo + hi) >> 1; if (area[mI] < r) lo = mI + 1; else hi = mI; }
-    const t = tris[lo]; let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const w = 1 - u - v;
-    for (let k = 0; k < 3; k++) seeds[i * 3 + k] = P[I[t * 3] * 3 + k] * w + P[I[t * 3 + 1] * 3 + k] * u + P[I[t * 3 + 2] * 3 + k] * v;
-  }
-  const near = new Int32Array(N3).fill(-1), d2 = new Float32Array(N3).fill(1e9);
-  const toI = (v, o) => Math.round((v - o) / (S / 2) * half + half);
-  for (let s = 0; s < ns; s++) {
-    const x = seeds[s * 3], y = seeds[s * 3 + 1], z = seeds[s * 3 + 2];
-    const ix = toI(x, C.x), iy = toI(y, C.y), iz = toI(z, C.z);
-    if (ix < 0 || iy < 0 || iz < 0 || ix >= N || iy >= N || iz >= N) continue;
-    const q = ix + iy * N + iz * N2;
-    const dd = (gx[ix] - x) ** 2 + (gy[iy] - y) ** 2 + (gz[iz] - z) ** 2;
-    if (dd < d2[q]) { d2[q] = dd; near[q] = s; }
-  }
-  const fwd = [[-1, 0, 0], [0, -1, 0], [0, 0, -1], [-1, -1, 0], [1, -1, 0], [-1, 0, -1], [1, 0, -1], [0, -1, -1], [0, 1, -1], [-1, -1, -1], [1, -1, -1], [-1, 1, -1], [1, 1, -1]];
-  const SX = new Float32Array(ns), SY = new Float32Array(ns), SZ = new Float32Array(ns); for (let i = 0; i < ns; i++) { SX[i] = seeds[i * 3]; SY[i] = seeds[i * 3 + 1]; SZ[i] = seeds[i * 3 + 2]; }
-  const pass = async sign => {
-    const OX = new Int32Array(13), OY = new Int32Array(13), OZ = new Int32Array(13), OD = new Int32Array(13);
-    fwd.forEach(([dx, dy, dz], k) => { OX[k] = dx * sign; OY[k] = dy * sign; OZ[k] = dz * sign; OD[k] = OX[k] + OY[k] * N + OZ[k] * N2; });
-    for (let zz = 0; zz < N; zz++) {
-      await breathe();
-      const z = sign > 0 ? zz : N - 1 - zz, pz = gz[z];
-      for (let yy = 0; yy < N; yy++) {
-        const y = sign > 0 ? yy : N - 1 - yy, py = gy[y];
-        for (let xx = 0; xx < N; xx++) {
-          const x = sign > 0 ? xx : N - 1 - xx, px = gx[x], q = x + y * N + z * N2;
-          let best = d2[q], bs = near[q];
-          for (let k = 0; k < 13; k++) {
-            const nx = x + OX[k], ny = y + OY[k], nz = z + OZ[k];
-            if (nx < 0 || ny < 0 || nz < 0 || nx >= N || ny >= N || nz >= N) continue;
-            const s = near[q + OD[k]];
-            if (s < 0 || s === bs) continue;
-            const ex = px - SX[s], ey = py - SY[s], ez = pz - SZ[s], dd = ex * ex + ey * ey + ez * ez;
-            if (dd < best) { best = dd; bs = s; }
-          }
-          d2[q] = best; near[q] = bs;
-        }
-      }
-    }
-  };
-  await pass(1); await pass(-1);
-  D = new Float32Array(N3);
-  for (let q = 0; q < N3; q++) D[q] = Math.sqrt(d2[q]);
-}
-
-async function buildFields() {
-  BOXF = new Float32Array(N3); T = new Float32Array(N3).fill(10); F = new Float32Array(N3); PREV = new Float32Array(N3);
-  NZ = new Float32Array(N3); BASEF = new Float32Array(N3).fill(-1);
-  const baseN = new Float32Array(N2); if (BASE) for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) baseN[x + z * N] = CUT + BASE_H + (vnoise(gx[x] * 18, 3, gz[z] * 18) - 0.5) * 0.03;
-  for (let z = 0; z < N; z++) { await breathe(); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const q = x + y * N + z * N2, px = gx[x], py = gy[y], pz = gz[z];
-    let sides = Math.min(BOX.hx - Math.abs(px - BOX.cx), BOX.hz - Math.abs(pz - BOX.cz), BOX.y1 - py);
-    if (Math.abs(sides) < 0.006) sides += (vnoise(px * 70, py * 70, pz * 70) - 0.5) * 0.003 + (vnoise(px * 9, py * 9, pz * 9) - 0.5) * 0.004; // quarried faces, not machined
-    BOXF[q] = Math.min(sides, py - BOX.y0);
-    NZ[q] = vnoise(px * 22 + 5, py * 22, pz * 22);
-    if (BASE) BASEF[q] = Math.min(BOXF[q], baseN[x + z * N] - py);
-    if (BOXF[q] > 0 && D[q] > Dmax) Dmax = D[q];
-  } }
-  recompute();
-}
-function recompute() {
-  for (let q = 0; q < N3; q++) F[q] = Math.max(Math.min(BOXF[q], T[q] - D[q]), BASEF[q]);
-}
-function remesh() {
-  if (mc) {
-    mc.field.set(F); mc.normal_cache.fill(0); mc.update();
-  } else if (vox) {
-    const o = new THREE.Object3D(); let n = 0;
-    const solid = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < N && y < N && z < N && F[x + y * N + z * N2] > 0;
-    for (let z = 1; z < N - 1; z += 2) for (let y = 1; y < N - 1; y += 2) for (let x = 1; x < N - 1; x += 2) {
-      if (!solid(x, y, z)) continue;
-      if (solid(x + 2, y, z) && solid(x - 2, y, z) && solid(x, y + 2, z) && solid(x, y - 2, z) && solid(x, y, z + 2) && solid(x, y, z - 2)) continue;
-      o.position.set(gx[x] + cell / 2, gy[y] + cell / 2, gz[z] + cell / 2); o.updateMatrix();
-      vox.setMatrixAt(n++, o.matrix);
-    }
-    vox.count = n; vox.instanceMatrix.needsUpdate = true;
-  }
-}
-
 function makePlinth() {
   const g = new THREE.Group();
   const wire = VAR.plinth === 'wire';
@@ -710,6 +585,10 @@ function frameCamera() {
   const halfH = (y1 - y0) / 2 * (wide ? 1.32 : 1.6), halfW = 0.42;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   homeDist = Math.max(halfH / t, halfW / (t * (wide ? asp * 0.52 : asp)));
+  // Portrait screens frame the marble from further away. Keep the fog
+  // behind the sculpture at that distance as well.
+  scene.fog.near = Math.max(1.9, homeDist+.34);
+  scene.fog.far = scene.fog.near + 2.7;
   controls.target.copy(homeTarget);
   camera.position.set(0, homeTarget.y + homeDist * 0.12, homeDist);
   controls.update();
@@ -720,96 +599,90 @@ function resize(e) {
   if (composer) composer.setSize(w, h);
   const px = h * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   if (dust) { dust.uScale.value = px; sparks.uScale.value = px; }
-  if (state === 'carving' && e !== 'dpr') frameCamera(); // a resolution change keeps your view
+  if (['carving','revealed','dropping-in'].includes(state) && e !== 'dpr') frameCamera(); // a resolution change keeps your view
 }
 
 // ---------- picking ----------
 const ray = new THREE.Raycaster();
-function sampleF(p) {
-  const ix = Math.round((p.x - C.x) / (S / 2) * half + half), iy = Math.round((p.y - C.y) / (S / 2) * half + half), iz = Math.round((p.z - C.z) / (S / 2) * half + half);
-  if (ix < 0 || iy < 0 || iz < 0 || ix >= N || iy >= N || iz >= N) return -1;
-  return F[ix + iy * N + iz * N2];
-}
-function sampleD(p) {
-  const ix = Math.round((p.x - C.x) / (S / 2) * half + half), iy = Math.round((p.y - C.y) / (S / 2) * half + half), iz = Math.round((p.z - C.z) / (S / 2) * half + half);
-  if (ix < 0 || iy < 0 || iz < 0 || ix >= N || iy >= N || iz >= N) return 0;
-  return D[ix + iy * N + iz * N2];
-}
 function pick(ndc) {
   ray.setFromCamera(ndc, camera);
-  const o = ray.ray.origin, d = ray.ray.direction;
-  // march the carving field
-  let blockT = Infinity;
-  const box = new THREE.Box3(new THREE.Vector3(C.x - S / 2, C.y - S / 2, C.z - S / 2), new THREE.Vector3(C.x + S / 2, C.y + S / 2, C.z + S / 2));
-  const enter = new THREE.Vector3();
-  if (ray.ray.intersectBox(box, enter)) {
-    const t0 = enter.distanceTo(o), step = cell * 0.5, p = new THREE.Vector3();
-    for (let t = t0; t < t0 + S * 1.8; t += step) {
-      p.copy(d).multiplyScalar(t).add(o);
-      if (sampleF(p) > 0) { blockT = t; break; }
-    }
-  }
-  // the carved figure itself
-  const hit = ray.intersectObject(bust, false).find(h => inBust(h.point.x, h.point.y, h.point.z));
-  const bustT = hit ? hit.distance : Infinity;
-  if (blockT === Infinity && bustT === Infinity) return null;
-  if (blockT <= bustT) return { p: d.clone().multiplyScalar(blockT).add(o), block: true };
-  return { p: hit.point.clone(), block: false, bust: true };
+  const stone = quarry.pick(ray);
+  const portrait = ray.intersectObject(bust, false).find(h => inBust(h.point.x, h.point.y, h.point.z));
+  if (stone && (!portrait || stone.distance < portrait.distance)) return stone;
+  if (portrait) return { point: portrait.point, bust: true };
+  return foot && ray.intersectObject(foot, false)[0];
 }
 
 // ---------- carving ----------
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 const DUST = new THREE.Color(VAR.dust || '#ffffff'), SPARK = new THREE.Color(VAR.sparks || '#ffffff');
-function strike(hit) {
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let revealDelay = 0;
+function strike({ point, piece }) {
+  const remaining = quarry.strike(point, piece, STRIKES - strikes);
   strikes++;
-  const k = strikes / STRIKES, last = strikes >= STRIKES;
-  PREV.set(F);
-  if (last) T.fill(-1);
-  else {
-    const rho = lerp(0.12, 0.05, k), keep = lerp(0.5, 0.3, k), dh = sampleD(hit);
-    const seed = rnd() * 50;
-    const r = Math.ceil(rho * 1.5 / cell);
-    const cx = Math.round((hit.x - C.x) / (S / 2) * half + half), cy = Math.round((hit.y - C.y) / (S / 2) * half + half), cz = Math.round((hit.z - C.z) / (S / 2) * half + half);
-    for (let z = Math.max(0, cz - r); z < Math.min(N, cz + r + 1); z++)
-      for (let y = Math.max(0, cy - r); y < Math.min(N, cy + r + 1); y++)
-        for (let x = Math.max(0, cx - r); x < Math.min(N, cx + r + 1); x++) {
-          const r2 = (gx[x] - hit.x) ** 2 + (gy[y] - hit.y) ** 2 + (gz[z] - hit.z) ** 2;
-          if (r2 > (rho * 1.5) ** 2) continue;
-          const jag = (vnoise(gx[x] * 55 + seed, gy[y] * 55, gz[z] * 55) - 0.5) * 0.35 * rho;
-          const tc = dh * keep + r2 / rho * 1.1 + jag;
-          const q = x + y * N + z * N2;
-          if (tc < T[q]) T[q] = tc;
-        }
-    // roughing out: the whole block creeps in toward the figure, so it is finished in STRIKES clicks wherever you hit
-    const skin = 0.008;
-    const tg = skin + (Dmax - skin) * (1 - smooth(0.12, 1, strikes / (STRIKES - 1)));
-    if (tg < Dmax) for (let q = 0; q < N3; q++) { const v = tg * (0.8 + 0.4 * NZ[q]); if (v < T[q]) T[q] = v; }
-  }
-  recompute();
-  // where did stone go? sample removed cells near the hit (chips) and elsewhere (a few)
-  const nearR2 = (0.06 + 0.1 * (1 - k)) ** 2;
-  const nearRes = [], farRes = [], NK = last ? 220 : Math.round(55 * (VAR.chipN ?? 1)), FK = last ? 0 : 14;
-  let nn = 0, fn = 0;
-  for (let z = 1; z < N - 1; z++) for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
-    const q = x + y * N + z * N2;
-    if (!(PREV[q] > 0 && F[q] <= 0)) continue;
-    const r2 = last ? 0 : (gx[x] - hit.x) ** 2 + (gy[y] - hit.y) ** 2 + (gz[z] - hit.z) ** 2;
-    if (r2 < nearR2) { nn++; if (nearRes.length < NK) nearRes.push(q); else { const j = Math.floor(rnd() * nn); if (j < NK) nearRes[j] = q; } }
-    else { fn++; if (farRes.length < FK) farRes.push(q); else { const j = Math.floor(rnd() * fn); if (j < FK) farRes[j] = q; } }
-  }
-  remesh();
-  effects(hit, nearRes, farRes, last, k);
-  updateHud();
-  if (last) {
-    state = 'revealed'; hint('');
-    setTimeout(() => sfx('reveal'), 250);
-    if (END === 'last') setTimeout(knock, 1100);
-    else { const n = strikes; setTimeout(() => { if (state === 'revealed' && strikes === n) hint('tap the head'); }, 3200); }
+  sfx('stone', remaining ? .95 : 1.2);
+  shake = Math.max(shake, remaining ? .006 : .012);
+  scatter(point, 32, 1.12);
+  if (!remaining) {
+    state = 'revealed';
+    revealDelay = .48;
+    setTimeout(() => sfx('reveal'), 410);
+    setTimeout(() => { if (state === 'revealed') hint('tap the head'); }, 3200);
   }
 }
+
+function scatter(point, count, force) {
+  const outward = new THREE.Vector3().subVectors(point, bustCenter).normalize();
+  for (let i = 0; i < count; i++) {
+    tmp.copy(point);
+    tmp.x += (rnd()-.5)*.018; tmp.y += (rnd()-.5)*.018; tmp.z += (rnd()-.5)*.018;
+    tmp2.set(outward.x*.36 + (rnd()-.5)*.72, rnd()*.52, outward.z*.33 + (rnd()-.5)*.74);
+    tmp2.multiplyScalar(force);
+    dust.emit(tmp, tmp2, DUST, .008 + rnd()*.019, .42 + rnd()*.65,
+      { grav: .38, drag: 2.6, grow: .034, alpha: .34 });
+    if (i % 2 === 0) {
+      tmp2.multiplyScalar(2.4).setY(force * (.2 + rnd()*1.25));
+      chips.emit(tmp, tmp2, .0016 + rnd()*rnd()*.0085);
+    }
+  }
+}
+
+function splinter(point) {
+  const a = audio();
+  if (a) {
+    noise(a, a.currentTime, .095, 'bandpass', 1050 + rnd()*1050, .65, .31);
+    noise(a, a.currentTime, .17, 'lowpass', 620, .88, .18);
+  }
+  scatter(point, 10, .72);
+}
+function crumble(point) {
+  // A second, shorter burst on contact. Keep grit close to the ground.
+  for (let i = 0; i < 4; i++) {
+    tmp.copy(point);
+    tmp2.set((rnd()-.5)*.95, .16+rnd()*.73, (rnd()-.5)*.95);
+    dust.emit(tmp, tmp2, DUST, .02 + rnd()*.048, .28 + rnd()*.32,
+      { grav: 1, drag: 3.8, grow: .06, alpha: .36 });
+    if (i < 2) chips.emit(tmp, tmp2, .003 + rnd()*.008);
+  }
+}
+function clatter(point, power) {
+  const a = audio();
+  if (a) {
+    noise(a, a.currentTime, .095, 'bandpass', 740 + rnd()*690, 1.25, .32*power);
+    tone(a, a.currentTime, .085, 'sine', 215 + rnd()*200, .075*power, .58);
+  }
+  scatter(point, 5, .29);
+}
+
+function updateCarving(dt) {
+  revealDelay = Math.max(0, revealDelay - dt);
+  quarry?.update(dt);
+}
+
 const DROP = { y: 0, v: 0, on: false };
 function dropBlock() {
-  state = 'dropping-in'; DROP.on = true; DROP.y = 1.5; DROP.v = 0; DROP.hits = 0; if (mc) mc.position.y = C.y + DROP.y;
+  state = 'dropping-in'; DROP.on = true; DROP.y = 1.5; DROP.v = 0; DROP.hits = 0; block.position.y = DROP.y;
 }
 function updateDropIn(dt) {
   if (!DROP.on) return;
@@ -817,9 +690,14 @@ function updateDropIn(dt) {
   if (DROP.y <= 0) {
     DROP.y = 0;
     if (DROP.v < -1) { const pw = Math.min(1.4, -DROP.v / 4); DROP.hits++; shake = Math.max(shake, 0.02 * pw); sfx('thud', pw); landDust(pw); DROP.v = -DROP.v * 0.18; }
-    else { DROP.on = false; DROP.v = 0; state = 'carving'; bust.visible = true; document.body.classList.add('loaded'); setTimeout(() => $('ph')?.remove(), 1000); }
+    else {
+      DROP.on = false; DROP.v = 0; state = 'carving'; bust.visible = true;
+      const auto = Math.min(STRIKES, +(Q.get('auto') || 0));
+      for (let i = 0; i < auto && state === 'carving'; i++) strike({ point: bustCenter.clone() });
+      document.body.classList.add('loaded'); setTimeout(() => $('ph')?.remove(), 1000);
+    }
   }
-  if (mc) mc.position.y = C.y + DROP.y;
+  block.position.y = DROP.y;
 }
 function landDust(pw) {
   const y = CUT + 0.01;
@@ -830,47 +708,9 @@ function landDust(pw) {
     if (i % 6 === 0) chips.emit(tmp, tmp2.clone().multiplyScalar(1.6).setY(0.5 + rnd() * 0.6), 0.003 + rnd() * 0.006);
   }
 }
-function cellPos(q, out) { const x = q % N, y = Math.floor(q / N) % N, z = Math.floor(q / N2); return out.set(gx[x], gy[y], gz[z]); }
-function effects(hit, nearRes, farRes, last, k) {
-  sfx(VAR.sound, last ? 1.3 : 1);
-  shake = Math.max(shake, last ? 0.012 : 0.005);
-  const out = new THREE.Vector3();
-  const chipS = VAR.render === 'voxel' ? cell * 0.62 : 0;
-  for (const q of nearRes.concat(farRes)) {
-    cellPos(q, tmp);
-    out.copy(tmp).sub(bustCenter); out.y *= 0.4; out.normalize();
-    const sp = (0.6 + rnd() * 1.4) * (last ? 0.8 : 1);
-    tmp2.set(out.x * sp + (rnd() - .5) * 0.6, 0.8 + rnd() * 1.4, out.z * sp + (rnd() - .5) * 0.6 + 0.2);
-    const s = chipS || (VAR.grains ? 0.002 + rnd() * 0.004 : (0.003 + rnd() * rnd() * 0.016) * lerp(1.3, 0.7, k));
-    chips.emit(tmp, tmp2, s);
-  }
-  const nd = Math.round((last ? 140 : 50) * (VAR.dustN ?? 1));
-  for (let i = 0; i < nd; i++) {
-    if (last && nearRes.length) cellPos(nearRes[Math.floor(rnd() * nearRes.length)], tmp); else tmp.copy(hit);
-    tmp.x += (rnd() - .5) * 0.02; tmp.y += (rnd() - .5) * 0.02; tmp.z += (rnd() - .5) * 0.02;
-    out.copy(tmp).sub(bustCenter).normalize();
-    tmp2.set(out.x * 0.4 + (rnd() - .5) * 0.5, 0.15 + rnd() * 0.4, out.z * 0.4 + (rnd() - .5) * 0.5);
-    const c = DUST.clone().multiplyScalar(0.85 + rnd() * 0.3);
-    dust.emit(tmp, tmp2, c, 0.006 + rnd() * 0.014, 0.9 + rnd() * 1.6, { grav: VAR.grains ? 1.2 : 0.06, drag: 2.2, grow: 0.018, alpha: last ? 0.28 : 0.4 });
-  }
-  if (VAR.grains) for (let i = 0; i < (last ? 400 : 120); i++) { // sand pours
-    tmp.copy(hit); tmp.x += (rnd() - .5) * 0.05; tmp.z += (rnd() - .5) * 0.05;
-    tmp2.set((rnd() - .5) * 0.3, rnd() * 0.3, (rnd() - .5) * 0.3 + 0.1);
-    dust.emit(tmp, tmp2, DUST.clone().multiplyScalar(0.7 + rnd() * 0.4), 0.0035, 1.2 + rnd(), { grav: 6, drag: 0.4, alpha: 0.9 });
-  }
-  if (VAR.sparks) {
-    const ns = Math.round((last ? 140 : 36) * (VAR.sparkN ?? 1));
-    for (let i = 0; i < ns; i++) {
-      tmp.copy(hit); out.copy(hit).sub(bustCenter).normalize();
-      tmp2.set(out.x * 1.5 + (rnd() - .5) * 2.2, 0.6 + rnd() * 2.0, out.z * 1.5 + (rnd() - .5) * 2.2);
-      sparks.emit(tmp, tmp2, SPARK.clone().multiplyScalar(1.5 + rnd() * 2), 0.003 + rnd() * 0.004, 0.25 + rnd() * 0.7, { grav: VN === 'magic' ? -0.3 : 5, drag: VN === 'magic' ? 1.5 : 0.6, alpha: 1 });
-    }
-  }
-}
-
-// ---------- the break ----------
 function knock() {
   if (state === 'falling' || state === 'down') return;
+  ARC.group.visible = true;
   state = 'falling'; hint('');
   sfx('crack'); shake = 0.02;
   bust.visible = false; shoulders.visible = headG.visible = true;
@@ -1109,13 +949,6 @@ function impact(p, pw) {
 
 // ---------- HUD ----------
 function hint(t) { const h = $('hint'); if (h) { h.textContent = t; h.style.opacity = t ? 1 : 0; } }
-function updateHud() {
-  const el = $('tally'); if (!el) return;
-  el.innerHTML = Array.from({ length: STRIKES }, (_, i) => `<i class="${i < strikes ? 'on' : ''}"></i>`).join('');
-  if (strikes === Math.floor(STRIKES * 0.6)) hint('someone in there');
-  else if (strikes === STRIKES - 1) hint('one more');
-  else hint('');
-}
 // ---------- input ----------
 const ndc = new THREE.Vector2();
 function toNdc(e) { const r = renderer.domElement.getBoundingClientRect(); return ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); }
@@ -1150,8 +983,8 @@ function bindInput() {
 }
 function clickAt(x, y) {
   ndc.set(x, y);
-  if (state === 'carving') { const h = pick(ndc); if (h) strike(h.p); }
-  else if (state === 'revealed') { const h = pick(ndc); if (h && h.bust) knock(); }
+  if (state === 'carving') { const h = pick(ndc); if (h) strike(h); }
+  else if (state === 'revealed') { const h = pick(ndc); if (!revealDelay && h && h.bust) knock(); }
   else if (state === 'arcade') {
     ray.setFromCamera(ndc, camera);
     if (ray.intersectObject(headG, true).length) return poke();
@@ -1177,7 +1010,7 @@ function loop() {
   const raw = clock.getDelta(), dt = Math.min(0.05, raw), t = clock.elapsedTime;
   govern(raw);
   if (state === 'carving' || state === 'revealed' || state === 'loading' || state === 'dropping-in') controls.update(); else if (state !== 'arcade' && state !== 'going') updateFall(dt);
-  updateDropIn(dt);
+  updateDropIn(dt); updateCarving(dt);
   if (state === 'arcade') {
     let fov = 30;
     if (isPortrait()) {
@@ -1197,21 +1030,20 @@ function loop() {
   chips.update(dt); dust.update(dt); sparks.update(dt);
   if (!UTS || ++utN % 90 === 0) { UTS = new Set(); scene.traverse(o => { const u = o.material?.userData?.uTime; if (u) UTS.add(u); }); }
   for (const u of UTS) u.value = t;
-  shake *= Math.exp(-dt * 9);
+  shake = reducedMotion ? 0 : shake * Math.exp(-dt * 12);
   const sv = new THREE.Vector3((rnd() - .5) * shake, (rnd() - .5) * shake, 0);
   camera.position.add(sv);
-  if (composer) composer.render(); else renderer.render(scene, camera);
+  if (composer && (state === 'arcade' || state === 'going' || state === 'dropping')) composer.render();
+  else renderer.render(scene, camera);
   camera.position.sub(sv);
   requestAnimationFrame(loop);
 }
 
 setup().then(() => {
   setTimeout(() => document.body.classList.add('ready'), 60); // the empty gallery fades in; the block follows // after the first frame has drawn
-  updateHud(); hint('');
+  hint('');
   if (START_IN_ARCADE) { buildArc(); instantArcade(); }
   loop();
-  if (!START_IN_ARCADE) prepBlock().catch(e => { console.error(e); if (msg) msg.textContent = 'error: ' + e.message; });
-  const auto = +(Q.get('auto') ?? 0);
-  for (let i = 0; i < Math.min(auto, STRIKES); i++) { const h = pick(new THREE.Vector2((rnd() - .5) * 0.5, (rnd() - .3) * 0.6)) || { p: bustCenter.clone() }; strike(h.p); }
-  window.CHISEL = { ready: true, renderer, scene, get composer() { return composer; }, BLOOM, fall, headG, camera, controls, get ARC() { return ARC; }, CR, LAY, prep: () => DROP, sim(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { updateDropIn(dt); if (!['carving', 'revealed', 'arcade', 'going', 'loading', 'dropping-in'].includes(state)) updateFall(dt); if (state !== 'carving' && state !== 'revealed' && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); } updateShards(dt); ARC?.update(dt, t); chips.update(dt); dust.update(dt); sparks.update(dt); } }, clickAt, knock, goTo, get state() { return state; }, get strikes() { return strikes; }, comHead, bustCenter, box: BOX, Dmax };
+  if (!START_IN_ARCADE) prepBlock();
+  window.CHISEL = { ready: true, renderer, scene, get composer() { return composer; }, BLOOM, fall, headG, camera, controls, get ARC() { return ARC; }, CR, LAY, prep: () => DROP, sim(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { updateDropIn(dt); updateCarving(dt); if (!['carving', 'revealed', 'arcade', 'going', 'loading', 'dropping-in'].includes(state)) updateFall(dt); if (!['carving', 'revealed', 'loading', 'dropping-in'].includes(state) && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); } updateShards(dt); ARC?.update(dt, t); chips.update(dt); dust.update(dt); sparks.update(dt); } }, clickAt, knock, goTo, get state() { return state; }, get strikes() { return strikes; }, comHead, bustCenter, box: BOX };
 }).catch(e => { if (msg) msg.textContent = 'error: ' + e.message; console.error(e); });
