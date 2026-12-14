@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script>
 const look = new URLSearchParams(location.search).get('intro');
-if (['veil','still','darkroom'].includes(look)) {
+if (['veil','ash','umber','vault','still','darkroom'].includes(look)) {
   document.documentElement.dataset.intro = look;
   const fonts = document.createElement('link');
   fonts.rel = 'stylesheet';
@@ -117,6 +117,12 @@ body.arcade #arc{opacity:1;pointer-events:auto}
   if (document.documentElement.dataset.intro) {
     const intro = document.getElementById('intro');
     intro.querySelector('.label').textContent = 'Self-portrait in Carrara marble, 2026';
+    if (look === 'umber') {
+      intro.querySelector('#title span').innerHTML = 'Head<i>?</i>';
+      intro.querySelector('.label').textContent = 'Carrara marble, 2026';
+    }
+    if (look === 'ash') intro.querySelector('.label').textContent = 'Self-portrait, 2026';
+    if (look === 'vault') intro.querySelector('.label').textContent = 'Carrara marble  /  2026';
     const touch = document.createElement('span');
     touch.id = 'touch';
     touch.textContent = 'Please touch.';

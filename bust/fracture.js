@@ -53,7 +53,7 @@ function trim(faces, normal, limit, neighbor) {
 function partition(lo, hi, random) {
   const seeds = [], box = boxFaces(lo, hi);
   const size = diff(hi, lo);
-  const counts = size.clone().divideScalar(.082).round().max(new V(2, 2, 2));
+  const counts = size.clone().divideScalar(.075).round().max(new V(2, 2, 2));
   const jitter = i => i + .06 + random() * .88;
   for (let z = 0; z < counts.z; z++) for (let y = 0; y < counts.y; y++) for (let x = 0; x < counts.x; x++) {
     const seed = new V(jitter(x), jitter(y), jitter(z)).divide(counts).multiply(size).add(lo);
@@ -215,8 +215,8 @@ function makeWorld(plinth, floor, bottom) {
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.81, 0), allowSleep: true });
   world.broadphase = new CANNON.SAPBroadphase(world);
   world.solver.iterations = 7;
-  world.defaultContactMaterial.friction = .57;
-  world.defaultContactMaterial.restitution = .18;
+  world.defaultContactMaterial.friction = .73;
+  world.defaultContactMaterial.restitution = .055;
   const plane = new CANNON.Body({ shape: new CANNON.Plane() });
   plane.quaternion.setFromEuler(-Math.PI/2, 0, 0);
   plane.position.y = floor;
@@ -240,21 +240,32 @@ function hull(p) {
 function kick(p, origin, random) {
   // Use a simple contact sphere for friable stone. Only lasting wedges
   // need full convex hulls to come to rest on one of their actual faces.
-  p.fragile = random() < .93;
+  p.fragile = random() < .951;
   const extent = Math.max(...p.vertices.map(v => v.distanceTo(p.center)));
   const shape = p.fragile ? new CANNON.Sphere(extent*.49) : hull(p);
-  const r = shape.boundingSphereRadius;
+  // Density of marble is roughly 2700 kg/m³. Sum the signed tetrahedra of
+  // this particular cell, so broad wedges resist a blow more than thin flakes.
+  let volume = 0;
+  for (const { points } of p.faces) {
+    const a = diff(points[0],p.center);
+    for (let i=2; i<points.length; i++) {
+      volume += a.dot(diff(points[i-1],p.center).cross(diff(points[i],p.center)))/6;
+    }
+  }
+  const mass = Math.max(.06, Math.abs(volume)*2700);
   const body = new CANNON.Body({
-    mass: Math.max(.06, 1500*r*r*r), shape,
-    linearDamping: .09, angularDamping: .24, sleepSpeedLimit: .16, sleepTimeLimit: .33,
+    mass, shape, linearDamping: .1, angularDamping: .42,
+    sleepSpeedLimit: .14, sleepTimeLimit: .26,
   });
   body.position.copy(p.center);
   const side = diff(p.center, origin).normalize();
-  const out = p.out.clone().multiplyScalar(1.35).addScaledVector(side, .38);
-  out.y = .08 + random()*.21;
-  out.normalize().multiplyScalar(.84 + random()*.73 + Math.max(0,.062-r)*4);
-  body.velocity.set(out.x, out.y + .08 + random()*.42, out.z);
-  body.angularVelocity.set((random()-.5)*14, (random()-.5)*13, (random()-.5)*15);
+  const out = p.out.clone().multiplyScalar(1.4).addScaledVector(side,.33);
+  out.y = 0;
+  const speed = Math.min(1.22, (.58 + random()*.2)/Math.sqrt(mass));
+  out.normalize().multiplyScalar(speed);
+  body.velocity.set(out.x, -.10 + random()*.11, out.z);
+  const spin = 6.8 * speed;
+  body.angularVelocity.set((random()-.5)*spin, (random()-.5)*spin, (random()-.5)*spin);
   return body;
 }
 
@@ -284,14 +295,18 @@ export function fractureBlock({ bounds, bottom, plinth, floor, surface, material
   function strike(hit, piece, blowsLeft) {
     impact.value.set(hit.x, hit.y, hit.z, 0);
     const candidates = pieces.filter(p => !p.loose);
+    // Small bites at first. As more edges become exposed a little more can
+    // fall with each hit. Reserve some material for the last few cuts.
+    const fraction = candidates.length / pieces.length;
+    const bite = fraction > .97 ? .32 : fraction > .88 ? .59 : fraction > .68 ? .84 : 1;
     const count = blowsLeft === 1 ? candidates.length :
-      Math.ceil(candidates.length / blowsLeft * (blowsLeft > 7 ? .69 : blowsLeft > 3 ? 1.09 : 1));
+      Math.max(1, Math.round(candidates.length / blowsLeft * bite));
     // Prefer neighboring exposed edges. The inside layer stays with the
     // portrait until the last few taps, even if the same spot is hit again.
     for (const p of candidates) {
       const exposed = p.neighbors.filter(n => n.loose).length;
-      p.rank = p === piece ? -1 : Math.hypot(p.center.x-hit.x, p.center.y-hit.y, (p.center.z-hit.z)*.74) -
-        Math.min(4,exposed)*.013 - Math.min(.16,p.depth)*.92 + random()*.034;
+      p.rank = p === piece ? -1 : Math.hypot(p.center.x-hit.x, p.center.y-hit.y, (p.center.z-hit.z)*.64) -
+        Math.min(4,exposed)*.009 - Math.min(.16,p.depth)*.64 + random()*.024;
     }
     const chosen = candidates.sort((a,b) => a.rank-b.rank).slice(0,count);
     for (const p of chosen) p.loose = true;
@@ -305,7 +320,7 @@ export function fractureBlock({ bounds, bottom, plinth, floor, surface, material
     for (const p of chosen) {
       const travel = p === piece ? 0 : Math.min(.29, p.center.distanceTo(hit)) * .53;
       p.startTime = elapsed + travel;
-      p.release = p.startTime + .105 + random()*.068;
+      p.release = p.startTime + .124 + random()*.097;
       p.hit = hit;
       active.add(p);
     }
@@ -331,7 +346,7 @@ export function fractureBlock({ bounds, bottom, plinth, floor, surface, material
         const speed = Math.abs(contact.getImpactVelocityAlongNormal());
         if (speed > 1.35 && elapsed-lastLand > .065 && p.body.position.y < bottom+.08) {
           lastLand = elapsed;
-          onLand(p.body.position, Math.min(speed/5,1));
+          onLand(p.body.position, Math.min(speed * Math.sqrt(p.body.mass)/3.6,1.15));
         }
       });
       world.addBody(p.body);

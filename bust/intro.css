@@ -77,3 +77,29 @@
     background:linear-gradient(0deg,#0807079e,transparent 22%,transparent 65%,#08070755 82%);
   }
 }
+
+/* Variations on Veil retain the same silhouette and italic display face. */
+[data-intro="ash"] { --ink:#e8e8df; --mute:#a6aaa0; --accent:#b8b9a8 }
+[data-intro="ash"] #title { font-size:min(12vw,20vh); margin:.17em 0 .19em -.04em }
+[data-intro="ash"] .eyebrow::before { content:""; display:inline-block; width:30px; height:1px; background:var(--accent); vertical-align:middle; margin-right:14px }
+[data-intro="ash"] #touch { margin-top:4.6vh; font-size:clamp(21px,1.9vw,31px); color:#cccaba }
+[data-intro="ash"] #touch::before { display:none }
+[data-intro="umber"] { --ink:#f6ebd4; --mute:#c3ac94; --accent:#d6ac79 }
+[data-intro="umber"] #title { font-size:min(14.4vw,23vh); margin:.075em 0 .135em -.03em }
+[data-intro="umber"] #title i { color:#dbac72; font-weight:400 }
+[data-intro="umber"] #intro .label { font:italic 400 clamp(20px,1.8vw,28px)/1.2 'Instrument Serif',Georgia,serif }
+[data-intro="umber"] #touch { margin-top:6.3vh; letter-spacing:.1em; font:400 11px var(--mono); text-transform:uppercase }
+[data-intro="umber"] #touch::before { width:26px; margin-right:11px }
+[data-intro="vault"] { --ink:#f0e5cf; --accent:#c3ae88; --mute:#aca08c }
+[data-intro="vault"] #intro { width:33vw; text-align:center; left:6%; top:51.4% }
+[data-intro="vault"] #title { margin:.1em 0 .19em -.027em; font-size:min(12.3vw,20.2vh) }
+[data-intro="vault"] #intro .label { font-size:11px; letter-spacing:.095em; text-transform:uppercase }
+[data-intro="vault"] #touch::before,[data-intro="vault"] #touch::after { content:''; display:inline-block; vertical-align:middle; width:25px; height:1px; margin:0 14px; background:var(--accent) }
+@media(max-aspect-ratio:11/10) {
+  [data-intro="vault"] #intro { width:100%; left:0; top:8.6% }
+  [data-intro="vault"] #title,[data-intro="ash"] #title,[data-intro="umber"] #title { font-size:min(22vw,11vh); margin:.05em 0 .12em }
+  [data-intro="vault"] #intro .label { font-size:9px }
+  [data-intro="umber"] #intro .label { font-size:18px }
+  [data-intro="umber"] #intro #touch { font-size:10px; margin-top:2.2vh }
+  [data-intro="ash"] .eyebrow::before { display:none }
+}

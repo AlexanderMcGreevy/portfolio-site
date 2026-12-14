@@ -70,9 +70,10 @@ export function createStoneSound(ctx, noise) {
 
     if (kind === 'stone') {
       // The steel tip rings briefly over the lower, inharmonic response of marble.
-      grit(0,4600*pitch,.027,.78);
+      grit(0,4290*pitch,.027,.65);
       grit(.001,1130*pitch,.082,.71);
-      ring(0,168*pitch,.105,.28,.56);
+      ring(0,138*pitch,.172,.33,.53);
+      ring(.009,83*pitch,.21,.16,.78);
       ring(.002,493*pitch,.098,.16,.96);
       ring(.001,1731*pitch,.154,.09);
       ring(.001,3022*pitch,.096,.051);
@@ -83,10 +84,11 @@ export function createStoneSound(ctx, noise) {
       ring(.002,116*pitch,.12,.15,.68);
       for (let i=0; i<4; i++) grit(i*.019+between(0,.012),between(850,3800),between(.02,.062),between(.12,.32));
     } else if (kind === 'land') {
-      const size = between(.72,1.38);
-      grit(0,710*size,.106,.59);
-      ring(0,151*size,.12,.2,.65);
-      ring(.002,535*size,.072,.082);
+      const size = between(.86,1.15);
+      grit(0,560*size,.15,.59);
+      ring(0,114*size,.18,.245,.63);
+      ring(.004,68*size,.25,.19,.72);
+      ring(.002,430*size,.072,.075);
       for (let i=1; i<=3; i++) {
         const t = between(.022,.045)*i;
         grit(t,between(1200,4600),.038,.22/i);
@@ -98,7 +100,7 @@ export function createStoneSound(ctx, noise) {
       ring(.002,132*pitch,.27,.32,.37);
       for (let i=0; i<8; i++) grit(i*.025+between(0,.018),between(560,2750),.1,.37);
     } else if (kind === 'thud') {
-      ring(0,103*pitch,.39,.43,.48);
+      ring(0,94*pitch,.49,.43,.48);
       ring(.008,52*pitch,.56,.21,.78);
       grit(.001,390,.2,.86);
       grit(.004,1680,.06,.425);

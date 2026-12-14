@@ -18,7 +18,7 @@ const Q = new URLSearchParams(location.search);
 const MODEL = Q.get('model') || 'lab/bust/model/bust.glb'; // bust-only crop of the full-res scan (body-scan/work/bust.py)
 const CUT = 1.30;                       // bust cut height (same as the Scan FX lab)
 const NECK = +(Q.get('neck') ?? 1.50);  // where the head breaks off
-const STRIKES = Math.max(3, +(Q.get('n') ?? 9));
+const STRIKES = Math.max(3, Math.min(40, Math.round(Number(Q.get('n')) || 17)));
 const START_IN_ARCADE = location.hash.startsWith('#arcade'), FROM_GAME = location.hash.split('-')[1] || null; // #arcade-pinball: back from that machine
 let soundOn = Q.get('sound') !== '0';
 const $ = id => document.getElementById(id);
@@ -337,7 +337,7 @@ class Chips {
         if (BASE && Math.abs(x - BOX.cx) < BOX.hx && Math.abs(z - BOX.cz) < BOX.hz) ground = Math.max(ground, CUT + BASE_H);
         if (this.p[j + 1] - s < ground && this.v[j + 1] < 0 && this.p[j + 1] > ground - 0.06) {
           this.p[j + 1] = ground + s * 0.6;
-          this.v[j + 1] *= -0.28; this.v[j] *= 0.55; this.v[j + 2] *= 0.55;
+          this.v[j + 1] *= -0.13; this.v[j] *= 0.41; this.v[j + 2] *= 0.41;
           for (let k = 0; k < 3; k++) this.w[j + k] *= 0.5;
           if (Math.abs(this.v[j + 1]) < 0.35) this.state[i] = 2;
         } else if (this.p[j + 1] < FLOOR - 0.06) this.state[i] = 0;
@@ -617,7 +617,7 @@ function frameCamera() {
   scene.fog.near = Math.max(1.9, homeDist+.34);
   scene.fog.far = scene.fog.near + 2.7;
   controls.target.copy(homeTarget);
-  const yaw = { veil: .33, still: -.14, darkroom: -.35 }[introLook] || 0;
+  const yaw = { ash: .267, umber: .39, vault: .24, veil: .33, still: -.14, darkroom: -.35 }[introLook] || 0;
   camera.position.set(homeDist * Math.sin(yaw), homeTarget.y + homeDist * .12, homeDist * Math.cos(yaw));
   controls.update();
 }
@@ -650,6 +650,10 @@ const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 const DUST = new THREE.Color(VAR.dust || '#ffffff'), SPARK = new THREE.Color(VAR.sparks || '#ffffff');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let revealDelay = 0;
+let recoil = 0, recoilSpeed = 0;
+function jolt(strength) {
+  if (!reducedMotion) recoilSpeed = Math.max(-.28, recoilSpeed - strength);
+}
 function strike({ point, piece }) {
   if (uncut) {
     document.body.classList.add('carved');
@@ -663,11 +667,12 @@ function strike({ point, piece }) {
   const remaining = quarry.strike(point, piece, STRIKES - strikes);
   strikes++;
   sfx('stone', remaining ? .95 : 1.2, point);
-  shake = Math.max(shake, remaining ? .006 : .012);
-  scatter(point, 32, 1.12);
+  shake = Math.max(shake, remaining ? .002 : .004);
+  jolt(remaining ? .123 : .178);
+  scatter(point, 24, .87);
   if (!remaining) {
     state = 'revealed';
-    revealDelay = .48;
+    revealDelay = .59;
     sfx('reveal', 1, point, .41);
     setTimeout(() => {
       if (state !== 'revealed') return;
@@ -687,7 +692,7 @@ function scatter(point, count, force) {
     dust.emit(tmp, tmp2, DUST, .008 + rnd()*.019, .42 + rnd()*.65,
       { grav: .38, drag: 2.6, grow: .034, alpha: .34 });
     if (i % 2 === 0) {
-      tmp2.multiplyScalar(2.4).setY(force * (.2 + rnd()*1.25));
+      tmp2.multiplyScalar(2.4).setY(force * (.12 + rnd()*.83));
       chips.emit(tmp, tmp2, .0016 + rnd()*rnd()*.0085);
     }
   }
@@ -695,25 +700,31 @@ function scatter(point, count, force) {
 
 function splinter(point) {
   sfx('split', .84, point);
-  scatter(point, 10, .72);
+  scatter(point, 8, .53);
 }
 function crumble(point) {
   // A second, shorter burst on contact. Keep grit close to the ground.
   for (let i = 0; i < 4; i++) {
     tmp.copy(point);
-    tmp2.set((rnd()-.5)*.95, .16+rnd()*.73, (rnd()-.5)*.95);
+    tmp2.set((rnd()-.5)*.68, .08+rnd()*.48, (rnd()-.5)*.68);
     dust.emit(tmp, tmp2, DUST, .02 + rnd()*.048, .28 + rnd()*.32,
       { grav: 1, drag: 3.8, grow: .06, alpha: .36 });
-    if (i < 2) chips.emit(tmp, tmp2, .003 + rnd()*.008);
+    if (i === 0) chips.emit(tmp, tmp2, .003 + rnd()*.008);
   }
 }
 function clatter(point, power) {
   sfx('land', power, point);
-  scatter(point, 5, .29);
+  if (state === "carving" || state === "revealed") jolt(.056 * power);
+  scatter(point, 4, .21);
 }
 
 function updateCarving(dt) {
   revealDelay = Math.max(0, revealDelay - dt);
+  // A short downward impulse with a damped return, independent of frame rate.
+  const decay = Math.exp(-16*dt), sin = Math.sin(31*dt), cos = Math.cos(31*dt);
+  const v = (recoilSpeed + 16*recoil)/31;
+  recoilSpeed = decay * (recoilSpeed*cos - (31*recoil + 16*v)*sin);
+  recoil = decay * (recoil*cos + v*sin);
   quarry?.update(dt);
 }
 
@@ -726,7 +737,14 @@ function updateDropIn(dt) {
   DROP.v -= 9.8 * dt; DROP.y += DROP.v * dt;
   if (DROP.y <= 0) {
     DROP.y = 0;
-    if (DROP.v < -1) { const pw = Math.min(1.4, -DROP.v / 4); DROP.hits++; shake = Math.max(shake, 0.02 * pw); sfx('thud', pw); landDust(pw); DROP.v = -DROP.v * 0.18; }
+    if (DROP.v < -1) {
+      const pw = Math.min(1.35, -DROP.v / 4);
+      DROP.hits++;
+      jolt(.25);
+      sfx('thud', pw);
+      landDust(pw);
+      DROP.v *= -.035;
+    }
     else {
       DROP.on = false; DROP.v = 0; state = 'carving'; bust.visible = true;
       const auto = Math.min(STRIKES, +(Q.get('auto') || 0));
@@ -1069,6 +1087,7 @@ function loop() {
   for (const u of UTS) u.value = t;
   shake = reducedMotion ? 0 : shake * Math.exp(-dt * 12);
   const sv = new THREE.Vector3((rnd() - .5) * shake, (rnd() - .5) * shake, 0);
+  sv.y += recoil;
   camera.position.add(sv);
   if (composer && (state === 'arcade' || state === 'going' || state === 'dropping')) composer.render();
   else renderer.render(scene, camera);
