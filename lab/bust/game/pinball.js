@@ -193,8 +193,16 @@ box(TW + 0.34, 0.55, TL + 0.9, 0, -0.3, -TL / 2 + 0.1, wood);
 for (const s of [-1, 1]) { box(0.1, 0.12, TL + 0.9, s * (TW / 2 + 0.12), 0.06, -TL / 2 + 0.1, chrome); box(0.04, 0.02, TL + 0.7, s * (TW / 2 + 0.12), 0.13, -TL / 2 + 0.1, gold); }
 box(TW + 0.34, 0.1, 0.22, 0, 0.05, 0.6, chrome);
 for (const [x, z] of [[-1, 0.4], [1, 0.4], [-1, -TL + 0.1], [1, -TL + 0.1]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 1.6, 10), chrome); l.position.set(x * (TW / 2 + 0.05), -1.35, z); scene.add(l); }
-box(0.9, 0.5, 0.04, 0, -0.42, 0.57, black);
-const coin = [-0.18, 0.18].map(x => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.2, 0.2), toneMapped: false })); m.position.set(x, -0.38, 0.6); scene.add(m); return m; });
+// the coin door: brushed steel with two coin slots (they blink), a price plate and a little window
+{ const t = canvasTex(512, 400, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#9aa3ad'); gr.addColorStop(0.5, '#d9dee4'); gr.addColorStop(1, '#7d8690'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.globalAlpha = 0.08; g.fillStyle = '#000'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1); g.globalAlpha = 1;
+    g.lineWidth = 10; g.strokeStyle = '#5a636d'; g.strokeRect(8, 8, w - 16, h - 16);
+    for (const x of [130, 382]) { g.fillStyle = '#1a1a20'; g.fillRect(x - 58, 70, 116, 170); g.fillStyle = '#e8e2d0'; g.fillRect(x - 46, 250, 92, 40); g.fillStyle = INK; g.font = `900 30px ${FONT}`; g.textAlign = 'center'; g.fillText('25¢', x, 282); }
+    g.fillStyle = '#1a1a20'; g.fillRect(196, 316, 120, 50); label(g, 'INSERT HEAD', w / 2, 341, 22, '#ffd23f', INK);
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.42), new THREE.MeshStandardMaterial({ map: t, metalness: 0.6, roughness: 0.35 })); m.position.set(0, -0.3, 0.553); scene.add(m); }
+const coin = [-0.157, 0.152].map(x => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.105, 0.155), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.2, 0.2), toneMapped: false })); m.position.set(x, -0.3 + 0.42 * (0.5 - 155 / 400), 0.556); scene.add(m); return m; });
 const startBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.5, 2.2, 0.4), toneMapped: false })); startBtn.rotation.x = Math.PI / 2; startBtn.position.set(-0.55, -0.1, 0.62); scene.add(startBtn);
 // the backbox stands on the back of the cabinet; the giant bust sits in front of its lower panel
 const BB = { z: -TL - 0.55, y0: 0.72, h: 2.78 };
@@ -454,6 +462,7 @@ const sideArt = canvasTex(1024, 256, (g, w, h) => {
   for (let x = -40; x < w; x += 60) { const fl = g.createLinearGradient(0, h, 0, h * 0.2); fl.addColorStop(0, '#ffd23f'); fl.addColorStop(0.5, '#e8402e'); fl.addColorStop(1, 'rgba(196,58,154,0)'); g.fillStyle = fl; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + 20, h * 0.5, x + 50 + Math.sin(x) * 20, h * (0.15 + 0.15 * Math.abs(Math.sin(x * 0.3)))); g.quadraticCurveTo(x + 50, h * 0.6, x + 90, h); g.fill(); }
   label(g, 'PINHEAD', w * 0.5, h * 0.42, 120, '#ffd23f', INK, -0.04, FONT, 16);
 });
+{ const m = new THREE.Mesh(new THREE.PlaneGeometry(TW + 0.34, 0.5), new THREE.MeshStandardMaterial({ map: sideArt, roughness: 0.4, emissive: 0xffffff, emissiveMap: sideArt, emissiveIntensity: 0.25 })); m.position.set(0, -0.3, 0.551); scene.add(m); }
 for (const sx of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(TL + 0.85, 0.5), new THREE.MeshStandardMaterial({ map: sideArt, roughness: 0.4, emissive: 0xffffff, emissiveMap: sideArt, emissiveIntensity: 0.25 })); m.rotation.y = sx * Math.PI / 2; m.position.set(sx * ((TW + 0.34) / 2 + 0.002), -0.3, -TL / 2 + 0.1); scene.add(m); }
 // plastics: printed, translucent, standing on posts over the slingshots and in the top corners
 const plastics = [];
@@ -766,11 +775,17 @@ el.addEventListener('pointerdown', e => {
   if (G.plunger && e.clientX > innerWidth * 0.62) { G.charging = true; G.power = 0; pointers.set(e.pointerId, 'plunger'); return; }
   const f = e.clientX < innerWidth / 2 ? -1 : 1; setFlip(f, true); pointers.set(e.pointerId, f);
 });
-// look up: move the mouse toward the top of the screen and the view tilts up to the backbox (backglass, display, bust)
-const LOOKUP = { want: 0, k: 0 };
-addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; LOOKUP.want = Math.max(0, Math.min(1, (innerHeight * 0.24 - e.clientY) / (innerHeight * 0.16))); });
-document.documentElement.addEventListener('mouseleave', () => { LOOKUP.want = 0; });
-addEventListener('blur', () => { LOOKUP.want = 0; });
+// look up / look down: move the mouse toward the top of the screen and the view tilts up to the backbox (backglass,
+// display, bust); toward the bottom and it tilts down to the front of the cabinet (apron, plunger, coin door)
+const LOOKUP = { want: 0, k: 0, downWant: 0, down: 0 };
+const CAM_DOWN = { pos: [0.2, 1.05, 2.05], look: [0.25, -0.2, 0.1] };
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  LOOKUP.want = Math.max(0, Math.min(1, (innerHeight * 0.24 - e.clientY) / (innerHeight * 0.16)));
+  LOOKUP.downWant = Math.max(0, Math.min(1, (e.clientY - innerHeight * 0.76) / (innerHeight * 0.16)));
+});
+document.documentElement.addEventListener('mouseleave', () => { LOOKUP.want = LOOKUP.downWant = 0; });
+addEventListener('blur', () => { LOOKUP.want = LOOKUP.downWant = 0; });
 const up = e => { const w = pointers.get(e.pointerId); pointers.delete(e.pointerId); if (w === 'plunger') { G.charging = false; launch(); } else if (w !== undefined) setFlip(w, [...pointers.values()].includes(w)); };
 el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 
@@ -981,9 +996,11 @@ app.onFrame((dt, t) => {
   cameraGoal(fx, fy); const flyer = balls.find(b => b.jump);
   if (flyer) { camGoal.copy(flyer.mesh.position).add(new THREE.Vector3(0.15, 0.5, 1.15)); lookGoal.copy(flyer.mesh.position); }
   else { LOOKUP.k += (LOOKUP.want - LOOKUP.k) * Math.min(1, dt * 5); const e = LOOKUP.k * LOOKUP.k * (3 - 2 * LOOKUP.k);
-    if (e > 0.001) { camGoal.lerp(upCam.set(C * 0.2, 1.75, 0.55), e); lookGoal.lerp(upLook.set(0, BB.y0 + BB.h * 0.5, BB.z), e); } }
-  camera.position.lerp(camGoal, 1 - Math.exp(-dt * (flyer ? 4 : 2 + 2 * LOOKUP.k)));
-  look.lerp(lookGoal, 1 - Math.exp(-dt * (flyer ? 6 : 2.5 + 3 * LOOKUP.k))); camera.lookAt(look);
+    if (e > 0.001) { camGoal.lerp(upCam.set(C * 0.2, 1.75, 0.55), e); lookGoal.lerp(upLook.set(0, BB.y0 + BB.h * 0.5, BB.z), e); }
+    LOOKUP.down += (LOOKUP.downWant - LOOKUP.down) * Math.min(1, dt * 5); const d = LOOKUP.down * LOOKUP.down * (3 - 2 * LOOKUP.down);
+    if (d > 0.001) { camGoal.lerp(upCam.set(...CAM_DOWN.pos), d); lookGoal.lerp(upLook.set(...CAM_DOWN.look), d); } }
+  camera.position.lerp(camGoal, 1 - Math.exp(-dt * (flyer ? 4 : 2 + 2 * Math.max(LOOKUP.k, LOOKUP.down))));
+  look.lerp(lookGoal, 1 - Math.exp(-dt * (flyer ? 6 : 2.5 + 3 * Math.max(LOOKUP.k, LOOKUP.down)))); camera.lookAt(look);
   if (SHAKE.v > 0.001) { camera.position.x += (Math.random() - 0.5) * SHAKE.v; camera.position.y += (Math.random() - 0.5) * SHAKE.v; SHAKE.v *= Math.exp(-dt * 12); }
   app.lightAt(W3(C, 2, 0));
 });
@@ -1013,5 +1030,5 @@ loadBust().then(b => {
   cameraGoal(0, 1.6); camera.position.copy(camGoal); look.copy(lookGoal);
   $('msg')?.remove();
   app.start();
-  window.GAME = { app, G, balls, flips, launch, serve, startMultiball, hitTarget, TARGETS, SCOOP, gameOver, award, pinheadMode, show, BIG, CAM, LOOKUP, table, searchlights, sneeze, BOLT, nudge, BUMP, LET, insert, fireworks, DISCO, get VARIANTS() { return VARIANTS; } };
+  window.GAME = { app, G, balls, flips, launch, serve, startMultiball, hitTarget, TARGETS, SCOOP, gameOver, award, pinheadMode, show, BIG, CAM, LOOKUP, CAM_DOWN, table, searchlights, sneeze, BOLT, nudge, BUMP, LET, insert, fireworks, DISCO, get VARIANTS() { return VARIANTS; } };
 }).catch(e => { $('msg').textContent = 'error: ' + e.message; console.error(e); });
