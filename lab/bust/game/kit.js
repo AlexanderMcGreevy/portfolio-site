@@ -5,6 +5,10 @@ import * as CANNON from 'cannon-es';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 export { THREE, CANNON };
 
 export const CUT = 1.30, NECK = 1.50;
@@ -169,7 +173,7 @@ export function worldUV(mesh, patch) {
 }
 
 // ---------- app (renderer, museum light, loop) ----------
-export function createApp({ bg = ['#3d3832', '#0e0c0a'], exposure = 0.85, env = 0.28, fov = 45, fog = null } = {}) {
+export function createApp({ bg = ['#3d3832', '#0e0c0a'], exposure = 0.85, env = 0.28, fov = 45, fog = null, bloom = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   RENDERER = renderer;
   const MAX_DPR = Math.min(1.5, devicePixelRatio); let dpr = MAX_DPR;
@@ -207,6 +211,7 @@ export function createApp({ bg = ['#3d3832', '#0e0c0a'], exposure = 0.85, env = 
     const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
     renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
     app.pxScale = h * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    app.composer?.setSize(w, h);
     app.frame.forEach(f => f.resize?.());
   };
   addEventListener('resize', resize); resize();
@@ -224,13 +229,19 @@ export function createApp({ bg = ['#3d3832', '#0e0c0a'], exposure = 0.85, env = 
     const loop = () => {
       const raw = clock.getDelta(), dt = Math.min(0.05, raw); app.t += dt;
       for (const f of app.frame) f(dt, app.t);
-      renderer.render(scene, camera);
+      if (app.composer) app.composer.render(); else renderer.render(scene, camera);
       if (raw < 0.25) govern(raw);
       requestAnimationFrame(loop);
     };
     resize(); loop();
   };
   app.dpr = () => dpr;
+  if (bloom) { // glow for lights: [strength, radius, threshold]
+    app.composer = new EffectComposer(renderer);
+    app.composer.addPass(new RenderPass(scene, camera));
+    app.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), ...bloom); app.composer.addPass(app.bloom);
+    app.composer.addPass(new OutputPass());
+  }
   // fixed-step for tests when the tab is hidden
   app.sim = (sec, dt = 1 / 60) => { for (let t = 0; t < sec; t += dt) { app.t += dt; for (const f of app.frame) f(dt, app.t); } };
   return app;

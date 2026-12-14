@@ -31,7 +31,7 @@ function wall(ax, ay, bx, by, { kick = 0, mat = wallMat, h = 0.09, show = true }
   SEG.push({ ax, ay, bx, by, kick });
   if (!show) return;
   const len = Math.hypot(bx - ax, by - ay), m = new THREE.Mesh(new THREE.BoxGeometry(0.04, h, len), mat);
-  m.position.copy(W3((ax + bx) / 2, (ay + by) / 2, h / 2)); m.rotation.y = Math.atan2(bx - ax, -(by - ay)); // box length (local z) along the segment m.castShadow = true; scene.add(m);
+  m.position.copy(W3((ax + bx) / 2, (ay + by) / 2, h / 2)); m.rotation.y = Math.atan2(bx - ax, -(by - ay)); /* box length (local z) along the segment */ m.castShadow = true; scene.add(m);
   return m;
 }
 wall(-TW / 2, -0.4, -TW / 2, TOPY); wall(TW / 2, -0.4, TW / 2, TOPY);

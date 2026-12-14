@@ -1,153 +1,204 @@
-// Sisyphus: push the head up a Greek hill. Let go and it rolls back. Reach the temple and the gods add more hill.
-// Side-on; the head moves along x and sits on the hill profile y = H(x).
-import { THREE, createApp, loadBust, makeHead, stoneMat, Particles, sfx, toast, card, $, talker } from './kit.js';
+// Sisyphus: a guy pushes a boulder-sized marble version of my head up a narrow Greek ridge. Hold to push; steer to keep it
+// balanced (it always wants to drift off one side, worse the faster you go). Reach the temple and the gods add more hill.
+import { THREE, createApp, loadBust, makeHead, stoneMat, Particles, sfx, toast, card, hideCard, $, talker } from './kit.js';
 
-const app = createApp({ exposure: 0.85, env: 0.35, fov: 45, fog: ['#cfe3ee', 14, 50] });
+const app = createApp({ exposure: 0.9, env: 0.35, fov: 50, fog: ['#cfe3ee', 25, 85] });
 const { scene, camera } = app;
-app.key.color.set(0xfff0d6); app.key.intensity = 2.1;
-{ // Aegean afternoon: sky, sea, islands
+app.key.color.set(0xfff0d6); app.key.intensity = 2.3;
+{ // Aegean afternoon
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
-  const sky = g.createLinearGradient(0, 0, 0, 512); sky.addColorStop(0, '#5f9fd8'); sky.addColorStop(0.62, '#cfe3ee'); sky.addColorStop(0.63, '#2c6a9a'); sky.addColorStop(1, '#1e4f78');
+  const sky = g.createLinearGradient(0, 0, 0, 512); sky.addColorStop(0, '#5f9fd8'); sky.addColorStop(0.55, '#cfe3ee'); sky.addColorStop(0.56, '#2c6a9a'); sky.addColorStop(1, '#1e4f78');
   g.fillStyle = sky; g.fillRect(0, 0, 1024, 512);
-  g.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 160; i++) g.fillRect(Math.random() * 1024, 330 + Math.random() * 180, 10 + Math.random() * 30, 1);
-  g.fillStyle = '#8fa3a8'; for (const [x, w, h] of [[180, 160, 26], [620, 220, 34], [900, 120, 18]]) { g.beginPath(); g.ellipse(x, 322, w / 2, h, 0, Math.PI, 0); g.fill(); }
+  g.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 160; i++) g.fillRect(Math.random() * 1024, 290 + Math.random() * 220, 10 + Math.random() * 30, 1);
+  g.fillStyle = '#8fa3a8'; for (const [x, w, h] of [[180, 160, 26], [620, 220, 34], [900, 120, 18]]) { g.beginPath(); g.ellipse(x, 287, w / 2, h, 0, Math.PI, 0); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
 }
 
-// ---------- the hill: segments of grade, with flat ledges to rest on ----------
-const NODES = [[-30, 0], [0, 0]]; // [x, y]
-let ledges = [];
-function extend(toX, harder) {
-  let [x, y] = NODES[NODES.length - 1];
-  while (x < toX) {
-    const steep = 0.2 + Math.random() * 0.18 + harder;
-    const len = 8 + Math.random() * 7;
-    x += len; y += len * steep; NODES.push([x, y]);
-    const l = 3; ledges.push([x, x + l]); x += l; y += l * 0.015; NODES.push([x, y]);
-  }
-}
-extend(90, 0);
-let summitX = NODES[NODES.length - 1][0];
-const H = x => {
-  if (x <= NODES[0][0]) return NODES[0][1];
-  for (let i = 1; i < NODES.length; i++) if (x <= NODES[i][0]) { const [x0, y0] = NODES[i - 1], [x1, y1] = NODES[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); }
-  return NODES[NODES.length - 1][1];
-};
-const grade = x => (H(x + 0.05) - H(x - 0.05)) / 0.1;
-// mesh: a hillside ribbon (dry grass) with a dirt path along z = 0, rebuilt when the gods extend it
+// ---------- the ridge: path distance s runs up the hill (world z = -s) ----------
+let SMAX = 140, summits = 0;
+const GRADE = []; // per metre
+function extendGrades(to) { for (let s = GRADE.length; s <= to + 40; s++) GRADE.push(0.16 + 0.1 * Math.sin(s * 0.05) + 0.05 * Math.sin(s * 0.17 + 1) + Math.min(0.1, summits * 0.04)); }
+extendGrades(SMAX);
+const YS = [0]; const yAt = s => { while (YS.length <= Math.ceil(s) + 1) YS.push(YS[YS.length - 1] + GRADE[Math.min(GRADE.length - 1, YS.length - 1)]); const i = Math.max(0, Math.floor(s)), f = s - i; return YS[i] * (1 - f) + YS[i + 1] * f; };
+const cxAt = s => 1.6 * Math.sin(s * 0.06) + 0.9 * Math.sin(s * 0.021 + 1.3);
+const widthAt = s => Math.max(0.42, 1.25 - s * 0.0045 - summits * 0.12); // half-width of the ridge top
+const gradeAt = s => GRADE[Math.min(GRADE.length - 1, Math.max(0, Math.floor(s)))];
+// ground height anywhere: flat ridge top, steep falls either side
+const groundY = (x, s) => { const d = Math.abs(x - cxAt(s)) - widthAt(s); return yAt(s) - (d > 0 ? d * 1.35 + d * d * 0.08 : 0); };
 const hillMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
 let hill = null;
 function buildHill() {
   if (hill) { scene.remove(hill); hill.geometry.dispose(); }
-  const xs = []; for (let x = NODES[0][0]; x <= NODES[NODES.length - 1][0] + 30; x += 0.5) xs.push(x);
-  const zs = [-8, -4, -2, -0.6, 0.6, 2, 4], pos = [], col = [], idx = [];
-  const c = new THREE.Color();
-  xs.forEach((x, i) => zs.forEach((z, j) => {
-    const back = z < -1 ? (-z - 1) * 0.35 : 0; // the hill keeps rising behind the path
-    pos.push(x, H(Math.min(x, NODES[NODES.length - 1][0])) + back + (Math.abs(z) > 1 ? (Math.sin(x * 1.7 + z) * 0.08) : 0), z);
-    if (Math.abs(z) < 1) c.setHSL(0.07, 0.38, 0.36 + Math.random() * 0.04); else c.setHSL(0.16 + Math.random() * 0.05, 0.32, 0.24 + Math.random() * 0.07);
-    col.push(c.r, c.g, c.b);
-  }));
-  const n = zs.length;
-  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + n; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const pos = [], col = [], idx = [], c = new THREE.Color();
+  const S0 = -12, S1 = SMAX + 30, NX = 34, XS = 16;
+  let rows = 0;
+  for (let s = S0; s <= S1; s += 0.7) {
+    const cx = cxAt(Math.max(0, s));
+    for (let i = 0; i <= NX; i++) {
+      const x = cx + (i / NX - 0.5) * 2 * XS, ss = Math.max(0, s), y = groundY(x, ss) + (Math.abs(x - cx) > widthAt(ss) + 0.2 ? (Math.sin(x * 2.1 + s) * 0.15) : 0);
+      pos.push(x, y, -s);
+      const onTop = Math.abs(x - cx) < widthAt(ss) + 0.05;
+      if (onTop) c.setHSL(0.08, 0.32, 0.4 + Math.random() * 0.05); else c.setHSL(0.17 + Math.random() * 0.05, 0.3, 0.22 + Math.random() * 0.08);
+      col.push(c.r, c.g, c.b);
+    }
+    rows++;
+  }
+  const n = NX + 1;
+  for (let r = 0; r < rows - 1; r++) for (let i = 0; i < NX; i++) { const a = r * n + i, b = a + n; idx.push(a, a + 1, b, a + 1, b + 1, b); } // counter-clockwise from above, so the top faces up
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
   hill = new THREE.Mesh(g, hillMat); hill.receiveShadow = true; scene.add(hill);
 }
 buildHill();
-// trees: cypresses and olives, instanced
-const cypress = new THREE.InstancedMesh(new THREE.ConeGeometry(0.35, 3, 7).translate(0, 1.5, 0), new THREE.MeshLambertMaterial({ color: 0x2f4a2a, flatShading: true }), 120);
-const olive = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.9, 0).translate(0, 1.6, 0), new THREE.MeshLambertMaterial({ color: 0x8a9a6a, flatShading: true }), 120);
-const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08, 0.12, 1.4, 6).translate(0, 0.7, 0), new THREE.MeshLambertMaterial({ color: 0x6b5a44 }), 120);
-function plantTrees() {
-  const o = new THREE.Object3D(); let ci = 0, oi = 0;
-  for (let x = -10; x < NODES[NODES.length - 1][0] + 20 && (ci < 120 || oi < 120); x += 2 + Math.random() * 4) {
-    const z = -(2.5 + Math.random() * 4), y = H(x) + (-z - 1) * 0.35;
-    o.position.set(x, y - 0.1, z); o.scale.setScalar(0.7 + Math.random() * 0.6); o.rotation.y = Math.random() * 6; o.updateMatrix();
-    if (Math.random() < 0.45 && ci < 120) cypress.setMatrixAt(ci++, o.matrix); else if (oi < 120) { olive.setMatrixAt(oi, o.matrix); trunk.setMatrixAt(oi++, o.matrix); }
+// cypresses and olives down the slopes
+const cyp = new THREE.InstancedMesh(new THREE.ConeGeometry(0.4, 3.2, 7).translate(0, 1.6, 0), new THREE.MeshLambertMaterial({ color: 0x2f4a2a, flatShading: true }), 160);
+const oli = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0).translate(0, 1.7, 0), new THREE.MeshLambertMaterial({ color: 0x8a9a6a, flatShading: true }), 160);
+function plant() {
+  const o = new THREE.Object3D(); let a = 0, b = 0;
+  for (let s = -8; s < SMAX + 25 && (a < 160 || b < 160); s += 1.6 + Math.random() * 2.5) {
+    const side = Math.random() < 0.5 ? -1 : 1, x = cxAt(Math.max(0, s)) + side * (widthAt(Math.max(0, s)) + 2.5 + Math.random() * 9);
+    o.position.set(x, groundY(x, Math.max(0, s)) - 0.1, -s); o.scale.setScalar(0.7 + Math.random() * 0.6); o.rotation.y = Math.random() * 6; o.updateMatrix();
+    if (Math.random() < 0.5 && a < 160) cyp.setMatrixAt(a++, o.matrix); else if (b < 160) oli.setMatrixAt(b++, o.matrix);
   }
-  cypress.count = ci; olive.count = trunk.count = oi;
-  cypress.instanceMatrix.needsUpdate = olive.instanceMatrix.needsUpdate = trunk.instanceMatrix.needsUpdate = true;
+  cyp.count = a; oli.count = b; cyp.instanceMatrix.needsUpdate = oli.instanceMatrix.needsUpdate = true;
 }
-[cypress, olive, trunk].forEach(m => { m.castShadow = true; scene.add(m); }); plantTrees();
-// the temple at the top (just out of reach, spiritually)
+[cyp, oli].forEach(m => { m.castShadow = true; scene.add(m); }); plant();
+// the temple at the top
 const temple = new THREE.Group();
 {
   const m = stoneMat('carrara');
-  const base = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.3, 2.2), m); base.position.y = 0.15; temple.add(base);
-  for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.8, 12), m); c.position.set(-1.3 + i * 0.65, 1.2, 0.85); temple.add(c); const c2 = c.clone(); c2.position.z = -0.85; temple.add(c2); }
-  const ent = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.25, 2.2), m); ent.position.y = 2.22; temple.add(ent);
-  const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 1.85, 0.6, 3, 1).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), m); roof.scale.set(1, 1, 1); roof.position.y = 2.6; temple.add(roof);
-  temple.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  scene.add(temple);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.35, 2.6), m); base.position.y = 0.17; temple.add(base);
+  for (let i = 0; i < 6; i++) for (const z of [-1.05, 1.05]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.2, 12), m); c.position.set(-1.45 + i * 0.58, 1.45, z); temple.add(c); }
+  const ent = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.3, 2.7), m); ent.position.y = 2.7; temple.add(ent);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 1.95, 0.7, 3).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), m); roof.position.y = 3.15; temple.add(roof);
+  temple.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); scene.add(temple);
 }
-const placeTemple = () => { temple.position.set(summitX + 1.8, H(summitX) - 0.05, -0.2); };
+const placeTemple = () => { temple.position.set(cxAt(SMAX + 3), yAt(SMAX + 3), -(SMAX + 3)); temple.rotation.y = Math.PI / 2; };
 placeTemple();
 
-// ---------- the boulder (you) ----------
+// ---------- Sisyphus himself (primitives, a tunic, a beard, very committed) ----------
+const guy = new THREE.Group();
+const skin = new THREE.MeshStandardMaterial({ color: 0xc98d62, roughness: 0.7 }), tunic = new THREE.MeshStandardMaterial({ color: 0xb5562f, roughness: 0.85 }), beardM = new THREE.MeshStandardMaterial({ color: 0x2b1d14, roughness: 0.9 }), sandal = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.8 });
+const part = (geo, mat, parent, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+const body = new THREE.Group(); guy.add(body); // leans forward when pushing
+const hip = new THREE.Group(); hip.position.y = 0.95; body.add(hip);
+const legs = [-1, 1].map(s => { const g = new THREE.Group(); g.position.x = s * 0.11; hip.add(g); part(new THREE.CylinderGeometry(0.065, 0.055, 0.9, 8), skin, g, 0, -0.45, 0); part(new THREE.BoxGeometry(0.12, 0.06, 0.26), sandal, g, 0, -0.92, -0.05); return g; });
+part(new THREE.CylinderGeometry(0.2, 0.32, 0.55, 10), tunic, hip, 0, 0.0, 0); // skirt of the tunic
+const torso = new THREE.Group(); torso.position.y = 0.2; hip.add(torso);
+part(new THREE.CylinderGeometry(0.22, 0.2, 0.62, 10), tunic, torso, 0, 0.32, 0);
+const strap = part(new THREE.BoxGeometry(0.06, 0.66, 0.42), tunic, torso, 0.1, 0.34, 0); strap.rotation.z = 0.5;
+const headG = new THREE.Group(); headG.position.y = 0.8; torso.add(headG);
+part(new THREE.SphereGeometry(0.13, 14, 10), skin, headG, 0, 0.06, 0);
+const bd = part(new THREE.ConeGeometry(0.11, 0.22, 10), beardM, headG, 0, -0.06, -0.08); bd.rotation.x = Math.PI + 0.4;
+part(new THREE.SphereGeometry(0.135, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2.2), beardM, headG, 0, 0.08, 0.01); // hair
+const arms = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * 0.25, 0.55, 0); torso.add(g); part(new THREE.CylinderGeometry(0.05, 0.045, 0.62, 8), skin, g, 0, -0.31, 0); g.rotation.x = 1.35; return g; });
+scene.add(guy);
+
+// ---------- state ----------
 let head, R, chat;
-const P = { x: 1, v: 0, stamina: 1, max: 0, best: 0, tries: 1, phase: 'intro', pushing: false, quipT: 0, summits: 0 };
-try { P.best = +localStorage.getItem('bust-sisyphus-best') || 0; } catch { }
-$('best').textContent = P.best;
-const sweat = new Particles(app, 300, false), dust = new Particles(app, 300, false);
-const down = () => { if (P.phase === 'play') P.pushing = true; if (P.phase === 'over') again(); };
-const upH = () => { P.pushing = false; };
+const S = { s: 2, v: 0, x: 0, vx: 0, push: false, steer: 0, phase: 'intro', best: 0, tries: 1, quip: 0, fallDir: 1, fall: null, gust: 0, gustT: 8 };
+try { S.best = +localStorage.getItem('bust-sisyphus-best') || 0; } catch { }
+$('best').textContent = S.best;
+const dust = new Particles(app, 600, false), sweat = new Particles(app, 200, false);
+const keys = new Set();
+addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space') { e.preventDefault(); S.push = true; if (S.phase === 'over') retry(); } });
+addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Space') S.push = false; });
+let pointerSteer = null;
 const el = app.renderer.domElement;
-el.addEventListener('pointerdown', down); el.addEventListener('pointerup', upH); el.addEventListener('pointercancel', upH);
-addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); down(); } });
-addEventListener('keyup', e => { if (e.code === 'Space') upH(); });
-const G = 9.8, PUSH = 4.6;
-const onLedge = x => ledges.some(([a, b]) => x >= a - 0.2 && x <= b + 0.2);
+el.addEventListener('pointerdown', e => { S.push = true; pointerSteer = e.clientX; el.setPointerCapture(e.pointerId); if (S.phase === 'over') retry(); });
+el.addEventListener('pointermove', e => { pointerSteer = e.clientX; });
+const up = () => { S.push = false; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+// the wobble: a few sines with random phases
+const PH = [Math.random() * 9, Math.random() * 9, Math.random() * 9];
+const wobble = t => Math.sin(t * 0.9 + PH[0]) * 0.55 + Math.sin(t * 2.3 + PH[1]) * 0.35 + Math.sin(t * 5.1 + PH[2]) * 0.2;
+
 function summit() {
-  P.summits++; sfx('win'); toast('THE TOP!', 1400);
-  chat.say('I did it! I am FREE', 1400, true);
+  summits++; sfx('win'); toast('THE TOP!', 1400); chat.say('I made it! I am FREE', 1300, true);
+  S.phase = 'summit';
   setTimeout(() => {
-    chat.say(['...wait', 'is the hill getting longer?', 'oh come ON'], 1600, true);
-    toast('the gods have added more hill', 1800);
-    extend(summitX + 70, 0.06 * P.summits); summitX = NODES[NODES.length - 1][0]; buildHill(); plantTrees(); placeTemple();
-  }, 1600);
+    chat.say(['...wait', 'is the hill getting longer?', 'oh come ON'], 1600, true); toast('the gods have added more hill', 1800);
+    SMAX += 90; extendGrades(SMAX); buildHill(); plant(); placeTemple(); S.phase = 'play';
+  }, 1700);
 }
-function again() {
-  P.phase = 'play'; P.tries++; $('tries').textContent = P.tries; document.querySelector('#tries + span').textContent = 'attempts';
-  chat.say(['again.', 'one must imagine me happy', 'from the top. well. the bottom.', 'this is fine'], 1500, true);
+function rollOff() {
+  S.phase = 'falling'; S.fallDir = Math.sign(S.x) || 1; S.fall = { t: 0, x: S.x, vx: S.fallDir * 1.5, y: 0, vy: 0 };
+  sfx('fail'); chat.say(['NOOO', 'not again', 'catch it catch it catch it', 'I had ONE job'], 1500, true);
+  const h = Math.floor(yAt(S.s)); const nb = h > S.best; if (nb) { S.best = h; try { localStorage.setItem('bust-sisyphus-best', h); } catch { } $('best').textContent = h; }
+  setTimeout(() => { S.phase = 'over'; card(`<h2>${h} m up</h2><p>${nb ? 'new best!' : `best ${S.best} m`}${summits ? ` · ${summits} summit${summits > 1 ? 's' : ''}` : ''}</p><p>${['One must imagine him happy.', 'It rolled. It always rolls.', 'The boulder sends its regards.', 'Eternity is long. Try again.'][Math.floor(Math.random() * 4)]}</p>`, [['push again', retry], ['other games', () => { location.href = './'; }]]); }, 2200);
+}
+function retry() {
+  hideCard(); S.tries++; $('tries').textContent = S.tries; document.querySelector('#tries + span').textContent = 'attempts';
+  Object.assign(S, { s: 2, v: 0, x: 0, vx: 0, phase: 'play', fall: null }); summits = 0; SMAX = 140; GRADE.length = 0; YS.length = 1; extendGrades(SMAX); buildHill(); plant(); placeTemple();
+  head.quaternion.identity();
+  chat.say(['again.', 'from the bottom', 'one must imagine me happy'], 1300, true);
 }
 
+// ---------- loop ----------
+const camPos = new THREE.Vector3(0, 3, 6), look = new THREE.Vector3(), tmp = new THREE.Vector3();
 app.onFrame((dt, t) => {
   if (!head) return;
-  const gr = grade(P.x), sinT = gr / Math.hypot(1, gr);
-  if (P.phase === 'intro') { P.v = 0; }
-  else {
-    let a = -G * sinT * 0.62; // rolling (and a little forgiving)
-    const pushing = P.pushing && P.stamina > 0 && P.phase === 'play';
-    if (pushing) { a += PUSH; P.stamina = Math.max(0, P.stamina - dt * (0.09 + sinT * 0.16)); if (P.stamina === 0) chat.say(['out of breath', 'I have no lungs and they still hurt', 'hnnngh... no'], 1200, true); }
-    else P.stamina = Math.min(1, P.stamina + dt * (onLedge(P.x) ? 0.55 : 0.16));
-    a -= P.v * (onLedge(P.x) && !pushing ? 2.6 : 0.35); // ledges catch you
-    P.v += a * dt; P.x += P.v * dt;
-    if (P.x < 0.5) { P.x = 0.5; if (P.v < -2) { sfx('thud', 0.7); dust.puff(new THREE.Vector3(P.x, 0.02, 0), 30, '#d8c39a'); if (P.max > 8) { P.phase = 'over'; chat.say(['and back to the start', 'every. single. time.', 'classic'], 1600, true); toast('tap to try again', 1500); } } P.v = Math.max(0, P.v); }
-    if (P.x >= summitX - 0.2 && P.phase === 'play') { P.x = summitX - 0.2; P.v = 0; summit(); }
-    // quips
-    P.quipT -= dt;
-    if (pushing && Math.random() < dt * 0.6) sweat.emit(head.position.clone().add(new THREE.Vector3(0, R, 0.1)), new THREE.Vector3(-0.3 - Math.random() * 0.5, 0.6, (Math.random() - .5) * 0.4), new THREE.Color('#bfe3ff'), 0.02, 0.6, { grav: 5, alpha: 0.9 });
-    if (pushing && P.quipT < 0) { P.quipT = 3 + Math.random() * 3; chat.say(['hnngh', 'push...', 'legs. I need legs.', 'nearly there (lie)', 'whose idea was this'], 900); }
-    if (P.v < -3 && P.quipT < 0) { P.quipT = 2.5; chat.say(['NOOO', 'here we go again', 'I was SO close', 'wheeee (sad)'], 900, true); }
+  const W = widthAt(S.s), gr = gradeAt(S.s);
+  // steering: mouse position, or A/D
+  let steer = 0;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) steer -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) steer += 1;
+  if (!steer && pointerSteer !== null) steer = Math.max(-1, Math.min(1, (pointerSteer / innerWidth - 0.5) * 2.6));
+  S.steer += (steer - S.steer) * Math.min(1, dt * 8);
+  if (S.phase === 'play') {
+    // forward: pushing gains ground; letting go, the guy digs in and slowly gets pushed back
+    if (S.push) S.v += (2.3 - gr * 4.0 - 0.55 * S.v) * dt; else S.v += (-gr * 3.0 - 1.6 * S.v) * dt;
+    S.v = Math.max(-0.7, Math.min(2.6, S.v)); S.s = Math.max(0, S.s + S.v * dt);
+    // sideways: an unstable balance (it wants to fall off), wobble from the ground and the wind, and your steering
+    S.gustT -= dt; if (S.gustT < 0) { S.gustT = 6 + Math.random() * 8; S.gust = (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 0.8); S.gustEnd = t + 1.3; if (S.s > 10) { sfx('wind'); chat.say(['wind!!', 'WHO ORDERED WIND', 'Zeus, please'], 1000); } }
+    if (S.gustEnd && t > S.gustEnd) S.gust = 0;
+    const k = 1.1 + Math.abs(S.v) * 0.7 + gr * 2.5;
+    const ax = k * S.x + wobble(t) * (0.35 + Math.abs(S.v) * 0.25) + S.gust + S.steer * 3.2 - 1.6 * S.vx;
+    S.vx += ax * dt; S.x += S.vx * dt;
+    if (Math.abs(S.x) > W) rollOff();
+    else if (S.s >= SMAX) summit();
+    // chatter
+    S.quip -= dt;
+    if (S.push && S.quip < 0 && Math.random() < dt * 0.6) { S.quip = 4; chat.say(['hnngh', 'push...', 'every. single. day.', 'this is my cardio', 'why is it MY face'], 1000); }
+    if (Math.abs(S.x) > W * 0.75 && S.quip < 1) { S.quip = 2; chat.say(['whoa whoa whoa', 'it\'s going!!', 'left! no, LEFT'], 800, true); }
+    if (S.push && Math.random() < dt * 1.2) sweat.emit(tmp.copy(guy.position).add(new THREE.Vector3(0, 1.75, 0.1)), new THREE.Vector3((Math.random() - .5) * 0.8, 0.8, 0.5), new THREE.Color('#bfe3ff'), 0.03, 0.6, { grav: 5, alpha: 0.9 });
   }
-  const h = H(P.x); P.max = Math.max(P.max, h);
-  $('height').textContent = Math.floor(h);
-  if (h > P.best) { P.best = Math.floor(h); $('best').textContent = P.best; try { localStorage.setItem('bust-sisyphus-best', P.best); } catch { } }
-  $('meter').firstElementChild.style.width = (P.stamina * 100) + '%';
-  head.position.set(P.x, h + R, 0);
-  head.rotation.z -= P.v * dt / R;
-  if (P.pushing && P.phase === 'play') head.rotation.x = Math.sin(t * 30) * 0.03; // straining
-  camera.position.set(P.x + 0.7, h + 1.0, 3.6); camera.lookAt(P.x + 1.1, h + 0.55, 0);
-  app.lightAt(new THREE.Vector3(P.x, h, 0));
+  // place the head: on the ridge, or rolling off down the side
+  const s = S.s, cx = cxAt(s);
+  let hx = cx + S.x, hy = yAt(s) + R, hz = -s;
+  if (S.fall) {
+    const f = S.fall; f.t += dt; if (f.t < 3) { f.vx += S.fallDir * 4 * dt; f.x += f.vx * dt; }
+    const gy = groundY(cx + f.x, s) + R; f.vy -= 14 * dt; f.y += f.vy * dt; if (yAt(s) + R + f.y < gy) { f.y = gy - yAt(s) - R; f.vy = 0; }
+    hx = cx + f.x; hy = yAt(s) + R + f.y;
+    if (Math.random() < dt * 20) dust.puff(new THREE.Vector3(hx, hy - R, hz), 3, '#c8b28a', { spread: 0.6, size: 0.12, life: 1.2 });
+    head.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), -S.fallDir * dt * 4);
+  }
+  head.position.set(hx, hy, hz);
+  if (!S.fall) head.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), -S.v * dt / R);
+  // the guy: behind the head, leaning in, legs going, steering with his body
+  const gs = Math.max(0, s - R - 0.55), gcx = cxAt(gs), gx = gcx + (S.fall ? S.x * 0.5 : S.x * 0.8);
+  guy.position.set(gx, groundY(gx, gs), -gs);
+  guy.rotation.y = -Math.atan2(cxAt(s) - gcx + S.x * 0.2, R + 0.55) * 0 - S.steer * 0.12; // faces up the hill (-z), turning a touch with the steer
+  const lean = S.fall ? -0.1 : 0.42 + gr * 0.6;
+  body.rotation.x = -lean * (1 - 0.3 * Math.max(0, -S.v));
+  const stride = Math.sin(S.s * 5.5) * Math.min(1, Math.abs(S.v) * 0.8 + (S.push ? 0.2 : 0));
+  legs[0].rotation.x = stride * 0.6; legs[1].rotation.x = -stride * 0.6;
+  arms.forEach((a, i) => { a.rotation.x = S.fall ? 2.9 + Math.sin(t * 12 + i) * 0.3 : 1.35 + lean * 0.4; /* + swings the hanging arm forward, toward -z */ a.rotation.z = S.fall ? (i ? -0.4 : 0.4) : (i ? -0.12 : 0.12); });
+  headG.rotation.x = S.fall ? -0.4 : 0.35;
+  // camera: behind and above the guy, looking up the hill at the head
+  camPos.lerp(tmp.set(gx * 0.6 + cx * 0.4 + 2.6, yAt(gs) + 4.2, -gs + 5.6), 1 - Math.exp(-dt * 3)); // high and a little to the side: over his shoulder
+  camera.position.copy(camPos); look.lerp(tmp.set(hx * 0.7 + cx * 0.3, hy - 0.1, hz - 1.5), 1 - Math.exp(-dt * 4)); camera.lookAt(look);
+  app.lightAt(tmp.set(hx, hy, hz));
+  // HUD
+  $('height').textContent = Math.floor(yAt(s));
+  $('needle').style.left = (50 + 50 * Math.max(-1, Math.min(1, (S.fall ? S.fallDir : S.x / W)))) + '%';
 });
 
 loadBust().then(b => {
-  R = b.radius * 1.4;
-  head = makeHead(b); head.scale.setScalar(1.45); scene.add(head);
-  chat = talker(app, () => head.position);
+  let far = 0; const P = b.head.attributes.position.array; for (const i of b.head.index.array) far = Math.max(far, Math.hypot(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]));
+  R = 1.0; head = makeHead(b); /* bigger than he is, as boulders should be */ head.scale.setScalar(R / b.radius); scene.add(head); /* sized by its typical radius: about 2 m across */
+  chat = talker(app, () => head.position.clone().add(new THREE.Vector3(0, R * 0.6, 0)));
   $('msg')?.remove();
   app.start();
-  setTimeout(() => { chat.say(['a hill. of course.', 'I\'ve read about this'], 1500, true); }, 500);
-  setTimeout(() => { P.phase = 'play'; toast('push', 1000); }, 2000);
-  window.GAME = { app, P, H, get summitX() { return summitX; } };
+  setTimeout(() => chat.say(['a hill. of course.', 'who is that guy?', 'please be gentle'], 1500, true), 500);
+  setTimeout(() => { S.phase = 'play'; toast('push. but keep it balanced', 1500); }, 2000);
+  window.GAME = { app, S, widthAt, yAt, get SMAX() { return SMAX; }, get summits() { return summits; } };
 }).catch(e => { $('msg').textContent = 'error: ' + e.message; console.error(e); });

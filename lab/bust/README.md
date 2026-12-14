@@ -24,10 +24,10 @@ What happens after the head falls off. These are thirteen comedic mockups. The f
 - `hoops.html` **Head Hoops**: flick the head at a basketball hoop. Ten shots; the hoop moves after a few makes.
 - `whack.html` **Whack-a-Head**: bonk the little plaster heads popping out of a lawn, not the gnome. Thirty seconds.
 - `stack.html` **Plinth Stack**: drop sliding marble slabs to build the head a new plinth; overhang is sliced off.
-- `plinko.html` **Head Plinko**: drop the head down a peg board; the jackpot slots on the edges win A BODY.
+- `plinko.html` **HEAD·INKO**: a pachinko-style cabinet. Launch rail, pins, windmills, bumpers, tulips, a reel screen with REACH and FEVER, chasing bulbs, neon and bloom. The narrow edge slots win A BODY.
 - `pinball.html` **Head Pinball**: the head is the ball, tiny busts are the bumpers, light H-E-A-D. Hand-rolled 2D physics.
 - `fling.html` **Fling It**: throw the head around a china shop for 45 seconds and run up the bill (cannon-es).
-- `sisyphus.html` **Sisyphus**: push the head up a Greek hill against a stamina bar; reach the temple and more hill appears.
+- `sisyphus.html` **Sisyphus**: a guy pushes a 2 m marble head up a narrowing ridge; hold to push, steer to keep it balanced (an unstable balance with wind). Reach the temple and more hill appears.
 
 The plan is for the chosen game(s) to become their own page, like `magic/` or the Climb.
 

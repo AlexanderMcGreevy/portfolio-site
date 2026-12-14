@@ -18,10 +18,11 @@
 <body>
 <div id="msg">finding a hill…</div>
 <div id="hud"><div class="title">Sisyphus</div><div class="stats"><div><b id="height">0</b><span>metres up</span></div><div><b id="best">0</b><span>best</span></div><div><b id="tries">1</b><span>attempt</span></div></div></div>
-<div id="help">hold (mouse, touch or space) to push · let go and it rolls back · rest on the flat bits</div>
+<div id="help">hold (mouse, touch or space) to push · steer with the mouse or A / D to keep it balanced on the ridge</div>
 <div id="toast"></div>
 <div id="card" hidden></div>
-<div class="meter on" id="meter"><i></i></div>
+<div id="balance"><span class="edge l"></span><span class="edge r"></span><i id="needle"></i></div>
+<style>#balance{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);width:min(320px,70vw);height:14px;border-radius:9px;background:linear-gradient(90deg,#c23a2b 0,#c23a2b 10%,rgba(255,255,255,.18) 25%,rgba(124,242,154,.35) 50%,rgba(255,255,255,.18) 75%,#c23a2b 90%,#c23a2b 100%);pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.4)}#balance i{position:absolute;top:-5px;left:50%;width:4px;height:24px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 6px #fff}</style>
 <a id="back" href="./">← games</a>
 <script type="module" src="sisyphus.js"></script>
 </body>
