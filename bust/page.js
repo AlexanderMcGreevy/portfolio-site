@@ -19,7 +19,7 @@ const NECK = +(Q.get('neck') ?? 1.50);  // where the head breaks off
 const RES = +(Q.get('res') ?? 88);      // carving grid resolution (cells per side)
 const STRIKES = Math.max(3, +(Q.get('n') ?? 9));
 const END = 'click'; // the last strike finishes the statue; one more click knocks the head off
-const START_IN_ARCADE = location.hash === '#arcade';
+const START_IN_ARCADE = location.hash.startsWith('#arcade'), FROM_GAME = location.hash.split('-')[1] || null; // #arcade-pinball: back from that machine
 let soundOn = Q.get('sound') !== '0';
 const $ = id => document.getElementById(id);
 const msg = $('msg');
@@ -403,6 +403,8 @@ function sfx(kind, power = 1) {
     case 'plaster': noise(a, t, 0.1, 'bandpass', 1300 * j, 0.9, 0.55 * P); tone(a, t, 0.07, 'sine', 180, 0.3 * P, 0.6); noise(a, t + 0.02, 0.4, 'lowpass', 600, 0.5, 0.12 * P); break;
     case 'ice': noise(a, t, 0.09, 'highpass', 4200 * j, 0.7, 0.35 * P); tone(a, t, 0.35, 'sine', 3150 * j, 0.08 * P, 1.01); tone(a, t + 0.02, 0.28, 'sine', 4720 * j, 0.05 * P); break;
     case 'magic': noise(a, t, 0.1, 'bandpass', 2400 * j, 1, 0.3 * P); tone(a, t, 0.8, 'sine', 660 * j, 0.08 * P, 1.5); tone(a, t + 0.03, 0.9, 'sine', 990 * j, 0.05 * P, 1.5); break;
+    case 'coin': tone(a, t, 0.09, 'square', 1320, 0.08 * P); tone(a, t + 0.09, 0.35, 'square', 1760, 0.07 * P); break;
+    case 'hop': tone(a, t, 0.12, 'sine', 300, 0.25 * P, 1.8); break;
     case 'blip': tone(a, t, 0.07, 'square', 520 * j, 0.06 * P, 1.6); tone(a, t + 0.05, 0.06, 'square', 780 * j, 0.04 * P, 1.4); break;
     case 'crack': noise(a, t, 0.5, 'highpass', 1800, 0.5, 0.5); noise(a, t, 0.25, 'bandpass', 700, 1.2, 0.5); tone(a, t, 0.2, 'sine', 95, 0.5, 0.5); break;
     case 'thud': tone(a, t, 0.35, 'sine', 90 * j, 0.6 * P, 0.45); noise(a, t, 0.18, 'lowpass', 700, 0.7, 0.4 * P); break;
@@ -1003,18 +1005,39 @@ function hints(dt, t) {
   beatT -= dt; if (beatT <= 0) { beatT += 0.5; beatN++; sfx('beat', loud); if (below && beatN % 2) setTimeout(() => sfx('hat', 0.05), 250); }
 }
 // ---------- the arcade ----------
+const HEAD = { upright: 0, yaw: 0, hop: 0, base: new THREE.Quaternion(), q: new THREE.Quaternion(), bubbleT: 0 };
+const LINES = ['hi', 'down here', 'pick one', 'pinball. obviously.', 'ow', 'I have no body', 'that one', 'careful, I chip', 'not the face'];
+function headInArcade(dt, t) {
+  if (!headG.visible) return;
+  if (!HEAD.ready) { HEAD.ready = true; HEAD.base.copy(headG.quaternion); HEAD.y0 = headG.position.y; }
+  HEAD.upright = Math.min(1, HEAD.upright + dt * 1.6); const u = smooth(0, 1, HEAD.upright);
+  const sel = hovered || focusM, target = sel ? (() => { const w = mPos(sel); return Math.atan2(w.x - headG.position.x, w.z - headG.position.z); })() : Math.atan2(camera.position.x - headG.position.x, camera.position.z - headG.position.z);
+  let d = target - HEAD.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); HEAD.yaw += d * Math.min(1, dt * 4);
+  HEAD.q.setFromAxisAngle(UP, HEAD.yaw); headG.quaternion.copy(HEAD.base).slerp(HEAD.q, u);
+  HEAD.hop = Math.max(0, HEAD.hop - dt * 2.4); const hop = Math.sin(HEAD.hop * Math.PI) * 0.12;
+  headG.position.y = HEAD.y0 + ((comHead.y - NECK) + 0.004 - HEAD.y0 + Y_ARC) * u + hop;
+  headG.updateMatrixWorld(true); headPlane.copy(headBase).applyMatrix4(headMesh.matrixWorld);
+  // speech bubble over the head
+  const b = $('bubble'); if (b) { HEAD.bubbleT -= dt; b.classList.toggle('on', HEAD.bubbleT > 0); if (HEAD.bubbleT > 0) { const p = headG.position.clone(); p.y += 0.17; p.project(camera); b.style.transform = `translate(${(p.x * 0.5 + 0.5) * innerWidth}px,${(-p.y * 0.5 + 0.5) * innerHeight}px) translate(-50%,-100%)`; } }
+}
+function poke() { HEAD.hop = 1; sfx('hop', 1); const b = $('bubble'); if (b) { b.textContent = LINES[Math.floor(rnd() * LINES.length)]; HEAD.bubbleT = 1.8; } }
+const UP = new THREE.Vector3(0, 1, 0);
 function enterArcade() {
   state = 'arcade'; setArcadeLevel(1); document.body.classList.add('fallen', 'arcade'); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   ARC.lightsOn(); for (const [l] of GL.list) l.visible = false; // the gallery lights are dark down here anyway: stop shading them
   controls.target.copy(ARC.camLook); camera.position.copy(camera.position);
 }
+const mPos = (m, v = new THREE.Vector3()) => m.grp.getWorldPosition(v);
 function goTo(m) {
-  if (state !== 'arcade') return; state = 'going'; sfx('blip', 1); hoverLabel(null);
-  const from = camera.position.clone(), look0 = controls.target.clone(), to = new THREE.Vector3(m.grp.position.x, Y_ARC + 1.35, -0.55), lookTo = new THREE.Vector3(m.grp.position.x, Y_ARC + 1.2, -1.9); let t = 0;
-  const step = () => { t += 1 / 60 / 0.75; const e = smooth(0, 1, t); camera.position.lerpVectors(from, to, e); controls.target.lerpVectors(look0, lookTo, e); camera.lookAt(controls.target); document.body.style.setProperty('--fade', e.toFixed(3));
-    if (t < 1) requestAnimationFrame(step); else location.href = `lab/bust/game/${m.id === 'bowl' ? 'bowl' : m.id}.html?from=arcade`; };
+  if (state !== 'arcade') return; state = 'going'; sfx('coin', 1); hoverLabel(null); ARC.start(m.id); ARC.setHover(m.id);
+  const w = mPos(m), from = camera.position.clone(), look0 = controls.target.clone(), to = new THREE.Vector3(w.x, Y_ARC + 1.3, w.z + 1.25), lookTo = new THREE.Vector3(w.x, Y_ARC + 1.2, w.z - 0.2); let t = -0.45; // a beat for PRESS START, then in
+  const step = () => { t += 1 / 60 / 0.8; const e = smooth(0, 1, t); camera.position.lerpVectors(from, to, e); controls.target.lerpVectors(look0, lookTo, e); camera.lookAt(controls.target); document.body.style.setProperty('--fade', Math.max(0, (e - 0.35) / 0.65).toFixed(3));
+    if (t < 1) requestAnimationFrame(step); else location.href = `lab/bust/game/${m.id}.html?from=arcade`; };
   document.body.classList.add('leaving'); step();
 }
+const isPortrait = () => innerHeight > innerWidth * 1.05;
+function setFocus(m) { focusM = m; ARC.setHover(m && m.id); hoverLabel(m); sfx('blip', 0.4); }
+function stepFocus(d) { const L = ARC.machines, i = L.indexOf(focusM || hovered || L[1]); setFocus(L[(i + d + L.length) % L.length]); }
 function hoverLabel(m) {
   const el = $('pick'); if (!el) return;
   if (!m) { el.classList.remove('on'); return; }
@@ -1026,7 +1049,10 @@ function instantArcade() {
   const c = new THREE.Vector3(LAND.x, FLOOR, LAND.z); CR.c = c; CR.lines = genCracks();
   const hole = []; for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2, r = 0.34 + rnd() * 0.16; hole.push([c.x + Math.cos(a) * r, c.z + Math.sin(a) * r]); } openHole(hole, false); ARC.setShaft(c.x, c.z);
   headG.position.set(LAND.x, Y_ARC + RH, LAND.z); headG.quaternion.setFromEuler(new THREE.Euler(0.3, 0.8, 0.2)); headG.updateMatrixWorld(true); headPlane.copy(headBase).applyMatrix4(headMesh.matrixWorld);
-  fall.phase = 'land'; enterArcade(); camera.position.copy(ARC.camPos); controls.target.copy(ARC.camLook); camera.lookAt(controls.target);
+  fall.phase = 'land'; enterArcade(); camera.position.copy(ARC.camPos); controls.target.copy(ARC.camLook);
+  const back = ARC.machines.find(m => m.id === FROM_GAME);
+  if (back) { const w = mPos(back); camera.position.set(w.x, Y_ARC + 1.3, w.z + 1.2); controls.target.set(w.x, Y_ARC + 1.2, w.z - 0.2); document.body.style.setProperty('--fade', '1'); let f = 1; const un = () => { f = Math.max(0, f - 1 / 60 / 0.6); document.body.style.setProperty('--fade', f.toFixed(3)); if (f > 0) requestAnimationFrame(un); }; requestAnimationFrame(un); }
+  camera.lookAt(controls.target);
 }
 function impact(p, pw) {
   sfx('thud', pw); shake = 0.025;
@@ -1051,7 +1077,7 @@ function updateHud() {
 // ---------- input ----------
 const ndc = new THREE.Vector2();
 function toNdc(e) { const r = renderer.domElement.getBoundingClientRect(); return ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); }
-let hovered = null; const MOUSE = { x: 0, y: 0 }, camGoalA = new THREE.Vector3(), lookGoalA = new THREE.Vector3(), tmpA = new THREE.Vector3();
+let hovered = null, focusM = null; const MOUSE = { x: 0, y: 0 }, camGoalA = new THREE.Vector3(), lookGoalA = new THREE.Vector3(), tmpA = new THREE.Vector3();
 function bindInput() {
   const el = renderer.domElement;
   let down = null;
@@ -1066,18 +1092,31 @@ function bindInput() {
     if (e.pointerType === 'mouse') { MOUSE.x = e.clientX / innerWidth * 2 - 1; MOUSE.y = -(e.clientY / innerHeight * 2 - 1); }
     if (state !== 'arcade') return;
     ray.setFromCamera(toNdc(e), camera); const m = ARC.hitTest(ray);
-    if (m !== hovered) { hovered = m; ARC.setHover(m && m.id); hoverLabel(m); el.style.cursor = m ? 'pointer' : 'default'; if (m) sfx('blip', 0.4); }
+    if (m !== hovered) { hovered = m; if (m) focusM = null; ARC.setHover(m ? m.id : focusM && focusM.id); hoverLabel(m || focusM); el.style.cursor = m ? 'pointer' : 'default'; if (m) sfx('blip', 0.4); }
   });
   $('again')?.addEventListener('click', () => { location.hash = ''; location.reload(); });
   $('mute')?.addEventListener('click', () => { soundOn = !soundOn; $('mute').textContent = soundOn ? 'sound on' : 'sound off'; });
   if ($('mute')) $('mute').textContent = soundOn ? 'sound on' : 'sound off';
+  addEventListener('keydown', e => {
+    if (state !== 'arcade') return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); stepFocus(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); stepFocus(1); }
+    else if ((e.key === 'Enter' || e.key === ' ') && (focusM || hovered) && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); goTo(focusM || hovered); }
+  });
+  let sw = null; el.addEventListener('pointerdown', e => { if (state === 'arcade') sw = { x: e.clientX, t: performance.now() }; });
+  el.addEventListener('pointerup', e => { if (!sw || state !== 'arcade') return; const dx = e.clientX - sw.x; if (Math.abs(dx) > 50 && performance.now() - sw.t < 600) stepFocus(dx < 0 ? 1 : -1); sw = null; });
   document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { const m = ARC.machines.find(m => m.id === b.dataset.game); if (m) goTo(m); }));
 }
 function clickAt(x, y) {
   ndc.set(x, y);
   if (state === 'carving') { const h = pick(ndc); if (h) strike(h.p); }
   else if (state === 'revealed') { const h = pick(ndc); if (h && h.bust) knock(); }
-  else if (state === 'arcade') { ray.setFromCamera(ndc, camera); const m = ARC.hitTest(ray); if (m) goTo(m); }
+  else if (state === 'arcade') {
+    ray.setFromCamera(ndc, camera);
+    if (ray.intersectObject(headG, true).length) return poke();
+    const m = ARC.hitTest(ray); if (!m) return;
+    if (isPortrait() && m !== (focusM || ARC.machines[1])) return setFocus(m); // on a phone, the first tap brings it into view
+    goTo(m);
+  }
 }
 
 // ---------- loop ----------
@@ -1097,11 +1136,19 @@ function loop() {
   govern(raw);
   if (state === 'carving' || state === 'revealed') controls.update(); else if (state !== 'arcade' && state !== 'going') updateFall(dt);
   if (state === 'arcade') {
-    const hx = hovered ? (hovered.grp.position.x + ARC.group.position.x - ARC.camLook.x) : 0;
-    camGoalA.copy(ARC.camPos).add(tmpA.set(MOUSE.x * 0.32 + Math.sin(t * 0.21) * 0.06 + hx * 0.12, MOUSE.y * 0.12 + Math.sin(t * 0.17) * 0.03, 0));
-    lookGoalA.copy(ARC.camLook).add(tmpA.set(MOUSE.x * 0.45 + hx * 0.35, MOUSE.y * 0.25, 0));
+    let fov = 30;
+    if (isPortrait()) {
+      fov = 52; const m = focusM || ARC.machines[1], w = mPos(m, tmpA);
+      camGoalA.set(w.x + Math.sin(t * 0.21) * 0.04, Y_ARC + 1.45, w.z + 2.7); lookGoalA.set(w.x, Y_ARC + 1.0, w.z - 0.2);
+    } else {
+      const sel = hovered || focusM, hx = sel ? (mPos(sel, tmpA).x - ARC.camLook.x) : 0;
+      camGoalA.copy(ARC.camPos).add(tmpA.set(MOUSE.x * 0.32 + Math.sin(t * 0.21) * 0.06 + hx * 0.12, MOUSE.y * 0.12 + Math.sin(t * 0.17) * 0.03, 0));
+      lookGoalA.copy(ARC.camLook).add(tmpA.set(MOUSE.x * 0.45 + hx * 0.35, MOUSE.y * 0.25, 0));
+    }
     const f = 1 - Math.exp(-dt * 2.2); camera.position.lerp(camGoalA, f); controls.target.lerp(lookGoalA, f); camera.lookAt(controls.target);
+    if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * f; camera.updateProjectionMatrix(); applyOffset(); }
   }
+  if (state === 'arcade' || state === 'going') headInArcade(dt, t);
   if (state !== 'carving' && state !== 'revealed' && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); }
   updateShards(dt); ARC.update(dt, t); hints(dt, t);
   chips.update(dt); dust.update(dt); sparks.update(dt);

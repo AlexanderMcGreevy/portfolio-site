@@ -68,6 +68,11 @@ body.arcade #arc{opacity:1;pointer-events:auto}
 .machines button,#again{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:rgba(20,10,36,.7);border:1px solid rgba(255,63,164,.6);border-radius:999px;padding:9px 16px;cursor:pointer;box-shadow:0 0 18px -6px var(--neon);transition:background .2s,transform .2s}
 .machines button:hover{background:rgba(255,63,164,.25);transform:translateY(-2px)}
 #again{border-color:rgba(255,255,255,.25);box-shadow:none;background:none;color:#bfb6d8;text-transform:none;letter-spacing:.02em;padding:4px 8px;text-decoration:underline;text-underline-offset:3px}
+#bubble{position:fixed;left:0;top:0;z-index:4;pointer-events:none;padding:6px 10px;border-radius:12px;background:#fff8ec;color:#1a1020;font:700 12px var(--mono);white-space:nowrap;opacity:0;transition:opacity .2s;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#bubble::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff8ec}
+#bubble.on{opacity:1}
+.keys{font-size:11px;color:#8f86b0;letter-spacing:.04em}
+@media (hover:none){.keys{display:none}}
 #fade{position:fixed;inset:0;background:#000;opacity:var(--fade,0);pointer-events:none;z-index:9}
 
 @media (max-aspect-ratio:11/10){
@@ -113,8 +118,10 @@ body.arcade #arc{opacity:1;pointer-events:auto}
   <div id="pick"><b></b><span></span></div>
   <nav class="machines" aria-label="Machines"><button data-game="bowl">Bust Bowling</button><button data-game="pinball">PINHEAD</button><button data-game="plinko">Head·inko</button></nav>
   <button id="again" type="button">carve another one</button>
+  <div class="keys">← → to pick · enter to play</div>
 </div>
 <button id="mute" type="button">sound on</button>
+<div id="bubble"></div>
 <div id="fade"></div>
 <script>
 // paint the title's marble: warm white with grey veins, the same family as the block

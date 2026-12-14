@@ -13,6 +13,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
   // a screen that redraws itself: draw(ctx, w, h, t) is called at 20 Hz while the room is lit
   const screens = [];
   const screen = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = { c, ctx: c.getContext('2d'), t, draw }; draw(s.ctx, w, h, 0); t.needsUpdate = true; screens.push(s); return t; };
+  let starting = null; // the machine you just put a coin in
   let s0 = 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
 
   // ---- the room ----
@@ -83,7 +84,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     }
     const roller = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 10), ballM); roller.visible = false; grp.add(roller);
     let lastScore = '';
-    const score = screen(256, 80, (c, w, h, t) => { c.fillStyle = '#0a0300'; c.fillRect(0, 0, w, h); c.font = 'bold 34px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; const flash = lastScore === 'STRIKE!' && Math.floor(t * 8) % 2; c.fillStyle = flash ? '#fff2c0' : '#ff9a2a'; c.fillText(lastScore || 'ROLL A HEAD', w / 2, h / 2 + 2); });
+    const score = screen(256, 80, (c, w, h, t) => { c.fillStyle = '#0a0300'; c.fillRect(0, 0, w, h); c.font = 'bold 34px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; const go = starting === 'bowl', flash = (go || lastScore === 'STRIKE!') && Math.floor(t * 8) % 2; c.fillStyle = flash ? '#fff2c0' : '#ff9a2a'; c.fillText(go ? 'PRESS START' : lastScore || 'ROLL A HEAD', w / 2, h / 2 + 2); });
     plane(0.5, 0.156, new THREE.MeshBasicMaterial({ map: score, toneMapped: false }), 0, 1.3, -1.115, grp);
     const mq = new THREE.MeshBasicMaterial({ map: marqueeTex('BUST BOWLING', 'roll your own head', '#ff7a2e', '#c8202e'), toneMapped: false });
     plane(0.72, 0.225, mq, 0, 1.78, -1.11, grp); box(0.76, 0.27, 0.06, body, 0, 1.78, -1.15, grp);
@@ -133,7 +134,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     plane(0.7, 0.575, mq, 0, 1.72, -0.545, grp);
     const blb = bulbs(grp, 0, 1.72, -0.54, 0.72, 0.6, 34);
     const msgs = ['INSERT HEAD', 'PINHEAD', 'HIGH SCORE', 'FREE PLAY'];
-    const dmdT = screen(256, 52, (c, w, h, t) => { c.fillStyle = '#0a0300'; c.fillRect(0, 0, w, h); c.font = 'bold 30px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ff9a2a'; const m = msgs[Math.floor(t / 2.5) % msgs.length], k = (t % 2.5) / 2.5; c.globalAlpha = Math.min(1, k * 6, (1 - k) * 6); c.fillText(m, w / 2, h / 2); c.globalAlpha = 1; c.fillStyle = 'rgba(0,0,0,.35)'; for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1); });
+    const dmdT = screen(256, 52, (c, w, h, t) => { c.fillStyle = '#0a0300'; c.fillRect(0, 0, w, h); c.font = 'bold 30px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ff9a2a'; const m = starting === 'pinball' ? 'PRESS START' : msgs[Math.floor(t / 2.5) % msgs.length], k = (t % 2.5) / 2.5; c.globalAlpha = starting === 'pinball' ? (Math.floor(t * 8) % 2 ? 1 : 0.4) : Math.min(1, k * 6, (1 - k) * 6); c.fillText(m, w / 2, h / 2); c.globalAlpha = 1; c.fillStyle = 'rgba(0,0,0,.35)'; for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1); });
     plane(0.6, 0.12, new THREE.MeshBasicMaterial({ map: dmdT, toneMapped: false }), 0, 1.33, -0.545, grp);
     const hit = box(0.85, 2.1, 1.5, new THREE.MeshBasicMaterial(), 0, 1.05, -0.15, grp);
     return { col, mq, hit, blb, slots, title: 'PINHEAD', blurb: 'Pinball where the ball is my head.' };
@@ -151,6 +152,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
       SL.forEach((cc, i) => { c.fillStyle = cc; c.globalAlpha = drop.slot === i && Math.floor(t * 10) % 2 ? 1 : 0.55; c.fillRect(6 + i * 41, h - 58, 37, 52); }); c.globalAlpha = 1;
       // the falling head hops peg to peg
       const k = Math.min(1, drop.t), x = (drop.from + (drop.to - drop.from) * k) * w, y = Math.min(h - 40, 30 + (drop.row - 1 + k) * 26 - Math.sin(k * Math.PI) * 9);
+      if (starting === 'plinko') { c.fillStyle = 'rgba(12,26,58,.75)'; c.fillRect(0, h / 2 - 40, w, 80); label(c, 'PRESS START', w / 2, h / 2, 36, Math.floor(t * 8) % 2 ? '#fff6c8' : '#3fe0ff'); }
       if (drop.row <= ROWS + 1) { c.fillStyle = '#f7f3ea'; c.beginPath(); c.arc(x, y, 10, 0, 7); c.fill(); c.fillStyle = '#111'; c.fillRect(x - 6, y - 3, 5, 2); c.fillRect(x + 1, y - 3, 5, 2); }
     });
     plane(0.6, 0.94, new THREE.MeshBasicMaterial({ map: face, toneMapped: false }), 0, 1.05, 0.005, grp);
@@ -217,7 +219,8 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     setShaft(x, z) { shaft.position.x = x - g.position.x; shaft.position.z = z - g.position.z; },
     setLevel(k) { level = k; hemi.intensity = 0.9 * k; dir.intensity = 1.1 * k; },
     lightsOn() { hemi.visible = dir.visible = true; },
-    setHover(id) { hover = id; },
+    setHover(id) { hover = id || null; },
+    start(id) { starting = id; scrT = 0; },
     hitTest(ray) { const hits = ray.intersectObjects(M.map(m => m.hit), false); if (!hits.length) return null; return M.find(m => m.hit === hits[0].object) || null; },
     update(dt, t) {
       if (level <= 0) return;
@@ -226,7 +229,8 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
         m.mq.color.setScalar(k); m.pool.material.color.setRGB(...m.col).multiplyScalar((on ? 0.55 : 0.28) * level);
         m.anim?.(dt, t, on);
         const n = m.blb.count, speed = on ? 22 : 8;
-        for (let j = 0; j < n; j++) { const lit = (j + Math.floor(t * speed)) % 4 === 0; tc.setRGB(...m.col).multiplyScalar(lit ? 0.9 : 0.12); if (lit) tc.addScalar(0.6); m.blb.setColorAt(j, tc); }
+        const all = starting === m.id && Math.floor(t * 10) % 2;
+        for (let j = 0; j < n; j++) { const lit = all || (j + Math.floor(t * speed)) % 4 === 0; tc.setRGB(...m.col).multiplyScalar(lit ? 0.9 : 0.12); if (lit) tc.addScalar(0.6); m.blb.setColorAt(j, tc); }
         m.blb.instanceColor.needsUpdate = true;
         m.slots.forEach((s, j) => s.material.color.setRGB(Math.floor(t * 2 + j) % 2 ? 2.4 : 0.5, 0.15, 0.15));
       });
