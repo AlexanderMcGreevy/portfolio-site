@@ -235,7 +235,8 @@ function plaqueTex(brass) {
 }
 
 // value noise for the carving field (JS side)
-function hh(x, y, z) { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); }
+// integer hash on the lattice (much cheaper than a sin hash; this runs millions of times while the block is built)
+function hh(x, y, z) { let h = (x * 374761393 + y * 668265263 + z * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
 function vnoise(x, y, z) {
   const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
   let xf = x - xi, yf = y - yi, zf = z - zi;
@@ -426,6 +427,7 @@ const LAY = { k: 1 }; // 1: statue beside (or under) the title, 0: centred
 const CR = { t: 0, c: null, lines: null, decal: null, ctx: null, tex: null, hole: null, shards: [] };
 
 // ---------- setup ----------
+const step = t => new Promise(r => { if (msg) msg.textContent = t; setTimeout(r, 30); }); // a beat for the caption to paint (setTimeout, so a background tab doesn't stall)
 async function setup() {
   const gltf = await new Promise((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(MODEL, g => res(g.scene), undefined, rej));
   const { geo, map } = bakedGeo(gltf);
@@ -454,7 +456,9 @@ async function setup() {
   gx = new Float32Array(N); gy = new Float32Array(N); gz = new Float32Array(N);
   for (let i = 0; i < N; i++) { const f = (i - half) / half * S / 2; gx[i] = C.x + f; gy[i] = C.y + f; gz[i] = C.z + f; }
 
+  await step('measuring the face…');
   buildDistance(geo);
+  await step('roughing out the block…');
   buildFields();
 
   // scene
@@ -522,7 +526,8 @@ async function setup() {
   {
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    BLOOM = new UnrealBloomPass(new THREE.Vector2(512, 512), 0, 0.45, 1.45); composer.addPass(BLOOM);
+    BLOOM = new UnrealBloomPass(new THREE.Vector2(512, 512), 0, 0.5, 1.75); composer.addPass(BLOOM);
+    { const set = BLOOM.setSize.bind(BLOOM); BLOOM.setSize = (w, h) => set(Math.max(1, w / 2), Math.max(1, h / 2)); } // half-res glow
     composer.addPass(new OutputPass());
   }
 
@@ -584,22 +589,23 @@ function buildDistance(geo) {
     if (dd < d2[q]) { d2[q] = dd; near[q] = s; }
   }
   const fwd = [[-1, 0, 0], [0, -1, 0], [0, 0, -1], [-1, -1, 0], [1, -1, 0], [-1, 0, -1], [1, 0, -1], [0, -1, -1], [0, 1, -1], [-1, -1, -1], [1, -1, -1], [-1, 1, -1], [1, 1, -1]];
+  const SX = new Float32Array(ns), SY = new Float32Array(ns), SZ = new Float32Array(ns); for (let i = 0; i < ns; i++) { SX[i] = seeds[i * 3]; SY[i] = seeds[i * 3 + 1]; SZ[i] = seeds[i * 3 + 2]; }
   const pass = sign => {
-    const offs = fwd.map(([dx, dy, dz]) => [dx * sign, dy * sign, dz * sign]);
+    const OX = new Int32Array(13), OY = new Int32Array(13), OZ = new Int32Array(13), OD = new Int32Array(13);
+    fwd.forEach(([dx, dy, dz], k) => { OX[k] = dx * sign; OY[k] = dy * sign; OZ[k] = dz * sign; OD[k] = OX[k] + OY[k] * N + OZ[k] * N2; });
     for (let zz = 0; zz < N; zz++) {
-      const z = sign > 0 ? zz : N - 1 - zz;
+      const z = sign > 0 ? zz : N - 1 - zz, pz = gz[z];
       for (let yy = 0; yy < N; yy++) {
-        const y = sign > 0 ? yy : N - 1 - yy;
+        const y = sign > 0 ? yy : N - 1 - yy, py = gy[y];
         for (let xx = 0; xx < N; xx++) {
-          const x = sign > 0 ? xx : N - 1 - xx;
-          const q = x + y * N + z * N2;
+          const x = sign > 0 ? xx : N - 1 - xx, px = gx[x], q = x + y * N + z * N2;
           let best = d2[q], bs = near[q];
           for (let k = 0; k < 13; k++) {
-            const o = offs[k], nx = x + o[0], ny = y + o[1], nz = z + o[2];
+            const nx = x + OX[k], ny = y + OY[k], nz = z + OZ[k];
             if (nx < 0 || ny < 0 || nz < 0 || nx >= N || ny >= N || nz >= N) continue;
-            const s = near[nx + ny * N + nz * N2];
+            const s = near[q + OD[k]];
             if (s < 0 || s === bs) continue;
-            const dd = (gx[x] - seeds[s * 3]) ** 2 + (gy[y] - seeds[s * 3 + 1]) ** 2 + (gz[z] - seeds[s * 3 + 2]) ** 2;
+            const ex = px - SX[s], ey = py - SY[s], ez = pz - SZ[s], dd = ex * ex + ey * ey + ez * ez;
             if (dd < best) { best = dd; bs = s; }
           }
           d2[q] = best; near[q] = bs;
@@ -607,7 +613,7 @@ function buildDistance(geo) {
       }
     }
   };
-  pass(1); pass(-1); pass(1);
+  pass(1); pass(-1);
   D = new Float32Array(N3);
   for (let q = 0; q < N3; q++) D[q] = Math.sqrt(d2[q]);
 }
@@ -615,14 +621,15 @@ function buildDistance(geo) {
 function buildFields() {
   BOXF = new Float32Array(N3); T = new Float32Array(N3).fill(10); F = new Float32Array(N3); PREV = new Float32Array(N3);
   NZ = new Float32Array(N3); BASEF = new Float32Array(N3).fill(-1);
+  const baseN = new Float32Array(N2); if (BASE) for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) baseN[x + z * N] = CUT + BASE_H + (vnoise(gx[x] * 18, 3, gz[z] * 18) - 0.5) * 0.03;
   for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const q = x + y * N + z * N2, px = gx[x], py = gy[y], pz = gz[z];
-    const rough = (vnoise(px * 70, py * 70, pz * 70) - 0.5) * 0.003 + (vnoise(px * 9, py * 9, pz * 9) - 0.5) * 0.004; // quarried faces, not machined
-    const sides = Math.min(BOX.hx - Math.abs(px - BOX.cx), BOX.hz - Math.abs(pz - BOX.cz), BOX.y1 - py) + rough;
+    let sides = Math.min(BOX.hx - Math.abs(px - BOX.cx), BOX.hz - Math.abs(pz - BOX.cz), BOX.y1 - py);
+    if (Math.abs(sides) < 0.006) sides += (vnoise(px * 70, py * 70, pz * 70) - 0.5) * 0.003 + (vnoise(px * 9, py * 9, pz * 9) - 0.5) * 0.004; // quarried faces, not machined
     BOXF[q] = Math.min(sides, py - BOX.y0);
     NZ[q] = vnoise(px * 22 + 5, py * 22, pz * 22);
-    if (BASE) BASEF[q] = Math.min(BOXF[q], CUT + BASE_H + (vnoise(px * 18, 3, pz * 18) - 0.5) * 0.03 - py);
-    if (BOXF[q] > 0) Dmax = Math.max(Dmax, D[q]);
+    if (BASE) BASEF[q] = Math.min(BOXF[q], baseN[x + z * N] - py);
+    if (BOXF[q] > 0 && D[q] > Dmax) Dmax = D[q];
   }
   recompute();
 }
@@ -944,11 +951,11 @@ function updateCrack(dt) {
 }
 function breakFloor() {
   state = 'dropping'; fall.phase = 'drop'; fall.v.set(0, 0.4, 0); fall.wv.set((rnd() - .5) * 3, (rnd() - .5) * 2, (rnd() - .5) * 3); fall.hits = 0;
-  sfx('crack', 1.3); sfx('thud', 1.2); shake = 0.035;
+  sfx('crack', 1.3); sfx('thud', 1.2); shake = 0.035; ARC.lightsOn(); // (a shader rebuild hides under the shake)
   const n = 13, c = CR.c, hole = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (rnd() - .5) * 0.3, r = 0.34 + rnd() * 0.16; hole.push([c.x + Math.cos(a) * r, c.z + Math.sin(a) * r]); }
   CR.hole = hole; openHole(hole, true);
   drawCracks(9); { const g = CR.ctx, W = 1024; g.globalCompositeOperation = 'destination-out'; g.beginPath(); hole.forEach(([x, z], i) => { const px = ((x - c.x) / DECAL + 0.5) * W, py = ((z - c.z) / DECAL + 0.5) * W; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.closePath(); g.fill(); g.globalCompositeOperation = 'source-over'; CR.tex.needsUpdate = true; }
-  ARC.shift(c.x - LAND.x, c.z - LAND.z); // the arcade sits so the head lands in front of the pinball table
+  ARC.shift(c.x - LAND.x, c.z - LAND.z); ARC.setShaft(c.x, c.z); // the arcade sits so the head lands in front of the pinball table
   for (let i = 0; i < 180; i++) { const a = rnd() * 6.28, r = rnd() * 0.45; tmp.set(c.x + Math.cos(a) * r, FLOOR, c.z + Math.sin(a) * r); dust.emit(tmp, tmp2.set(Math.cos(a) * 0.4, -0.2 - rnd() * 0.5, Math.sin(a) * 0.4), DUST, 0.015 + rnd() * 0.03, 1.5 + rnd(), { grav: 0.6, drag: 1.5, grow: 0.03, alpha: 0.45 }); if (i % 3 === 0) chips.emit(tmp, tmp2.clone().multiplyScalar(1.5), 0.004 + rnd() * 0.01); }
 }
 // cut the hole: the floor gets a ragged gap, a rim and an underside; the pieces that were there fall as shards
@@ -1000,7 +1007,8 @@ function hints(dt, t) {
 }
 // ---------- the arcade ----------
 function enterArcade() {
-  state = 'arcade'; setArcadeLevel(1); document.body.classList.add('fallen', 'arcade');
+  state = 'arcade'; setArcadeLevel(1); document.body.classList.add('fallen', 'arcade'); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  ARC.lightsOn(); for (const [l] of GL.list) l.visible = false; // the gallery lights are dark down here anyway: stop shading them
   controls.target.copy(ARC.camLook); camera.position.copy(camera.position);
 }
 function goTo(m) {
@@ -1019,7 +1027,7 @@ function instantArcade() {
   // coming back from a game: skip the carving, open the hole and drop straight into the room
   bust.visible = false; shoulders.visible = headG.visible = true; controls.enabled = false; LAY.k = 0; applyOffset();
   const c = new THREE.Vector3(LAND.x, FLOOR, LAND.z); CR.c = c; CR.lines = genCracks();
-  const hole = []; for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2, r = 0.34 + rnd() * 0.16; hole.push([c.x + Math.cos(a) * r, c.z + Math.sin(a) * r]); } openHole(hole, false);
+  const hole = []; for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2, r = 0.34 + rnd() * 0.16; hole.push([c.x + Math.cos(a) * r, c.z + Math.sin(a) * r]); } openHole(hole, false); ARC.setShaft(c.x, c.z);
   headG.position.set(LAND.x, Y_ARC + RH, LAND.z); headG.quaternion.setFromEuler(new THREE.Euler(0.3, 0.8, 0.2)); headG.updateMatrixWorld(true); headPlane.copy(headBase).applyMatrix4(headMesh.matrixWorld);
   fall.phase = 'land'; enterArcade(); camera.position.copy(ARC.camPos); controls.target.copy(ARC.camLook); camera.lookAt(controls.target);
 }
@@ -1076,13 +1084,15 @@ function clickAt(x, y) {
 // ---------- loop ----------
 const clock = new THREE.Clock();
 // adaptive resolution: drop pixels when frames are slow, creep back up when there's headroom
-const MAX_DPR = Math.min(1.5, devicePixelRatio); let dpr = MAX_DPR, ema = 1 / 60, since = 0, good = 0;
+// (with hysteresis: a step up that's followed by a drop within a few seconds becomes the ceiling, so it doesn't flip-flop)
+const MAX_DPR = Math.min(1.5, devicePixelRatio); let dpr = MAX_DPR, ema = 1 / 60, since = 0, good = 0, cap = MAX_DPR, lastUp = -99, clockT = 0;
 function govern(raw) {
   if (raw > 0.25) return;
-  ema += (raw - ema) * 0.1; since += raw; if (since < 1) return; since = 0;
-  if (ema > 1 / 48 && dpr > 0.6) { dpr = Math.max(0.6, dpr - 0.2); good = 0; renderer.setPixelRatio(dpr); resize('dpr'); }
-  else if (ema < 1 / 57 && dpr < MAX_DPR && ++good >= 3) { dpr = Math.min(MAX_DPR, dpr + 0.1); good = 0; renderer.setPixelRatio(dpr); resize('dpr'); }
+  ema += (raw - ema) * 0.1; since += raw; clockT += raw; if (since < 1) return; since = 0;
+  if (ema > 1 / 48 && dpr > 0.6) { if (clockT - lastUp < 5) cap = Math.max(0.6, dpr - 0.1); dpr = Math.max(0.6, dpr - 0.2); good = 0; renderer.setPixelRatio(dpr); resize('dpr'); }
+  else if (ema < 1 / 57 && dpr < cap - 1e-6 && ++good >= 4) { dpr = Math.min(cap, dpr + 0.1); good = 0; lastUp = clockT; renderer.setPixelRatio(dpr); resize('dpr'); }
 }
+let UTS = null, utN = 0;
 function loop() {
   const raw = clock.getDelta(), dt = Math.min(0.05, raw), t = clock.elapsedTime;
   govern(raw);
@@ -1091,7 +1101,8 @@ function loop() {
   if (state !== 'carving' && state !== 'revealed' && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); }
   updateShards(dt); ARC.update(dt, t); hints(dt, t);
   chips.update(dt); dust.update(dt); sparks.update(dt);
-  scene.traverse(o => { const u = o.material?.userData?.uTime; if (u) u.value = t; });
+  if (!UTS || ++utN % 90 === 0) { UTS = new Set(); scene.traverse(o => { const u = o.material?.userData?.uTime; if (u) UTS.add(u); }); }
+  for (const u of UTS) u.value = t;
   shake *= Math.exp(-dt * 9);
   const sv = new THREE.Vector3((rnd() - .5) * shake, (rnd() - .5) * shake, 0);
   camera.position.add(sv);
@@ -1101,11 +1112,11 @@ function loop() {
 }
 
 setup().then(() => {
-  msg?.remove(); document.body.classList.add('ready');
+  setTimeout(() => { document.body.classList.add('ready'); setTimeout(() => $('ph')?.remove(), 1200); }, 60); // after the first frame has drawn
   updateHud(); hint('');
   if (START_IN_ARCADE) instantArcade();
   loop();
   const auto = +(Q.get('auto') ?? 0);
   for (let i = 0; i < Math.min(auto, STRIKES); i++) { const h = pick(new THREE.Vector2((rnd() - .5) * 0.5, (rnd() - .3) * 0.6)) || { p: bustCenter.clone() }; strike(h.p); }
-  window.CHISEL = { ready: true, fall, headG, camera, controls, ARC, CR, LAY, sim(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { if (state !== 'carving' && state !== 'revealed' && state !== 'arcade' && state !== 'going') updateFall(dt); if (state !== 'carving' && state !== 'revealed' && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); } updateShards(dt); ARC.update(dt, t); chips.update(dt); dust.update(dt); sparks.update(dt); } }, clickAt, knock, goTo, get state() { return state; }, get strikes() { return strikes; }, comHead, bustCenter, box: BOX, Dmax };
+  window.CHISEL = { ready: true, renderer, scene, get composer() { return composer; }, BLOOM, fall, headG, camera, controls, ARC, CR, LAY, sim(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { if (state !== 'carving' && state !== 'revealed' && state !== 'arcade' && state !== 'going') updateFall(dt); if (state !== 'carving' && state !== 'revealed' && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); } updateShards(dt); ARC.update(dt, t); chips.update(dt); dust.update(dt); sparks.update(dt); } }, clickAt, knock, goTo, get state() { return state; }, get strikes() { return strikes; }, comHead, bustCenter, box: BOX, Dmax };
 }).catch(e => { if (msg) msg.textContent = 'error: ' + e.message; console.error(e); });
