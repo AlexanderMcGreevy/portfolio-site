@@ -6,7 +6,7 @@
 import { THREE, createApp, loadBust, loadMiniBust, makeHead, stoneMat, Particles, sfx, toast, card, $, talker, OW, CUT, PLINTH } from './kit.js';
 import * as Board from './leaderboard.js';
 
-const app = createApp({ exposure: 1.0, env: 0.35, fov: 44, bg: ['#2a1d40', '#07050c'], bloom: [0.6, 0.45, 1.4] });
+const app = createApp({ exposure: 0.92, env: 0.32, fov: 44, bg: ['#2a1d40', '#07050c'], bloom: [0.35, 0.35, 1.9] });
 const { scene, camera } = app;
 app.key.intensity = 1.5;
 
@@ -250,7 +250,7 @@ const BULBS = [];
 { const by = bg.position.y; for (let i = 0; i <= 18; i++) { BULBS.push([-BGW / 2 + i * BGW / 18, by + BGH / 2 + 0.06, BB.z + 0.16]); BULBS.push([-BGW / 2 + i * BGW / 18, by - BGH / 2 - 0.06, BB.z + 0.16]); } for (let i = 1; i < 12; i++) { BULBS.push([-BGW / 2 - 0.06, by - BGH / 2 + i * BGH / 12, BB.z + 0.16]); BULBS.push([BGW / 2 + 0.06, by - BGH / 2 + i * BGH / 12, BB.z + 0.16]); } }
 for (let y = 0.2; y < TOPY; y += 0.3) { BULBS.push([-TW / 2 + 0.05, 0.07, -y]); BULBS.push([TW / 2 - 0.05, 0.07, -y]); }
 for (let i = 1; i < 14; i++) { const a = i / 14 * Math.PI; BULBS.push([Math.cos(a) * (TOPR - 0.06), 0.07, -(TOPY + Math.sin(a) * (TOPR - 0.06))]); }
-const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), BULBS.length);
+const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), BULBS.length);
 { const o = new THREE.Object3D(); BULBS.forEach(([x, y, z], i) => { o.position.set(x, y, z); o.updateMatrix(); bulbs.setMatrixAt(i, o.matrix); bulbs.setColorAt(i, new THREE.Color()); }); scene.add(bulbs); }
 
 // ======================= INSERTS, GLOWS, FLASHERS =======================
@@ -419,13 +419,16 @@ const balls = [];
 const G = { phase: 'intro', score: 0, ballNo: 1, balls: 3, mult: 1, lockLit: false, locked: 0, multiball: false, saveUntil: 0, combo: 0, comboT: 0, best: 0, plunger: null, power: 0, charging: false, msgs: [], spinCount: 0, bumpCount: 0, nose: 0, mode: 0, modeOn: false, gi: 1, giT: 1 };
 try { G.best = +localStorage.getItem('bust-pinball-best') || 0; } catch { }
 $('best').textContent = G.best;
+// a soft dark contact shadow under every head, so it never melts into the playfield
+const blobGeo = new THREE.PlaneGeometry(BR * 3.4, BR * 3.4).rotateX(-Math.PI / 2), blobMat = new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(10,6,24,.75)'); gr.addColorStop(0.45, 'rgba(10,6,24,.45)'); gr.addColorStop(1, 'rgba(10,6,24,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }), transparent: true, depthWrite: false });
 const sparks = new Particles(app, 1200, true), confetti = new Particles(app, 1200, false);
 function newBall(x, y, vx = 0, vy = 0) {
   const mesh = headProto.clone(); scene.add(mesh);
-  const b = { x, y, vx, vy, mesh, alive: true, inLane: false, inRamp: null, still: 0, spinY: 0 };
+  const blob = new THREE.Mesh(blobGeo, blobMat); blob.renderOrder = 1; scene.add(blob);
+  const b = { x, y, vx, vy, mesh, blob, alive: true, inLane: false, inRamp: null, still: 0, spinY: 0 };
   balls.push(b); return b;
 }
-function removeBall(b) { b.alive = false; scene.remove(b.mesh); balls.splice(balls.indexOf(b), 1); }
+function removeBall(b) { b.alive = false; scene.remove(b.mesh, b.blob); balls.splice(balls.indexOf(b), 1); }
 const add = n => { G.score += n * G.mult * (G.multiball ? 2 : 1) * (G.modeOn ? 3 : 1); $('score').textContent = G.score.toLocaleString(); };
 function say(msg, t = 1.6, big = false) { G.msgs.push({ msg, t, big, born: app.t }); }
 function burst(x, y, n, col, speed = 2, h = 0.1) { const c = new THREE.Color(col).multiplyScalar(2.4); for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2; sparks.emit(W3(x, y, h), new THREE.Vector3(Math.cos(a) * speed * Math.random(), 0.6 + Math.random(), Math.sin(a) * speed * Math.random()), c, 0.018, 0.4 + Math.random() * 0.3, { grav: 4, drag: 2 }); } }
@@ -636,8 +639,8 @@ function lights(t, dt) {
   const gi = G.gi * (kind === 'strobe' ? (Math.floor(t * 16) % 2 ? 1.5 : 0.4) : 1);
   // bulbs
   for (let i = 0; i < BULBS.length; i++) {
-    if (wild) tc.setHSL((i * 0.05 + t * 1.2) % 1, 1, 0.55).multiplyScalar(1.9 * (0.5 + 0.5 * Math.sin(t * 18 + i)));
-    else { const chase = ((i + Math.floor(t * 10)) % 5) === 0; tc.setRGB(chase ? 2.6 : 1.1, chase ? 2.0 : 0.75, chase ? 0.8 : 0.3); }
+    if (wild) tc.setHSL((i * 0.05 + t * 1.2) % 1, 1, 0.55).multiplyScalar(1.1 * (0.5 + 0.5 * Math.sin(t * 18 + i)));
+    else { const chase = ((i + Math.floor(t * 10)) % 5) === 0; tc.setRGB(chase ? 1.5 : 0.7, chase ? 1.15 : 0.45, chase ? 0.45 : 0.18); }
     bulbs.setColorAt(i, tc.multiplyScalar(gi));
   }
   bulbs.instanceColor.needsUpdate = true;
@@ -659,30 +662,30 @@ function lights(t, dt) {
     else if (kind === 'out') k = 0.03;
     ins.cur.multiplyScalar(k); ins.mesh.material.color.copy(ins.cur);
   }
-  FLASH.forEach(f => { f.v = Math.max(0, f.v - dt * 3); f.m.material.color.setRGB(...f.c.map(v => 0.15 + v * f.v * 1.6)); });
+  FLASH.forEach(f => { f.v = Math.max(0, f.v - dt * 3); f.m.material.color.setRGB(...f.c.map(v => 0.12 + v * f.v)); });
   BUMP.forEach((b, i) => { b.flash = Math.max(0, b.flash - dt * 3.6); const P = bumpParts[i]; P.capM.color.setScalar(0.85 * gi + b.flash * 1.6); P.skirt.material.emissiveIntensity = 0.25 * gi + b.flash * 2.5; if (b.bust) b.bust.scale.setScalar(1 + b.flash * 0.25); });
   slingFlash.forEach((v, i) => { slingFlash[i] = Math.max(0, v - dt * 5); slingMat[i].emissiveIntensity = slingFlash[i] * 3; });
   LET.forEach(L => L.m.material.color.setRGB(L.on ? 3 : 0.3, L.on ? 2.4 : 0.23, L.on ? 0.4 : 0.4));
   // glow pools
   GLOW.forEach((Gw, i) => {
-    if (Gw.kind === 'ins') tc.copy(Gw.ins.cur).multiplyScalar(0.28);
-    else if (Gw.kind === 'gi') { if (wild) tc.setHSL((t * 0.6 + Gw.y * 0.2) % 1, 1, 0.5).multiplyScalar(0.55); else tc.copy(WARM).multiplyScalar(0.42); tc.multiplyScalar(gi); }
-    else if (Gw.kind === 'bump') tc.set(Gw.b.col).multiplyScalar(0.15 * gi + Gw.b.flash * 1.2);
-    else tc.setRGB(...Gw.f.c).multiplyScalar(Gw.f.v * 0.5);
+    if (Gw.kind === 'ins') tc.copy(Gw.ins.cur).multiplyScalar(0.16);
+    else if (Gw.kind === 'gi') { if (wild) tc.setHSL((t * 0.6 + Gw.y * 0.2) % 1, 1, 0.5).multiplyScalar(0.28); else tc.copy(WARM).multiplyScalar(0.2); tc.multiplyScalar(gi); }
+    else if (Gw.kind === 'bump') tc.set(Gw.b.col).multiplyScalar(0.08 * gi + Gw.b.flash * 0.7);
+    else tc.setRGB(...Gw.f.c).multiplyScalar(Gw.f.v * 0.3);
     glows.setColorAt(i, tc);
   });
   glows.instanceColor.needsUpdate = true;
-  table.material.emissiveIntensity = 0.3 * gi; if (wild) table.material.emissive.setHSL((t * 0.25) % 1, 0.5, 0.75); else table.material.emissive.setRGB(1, 0.93, 0.82);
-  plastics.forEach(p => { p.material.emissiveIntensity = 0.35 * gi; });
+  table.material.emissiveIntensity = 0.12 * gi; if (wild) table.material.emissive.setHSL((t * 0.25) % 1, 0.5, 0.75); else table.material.emissive.setRGB(1, 0.93, 0.82);
+  plastics.forEach(p => { p.material.emissiveIntensity = 0.2 * gi; });
   rampNeon.material.color.setRGB(0.3, 2.4, 2.8).multiplyScalar(G.comboT > 0 ? 1.4 + Math.sin(t * 20) * 0.6 : gi);
-  bgMat.color.setScalar(wild ? 0.72 + 0.14 * Math.sin(t * 14) : 0.82 + 0.05 * Math.sin(t * 2));
+  bgMat.color.setScalar(wild ? 0.66 + 0.1 * Math.sin(t * 14) : 0.72 + 0.04 * Math.sin(t * 2));
   coin.forEach((c, i) => c.material.color.setRGB(Math.floor(t * 2 + i) % 2 ? 2.6 : 0.6, 0.2, 0.2));
   startBtn.material.color.setRGB(G.phase === 'over' ? 3 : 1.2, G.phase === 'over' ? 2.6 : 1, 0.3);
-  app.bloom.strength = wild ? 0.7 + 0.12 * Math.sin(t * 10) : 0.55;
+  app.bloom.strength = wild ? 0.45 + 0.08 * Math.sin(t * 10) : 0.35;
   toppers.forEach((g, k) => { g.rotation.y = t * (wild ? 9 : 3) * (k % 2 ? -1 : 1); });
-  towers.forEach((m, k) => m.material.color.setHSL((t * (wild ? 1.5 : 0.2) + k * 0.5) % 1, 1, 0.5).multiplyScalar(wild ? 2.6 : 1.6));
-  searchlights.forEach(L => { const o = L.cone.material; o.opacity += ((wild ? 0.22 : attract ? 0.08 : 0) - o.opacity) * Math.min(1, dt * 3); L.piv.rotation.set(-0.95 + Math.sin(t * 1.3 + L.s) * 0.25, 0, L.s * (0.25 + Math.sin(t * 1.7 * L.s) * 0.45)); if (wild) o.color.setHSL((t * 0.5 + (L.s > 0 ? 0.5 : 0)) % 1, 1, 0.6); });
-  if (BIG.halo) BIG.halo.material.color.setRGB(0.6, 0.45, 0.22).multiplyScalar(wild ? 1.6 + Math.sin(t * 12) * 0.5 : gi);
+  towers.forEach((m, k) => m.material.color.setHSL((t * (wild ? 1.5 : 0.2) + k * 0.5) % 1, 1, 0.5).multiplyScalar(wild ? 1.5 : 0.9));
+  searchlights.forEach(L => { const o = L.cone.material; o.opacity += ((wild ? 0.09 : 0) - o.opacity) * Math.min(1, dt * 3); L.piv.rotation.set(-0.95 + Math.sin(t * 1.3 + L.s) * 0.25, 0, L.s * (0.25 + Math.sin(t * 1.7 * L.s) * 0.45)); if (wild) o.color.setHSL((t * 0.5 + (L.s > 0 ? 0.5 : 0)) % 1, 1, 0.6); });
+  if (BIG.halo) BIG.halo.material.color.setRGB(0.4, 0.3, 0.15).multiplyScalar(wild ? 1.4 + Math.sin(t * 12) * 0.4 : gi);
 }
 
 // ======================= LOOP =======================
@@ -715,8 +718,8 @@ app.onFrame((dt, t) => {
   spinner.rotation.x = SPIN.a;
   // draw balls
   for (const b of balls) {
-    if (b.inRamp) { const p = RAMP.getPoint(Math.min(1, b.inRamp.t)); b.mesh.position.set(p.x, p.y + BR, p.z); b.mesh.rotateX(-dt * 14); continue; }
-    b.mesh.position.copy(W3(b.x, b.y, BR));
+    if (b.inRamp) { const p = RAMP.getPoint(Math.min(1, b.inRamp.t)); b.mesh.position.set(p.x, p.y + BR, p.z); b.mesh.rotateX(-dt * 14); b.blob.position.set(p.x, 0.007, p.z); b.blob.scale.setScalar(1 + p.y * 2); continue; }
+    b.mesh.position.copy(W3(b.x, b.y, BR)); b.blob.position.copy(W3(b.x, b.y, 0.007)); b.blob.scale.setScalar(1);
     const sp = Math.hypot(b.vx, b.vy); if (sp > 0.01) { q.setFromAxisAngle(axis.set(-b.vy, 0, -b.vx).normalize(), sp * dt / BR); b.mesh.quaternion.premultiply(q); }
   }
   for (const f of flips) f.g.rotation.y = f.side < 0 ? f.a : Math.PI - f.a;
@@ -746,6 +749,10 @@ app.onFrame((dt, t) => {
 loadBust().then(b => {
   let far = 0; const Pp = b.head.attributes.position.array; for (const i of b.head.index.array) far = Math.max(far, Math.hypot(Pp[i * 3], Pp[i * 3 + 1], Pp[i * 3 + 2]));
   headProto = makeHead(b); headProto.scale.setScalar(BR / far * 1.04);
+  // a dark ink outline, so the white head reads against the bright table (same ink as the comic art)
+  { const m = new THREE.MeshBasicMaterial({ color: 0x14102a, side: THREE.BackSide });
+    m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(normal) * 0.016;'); };
+    const ol = new THREE.Mesh(b.head, m); ol.castShadow = false; headProto.add(ol); }
   // paint everything that uses the comic faces
   const F = faceMaker(b);
   const art = canvasTex(TEXW, TEXH, g => paintTable(g, F)); table.material.map = art; table.material.emissiveMap = art; table.material.needsUpdate = true;
