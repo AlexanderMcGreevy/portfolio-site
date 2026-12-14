@@ -766,6 +766,11 @@ el.addEventListener('pointerdown', e => {
   if (G.plunger && e.clientX > innerWidth * 0.62) { G.charging = true; G.power = 0; pointers.set(e.pointerId, 'plunger'); return; }
   const f = e.clientX < innerWidth / 2 ? -1 : 1; setFlip(f, true); pointers.set(e.pointerId, f);
 });
+// look up: move the mouse toward the top of the screen and the view tilts up to the backbox (backglass, display, bust)
+const LOOKUP = { want: 0, k: 0 };
+addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; LOOKUP.want = Math.max(0, Math.min(1, (innerHeight * 0.24 - e.clientY) / (innerHeight * 0.16))); });
+document.documentElement.addEventListener('mouseleave', () => { LOOKUP.want = 0; });
+addEventListener('blur', () => { LOOKUP.want = 0; });
 const up = e => { const w = pointers.get(e.pointerId); pointers.delete(e.pointerId); if (w === 'plunger') { G.charging = false; launch(); } else if (w !== undefined) setFlip(w, [...pointers.values()].includes(w)); };
 el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 
@@ -884,7 +889,7 @@ function lights(t, dt) {
 }
 
 // ======================= LOOP =======================
-const mistC = new THREE.Color(1.6, 1.6, 1.7), fireC = new THREE.Color(), UPV = new THREE.Vector3(0, 1, 0), crumbC = new THREE.Color(1.6, 1.55, 1.45), laserC = new THREE.Color(3, 0.5, 0.2), trailC = new THREE.Color(), axis = new THREE.Vector3(), q = new THREE.Quaternion(), look = new THREE.Vector3(), camGoal = new THREE.Vector3(), lookGoal = new THREE.Vector3();
+const upCam = new THREE.Vector3(), upLook = new THREE.Vector3(), mistC = new THREE.Color(1.6, 1.6, 1.7), fireC = new THREE.Color(), UPV = new THREE.Vector3(0, 1, 0), crumbC = new THREE.Color(1.6, 1.55, 1.45), laserC = new THREE.Color(3, 0.5, 0.2), trailC = new THREE.Color(), axis = new THREE.Vector3(), q = new THREE.Quaternion(), look = new THREE.Vector3(), camGoal = new THREE.Vector3(), lookGoal = new THREE.Vector3();
 const CAM = { y: 1.85, z: 1.7, ly: 0.1, lz: -2.25, fov: 50 };
 function cameraGoal(fx, fy) {
   const portrait = innerHeight > innerWidth * 1.05, k = portrait ? 1.45 : 1;
@@ -975,8 +980,10 @@ app.onFrame((dt, t) => {
   const fx = lead ? lead.x * 0.25 : 0, fy = lead ? Math.min(3, Math.max(0.8, lead.y)) : 1.6;
   cameraGoal(fx, fy); const flyer = balls.find(b => b.jump);
   if (flyer) { camGoal.copy(flyer.mesh.position).add(new THREE.Vector3(0.15, 0.5, 1.15)); lookGoal.copy(flyer.mesh.position); }
-  camera.position.lerp(camGoal, 1 - Math.exp(-dt * (flyer ? 4 : 2)));
-  look.lerp(lookGoal, 1 - Math.exp(-dt * (flyer ? 6 : 2.5))); camera.lookAt(look);
+  else { LOOKUP.k += (LOOKUP.want - LOOKUP.k) * Math.min(1, dt * 5); const e = LOOKUP.k * LOOKUP.k * (3 - 2 * LOOKUP.k);
+    if (e > 0.001) { camGoal.lerp(upCam.set(C * 0.2, 1.75, 0.55), e); lookGoal.lerp(upLook.set(0, BB.y0 + BB.h * 0.5, BB.z), e); } }
+  camera.position.lerp(camGoal, 1 - Math.exp(-dt * (flyer ? 4 : 2 + 2 * LOOKUP.k)));
+  look.lerp(lookGoal, 1 - Math.exp(-dt * (flyer ? 6 : 2.5 + 3 * LOOKUP.k))); camera.lookAt(look);
   if (SHAKE.v > 0.001) { camera.position.x += (Math.random() - 0.5) * SHAKE.v; camera.position.y += (Math.random() - 0.5) * SHAKE.v; SHAKE.v *= Math.exp(-dt * 12); }
   app.lightAt(W3(C, 2, 0));
 });
@@ -1006,5 +1013,5 @@ loadBust().then(b => {
   cameraGoal(0, 1.6); camera.position.copy(camGoal); look.copy(lookGoal);
   $('msg')?.remove();
   app.start();
-  window.GAME = { app, G, balls, flips, launch, serve, startMultiball, hitTarget, TARGETS, SCOOP, gameOver, award, pinheadMode, show, BIG, CAM, table, searchlights, sneeze, BOLT, nudge, BUMP, LET, insert, fireworks, DISCO, get VARIANTS() { return VARIANTS; } };
+  window.GAME = { app, G, balls, flips, launch, serve, startMultiball, hitTarget, TARGETS, SCOOP, gameOver, award, pinheadMode, show, BIG, CAM, LOOKUP, table, searchlights, sneeze, BOLT, nudge, BUMP, LET, insert, fireworks, DISCO, get VARIANTS() { return VARIANTS; } };
 }).catch(e => { $('msg').textContent = 'error: ' + e.message; console.error(e); });
