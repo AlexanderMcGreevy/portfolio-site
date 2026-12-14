@@ -1,6 +1,6 @@
 // Chisel: the scan of me is hidden in a block of stone. Each click carves some away; at the end the head breaks off.
 import { createStoneSound } from './sound.js';
-import { introLook, lightGallery, backdrop } from './intro.js';
+import { framingFor, lightGallery, backdrop } from './intro.js';
 import * as THREE from 'three';
 import { loadCarraraSatin } from '../lab/bust/carrara.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -210,19 +210,6 @@ function blockMat(opts = {}) {
 
 // ---------- helpers ----------
 function canvasTex(c) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
-function bgGradient(inner, outer) {
-  const c = document.createElement('canvas'); c.width = 600; c.height = 750;
-  const g = c.getContext('2d');
-  const gr = g.createRadialGradient(300, 315, 20, 300, 315, 585);
-  gr.addColorStop(0, inner); gr.addColorStop(1, outer);
-  g.fillStyle = gr; g.fillRect(0, 0, 600, 750);
-  if (VAR.render === 'wire') { // blueprint grid
-    g.strokeStyle = 'rgba(160,220,255,0.12)'; g.lineWidth = 1;
-    for (let x = 0; x <= 600; x += 25) { g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, 750); g.stroke(); }
-    for (let y = 0; y <= 750; y += 25) { g.beginPath(); g.moveTo(0, y + .5); g.lineTo(600, y + .5); g.stroke(); }
-  }
-  return canvasTex(c);
-}
 function plaqueTex(brass) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128;
   const g = c.getContext('2d');
@@ -483,7 +470,7 @@ async function setup() {
   PLINTH.w = Math.max(0.44, BOX.hx * 2 + 0.05); PLINTH.d = Math.max(0.34, BOX.hz * 2 + 0.05);
 
   // scene
-  scene.background = introLook ? canvasTex(backdrop()) : bgGradient(VAR.bg[0], VAR.bg[1]);
+  scene.background = canvasTex(backdrop());
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = VAR.env ?? 0.22;
@@ -495,17 +482,19 @@ async function setup() {
   const rim = new THREE.DirectionalLight(0xbfd4ff, 1.4); rim.position.set(2, CUT + 1, -2.2); scene.add(rim);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 0.15); scene.add(hemi);
   const fill = new THREE.DirectionalLight(0xffe6cc, 0.35); fill.position.set(2.2, CUT + 0.4, 1.8); scene.add(fill);
-  if (introLook) lightGallery(key, rim, hemi, fill, scene, renderer);
+  lightGallery(key, rim, hemi, fill, scene, renderer);
   GL.list = [key, rim, hemi, fill].map(l => [l, l.intensity]);
   // the gallery floor: polished dark stone that fades into the dark (it cracks and gives way later)
   floorMat = stoneMat('onyx', { space: 'world', scale: 0.5 }); floorMat.color.setScalar(0.32);
-  if (introLook) {
+  {
     const compile = floorMat.onBeforeCompile;
     floorMat.transparent = true;
     floorMat.onBeforeCompile = shader => {
       compile(shader);
       shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
-        diffuseColor.a *= 1. - smoothstep(.56, 1.88, length(vO.xz));
+        float pool = length(vO.xz);
+        outgoingLight *= .21 + .62*(1. - smoothstep(.19, .96, pool));
+        diffuseColor.a *= 1. - smoothstep(.61, 1.53, pool);
         #include <opaque_fragment>`);
     };
   }
@@ -600,24 +589,23 @@ let homeTarget = new THREE.Vector3(), homeDist = 2;
 const isWide = () => innerWidth / Math.max(1, innerHeight) > 1.1;
 function applyOffset() {
   const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), k = LAY.k;
-  if (introLook === 'still') camera.setViewOffset(w,h,0,-h*(isWide() ? .009 : .032)*k,w,h);
-  else if (introLook) camera.setViewOffset(w,h,isWide() ? -w*.175*k : 0,isWide() ? 0 : -h*.114*k,w,h);
-  else if (isWide()) camera.setViewOffset(w, h, -w * 0.21 * k, 0, w, h); else camera.setViewOffset(w, h, 0, -h * 0.15 * k, w, h);
+  const { x, y } = framingFor(w,h);
+  camera.setViewOffset(w,h,-w*(x-.5)*k,-h*(y-.5)*k,w,h);
 }
 function frameCamera() {
   const y0 = FLOOR - 0.02, y1 = BOX.y1 + 0.06, wide = isWide();
   homeTarget.set(0, (y0 + y1) / 2, 0);
   const asp = Math.max(1, innerWidth) / Math.max(1, innerHeight);
-  const framing = introLook === 'still' ? (wide ? 1.59 : 1.65) : (wide ? 1.32 : 1.6);
-  const halfH = (y1 - y0) / 2 * framing, halfW = introLook ? .40 : .42;
+  const { scale, width, yaw } = framingFor(innerWidth,innerHeight);
+  const halfH = (y1-y0)/2 * scale, halfW = width;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   homeDist = Math.max(halfH / t, halfW / (t * (wide ? asp * 0.52 : asp)));
   // Portrait screens frame the marble from further away. Keep the fog
   // behind the sculpture at that distance as well.
   scene.fog.near = Math.max(1.9, homeDist+.34);
   scene.fog.far = scene.fog.near + 2.7;
+  controls.maxDistance = Math.max(4,homeDist*1.35);
   controls.target.copy(homeTarget);
-  const yaw = { ash: .267, umber: .39, vault: .24, veil: .33, still: -.14, darkroom: -.35 }[introLook] || 0;
   camera.position.set(homeDist * Math.sin(yaw), homeTarget.y + homeDist * .12, homeDist * Math.cos(yaw));
   controls.update();
 }
@@ -625,7 +613,7 @@ function resize(e) {
   const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
   renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); applyOffset();
   if (composer) composer.setSize(w, h);
-  if (introLook && e?.type === 'resize' && !document.body.classList.contains('fallen')) {
+  if (e?.type === 'resize' && !document.body.classList.contains('fallen')) {
     scene.background.dispose();
     scene.background = canvasTex(backdrop());
   }
@@ -691,8 +679,8 @@ function scatter(point, count, force) {
     tmp2.multiplyScalar(force);
     dust.emit(tmp, tmp2, DUST, .008 + rnd()*.019, .42 + rnd()*.65,
       { grav: .38, drag: 2.6, grow: .034, alpha: .34 });
-    if (i % 2 === 0) {
-      tmp2.multiplyScalar(2.4).setY(force * (.12 + rnd()*.83));
+    if (i % 4 === 0) {
+      tmp2.multiplyScalar(.18).setY(-.04-rnd()*.12);
       chips.emit(tmp, tmp2, .0016 + rnd()*rnd()*.0085);
     }
   }
@@ -702,19 +690,19 @@ function splinter(point) {
   sfx('split', .84, point);
   scatter(point, 8, .53);
 }
-function crumble(point) {
+function crumble(point, speed) {
   // A second, shorter burst on contact. Keep grit close to the ground.
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {
     tmp.copy(point);
     tmp2.set((rnd()-.5)*.68, .08+rnd()*.48, (rnd()-.5)*.68);
     dust.emit(tmp, tmp2, DUST, .02 + rnd()*.048, .28 + rnd()*.32,
       { grav: 1, drag: 3.8, grow: .06, alpha: .36 });
-    if (i === 0) chips.emit(tmp, tmp2, .003 + rnd()*.008);
+    if (i === 0 && speed > 1.5) chips.emit(tmp, tmp2, .002 + rnd()*.005);
   }
 }
 function clatter(point, power) {
   sfx('land', power, point);
-  if (state === "carving" || state === "revealed") jolt(.056 * power);
+  if (state === 'carving' || state === 'revealed') jolt(.05 * power);
   scatter(point, 4, .21);
 }
 
@@ -781,7 +769,7 @@ function knock() {
     tmp.set(comHead.x + Math.cos(a) * 0.055, NECK, comHead.z + Math.sin(a) * 0.05);
     tmp2.set(Math.cos(a) * 0.4, 0.1 + rnd() * 0.3, Math.sin(a) * 0.4);
     dust.emit(tmp, tmp2, DUST, 0.01 + rnd() * 0.015, 1 + rnd() * 1.5, { grav: 0.05, drag: 2, grow: 0.02, alpha: 0.55 });
-    if (i % 4 === 0) chips.emit(tmp, tmp2.clone().multiplyScalar(2.2).setY(0.6 + rnd()), 0.003 + rnd() * 0.006);
+    if (i % 6 === 0) chips.emit(tmp, tmp2.clone().multiplyScalar(.12).setY(-.06), .002 + rnd()*.004);
     if (VAR.sparks && i % 2 === 0) sparks.emit(tmp, tmp2.clone().multiplyScalar(3), SPARK.clone().multiplyScalar(2.5), 0.004, 0.5, { grav: 3, drag: 0.8 });
   }
 }

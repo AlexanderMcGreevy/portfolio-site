@@ -3,26 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Head? · Alexander McGreevy</title>
-<meta name="description" content="Head? Carrara marble, unfinished.">
-<meta name="theme-color" content="#0e0c0a">
+<title>BlockHead · Alexander McGreevy</title>
+<meta name="description" content="Carve BlockHead, a self-portrait in Carrara marble by Alexander McGreevy.">
+<meta name="theme-color" content="#070707">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script>
-const look = new URLSearchParams(location.search).get('intro');
-if (['veil','ash','umber','vault','still','darkroom'].includes(look)) {
+const requested = new URLSearchParams(location.search).get('intro');
+const look = new Map([['still','split'],['ash','gallery'],['vault','gallery'],['umber','veil'],['darkroom','close']]).get(requested) || requested;
+if (['veil','split','gallery','close'].includes(look)) {
   document.documentElement.dataset.intro = look;
   const fonts = document.createElement('link');
   fonts.rel = 'stylesheet';
-  fonts.href = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Instrument+Serif:ital@0;1&family=Cinzel:wght@600&display=swap';
+  fonts.href = 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap';
   document.head.appendChild(fonts);
 }
 </script>
 <style>
 :root{--ink:#efe8dc;--mute:#9c9286;--gold:#d8b46a;--neon:#ff3fa4;--cyan:#3fe0ff;--mono:'JetBrains Mono',ui-monospace,monospace}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#0e0c0a radial-gradient(60% 75% at 71% 45%,#3d3832,#0e0c0a 75%) no-repeat;overflow:hidden;color:var(--ink);font:400 14px/1.5 var(--mono);-webkit-font-smoothing:antialiased}
+html,body{margin:0;height:100%;background:#070707 radial-gradient(60% 75% at 71% 45%,#171717,#070707 75%) no-repeat;overflow:hidden;color:var(--ink);font:400 14px/1.5 var(--mono);-webkit-font-smoothing:antialiased}
 canvas{display:block;position:fixed;inset:0;touch-action:none;
   cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='rotate(-40 16 16)'%3E%3Crect x='13' y='2' width='6' height='15' rx='1' fill='%238a5a2b' stroke='%23000' stroke-width='1'/%3E%3Cpath d='M13 17h6l-1 11h-4z' fill='%23c8ccd2' stroke='%23000' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E") 6 26,crosshair}
 body.arcade canvas{cursor:default}
@@ -42,18 +43,18 @@ a{color:inherit}
 /* the title, carved out of the same marble (the texture is painted below) */
 #intro{position:fixed;left:6vw;top:50%;transform:translateY(-50%);width:min(44vw,640px);z-index:2;pointer-events:none;transition:opacity 1s,transform 1.2s cubic-bezier(.6,0,.4,1)}
 .eyebrow{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);opacity:0;animation:in 1s .2s forwards}
-h1{margin:.18em 0 .22em;font:900 clamp(44px,6.6vw,112px)/.86 Cinzel,Georgia,serif;letter-spacing:.01em;color:#ece6da;
+h1{margin:.18em 0 .22em;font:900 min(6vw,104px)/.86 Cinzel,Georgia,serif;letter-spacing:.01em;color:#ece6da;
   background-size:600px auto;-webkit-background-clip:text;background-clip:text;
   filter:drop-shadow(0 2px 0 rgba(0,0,0,.55)) drop-shadow(0 14px 30px rgba(0,0,0,.6));opacity:0;animation:in 1.2s .35s forwards}
 h1.marble{color:transparent}
-h1 span{display:block}
+h1 span{display:inline}
 h1 .small{font-size:.42em;letter-spacing:.24em;font-weight:800;margin-left:.1em}
 #intro p{max-width:34ch;margin:0 0 22px;color:#cfc6b8;font-size:14px;opacity:0;animation:in 1s .6s forwards}
 #intro .label{font-size:12px;line-height:1.7;color:#a89e90;border-left:1px solid rgba(216,180,106,.35);padding-left:12px}
 #intro .label i{color:#d8cfc0}
 @media (max-aspect-ratio:11/10){
   #ph{left:50%;bottom:6vh}
-  html,body{background-image:radial-gradient(80% 60% at 50% 62%,#3d3832,#0e0c0a 75%)}#intro .label{border-left:0;padding-left:0}}
+  html,body{background-image:radial-gradient(80% 60% at 50% 62%,#171717,#070707 75%)}#intro .label{border-left:0;padding-left:0}}
 #hint{min-height:1.5em;color:var(--gold);letter-spacing:.06em;transition:opacity .4s}
 @keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 body.fallen #intro{opacity:0;transform:translate(-30px,-50%)}
@@ -80,7 +81,7 @@ body.arcade #arc{opacity:1;pointer-events:auto}
   #intro{left:0;right:0;top:9vh;transform:none;width:auto;text-align:center;padding:0 18px}
   #intro p{margin:0 auto 14px}
   body.fallen #intro{transform:translateY(-20px)}
-  h1{font-size:clamp(40px,11vw,84px)}
+  h1{font-size:min(12vw,84px)}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.eyebrow,h1,#intro p{opacity:1}}
 </style>
@@ -98,7 +99,7 @@ body.arcade #arc{opacity:1;pointer-events:auto}
 <a id="back" href="index.html">← back to the portfolio</a>
 <section id="intro">
   <div class="eyebrow">Alexander McGreevy</div>
-  <h1 id="title"><span>Head?</span></h1>
+  <h1 id="title" aria-label="BlockHead"><span>Block</span><span>Head</span></h1>
   <p class="label"><i>Self-portrait (unfinished)</i><br>Carrara marble, 2026<br>Please touch.</p>
   <div id="hint"></div>
 </section>
@@ -117,12 +118,6 @@ body.arcade #arc{opacity:1;pointer-events:auto}
   if (document.documentElement.dataset.intro) {
     const intro = document.getElementById('intro');
     intro.querySelector('.label').textContent = 'Self-portrait in Carrara marble, 2026';
-    if (look === 'umber') {
-      intro.querySelector('#title span').innerHTML = 'Head<i>?</i>';
-      intro.querySelector('.label').textContent = 'Carrara marble, 2026';
-    }
-    if (look === 'ash') intro.querySelector('.label').textContent = 'Self-portrait, 2026';
-    if (look === 'vault') intro.querySelector('.label').textContent = 'Carrara marble  /  2026';
     const touch = document.createElement('span');
     touch.id = 'touch';
     touch.textContent = 'Please touch.';

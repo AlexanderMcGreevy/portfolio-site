@@ -151,7 +151,7 @@ function buildGeometry(pieces, lo, hi) {
   return { geo, owners, showCuts };
 }
 
-// One draw call for the whole block, including stones that have already fallen.
+// One draw call for the cut block and the wedges still in flight.
 function prepareMaterial(material, impact) {
   material.flatShading = true;
   material.side = THREE.FrontSide;
@@ -211,12 +211,14 @@ function supports(pieces, surface, low) {
   }
 }
 
+// The floor and the ledge are different contacts. A loose wedge may pause
+// on the ledge. Only a direct impact with the floor splits the wedge.
 function makeWorld(plinth, floor, bottom) {
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.81, 0), allowSleep: true });
   world.broadphase = new CANNON.SAPBroadphase(world);
-  world.solver.iterations = 7;
-  world.defaultContactMaterial.friction = .73;
-  world.defaultContactMaterial.restitution = .055;
+  world.solver.iterations = 5;
+  world.defaultContactMaterial.friction = .37;
+  world.defaultContactMaterial.restitution = .035;
   const plane = new CANNON.Body({ shape: new CANNON.Plane() });
   plane.quaternion.setFromEuler(-Math.PI/2, 0, 0);
   plane.position.y = floor;
@@ -224,27 +226,10 @@ function makeWorld(plinth, floor, bottom) {
   const base = new CANNON.Body({ shape: new CANNON.Box(new CANNON.Vec3(plinth.w*.49, (bottom-floor)*.5, plinth.d*.49)) });
   base.position.y = (floor + bottom) / 2;
   world.addBody(base);
-  return world;
+  return { world, plane };
 }
 
-function hull(p) {
-  // Slightly inset convex colliders keep neighboring pieces from exploding
-  // on contact while their chipped edges are still interlocked.
-  const points = p.vertices.map(v => diff(v,p.center).multiplyScalar(.925));
-  const faces = p.faces.map(f => f.points.map(v => p.vertices.findIndex(q => q.distanceToSquared(v)<1e-16)));
-  return new CANNON.ConvexPolyhedron({
-    vertices: points.map(v => new CANNON.Vec3(v.x,v.y,v.z)), faces,
-  });
-}
-
-function kick(p, origin, random) {
-  // Use a simple contact sphere for friable stone. Only lasting wedges
-  // need full convex hulls to come to rest on one of their actual faces.
-  p.fragile = random() < .951;
-  const extent = Math.max(...p.vertices.map(v => v.distanceTo(p.center)));
-  const shape = p.fragile ? new CANNON.Sphere(extent*.49) : hull(p);
-  // Density of marble is roughly 2700 kg/m³. Sum the signed tetrahedra of
-  // this particular cell, so broad wedges resist a blow more than thin flakes.
+function detach(p, plinth) {
   let volume = 0;
   for (const { points } of p.faces) {
     const a = diff(points[0],p.center);
@@ -253,20 +238,128 @@ function kick(p, origin, random) {
     }
   }
   const mass = Math.max(.06, Math.abs(volume)*2700);
+  const radius = Math.cbrt(mass/2700)*.46;
+  // Neighbouring cells start interlocked. Resolve against the static stone
+  // and floor only, so the solver can't fire adjacent shards out of the block.
   const body = new CANNON.Body({
-    mass, shape, linearDamping: .1, angularDamping: .42,
-    sleepSpeedLimit: .14, sleepTimeLimit: .26,
+    mass, shape: new CANNON.Sphere(radius), collisionFilterGroup: 2, collisionFilterMask: 1,
+    linearDamping: .04, angularDamping: .42, sleepSpeedLimit: .1, sleepTimeLimit: .26,
   });
   body.position.copy(p.center);
-  const side = diff(p.center, origin).normalize();
-  const out = p.out.clone().multiplyScalar(1.4).addScaledVector(side,.33);
-  out.y = 0;
-  const speed = Math.min(1.22, (.58 + random()*.2)/Math.sqrt(mass));
-  out.normalize().multiplyScalar(speed);
-  body.velocity.set(out.x, -.10 + random()*.11, out.z);
-  const spin = 6.8 * speed;
-  body.angularVelocity.set((random()-.5)*spin, (random()-.5)*spin, (random()-.5)*spin);
+  const dx = plinth.w*.49 - Math.abs(p.center.x);
+  const dz = plinth.d*.49 - Math.abs(p.center.z);
+  p.downhill = dx < dz ? new V(Math.sign(p.center.x),0,0) : new V(0,0,Math.sign(p.center.z));
+  p.tilt = new V(p.downhill.z,0,-p.downhill.x);
+  p.clearance = Math.min(dx,dz);
   return body;
+}
+
+// The last carving blow frees any jammed pieces. Never disturb rubble that
+// has settled on the floor, and never trigger this from the later head tap.
+function freeWedge(p, random) {
+  const body = p.body;
+  body.wakeUp();
+  p.free = true;
+  const speed = .89 + random()*.42;
+  const side = p.downhill.clone().addScaledVector(p.out,.45).normalize();
+  body.velocity.set(side.x*speed, .34+random()*.49, side.z*speed);
+  body.angularVelocity.set((random()-.5)*9,(random()-.5)*6,(random()-.5)*9);
+}
+
+// Keep the same falloff on both sides of the instant of impact. A wedge
+// passes out of the spotlight as it falls below the pedestal's top lip.
+function pedestalShadow(material, floor) {
+  const compile = material.onBeforeCompile;
+  material.onBeforeCompile = shader => {
+    compile(shader);
+    shader.uniforms.groundY = { value:floor };
+    shader.vertexShader = 'varying float altitude; uniform float groundY;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n altitude = position.y - groundY;');
+    shader.fragmentShader = 'varying float altitude;\n' +
+      shader.fragmentShader.replace('#include <opaque_fragment>', `
+        outgoingLight *= .055 + .25*smoothstep(0.,.115,altitude) + .695*smoothstep(.11,.30,altitude);
+        #include <opaque_fragment>`);
+  };
+  return material;
+}
+
+// Cut a real flake off the corner that hit the ground. Hold each paired
+// fragment in one shared buffer. Once a piece settles it costs no more steps.
+function floorFragments(mesh, pieces, floor, random) {
+  const capacity = pieces.reduce((n,p) => n + 12*p.faces.length +
+    6*p.faces.reduce((sum,f) => sum+f.points.length,0),0);
+  const geo = new THREE.BufferGeometry();
+  const position = new THREE.BufferAttribute(new Float32Array(capacity*3),3).setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position',position);
+  geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(capacity*3),3));
+  geo.setDrawRange(0,0);
+  const mat = new THREE.MeshStandardMaterial({ color:0xeeeae4, roughness:.9, flatShading:true, envMapIntensity:.65 });
+  const rubble = new THREE.Mesh(geo,pedestalShadow(mat,floor));
+  rubble.frustumCulled=false;
+  rubble.receiveShadow = rubble.castShadow = true;
+  mesh.add(rubble);
+  const moving = new Set();
+  let used = 0;
+
+  function add(faces, p, light, speed) {
+    const vertices = [], origin = p.body.position;
+    for (const f of faces) {
+      const pts = f.points;
+      for (let i=2;i<pts.length;i++) vertices.push(pts[0],pts[i-1],pts[i]);
+    }
+    if (!vertices.length) return;
+    const center = mean(vertices);
+    const offsets = vertices.map(v => diff(v,center).multiplyScalar(.91).applyQuaternion(p.body.quaternion));
+    const at = diff(center,p.center).applyQuaternion(p.body.quaternion).add(origin);
+    const side = new V(at.x-origin.x,0,at.z-origin.z).normalize();
+    const momentum = Math.min(1,speed/3);
+    const velocity = side.multiplyScalar((light ? .42 : .085)*momentum);
+    velocity.addScaledVector(p.downhill,.12+random()*.22);
+    velocity.y = (light ? .58 : .18)*momentum;
+    const axis = new V(random()-.5,random()-.5,random()-.5).normalize();
+    const spin = (light ? 8 : 2.9)*momentum;
+    moving.add({ offsets, at, velocity, axis, spin, angle:0, start:used, age:0 });
+    used += offsets.length;
+    geo.setDrawRange(0,used);
+  }
+
+  function split(p, speed) {
+    const q = new THREE.Quaternion().copy(p.body.quaternion).invert();
+    const normal = new V(random()-.5,-1,random()-.5).normalize().applyQuaternion(q);
+    const dots = p.vertices.map(v=>v.dot(normal));
+    const cut = p.center.dot(normal) + (Math.max(...dots)-p.center.dot(normal))*(.42+random()*.21);
+    add(trim(p.faces,normal,cut,-1),p,false,speed);
+    add(trim(p.faces,normal.negate(),-cut,-1),p,true,speed);
+  }
+
+  const vertex = new V(), q = new THREE.Quaternion();
+  function update(dt) {
+    if (!moving.size) return;
+    for (const part of moving) {
+      const { offsets,at,velocity,start } = part;
+      part.age += dt;
+      part.angle += part.spin*dt;
+      velocity.y -= 9.81*dt;
+      at.addScaledVector(velocity,dt);
+      q.setFromAxisAngle(part.axis,part.angle);
+      let low = Infinity;
+      for (const offset of offsets) low = Math.min(low,vertex.copy(offset).applyQuaternion(q).y);
+      if (at.y + low <= floor) {
+        at.y = floor-low+.0005;
+        velocity.y = Math.max(0,-velocity.y*.09);
+        const brake = Math.exp(-dt*12);
+        velocity.x *= brake; velocity.z *= brake;
+        part.spin *= brake;
+        if (part.age > .48) moving.delete(part);
+      }
+      for (let i=0; i<offsets.length; i++) {
+        vertex.copy(offsets[i]).applyQuaternion(q).add(at);
+        position.setXYZ(start+i,vertex.x,vertex.y,vertex.z);
+      }
+    }
+    position.needsUpdate = true;
+  }
+  return { split,update };
 }
 
 export function fractureBlock({ bounds, bottom, plinth, floor, surface, material, onBreak, onLand, onCrumble }) {
@@ -278,10 +371,13 @@ export function fractureBlock({ bounds, bottom, plinth, floor, surface, material
   supports(pieces, surface, bottom);
   const { geo, owners, showCuts } = buildGeometry(pieces,lo,hi);
   const impact = { value: new THREE.Vector4(0,0,0,1) };
-  const mesh = new THREE.Mesh(geo, prepareMaterial(material, impact));
+  const mesh = new THREE.Mesh(geo, pedestalShadow(prepareMaterial(material, impact),floor));
   mesh.frustumCulled = false;
   mesh.castShadow = mesh.receiveShadow = true;
-  const world = makeWorld(plinth, floor, bottom);
+  const { world,plane } = makeWorld(plinth, floor, bottom);
+  const rubble = floorFragments(mesh,pieces,floor,random);
+  const lodged = new Set();
+  let finishing = false;
   const { position, rest, opening } = geo.attributes;
   const active = new Set(), vector = new V();
   let elapsed = 0, lastLand = -1, lastBreak = -1;
@@ -317,19 +413,32 @@ export function fractureBlock({ bounds, bottom, plinth, floor, surface, material
       p.loose = true;
       chosen.push(p);
     }
+    finishing = !pieces.some(p => !p.loose);
+    if (finishing) {
+      for (const p of lodged) {
+        freeWedge(p,random);
+        active.add(p);
+      }
+      lodged.clear();
+      for (const p of active) {
+        if (!p.body) p.final = true;
+        else if (p.ledge && !p.free && p.body.position.y > bottom) freeWedge(p,random);
+      }
+    }
     for (const p of chosen) {
+      p.final = finishing;
       const travel = p === piece ? 0 : Math.min(.29, p.center.distanceTo(hit)) * .53;
       p.startTime = elapsed + travel;
       p.release = p.startTime + .124 + random()*.097;
-      p.hit = hit;
       active.add(p);
     }
-    return pieces.some(p => !p.loose);
+    return !finishing;
   }
 
   function update(dt) {
     elapsed += dt;
     impact.value.w += dt;
+    rubble.update(dt);
     if (!active.size) return;
     let move = false, split = false, changed = false;
     for (const p of active) {
@@ -339,45 +448,95 @@ export function fractureBlock({ bounds, bottom, plinth, floor, surface, material
       split = true;
       if (t < 1) continue;
       changed = true;
-      p.body = kick(p,p.hit,random);
+      p.body = detach(p,plinth);
       p.body.addEventListener('collide', ({ body, contact }) => {
-        if (body.mass !== 0) return;
-        p.broken = p.fragile || p.body.position.y > floor+.18;
         const speed = Math.abs(contact.getImpactVelocityAlongNormal());
-        if (speed > 1.35 && elapsed-lastLand > .065 && p.body.position.y < bottom+.08) {
+        if (body === plane) {
+          p.broken = true;
+          p.speed = speed;
+        } else if (!p.free) {
+          p.ledge = true;
+        }
+        if (speed > 1.15 && elapsed-lastLand > .065) {
           lastLand = elapsed;
           onLand(p.body.position, Math.min(speed * Math.sqrt(p.body.mass)/3.6,1.15));
         }
       });
       world.addBody(p.body);
-      if (elapsed-lastBreak > .044) {
+      if (p.final) freeWedge(p,random);
+      if (elapsed-lastBreak > .05) {
         lastBreak = elapsed;
         onBreak(p.center);
       }
     }
     if (split) opening.needsUpdate = true;
-    world.step(1/90, dt, 6);
+    world.step(1/100,dt,6);
     for (const p of active) {
       const body = p.body;
       if (!body) continue;
+      // The contact event for a particular pair can be skipped when several
+      // bodies leave the broadphase in one step. Test the two support heights
+      // as well, so a missed event never leaves a stone sliding indefinitely.
+      const baseY = body.position.y - body.boundingRadius;
+      if (baseY <= floor+.0015 && !p.broken) {
+        p.broken = true;
+        p.speed = Math.max(1.5,-body.velocity.y);
+      }
+      if (baseY <= bottom+.0015 && !p.free) p.ledge = true;
       if (p.broken) {
         active.delete(p);
         world.removeBody(body);
-        onCrumble(body.position);
+        rubble.split(p,p.speed);
+        onCrumble(new V(body.position.x,floor+.004,body.position.z),p.speed);
         changed = true;
         continue;
       }
-      const q = body.quaternion;
+      // A stone released by the final tap may graze the far side of the
+      // ledge. Let it roll over that edge instead of settling there again.
+      if (p.free && baseY >= bottom-.004 && baseY <= bottom+.002 && body.velocity.y <= .05) {
+        body.wakeUp();
+        body.velocity.x = p.downhill.x*.64;
+        body.velocity.z = p.downhill.z*.64;
+      }
+      if (!p.free) {
+        // Release from rest. As the underside loses support the wedge tips
+        // over its lower edge. Travel is driven by vertical drop, not a kick.
+        const drop = Math.max(0,p.center.y-body.position.y);
+        const roll = Math.min(1,drop/.105);
+        const angle = roll*.72;
+        const slip = Math.min(.046, Math.max(0,p.clearance)) * Math.sin(angle) / Math.sin(.72);
+        if (!p.ledge && drop < .105) {
+          body.position.x = p.center.x + p.downhill.x*slip;
+          body.position.z = p.center.z + p.downhill.z*slip;
+          body.quaternion.setFromAxisAngle(p.tilt,angle);
+        }
+        if (!p.ledge && drop >= .105 && !p.rolling) {
+          body.angularVelocity.copy(p.tilt.clone().multiplyScalar(2.2));
+          p.rolling = true;
+        }
+        if (p.ledge && !p.resting) {
+          // An overhanging stone rolls over the lip. Deeper ones can stay
+          // wedged until the last cut dislodges them.
+          const margin = Math.min(plinth.w*.49-Math.abs(body.position.x), plinth.d*.49-Math.abs(body.position.z));
+          if (margin > .068 && lodged.size < 6 && !finishing) {
+            body.sleep();
+            p.resting = true;
+            lodged.add(p);
+            active.delete(p);
+          } else if (body.position.y >= bottom-.002) {
+            if (body.sleepState === CANNON.Body.SLEEPING) body.wakeUp();
+            const rate = Math.min(.40,Math.hypot(body.velocity.x,body.velocity.z)+dt*3.1);
+            body.velocity.x = p.downhill.x*rate;
+            body.velocity.z = p.downhill.z*rate;
+            body.angularVelocity.copy(p.tilt.clone().multiplyScalar(rate*12));
+          }
+        }
+      }
       for (let i = p.start; i < p.end; i++) {
-        vector.fromBufferAttribute(rest,i).sub(p.center).applyQuaternion(q).add(body.position);
+        vector.fromBufferAttribute(rest,i).sub(p.center).applyQuaternion(body.quaternion).add(body.position);
         position.setXYZ(i,vector.x,vector.y,vector.z);
       }
       move = true;
-      if (body.sleepState === CANNON.Body.SLEEPING || elapsed-p.release > 2.5) {
-        // Keep the rubble visible but stop spending CPU time on settled stones.
-        active.delete(p);
-        world.removeBody(body);
-      }
     }
     if (changed) showCuts();
     if (move) {

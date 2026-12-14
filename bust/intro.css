@@ -1,6 +1,6 @@
-/* Opt-in title studies only. Leave both the standard intro and the arcade alone. */
-[data-intro] { --ink:#eee8dc; --mute:#b1a99f; --accent:#c4ac84 }
-[data-intro] body { background:#090909 }
+/* Black studio, one type palette. The standard route keeps its original label. */
+[data-intro] { --ink:#eee8dc; --mute:#b1aca2; --accent:#beae93 }
+[data-intro] body { background:#070707 }
 [data-intro] #back, [data-intro] body:not(.arcade) #mute {
   top:clamp(18px,4.5vh,52px); bottom:auto; font:400 12px var(--mono);
   color:var(--mute); letter-spacing:.045em; text-decoration:none;
@@ -10,96 +10,83 @@
 [data-intro] body:not(.arcade) #mute { right:4vw; padding:0 }
 [data-intro] body:not(.arcade) #mute::before { content:'⌁'; margin-right:7px; font-size:16px; line-height:0 }
 [data-intro] #back:hover,[data-intro] body:not(.arcade) #mute:hover { color:var(--ink) }
-[data-intro] #intro { width:40vw; left:9%; top:52%; text-align:left }
+[data-intro] #intro { width:41vw; left:7.3%; top:51%; text-align:left }
 [data-intro] #title {
-  font:italic 400 min(13.35vw,22vh)/.96 'Instrument Serif',Georgia,serif;
-  margin:.12em 0 .13em -.026em; letter-spacing:-.043em;
-  filter:none; color:var(--ink); text-shadow:0 3px 30px #0002;
+  font:italic 400 min(10.4vw,19vh)/.98 'Instrument Serif',Georgia,serif;
+  margin:.19em 0 .24em -.025em; letter-spacing:-.047em;
+  filter:none; color:var(--ink); text-shadow:0 3px 30px #0002; white-space:nowrap;
 }
 [data-intro] .eyebrow { color:var(--accent); font-size:11px; letter-spacing:.22em }
 [data-intro] #intro .label { border:0; padding:0; margin:0; font:400 12px/1.5 var(--mono); color:var(--mute); max-width:none }
 [data-intro] #touch { color:var(--ink); font:italic 400 clamp(22px,1.9vw,34px) 'Instrument Serif',Georgia,serif; display:block; margin-top:5vh }
 [data-intro] #touch::before { content:''; display:inline-block; vertical-align:middle; width:36px; margin-right:14px; height:1px; background:var(--accent) }
 [data-intro] #hint { display:none }
-[data-intro] #ph { left:67.5% }
+[data-intro] #ph { left:69% }
 [data-intro] #msg { color:#c9c1b7; text-shadow:0 1px 4px black; white-space:nowrap }
 [data-intro] .release #intro { opacity:0 }
-[data-intro="still"] { --ink:#edf2f9; --mute:#b0bbca; --accent:#98a9be }
-[data-intro="still"] #intro { left:0; top:0; width:100%; height:100%; transform:none; text-align:center; padding:0 }
-[data-intro="still"] #ph { left:50% }
-[data-intro="still"] .eyebrow { display:none }
-[data-intro="still"] #title { font:600 min(8.6vh,9vw)/1 Cinzel,Georgia,serif; letter-spacing:.25em; margin:5.7vh 0 0 .25em }
-[data-intro="still"] #intro .label { position:absolute; bottom:4.8vh; width:100%; letter-spacing:.12em; font-size:10px; text-transform:uppercase }
-[data-intro="still"] #touch { position:absolute; bottom:8.6vh; width:100%; font-size:clamp(22px,3.5vh,40px); margin:0; letter-spacing:.015em }
-[data-intro="still"] #touch::before { display:none }
-[data-intro="darkroom"] { --ink:#f5e5d6; --mute:#beaca7; --accent:#fc6951 }
-[data-intro="darkroom"] #intro { top:51%; left:9% }
-[data-intro="darkroom"] .eyebrow { font:400 12px var(--mono); letter-spacing:.14em; color:var(--ink) }
-[data-intro="darkroom"] #title {
-  font:600 min(14.4vw,25vh)/.95 'Barlow Condensed',Impact,sans-serif; text-transform:uppercase;
-  margin:.018em 0 .15em -.047em; letter-spacing:-.038em;
-}
-[data-intro="darkroom"] #touch { color:#efdfd6; font:400 13px var(--mono); letter-spacing:.03em; margin-top:6.5vh }
-[data-intro="darkroom"] #touch::before { height:6px; width:6px; margin-right:12px; border-radius:50%; background:#ff4e31; box-shadow:0 0 13px #ff2100 }
-@media(max-aspect-ratio:11/10){
-  [data-intro] #back, [data-intro] body:not(.arcade) #mute { top:2.7vh; font-size:11px }
-  [data-intro] #intro,[data-intro="darkroom"] #intro { text-align:center; width:100%; padding:0 8px; left:0; top:8.6%; transform:none }
-  [data-intro] #intro .eyebrow { font-size:9px }
-  [data-intro] #title { font-size:min(22vw,11vh); margin:.05em 0 .12em }
-  [data-intro="darkroom"] #title { font-size:min(23vw,11vh) }
-  [data-intro] #intro .label { font-size:10px }
-  [data-intro] #intro #touch { margin-top:1.8vh; font-size:22px }
-  [data-intro] #ph { left:50% }
-  [data-intro="darkroom"] #intro #touch { font-size:12px; margin-top:2.5vh }
-  [data-intro="still"] #intro { top:0 }
-  [data-intro="still"] #title { font-size:min(7.3vh,12vw); margin-top:10.6vh }
-  [data-intro="still"] #intro .label { bottom:5vh; font-size:9px; letter-spacing:.06em; left:0 }
-  [data-intro="still"] #intro #touch { left:0; bottom:9.2vh; font-size:26px }
-}
-@media(max-height:520px) and (min-aspect-ratio:11/10){
-  [data-intro] #intro .label { font-size:10px }
-  [data-intro="still"] #intro .label { display:none }
-  [data-intro="still"] #touch { bottom:3vh }
-}
-/* Let fallen chips recede into shadow behind the caption. */
 [data-intro] body::after {
   content:''; position:fixed; inset:0; z-index:1; pointer-events:none; opacity:0;
   transition:opacity .65s;
-  background:linear-gradient(0deg,#0807078a,transparent 28%),linear-gradient(90deg,#080707cc,transparent 48%);
-}
-[data-intro="still"] body::after {
-  background:linear-gradient(0deg,#070a11fc,#070a11cc 10%,transparent 17%);
+  background:linear-gradient(0deg,#070707ca,transparent 24%);
 }
 [data-intro] .carved:not(.release):not(.arcade)::after { opacity:1 }
 [data-intro] #touch,[data-intro] #intro .label { text-shadow:0 1px 4px #000 }
-@media(max-aspect-ratio:11/10) {
-  [data-intro]:not([data-intro="still"]) body::after {
-    background:linear-gradient(0deg,#0807079e,transparent 22%,transparent 65%,#08070755 82%);
-  }
-}
 
-/* Variations on Veil retain the same silhouette and italic display face. */
-[data-intro="ash"] { --ink:#e8e8df; --mute:#a6aaa0; --accent:#b8b9a8 }
-[data-intro="ash"] #title { font-size:min(12vw,20vh); margin:.17em 0 .19em -.04em }
-[data-intro="ash"] .eyebrow::before { content:""; display:inline-block; width:30px; height:1px; background:var(--accent); vertical-align:middle; margin-right:14px }
-[data-intro="ash"] #touch { margin-top:4.6vh; font-size:clamp(21px,1.9vw,31px); color:#cccaba }
-[data-intro="ash"] #touch::before { display:none }
-[data-intro="umber"] { --ink:#f6ebd4; --mute:#c3ac94; --accent:#d6ac79 }
-[data-intro="umber"] #title { font-size:min(14.4vw,23vh); margin:.075em 0 .135em -.03em }
-[data-intro="umber"] #title i { color:#dbac72; font-weight:400 }
-[data-intro="umber"] #intro .label { font:italic 400 clamp(20px,1.8vw,28px)/1.2 'Instrument Serif',Georgia,serif }
-[data-intro="umber"] #touch { margin-top:6.3vh; letter-spacing:.1em; font:400 11px var(--mono); text-transform:uppercase }
-[data-intro="umber"] #touch::before { width:26px; margin-right:11px }
-[data-intro="vault"] { --ink:#f0e5cf; --accent:#c3ae88; --mute:#aca08c }
-[data-intro="vault"] #intro { width:33vw; text-align:center; left:6%; top:51.4% }
-[data-intro="vault"] #title { margin:.1em 0 .19em -.027em; font-size:min(12.3vw,20.2vh) }
-[data-intro="vault"] #intro .label { font-size:11px; letter-spacing:.095em; text-transform:uppercase }
-[data-intro="vault"] #touch::before,[data-intro="vault"] #touch::after { content:''; display:inline-block; vertical-align:middle; width:25px; height:1px; margin:0 14px; background:var(--accent) }
-@media(max-aspect-ratio:11/10) {
-  [data-intro="vault"] #intro { width:100%; left:0; top:8.6% }
-  [data-intro="vault"] #title,[data-intro="ash"] #title,[data-intro="umber"] #title { font-size:min(22vw,11vh); margin:.05em 0 .12em }
-  [data-intro="vault"] #intro .label { font-size:9px }
-  [data-intro="umber"] #intro .label { font-size:18px }
-  [data-intro="umber"] #intro #touch { font-size:10px; margin-top:2.2vh }
-  [data-intro="ash"] .eyebrow::before { display:none }
+/* Center the object between the halves of its name. */
+:is([data-intro="split"],[data-intro="gallery"]) #intro {
+  top:0; left:0; width:100%; height:100%; transform:none; text-align:center;
+}
+:is([data-intro="split"],[data-intro="gallery"]) #ph { left:50% }
+:is([data-intro="split"],[data-intro="gallery"]) #touch { position:absolute; left:0; bottom:8.5%; width:100%; margin:0 }
+:is([data-intro="split"],[data-intro="gallery"]) #touch::before { display:none }
+:is([data-intro="split"],[data-intro="gallery"]) #intro .label { position:absolute; bottom:4.45%; left:0; width:100%; font-size:11px }
+:is([data-intro="split"],[data-intro="gallery"]) body::after { background:linear-gradient(0deg,#060606fa,#060606d8 11%,transparent 22%) }
+[data-intro="split"] .eyebrow { margin-top:6vh }
+[data-intro="split"] #title { margin:0; font-size:min(11vw,20vh); position:absolute; top:36.5%; width:100% }
+[data-intro="split"] #title span { position:absolute; width:30%; top:0 }
+[data-intro="split"] #title span:first-child { left:3% }
+[data-intro="split"] #title span:last-child { right:3% }
+
+/* Step back into an empty room. */
+[data-intro="gallery"] .eyebrow { margin-top:5vh; font-size:10px }
+[data-intro="gallery"] #title { margin:.6vh 0 0; font-size:min(8vw,12.1vh) }
+[data-intro="gallery"] #ph { bottom:19% }
+
+/* A closer crop with the name set on two lines. */
+[data-intro="close"] #intro { top:50%; left:9%; width:33% }
+[data-intro="close"] #title { font-size:min(14.6vw,23vh); line-height:.81; margin:.16em 0 .23em -.025em }
+[data-intro="close"] #title span { display:block }
+[data-intro="close"] #title span+span { margin-left:.25em }
+[data-intro="close"] #touch { margin-top:4.3vh }
+
+@media(max-aspect-ratio:11/10){
+  [data-intro] #back,[data-intro] body:not(.arcade) #mute { top:2.7vh; font-size:11px }
+  [data-intro] #intro,[data-intro="close"] #intro { text-align:center; width:100%; padding:0 8px; left:0; top:8.6%; transform:none }
+  [data-intro] #intro .eyebrow { font-size:9px }
+  [data-intro] #title { font-size:min(18.6vw,10.8vh); margin:.07em 0 .13em }
+  [data-intro] #intro .label { font-size:10px }
+  [data-intro] #intro #touch { margin-top:1.8vh; font-size:22px }
+  [data-intro] #ph { left:50% }
+  :is([data-intro="split"],[data-intro="gallery"]) #intro { top:0; padding:0 }
+  :is([data-intro="split"],[data-intro="gallery"]) .eyebrow { margin-top:8.1vh }
+  :is([data-intro="split"],[data-intro="gallery"]) #title { font-size:min(18vw,9vh); margin:.5vh 0 0; position:static }
+  [data-intro="split"] #title span { position:static; width:auto }
+  [data-intro="close"] #title { font-size:min(20vw,10vh); line-height:1; margin:.04em 0 .11em }
+  [data-intro="close"] #title span { display:inline; margin:0 }
+  [data-intro="close"] #title span+span { margin-left:0 }
+}
+@media(max-height:520px) and (min-aspect-ratio:11/10){
+  [data-intro] #intro .label { font-size:10px }
+  :is([data-intro="split"],[data-intro="gallery"]) #intro .label { display:none }
+  :is([data-intro="split"],[data-intro="gallery"]) #touch { bottom:3vh }
+}
+@media(max-height:615px) and (max-aspect-ratio:11/10){
+  [data-intro] #intro #touch { font-size:20px; margin-top:1vh }
+  [data-intro="veil"] #title, [data-intro="close"] #title { font-size:min(18vw,9.5vh) }
+  html:not([data-intro]) #title { font-size:min(12vw,9vh) }
+  html:not([data-intro]) #intro .label { font-size:11px; line-height:1.45; margin-bottom:4px }
+}
+@media(max-height:480px) and (max-aspect-ratio:11/10){
+  [data-intro] #intro .label, #intro .eyebrow { display:none }
+  html:not([data-intro]) #intro .label i, html:not([data-intro]) #intro .label br:first-of-type { display:none }
 }
