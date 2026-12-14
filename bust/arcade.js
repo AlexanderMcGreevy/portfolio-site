@@ -13,7 +13,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
   // a screen that redraws itself: draw(ctx, w, h, t) is called at 20 Hz while the room is lit
   const screens = [];
   const screen = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = { c, ctx: c.getContext('2d'), t, draw }; draw(s.ctx, w, h, 0); t.needsUpdate = true; screens.push(s); return t; };
-  let starting = null; // the machine you just put a coin in
+  let starting = null, dead = null; // the machine you just put a coin in
   let s0 = 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
 
   // ---- the room ----
@@ -62,6 +62,8 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.011, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), n), o = new THREE.Object3D();
     pts.forEach(([x, y], i) => { o.position.set(x, y, z); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, new THREE.Color(1, 0.8, 0.4)); }); grp.add(m); return m;
   }
+  // T-molding: thin glowing strips down a cabinet's front edges and across its top (driven by the machine colour)
+  function tmold(grp, w, h, y0, z, col) { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(...col).multiplyScalar(0.45), toneMapped: false }); for (const sx of [-1, 1]) box(0.014, h, 0.014, m, sx * w / 2, y0 + h / 2, z, grp); box(w, 0.014, 0.014, m, 0, y0 + h, z, grp); return m; }
   const M = [];
   function machine(id, x, build) { const grp = new THREE.Group(); grp.position.set(x, 0, -1.75); g.add(grp); const m = { id, grp, ...build(grp) }; m.pool = pool(x, -1.2, 1.5, m.col); m.hit.visible = false; M.push(m); return m; }
 
@@ -69,6 +71,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
   machine('bowl', -1.55, grp => {
     const col = [3, 0.9, 0.3];
     box(0.7, 0.8, 0.55, std({ map: sideArt('#ff7a2e', '#5a1030'), roughness: 0.5 }), 0, 0.4, 0.55, grp);
+    const tm = tmold(grp, 0.71, 0.8, 0, 0.83, col);
     box(0.62, 0.05, 0.42, chrome, 0, 0.82, 0.55, grp); // ball return trough
     const ballM = std({ color: 0xf1ece2, roughness: 0.35 });
     for (const dx of [-0.16, 0, 0.16]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 18, 12), ballM); b.position.set(dx, 0.9, 0.6); grp.add(b); }
@@ -100,7 +103,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
       else if (A.phase === 'fly') { pins.forEach((p, i) => { const f = A.fly[i]; f.v.y -= 6 * dt; p.position.addScaledVector(f.v, dt); if (p.position.y < 1.06) { p.position.y = 1.06; f.v.multiplyScalar(0.3); f.w.multiplyScalar(0.5); } p.rotation.x += f.w.x * dt; p.rotation.z += f.w.z * dt; p.position.x = Math.max(-0.26, Math.min(0.26, p.position.x)); p.position.z = Math.max(-1.12, p.position.z); }); if (A.t > 1.6) { A.phase = 'reset'; A.t = 0; } }
       else if (A.phase === 'reset') { const k = Math.min(1, A.t / 0.6); pins.forEach(p => { p.position.lerp(p.home, k); p.rotation.x *= 1 - k; p.rotation.z *= 1 - k; }); if (k >= 1) { A.phase = 'wait'; A.t = 0; } }
     }
-    return { col, mq, hit, blb, slots, anim, title: 'Bust Bowling', blurb: 'Roll your own head at ten pins.' };
+    return { col, mq, hit, blb, slots, anim, tm, title: 'Bust Bowling', blurb: 'Roll your own head at ten pins.' };
   });
 
   // ---- PINHEAD: the pinball table, with a ball running around its playfield and a display that cycles ----
@@ -120,6 +123,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     });
     const top = new THREE.Group(); top.position.set(0, 0.92, -0.05); top.rotation.x = 0.1; grp.add(top);
     box(0.74, 0.26, 1.25, std({ map: sideArt('#c43a9a', '#1b0f30'), roughness: 0.5 }), 0, -0.1, 0, top);
+    const tm = new THREE.MeshBasicMaterial({ color: new THREE.Color(...col).multiplyScalar(0.45), toneMapped: false }); for (const sx of [-1, 1]) box(0.012, 0.012, 1.26, tm, sx * 0.375, -0.2, 0, top); box(0.75, 0.012, 0.012, tm, 0, -0.2, 0.632, top);
     const glass = plane(0.66, 1.17, new THREE.MeshStandardMaterial({ map: pf, emissive: 0xffffff, emissiveMap: pf, emissiveIntensity: 0.5, roughness: 0.15 }), 0, 0.031, 0, top); glass.rotation.x = -Math.PI / 2;
     for (const s of [-1, 1]) box(0.03, 0.04, 1.27, chrome, s * 0.37, 0.04, 0, top);
     box(0.78, 0.05, 0.06, chrome, 0, 0.05, 0.63, top);
@@ -137,13 +141,14 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     const dmdT = screen(256, 52, (c, w, h, t) => { c.fillStyle = '#0a0300'; c.fillRect(0, 0, w, h); c.font = 'bold 30px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ff9a2a'; const m = starting === 'pinball' ? 'PRESS START' : msgs[Math.floor(t / 2.5) % msgs.length], k = (t % 2.5) / 2.5; c.globalAlpha = starting === 'pinball' ? (Math.floor(t * 8) % 2 ? 1 : 0.4) : Math.min(1, k * 6, (1 - k) * 6); c.fillText(m, w / 2, h / 2); c.globalAlpha = 1; c.fillStyle = 'rgba(0,0,0,.35)'; for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1); });
     plane(0.6, 0.12, new THREE.MeshBasicMaterial({ map: dmdT, toneMapped: false }), 0, 1.33, -0.545, grp);
     const hit = box(0.85, 2.1, 1.5, new THREE.MeshBasicMaterial(), 0, 1.05, -0.15, grp);
-    return { col, mq, hit, blb, slots, title: 'PINHEAD', blurb: 'Pinball where the ball is my head.' };
+    return { col, mq, hit, blb, slots, tm, title: 'PINHEAD', blurb: 'Pinball where the ball is my head.' };
   });
 
   // ---- HEAD·INKO: a tall pachinko cabinet; a little head keeps dropping through its pegs ----
   machine('plinko', 1.55, grp => {
     const col = [0.4, 2.2, 3];
     box(0.76, 1.75, 0.6, std({ map: sideArt('#2fb8e0', '#1b0f30'), roughness: 0.5 }), 0, 0.875, -0.3, grp);
+    const tm = tmold(grp, 0.77, 1.75, 0, 0.003, col);
     const ROWS = 12, COLS = 9, SL = ['#ff3fa4', '#ffd23f', '#7cf29a', '#3fe0ff', '#ffd23f', '#ff3fa4'];
     const drop = { row: 0, t: 0, from: 0.5, to: 0.5, slot: -1 };
     const face = screen(256, 400, (c, w, h, t) => {
@@ -170,7 +175,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
         if (drop.row === ROWS + 1) drop.slot = Math.max(0, Math.min(5, Math.floor(drop.to * 6)));
         if (drop.row > ROWS + 8) { drop.row = 0; drop.from = drop.to = 0.3 + rnd() * 0.4; drop.slot = -1; } }
     }
-    return { col, mq, hit, blb, slots, anim, title: 'HEAD·INKO', blurb: 'Drop my head through the pins.' };
+    return { col, mq, hit, blb, slots, anim, tm, title: 'HEAD·INKO', blurb: 'Drop my head through the pins.' };
   });
 
   // ---- room dressing ----
@@ -178,9 +183,12 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
   { const grp = new THREE.Group(); grp.position.set(-2.75, 0, -2.2); grp.rotation.y = 0.45; g.add(grp);
     box(0.72, 1.7, 0.6, std({ map: sideArt('#5a5470', '#1b1530'), roughness: 0.6 }), 0, 0.85, 0, grp);
     const stat = screen(96, 72, (c, w, h, t) => { const id = c.createImageData(w, h); for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 120; id.data[i] = v * 0.8; id.data[i + 1] = v * 0.9; id.data[i + 2] = v; id.data[i + 3] = 255; } c.putImageData(id, 0, 0); if (Math.floor(t * 0.7) % 3 === 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(0, (t * 40) % h, w, 6); } });
-    const scr = plane(0.5, 0.38, new THREE.MeshBasicMaterial({ map: stat, toneMapped: false, color: new THREE.Color(0.8, 0.8, 0.8) }), 0, 1.25, 0.302, grp); scr.rotation.x = -0.12;
-    plane(0.66, 0.2, new THREE.MeshBasicMaterial({ map: marqueeTex('SPACE HEADS', 'insert coin', '#3a3550', '#20183a'), color: new THREE.Color(0.35, 0.35, 0.35) }), 0, 1.6, 0.302, grp);
-    const note = plane(0.3, 0.17, std({ map: tex(256, 144, (c, w, h) => { c.fillStyle = '#f4efe0'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,230,120,.6)'; c.fillRect(w / 2 - 40, -6, 80, 22); c.fillStyle = '#c8202e'; c.font = `900 40px ${FONT}`; c.textAlign = 'center'; c.fillText('OUT OF', w / 2, 66); c.fillText('ORDER', w / 2, 112); c.fillStyle = '#555'; c.font = '16px monospace'; c.fillText('(ate a head)', w / 2, 136); }), roughness: 0.9 }), 0.06, 1.14, 0.31, grp); note.rotation.z = -0.12;
+    box(0.58, 0.46, 0.03, body, 0, 1.2, 0.31, grp); // bezel
+    plane(0.5, 0.38, new THREE.MeshBasicMaterial({ map: stat, toneMapped: false, color: new THREE.Color(0.8, 0.8, 0.8) }), 0, 1.2, 0.327, grp);
+    box(0.74, 0.26, 0.08, body, 0, 1.82, 0.27, grp); // marquee box
+    dead = new THREE.MeshBasicMaterial({ map: marqueeTex('SPACE HEADS', 'insert coin', '#5a4a8a', '#2a1f4a'), toneMapped: false, color: new THREE.Color(0.3, 0.3, 0.3) });
+    plane(0.7, 0.22, dead, 0, 1.82, 0.311, grp);
+    const note = plane(0.3, 0.17, std({ map: tex(256, 144, (c, w, h) => { c.fillStyle = '#f4efe0'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,230,120,.6)'; c.fillRect(w / 2 - 40, -6, 80, 22); c.fillStyle = '#c8202e'; c.font = `900 40px ${FONT}`; c.textAlign = 'center'; c.fillText('OUT OF', w / 2, 66); c.fillText('ORDER', w / 2, 112); c.fillStyle = '#555'; c.font = '16px monospace'; c.fillText('(ate a head)', w / 2, 136); }), roughness: 0.9 }), 0.08, 1.12, 0.33, grp); note.rotation.z = -0.12;
     coinDoor(grp, 0, 0.4, 0.302); }
   // the high score board: real PINHEAD scores from this browser's leaderboard
   { let list = []; try { list = JSON.parse(localStorage.getItem('bust-board-pinball') || '[]'); } catch { }
@@ -228,6 +236,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
         const on = hover === m.id, k = on ? 1.6 + 0.3 * Math.sin(t * 10) : 1 + 0.08 * Math.sin(t * 2 + i);
         m.mq.color.setScalar(k); m.pool.material.color.setRGB(...m.col).multiplyScalar((on ? 0.55 : 0.28) * level);
         m.anim?.(dt, t, on);
+        m.tm.color.setRGB(...m.col).multiplyScalar(on ? 0.7 + 0.3 * Math.sin(t * 12) : 0.4);
         const n = m.blb.count, speed = on ? 22 : 8;
         const all = starting === m.id && Math.floor(t * 10) % 2;
         for (let j = 0; j < n; j++) { const lit = all || (j + Math.floor(t * speed)) % 4 === 0; tc.setRGB(...m.col).multiplyScalar(lit ? 0.9 : 0.12); if (lit) tc.addScalar(0.6); m.blb.setColorAt(j, tc); }
@@ -236,6 +245,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
       });
       neon.forEach((n, i) => n.color.setHSL((t * 0.05 + i * 0.33) % 1, 1, 0.55).multiplyScalar(2.2));
       sign.material.color.setScalar(Math.random() < 0.015 ? 0.35 : 1.25);
+      if (dead) dead.color.setScalar(Math.random() < 0.06 ? 0.9 + Math.random() * 0.5 : 0.28); // a dying sign
       shaft.material.color.setRGB(0.36, 0.33, 0.28).multiplyScalar(level * (0.85 + 0.15 * Math.sin(t * 0.7)));
       moteD.forEach((d, i) => { d.y -= d.s * dt; if (d.y < 0) d.y = H; d.a += dt * 0.2; const sp = 0.5 + 0.5 * (1 - d.y / H); mo.position.set(shaft.position.x + Math.cos(d.a) * d.r * sp, d.y, shaft.position.z + Math.sin(d.a) * d.r * sp); mo.updateMatrix(); motes.setMatrixAt(i, mo.matrix); });
       motes.instanceMatrix.needsUpdate = true; motes.material.opacity = 0.7 * level;

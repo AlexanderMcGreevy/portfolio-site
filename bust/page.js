@@ -425,7 +425,7 @@ const BASE_H = 0.07;
 let N, N2, N3, half, S, C, gx, gy, gz, cell;
 let D, BOXF, T, F, PREV, NZ, BASEF, Dmax = 0.3;
 let mc = null, vox = null, chips, dust, sparks, bust, shoulders, headG, headMesh, controls;
-let state = 'carving', strikes = 0, shake = 0, comHead, bustCenter;
+let state = 'loading', strikes = 0, shake = 0, comHead, bustCenter;
 const fall = {};
 let BLOOM = null, beatT = 0, beatN = 0, floorMat, floorMesh, Y_ARC = -4, ARC = null; const GL = { list: [] };
 const LAY = { k: 1 }; // 1: statue beside (or under) the title, 0: centred
@@ -433,6 +433,35 @@ const CR = { t: 0, c: null, lines: null, decal: null, ctx: null, tex: null, hole
 
 // ---------- setup ----------
 const step = t => new Promise(r => { if (msg) msg.textContent = t; setTimeout(r, 30); }); // a beat for the caption to paint (setTimeout, so a background tab doesn't stall)
+let GEO = null;
+// yield to the browser between slices: a MessageChannel task (timers get throttled to ~1/s in background tabs, which would stall the prep)
+const YC = new MessageChannel(), yq = []; YC.port1.onmessage = () => yq.shift()?.();
+const pause = () => new Promise(r => { yq.push(r); YC.port2.postMessage(0); });
+let lastYield = 0; async function breathe() { if (performance.now() - lastYield > 12) { await pause(); lastYield = performance.now(); } } // let a frame through
+function buildArc() { if (!ARC) ARC = buildArcade(THREE, scene, Y_ARC, { games: ['bowl', 'pinball', 'plinko'], sound: (k, p) => { if (ac && (state === 'arcade' || state === 'going')) sfx(k, p); } }); }
+// the heavy part: measure the face and rough out the block, in slices so the gallery keeps running; then drop the block in
+async function prepBlock() {
+  if (msg) msg.textContent = 'quarrying the marble…';
+  await buildDistance(GEO); await pause();
+  buildArc(); await pause();
+  await buildFields();
+  // the block (made once the fields exist)
+  if (VAR.render === 'voxel') {
+    const cap = Math.ceil(N / 2) ** 3;
+    vox = new THREE.InstancedMesh(new THREE.BoxGeometry(cell * 2 * 0.985, cell * 2 * 0.985, cell * 2 * 0.985), blockMat(), cap);
+    vox.castShadow = vox.receiveShadow = true; vox.frustumCulled = false;
+    scene.add(vox);
+  } else {
+    mc = new MarchingCubes(N, blockMat(), false, false, 400000);
+    mc.isolation = 0; mc.position.copy(C); mc.scale.setScalar(S / 2);
+    mc.castShadow = VAR.render !== 'wire'; mc.receiveShadow = true; mc.frustumCulled = false;
+    if (VAR.render === 'wire') mc.add(new THREE.Mesh(mc.geometry, new THREE.MeshBasicMaterial({ color: 0x2b7fd0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })));
+    scene.add(mc);
+  }
+  remesh();
+
+  dropBlock();
+}
 async function setup() {
   const gltf = await new Promise((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(MODEL, g => res(g.scene), undefined, rej));
   const { geo, map } = bakedGeo(gltf);
@@ -461,10 +490,7 @@ async function setup() {
   gx = new Float32Array(N); gy = new Float32Array(N); gz = new Float32Array(N);
   for (let i = 0; i < N; i++) { const f = (i - half) / half * S / 2; gx[i] = C.x + f; gy[i] = C.y + f; gz[i] = C.z + f; }
 
-  await step('measuring the face…');
-  buildDistance(geo);
-  await step('roughing out the block…');
-  buildFields();
+  GEO = geo;
 
   // scene
   scene.background = bgGradient(VAR.bg[0], VAR.bg[1]);
@@ -486,7 +512,6 @@ async function setup() {
   scene.fog = new THREE.Fog(0x0e0c0a, 1.9, 4.6);
 
   Y_ARC = FLOOR - 4.6;
-  ARC = buildArcade(THREE, scene, Y_ARC, { games: ['bowl', 'pinball', 'plinko'], sound: (k, p) => { if (ac && (state === 'arcade' || state === 'going')) sfx(k, p); } });
   scene.add(makePlinth());
 
   // the bust (whole until it breaks), plus the two halves it breaks into
@@ -498,23 +523,8 @@ async function setup() {
   headMesh.position.copy(comHead).multiplyScalar(-1);
   headG = new THREE.Group(); headG.position.copy(comHead); headG.add(headMesh);
   for (const o of [bust, shoulders, headMesh]) { o.castShadow = o.receiveShadow = true; }
-  shoulders.visible = headG.visible = false;
+  shoulders.visible = headG.visible = bust.visible = false; // the statue appears with the block
   scene.add(bust, shoulders, headG);
-
-  // the block
-  if (VAR.render === 'voxel') {
-    const cap = Math.ceil(N / 2) ** 3;
-    vox = new THREE.InstancedMesh(new THREE.BoxGeometry(cell * 2 * 0.985, cell * 2 * 0.985, cell * 2 * 0.985), blockMat(), cap);
-    vox.castShadow = vox.receiveShadow = true; vox.frustumCulled = false;
-    scene.add(vox);
-  } else {
-    mc = new MarchingCubes(N, blockMat(), false, false, 400000);
-    mc.isolation = 0; mc.position.copy(C); mc.scale.setScalar(S / 2);
-    mc.castShadow = VAR.render !== 'wire'; mc.receiveShadow = true; mc.frustumCulled = false;
-    if (VAR.render === 'wire') mc.add(new THREE.Mesh(mc.geometry, new THREE.MeshBasicMaterial({ color: 0x2b7fd0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })));
-    scene.add(mc);
-  }
-  remesh();
 
   // debris
   const cm = VAR.block === 'ice' ? iceMat(true) : VAR.block === 'wire' ? wireMat(0.8) : stoneMat(VAR.block, { space: 'object', flat: true, scale: 3 });
@@ -559,7 +569,7 @@ function bakedGeo(root) {
 }
 
 // unsigned distance from every grid cell to the bust surface (sampled), via a two-pass vector propagation
-function buildDistance(geo) {
+async function buildDistance(geo) {
   const P = geo.attributes.position.array, I = geo.index.array;
   const nt = I.length / 3;
   const tris = [], area = [];
@@ -590,10 +600,11 @@ function buildDistance(geo) {
   }
   const fwd = [[-1, 0, 0], [0, -1, 0], [0, 0, -1], [-1, -1, 0], [1, -1, 0], [-1, 0, -1], [1, 0, -1], [0, -1, -1], [0, 1, -1], [-1, -1, -1], [1, -1, -1], [-1, 1, -1], [1, 1, -1]];
   const SX = new Float32Array(ns), SY = new Float32Array(ns), SZ = new Float32Array(ns); for (let i = 0; i < ns; i++) { SX[i] = seeds[i * 3]; SY[i] = seeds[i * 3 + 1]; SZ[i] = seeds[i * 3 + 2]; }
-  const pass = sign => {
+  const pass = async sign => {
     const OX = new Int32Array(13), OY = new Int32Array(13), OZ = new Int32Array(13), OD = new Int32Array(13);
     fwd.forEach(([dx, dy, dz], k) => { OX[k] = dx * sign; OY[k] = dy * sign; OZ[k] = dz * sign; OD[k] = OX[k] + OY[k] * N + OZ[k] * N2; });
     for (let zz = 0; zz < N; zz++) {
+      await breathe();
       const z = sign > 0 ? zz : N - 1 - zz, pz = gz[z];
       for (let yy = 0; yy < N; yy++) {
         const y = sign > 0 ? yy : N - 1 - yy, py = gy[y];
@@ -613,16 +624,16 @@ function buildDistance(geo) {
       }
     }
   };
-  pass(1); pass(-1);
+  await pass(1); await pass(-1);
   D = new Float32Array(N3);
   for (let q = 0; q < N3; q++) D[q] = Math.sqrt(d2[q]);
 }
 
-function buildFields() {
+async function buildFields() {
   BOXF = new Float32Array(N3); T = new Float32Array(N3).fill(10); F = new Float32Array(N3); PREV = new Float32Array(N3);
   NZ = new Float32Array(N3); BASEF = new Float32Array(N3).fill(-1);
   const baseN = new Float32Array(N2); if (BASE) for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) baseN[x + z * N] = CUT + BASE_H + (vnoise(gx[x] * 18, 3, gz[z] * 18) - 0.5) * 0.03;
-  for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  for (let z = 0; z < N; z++) { await breathe(); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const q = x + y * N + z * N2, px = gx[x], py = gy[y], pz = gz[z];
     let sides = Math.min(BOX.hx - Math.abs(px - BOX.cx), BOX.hz - Math.abs(pz - BOX.cz), BOX.y1 - py);
     if (Math.abs(sides) < 0.006) sides += (vnoise(px * 70, py * 70, pz * 70) - 0.5) * 0.003 + (vnoise(px * 9, py * 9, pz * 9) - 0.5) * 0.004; // quarried faces, not machined
@@ -630,7 +641,7 @@ function buildFields() {
     NZ[q] = vnoise(px * 22 + 5, py * 22, pz * 22);
     if (BASE) BASEF[q] = Math.min(BOXF[q], baseN[x + z * N] - py);
     if (BOXF[q] > 0 && D[q] > Dmax) Dmax = D[q];
-  }
+  } }
   recompute();
 }
 function recompute() {
@@ -787,6 +798,29 @@ function strike(hit) {
     setTimeout(() => sfx('reveal'), 250);
     if (END === 'last') setTimeout(knock, 1100);
     else { const n = strikes; setTimeout(() => { if (state === 'revealed' && strikes === n) hint('tap the head'); }, 3200); }
+  }
+}
+const DROP = { y: 0, v: 0, on: false };
+function dropBlock() {
+  state = 'dropping-in'; DROP.on = true; DROP.y = 1.5; DROP.v = 0; DROP.hits = 0; if (mc) mc.position.y = C.y + DROP.y;
+}
+function updateDropIn(dt) {
+  if (!DROP.on) return;
+  DROP.v -= 9.8 * dt; DROP.y += DROP.v * dt;
+  if (DROP.y <= 0) {
+    DROP.y = 0;
+    if (DROP.v < -1) { const pw = Math.min(1.4, -DROP.v / 4); DROP.hits++; shake = Math.max(shake, 0.02 * pw); sfx('thud', pw); landDust(pw); DROP.v = -DROP.v * 0.18; }
+    else { DROP.on = false; DROP.v = 0; state = 'carving'; bust.visible = true; document.body.classList.add('loaded'); setTimeout(() => $('ph')?.remove(), 1000); }
+  }
+  if (mc) mc.position.y = C.y + DROP.y;
+}
+function landDust(pw) {
+  const y = CUT + 0.01;
+  for (let i = 0; i < 90 * pw; i++) {
+    const side = Math.floor(rnd() * 4), u = rnd() * 2 - 1, x = side < 2 ? BOX.cx + u * BOX.hx : BOX.cx + (side === 2 ? -1 : 1) * BOX.hx, z = side < 2 ? BOX.cz + (side === 0 ? -1 : 1) * BOX.hz : BOX.cz + u * BOX.hz;
+    tmp.set(x, y, z); tmp2.set((x - BOX.cx) * 3 + (rnd() - .5) * 0.3, 0.05 + rnd() * 0.25, (z - BOX.cz) * 3 + (rnd() - .5) * 0.3);
+    dust.emit(tmp, tmp2, DUST, 0.012 + rnd() * 0.02, 1.2 + rnd() * 1.4, { grav: 0.04, drag: 2.4, grow: 0.025, alpha: 0.45 });
+    if (i % 6 === 0) chips.emit(tmp, tmp2.clone().multiplyScalar(1.6).setY(0.5 + rnd() * 0.6), 0.003 + rnd() * 0.006);
   }
 }
 function cellPos(q, out) { const x = q % N, y = Math.floor(q / N) % N, z = Math.floor(q / N2); return out.set(gx[x], gy[y], gz[z]); }
@@ -1023,6 +1057,7 @@ function headInArcade(dt, t) {
 function poke() { HEAD.hop = 1; sfx('hop', 1); const b = $('bubble'); if (b) { b.textContent = LINES[Math.floor(rnd() * LINES.length)]; HEAD.bubbleT = 1.8; } }
 const UP = new THREE.Vector3(0, 1, 0);
 function enterArcade() {
+  $('ph')?.remove();
   state = 'arcade'; setArcadeLevel(1); document.body.classList.add('fallen', 'arcade'); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   ARC.lightsOn(); for (const [l] of GL.list) l.visible = false; // the gallery lights are dark down here anyway: stop shading them
   controls.target.copy(ARC.camLook); camera.position.copy(camera.position);
@@ -1134,7 +1169,8 @@ let UTS = null, utN = 0;
 function loop() {
   const raw = clock.getDelta(), dt = Math.min(0.05, raw), t = clock.elapsedTime;
   govern(raw);
-  if (state === 'carving' || state === 'revealed') controls.update(); else if (state !== 'arcade' && state !== 'going') updateFall(dt);
+  if (state === 'carving' || state === 'revealed' || state === 'loading' || state === 'dropping-in') controls.update(); else if (state !== 'arcade' && state !== 'going') updateFall(dt);
+  updateDropIn(dt);
   if (state === 'arcade') {
     let fov = 30;
     if (isPortrait()) {
@@ -1149,8 +1185,8 @@ function loop() {
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * f; camera.updateProjectionMatrix(); applyOffset(); }
   }
   if (state === 'arcade' || state === 'going') headInArcade(dt, t);
-  if (state !== 'carving' && state !== 'revealed' && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); }
-  updateShards(dt); ARC.update(dt, t); hints(dt, t);
+  if (!['carving', 'revealed', 'loading', 'dropping-in'].includes(state) && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); }
+  updateShards(dt); ARC?.update(dt, t); hints(dt, t);
   chips.update(dt); dust.update(dt); sparks.update(dt);
   if (!UTS || ++utN % 90 === 0) { UTS = new Set(); scene.traverse(o => { const u = o.material?.userData?.uTime; if (u) UTS.add(u); }); }
   for (const u of UTS) u.value = t;
@@ -1163,11 +1199,12 @@ function loop() {
 }
 
 setup().then(() => {
-  setTimeout(() => { document.body.classList.add('ready'); setTimeout(() => $('ph')?.remove(), 1200); }, 60); // after the first frame has drawn
+  setTimeout(() => document.body.classList.add('ready'), 60); // the empty gallery fades in; the block follows // after the first frame has drawn
   updateHud(); hint('');
-  if (START_IN_ARCADE) instantArcade();
+  if (START_IN_ARCADE) { buildArc(); instantArcade(); }
   loop();
+  if (!START_IN_ARCADE) prepBlock().catch(e => { console.error(e); if (msg) msg.textContent = 'error: ' + e.message; });
   const auto = +(Q.get('auto') ?? 0);
   for (let i = 0; i < Math.min(auto, STRIKES); i++) { const h = pick(new THREE.Vector2((rnd() - .5) * 0.5, (rnd() - .3) * 0.6)) || { p: bustCenter.clone() }; strike(h.p); }
-  window.CHISEL = { ready: true, renderer, scene, get composer() { return composer; }, BLOOM, fall, headG, camera, controls, ARC, CR, LAY, sim(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { if (state !== 'carving' && state !== 'revealed' && state !== 'arcade' && state !== 'going') updateFall(dt); if (state !== 'carving' && state !== 'revealed' && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); } updateShards(dt); ARC.update(dt, t); chips.update(dt); dust.update(dt); sparks.update(dt); } }, clickAt, knock, goTo, get state() { return state; }, get strikes() { return strikes; }, comHead, bustCenter, box: BOX, Dmax };
+  window.CHISEL = { ready: true, renderer, scene, get composer() { return composer; }, BLOOM, fall, headG, camera, controls, get ARC() { return ARC; }, CR, LAY, prep: () => DROP, sim(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { updateDropIn(dt); if (!['carving', 'revealed', 'arcade', 'going', 'loading', 'dropping-in'].includes(state)) updateFall(dt); if (state !== 'carving' && state !== 'revealed' && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); } updateShards(dt); ARC?.update(dt, t); chips.update(dt); dust.update(dt); sparks.update(dt); } }, clickAt, knock, goTo, get state() { return state; }, get strikes() { return strikes; }, comHead, bustCenter, box: BOX, Dmax };
 }).catch(e => { if (msg) msg.textContent = 'error: ' + e.message; console.error(e); });
