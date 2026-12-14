@@ -245,8 +245,10 @@ const searchlights = [-1, 1].map(s => {
 });
 // DMD (dot matrix) — 128x32 logical, drawn as glowing orange dots
 const DMD = { W: 128, H: 32 }, dmdLogic = document.createElement('canvas'); dmdLogic.width = DMD.W; dmdLogic.height = DMD.H;
-const dmdCanvas = document.createElement('canvas'); dmdCanvas.width = 512; dmdCanvas.height = 128;
-const dmdTex = new THREE.CanvasTexture(dmdCanvas); dmdTex.colorSpace = THREE.SRGBColorSpace;
+dmdLogic.getContext('2d', { willReadFrequently: true }); // CPU-side canvas: reading it back each frame is cheap
+// the dots are written straight into a pixel buffer (uploading a GPU canvas every frame forces a slow readback)
+const dmdData = new Uint8Array(512 * 128 * 4), dmdTex = new THREE.DataTexture(dmdData, 512, 128); dmdTex.colorSpace = THREE.SRGBColorSpace; dmdTex.magFilter = dmdTex.minFilter = THREE.LinearFilter; dmdTex.needsUpdate = true;
+const DOT = [[0, 1, 1, 0], [1, 1, 1, 1], [1, 1, 1, 1], [0, 1, 1, 0]], DCOL = [[42, 16, 0], [154, 66, 8], [255, 154, 42]];
 const dmd = new THREE.Mesh(new THREE.PlaneGeometry(TW - 0.3, (TW - 0.3) / 4), new THREE.MeshBasicMaterial({ map: dmdTex, toneMapped: false })); dmd.position.set(0, BB.y0 + 0.4, BB.z + 0.12); scene.add(dmd);
 box(TW - 0.18, (TW - 0.3) / 4 + 0.12, 0.04, 0, BB.y0 + 0.4, BB.z + 0.09, black);
 // the stage under the DMD, where the giant bust performs: a red curtain
@@ -487,10 +489,23 @@ function buildBigBust(b) {
   BIG.halo.position.set(0, 0.55, BB.z + 0.12); scene.add(BIG.halo);
 }
 
+// lightning for BUMPER FRENZY: jagged arcs between the bumper busts, and onto heads that hit them
+const BOLT = { n: 160, used: 0, t: 0, zaps: [] };
+BOLT.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.016, 0.016, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 2.6, 3.6), toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), BOLT.n);
+BOLT.mesh.count = 0; BOLT.mesh.frustumCulled = false; scene.add(BOLT.mesh);
+function boltPath(a, b, segs, jit) {
+  const o = BOLT.o ||= new THREE.Object3D(); let prev = a.clone();
+  for (let i = 1; i <= segs && BOLT.used < BOLT.n; i++) {
+    const k = i / segs, p = a.clone().lerp(b, k); if (i < segs) p.add(new THREE.Vector3((Math.random() - 0.5) * jit, (Math.random() - 0.3) * jit, (Math.random() - 0.5) * jit));
+    o.position.copy(prev).lerp(p, 0.5); o.lookAt(p); o.scale.set(1 + Math.random(), 1 + Math.random(), prev.distanceTo(p)); o.updateMatrix(); BOLT.mesh.setMatrixAt(BOLT.used++, o.matrix); prev = p;
+  }
+}
+const zapTo = (bp, b) => { BOLT.zaps.push({ bp, b, until: app.t + 0.18 }); sfx('ping', 0.4); };
+
 // ======================= GAME STATE =======================
 let headProto = null, chat = null, VARIANTS = [];
 const balls = [];
-const G = { phase: 'intro', score: 0, ballNo: 1, balls: 3, mult: 1, lockLit: false, locked: 0, multiball: false, saveUntil: 0, combo: 0, comboT: 0, best: 0, plunger: null, power: 0, charging: false, msgs: [], spinCount: 0, bumpCount: 0, nose: 0, mode: 0, modeOn: false, gi: 1, giT: 1, feedLit: false, tilt: 0, tilted: false, skill: -1, skillUntil: 0, extraLit: false };
+const G = { phase: 'intro', score: 0, ballNo: 1, balls: 3, mult: 1, lockLit: false, locked: 0, multiball: false, saveUntil: 0, combo: 0, comboT: 0, best: 0, plunger: null, power: 0, charging: false, msgs: [], spinCount: 0, bumpCount: 0, nose: 0, mode: 0, modeOn: false, frenzy: 0, gi: 1, giT: 1, feedLit: false, tilt: 0, tilted: false, skill: -1, skillUntil: 0, extraLit: false };
 try { G.best = +localStorage.getItem('bust-pinball-best') || 0; } catch { }
 $('best').textContent = G.best;
 // a soft dark contact shadow under every head, so it never melts into the playfield
@@ -543,7 +558,7 @@ function stepBall(b, h) {
     if (d < BR + bp.r) {
       const nx = dx / d, ny = dy / d; b.x = bp.x + nx * (BR + bp.r); b.y = bp.y + ny * (BR + bp.r);
       const vn = b.vx * nx + b.vy * ny; b.vx -= 2 * vn * nx; b.vy -= 2 * vn * ny; b.vx += nx * 2.4; b.vy += ny * 2.4;
-      bp.flash = 1; bp.spin = 22; litBumper(bp); add(100); sfx('clack', 1); SHAKE.v = Math.max(SHAKE.v, 0.018); burst(bp.x + nx * bp.r, bp.y + ny * bp.r, 10, bp.col);
+      bp.flash = 1; bp.spin = 22; litBumper(bp); add(app.t < G.frenzy ? 1000 : 100); if (app.t < G.frenzy) zapTo(bp, b); sfx('clack', 1); SHAKE.v = Math.max(SHAKE.v, 0.018); burst(bp.x + nx * bp.r, bp.y + ny * bp.r, 10, bp.col);
       if (++G.bumpCount % 12 === 0) award('BUMPERS');
       if (Math.random() < 0.3) chat.say(['ow', 'hey that\'s me', 'sorry, small me', 'BONK', ...OW], 600);
     }
@@ -581,7 +596,7 @@ function hitTarget(s) {
   t.down = true; s.on = false; t.s.mesh.visible = false; t.label.visible = false; add(250); sfx('knock', 1); burst(t.cx, t.cy, 14, '#ffd23f');
   G.nose = TARGETS.filter(t => t.down).length;
   if (TARGETS.every(t => t.down)) {
-    add(1500); G.lockLit = true; say('N·O·S·E  LOCK IS LIT', 2.2, true); chat.say(['I can smell victory', 'NOSE!!', 'lock is lit!'], 1300, true); flash(1); flash(0); show('strobe', 0.8); award('NOSE');
+    add(1500); G.lockLit = true; setTimeout(sneeze, 700); say('N·O·S·E  LOCK IS LIT', 2.2, true); chat.say(['I can smell victory', 'NOSE!!', 'lock is lit!'], 1300, true); flash(1); flash(0); show('strobe', 0.8); award('NOSE');
     setTimeout(() => TARGETS.forEach(t => { t.down = false; t.s.on = true; t.s.mesh.visible = true; t.label.visible = true; }), 2500);
   } else say(['N', 'NO', 'NOS', 'NOSE'][G.nose - 1] + '...', 1);
 }
@@ -596,6 +611,7 @@ function spit(b) {
   b.eaten = null; b.mesh.visible = b.blob.visible = true; b.mesh.scale.copy(headProto.scale);
   b.x = C + (Math.random() - 0.5) * 0.4; b.y = 3.3; b.vx = (Math.random() - 0.5) * 2; b.vy = -2.5;
   add(5000); sfx('kick'); sfx('thud', 0.7); burst(b.x, b.y, 40, '#ffffff', 3, 0.3); SHAKE.v = 0.05; BIG.chew = 0;
+  G.frenzy = app.t + 15; setTimeout(() => say('BUMPER FRENZY', 2, true), 2300);
   say('TASTES LIKE MARBLE', 2.2, true); chat.say(['PTOOEY', 'tastes like me', 'needs salt', 'spat out. again.'], 1200, true); award('EAT');
 }
 const JUMP_TO = [[C, 1.95], [0.15, 1.7], [-0.42, 1.95]];
@@ -610,6 +626,13 @@ function fireworks(n = 3) {
     for (let i = 0; i < 70; i++) sparks.emit(p.clone(), new THREE.Vector3().randomDirection().multiplyScalar(1.1 + Math.random() * 0.4), c, 0.02, 0.9 + Math.random() * 0.4, { grav: 1.5, drag: 1.2 });
     sfx('plip', 0.7);
   }, k * 260);
+}
+// the giant bust sneezes: a big head-jerk, a mist off its nose, and every head on the table gets blown up the playfield
+function sneeze() {
+  if (!BIG.head) return; BIG.sneeze = 1; SHAKE.v = 0.12; flashScreen('#ffffff', 0.3); sfx('thud', 1); sfx('whoosh', 1);
+  say('ACHOO!', 1.6, true); chat.say(['bless me', 'excuse me', 'sorry. marble dust.', 'gesundheit (to me)'], 1200, true);
+  const m = mouthPos(); for (let i = 0; i < 90; i++) sparks.emit(m.clone(), new THREE.Vector3((Math.random() - 0.5) * 2.2, -0.3 + Math.random() * 0.5, 1 + Math.random() * 2.5), mistC, 0.025, 0.8, { grav: 1, drag: 1.5 });
+  for (const b of balls) if (!b.inRamp && !b.eaten && !b.jump && !b.hold && b !== G.plunger) { b.vy += 2.6 + Math.random(); b.vx += (Math.random() - 0.5) * 1.5; }
 }
 function nudge() {
   if (G.tilted || G.phase !== 'play') return;
@@ -734,6 +757,8 @@ function drawDMD(t) {
     else if (page === 1) { g.font = 'bold 8px monospace'; g.fillText('HIGH SCORES', DMD.W / 2, 5); g.font = '8px monospace'; (G.board || []).slice(0, 3).forEach((e, i) => { g.textAlign = 'left'; g.fillText(`${i + 1} ${e.name}`, 14, 14 + i * 8); g.textAlign = 'right'; g.fillText(e.score.toLocaleString(), DMD.W - 14, 14 + i * 8); }); if (!(G.board || []).length) g.fillText('BE THE FIRST', DMD.W / 2, 19); g.textAlign = 'center'; }
     else if (page === 2) { g.font = 'bold 14px monospace'; g.fillText('PRESS SPACE', DMD.W / 2, 10); g.font = '9px monospace'; g.fillText('TO LAUNCH YOUR HEAD', DMD.W / 2, 24); }
     else { const k = (t % 3) / 3; dmdSprite(g, -24 + k * (DMD.W + 24), 4 + Math.abs(Math.sin(t * 6)) * -3); g.font = 'bold 9px monospace'; g.fillText('FREE PLAY', DMD.W / 2, 27); }
+  } else if (app.t < G.frenzy && !attract) {
+    g.font = 'bold 12px monospace'; g.fillText('BUMPER FRENZY', DMD.W / 2, 8); g.font = 'bold 13px monospace'; g.fillText(G.score.toLocaleString(), DMD.W / 2, 20); g.fillRect(4, 28, (DMD.W - 8) * Math.max(0, (G.frenzy - app.t) / 15), 3);
   } else if (G.modeOn) {
     g.font = 'bold 11px monospace'; g.fillText('PINHEAD MODE  X3', DMD.W / 2, 8); g.font = 'bold 14px monospace'; g.fillText(G.score.toLocaleString(), DMD.W / 2, 20);
     g.fillRect(4, 28, (DMD.W - 8) * Math.max(0, (G.mode - app.t) / 25), 3);
@@ -747,9 +772,11 @@ function drawDMD(t) {
   }
   if (m && m.big && /JACKPOT|M U L T I|PINHEAD MODE|LANDING|MARBLE/.test(m.msg)) { const k = (t * 3) % 1; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = 4 + k * 70; g.fillRect(DMD.W / 2 + Math.cos(a) * r, DMD.H / 2 + Math.sin(a) * r * 0.4, 2, 2); } }
   // logical pixels -> round dots in three brightness levels
-  const px = g.getImageData(0, 0, DMD.W, DMD.H).data, o = dmdCanvas.getContext('2d');
-  o.fillStyle = '#0a0300'; o.fillRect(0, 0, 512, 128);
-  for (let y = 0; y < DMD.H; y++) for (let x = 0; x < DMD.W; x++) { const v = px[(y * DMD.W + x) * 4]; o.fillStyle = v > 170 ? '#ff9a2a' : v > 70 ? '#9a4208' : '#2a1000'; o.fillRect(x * 4 + 0.5, y * 4 + 0.5, 3, 3); }
+  const px = g.getImageData(0, 0, DMD.W, DMD.H).data;
+  for (let y = 0; y < DMD.H; y++) for (let x = 0; x < DMD.W; x++) {
+    const v = px[(y * DMD.W + x) * 4], c = DCOL[v > 170 ? 2 : v > 70 ? 1 : 0];
+    for (let j = 0; j < 4; j++) { let o = ((127 - (y * 4 + j)) * 512 + x * 4) * 4; for (let i = 0; i < 4; i++, o += 4) { if (DOT[j][i]) { dmdData[o] = c[0]; dmdData[o + 1] = c[1]; dmdData[o + 2] = c[2]; } else { dmdData[o] = 10; dmdData[o + 1] = 3; dmdData[o + 2] = 0; } dmdData[o + 3] = 255; } }
+  }
   dmdTex.needsUpdate = true;
 }
 
@@ -826,7 +853,7 @@ function lights(t, dt) {
 }
 
 // ======================= LOOP =======================
-const UPV = new THREE.Vector3(0, 1, 0), crumbC = new THREE.Color(1.6, 1.55, 1.45), laserC = new THREE.Color(3, 0.5, 0.2), trailC = new THREE.Color(), axis = new THREE.Vector3(), q = new THREE.Quaternion(), look = new THREE.Vector3(), camGoal = new THREE.Vector3(), lookGoal = new THREE.Vector3();
+const mistC = new THREE.Color(1.6, 1.6, 1.7), fireC = new THREE.Color(), UPV = new THREE.Vector3(0, 1, 0), crumbC = new THREE.Color(1.6, 1.55, 1.45), laserC = new THREE.Color(3, 0.5, 0.2), trailC = new THREE.Color(), axis = new THREE.Vector3(), q = new THREE.Quaternion(), look = new THREE.Vector3(), camGoal = new THREE.Vector3(), lookGoal = new THREE.Vector3();
 const CAM = { y: 1.85, z: 1.7, ly: 0.1, lz: -2.25, fov: 50 };
 function cameraGoal(fx, fy) {
   const portrait = innerHeight > innerWidth * 1.05, k = portrait ? 1.45 : 1;
@@ -854,6 +881,18 @@ app.onFrame((dt, t) => {
     if (b.y < -0.3 && !b.inRamp) drained(b);
   }
   G.comboT -= dt; G.tilt = Math.max(0, G.tilt - dt * 0.8);
+  // lightning during BUMPER FRENZY (re-jagged ~16 times a second)
+  BOLT.t -= dt;
+  if (app.t < G.frenzy || BOLT.zaps.length) {
+    if (BOLT.t <= 0) {
+      BOLT.t = 0.06; BOLT.used = 0; BOLT.zaps = BOLT.zaps.filter(z => z.until > app.t && z.b.alive);
+      if (app.t < G.frenzy) for (let i = 0; i < 3; i++) { const a = BUMP[i], c = BUMP[(i + 1) % 3]; if (Math.random() < 0.8) boltPath(W3(a.x, a.y, 0.2), W3(c.x, c.y, 0.2), 9, 0.07); }
+      for (const z of BOLT.zaps) boltPath(W3(z.bp.x, z.bp.y, 0.2), z.b.mesh.position.clone(), 7, 0.06);
+      BOLT.mesh.count = BOLT.used; BOLT.mesh.instanceMatrix.needsUpdate = true;
+    }
+  } else BOLT.mesh.count = 0;
+  // the ramp catches fire during a ramp combo
+  if (G.comboT > 0 && G.combo >= 2) for (let i = 0; i < 4; i++) { const p = RAMP.getPoint(Math.random()); fireC.setHSL(0.02 + Math.random() * 0.09, 1, 0.55).multiplyScalar(2.4); sparks.emit(p.add(new THREE.Vector3((Math.random() - 0.5) * 0.08, BR * 0.4, (Math.random() - 0.5) * 0.08)), new THREE.Vector3((Math.random() - 0.5) * 0.2, 0.5 + Math.random() * 0.5, (Math.random() - 0.5) * 0.2), fireC, 0.02, 0.45, { grav: -0.6, drag: 1.5 }); }
   if (G.modeOn && app.t > G.mode) { G.modeOn = false; G.extraLit = true; PH.forEach(l => { l.on = false; }); say('PINHEAD MODE OVER', 2, true); chat.say(['my head came back', 'normal size. boo.'], 1200, true); }
   SPIN.a += SPIN.w * dt; if (SPIN.w > 0.5) { const before = Math.floor((SPIN.a - SPIN.w * dt) / Math.PI), after = Math.floor(SPIN.a / Math.PI); if (after > before) { add(25); sfx('clack', 0.3); if (++G.spinCount % 20 === 0) award('SPINNER'); } } SPIN.w *= Math.exp(-dt * 1.6);
   spinner.rotation.x = SPIN.a;
@@ -882,7 +921,8 @@ app.onFrame((dt, t) => {
     if (BIG.spin <= 0 && BIG.extra >= Math.PI * 2) { const k = Math.floor(BIG.extra / (Math.PI * 2)) * Math.PI * 2; BIG.extra -= k; H.rotation.y -= k; }
     H.rotation.y += ((yaw + BIG.extra + Math.sin(t * 40) * 0.25 * Math.min(1, BIG.shake)) - H.rotation.y) * Math.min(1, dt * (BIG.spin > 0 ? 30 : 6));
     const eating = balls.some(b => b.eaten && b.eaten.t > 0.45); BIG.chew = eating ? (BIG.chew || 0) + dt : 0;
-    H.rotation.x += (pitch + (eating ? Math.sin(BIG.chew * 22) * 0.14 : 0) - H.rotation.x) * Math.min(1, dt * (eating ? 20 : 4));
+    BIG.sneeze = Math.max(0, (BIG.sneeze || 0) - dt * 2.2); const sn = BIG.sneeze > 0.6 ? -(1 - BIG.sneeze) * 1.2 : BIG.sneeze > 0 ? BIG.sneeze * 0.9 : 0;
+    H.rotation.x += (pitch + sn + (eating ? Math.sin(BIG.chew * 22) * 0.14 : 0) - H.rotation.x) * Math.min(1, dt * (eating ? 20 : 4));
     if (eating && Math.random() < 0.25) { const m = mouthPos(); sparks.emit(m, new THREE.Vector3((Math.random() - 0.5) * 1.2, 0.6, 0.6 + Math.random()), crumbC, 0.02, 0.6, { grav: 5, drag: 1 }); }
     BIG.scale += ((G.modeOn ? 0.32 : 1) - BIG.scale) * Math.min(1, dt * 3);
     H.scale.setScalar(BIG.s * BIG.scale * (eating ? 1 + Math.abs(Math.sin(BIG.chew * 22)) * 0.06 : 1)); H.position.y = BIG.headY - (1 - BIG.scale) * 0.16 + (G.multiball ? Math.abs(Math.sin(t * 6)) * 0.05 : 0);
@@ -899,7 +939,7 @@ app.onFrame((dt, t) => {
       if (Math.random() < 0.5) { const a = Math.random() * 6.28; sparks.emit(tgt.clone(), new THREE.Vector3(Math.cos(a) * 0.8, 0.8 + Math.random(), Math.sin(a) * 0.8), laserC, 0.014, 0.3, { grav: 4, drag: 2 }); }
     } else BIG.lasers.forEach(m => { m.visible = false; });
   }
-  drawDMD(t); lights(t, dt);
+  G.dmdT = (G.dmdT || 0) - dt; if (G.dmdT <= 0) { G.dmdT = 1 / 30; drawDMD(t); } lights(t, dt);
   // camera: the player's view from behind the lockdown bar, leaning toward the action
   const fx = lead ? lead.x * 0.25 : 0, fy = lead ? Math.min(3, Math.max(0.8, lead.y)) : 1.6;
   cameraGoal(fx, fy); const flyer = balls.find(b => b.jump);
@@ -934,5 +974,5 @@ loadBust().then(b => {
   cameraGoal(0, 1.6); camera.position.copy(camGoal); look.copy(lookGoal);
   $('msg')?.remove();
   app.start();
-  window.GAME = { app, G, balls, flips, launch, serve, startMultiball, hitTarget, TARGETS, SCOOP, gameOver, award, pinheadMode, show, BIG, CAM, table, searchlights, nudge, BUMP, LET, insert, fireworks, DISCO, get VARIANTS() { return VARIANTS; } };
+  window.GAME = { app, G, balls, flips, launch, serve, startMultiball, hitTarget, TARGETS, SCOOP, gameOver, award, pinheadMode, show, BIG, CAM, table, searchlights, sneeze, BOLT, nudge, BUMP, LET, insert, fireworks, DISCO, get VARIANTS() { return VARIANTS; } };
 }).catch(e => { $('msg').textContent = 'error: ' + e.message; console.error(e); });
