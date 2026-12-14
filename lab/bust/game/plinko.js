@@ -26,6 +26,8 @@ wall(-FW / 2, 0, -FW / 2, ARC_C.y); wall(FW / 2, 0, FW / 2, ARC_C.y); wall(LANE,
 const arcPts = []; for (let i = 0; i <= 40; i++) { const a = Math.PI - i / 40 * Math.PI; arcPts.push([ARC_C.x + Math.cos(a) * ARC_R, ARC_C.y + Math.sin(a) * ARC_R]); }
 poly(arcPts, { rail: true });
 wall(LANE, 0.25, LANE, 3.55, { rail: true });
+// a one-way flap over the top of the launch lane: heads go up through it, but one that falls back gets tipped into the field
+const FLAP = { ax: -FW / 2, ay: 3.86, bx: LANE + 0.02, by: 3.6 };
 wall(FW / 2, 2.05, FW / 2 - 0.32, 1.72, { rail: true }); wall(FW / 2, 3.05, FW / 2 - 0.28, 2.78, { rail: true }); // deflectors: no sliding down the right wall
 // the centre screen, with a pointed roof so heads slide off it
 const SCREEN = { x0: -0.62, x1: 0.62, y0: 2.32, y1: 3.28 };
@@ -37,10 +39,13 @@ wall(-0.2, 2.0, -0.15, 1.62, { cup: true }); wall(0.2, 2.0, 0.15, 1.62, { cup: t
 const TULIPS = [{ x: -1.18, y: 0.98, open: 0 }, { x: 1.28, y: 0.98, open: 0 }];
 for (const t of TULIPS) { wall(t.x - 0.22, t.y + 0.2, t.x - 0.14, t.y - 0.14, { cup: true }); wall(t.x + 0.22, t.y + 0.2, t.x + 0.14, t.y - 0.14, { cup: true }); }
 const SLOTX = [LANE, -1.2, -0.5, 0.2, 0.86, 1.52, FW / 2]; // the jackpot slots on the edges are the narrow ones
-const PRIZES = [{ t: 'A BODY', v: 1000, c: '#ffd23f' }, { t: 'a nose', v: 100, c: '#7cf2c8' }, { t: 'OUT', v: 0, c: '#ff5470' }, { t: 'OUT', v: 0, c: '#ff5470' }, { t: 'a hat', v: 50, c: '#8ad3ff' }, { t: 'A BODY', v: 1000, c: '#ffd23f' }];
+const PRIZES = [{ t: 'A CROWN', v: 1000, c: '#ffd23f' }, { t: 'a nose', v: 100, c: '#7cf2c8' }, { t: 'OUT', v: 0, c: '#ff5470' }, { t: 'OUT', v: 0, c: '#ff5470' }, { t: 'a hat', v: 50, c: '#8ad3ff' }, { t: 'A CROWN', v: 1000, c: '#ffd23f' }];
 for (const x of SLOTX.slice(1, -1)) wall(x, 0, x, 0.46, { divider: true });
 // windmills and bumpers
 for (const [x, y, w] of [[-0.98, 2.15, 3.2], [1.02, 2.15, -3.2]]) MILLS.push({ x, y, a: 0, w, len: 0.27 });
+// a windmill at the very top of the arc: heads that make it all the way round get batted left or right, so a full-power
+// launch doesn't always end up down the right-hand side
+MILLS.push({ x: 0.05, y: ARC_C.y + ARC_R - 0.5, a: 0.4, w: -1.5, len: 0.4 });
 for (const [x, y] of [[-0.55, 1.22], [0.62, 1.22], [0.05, 0.78]]) BUMPERS.push({ x, y, r: 0.1, flash: 0 });
 // pins: a staggered field, kept clear of everything above (and of the lane)
 const segDist = (x, y, s) => { const ex = s.bx - s.ax, ey = s.by - s.ay, l2 = ex * ex + ey * ey; let t = ((x - s.ax) * ex + (y - s.ay) * ey) / l2; t = Math.max(0, Math.min(1, t)); return Math.hypot(x - s.ax - ex * t, y - s.ay - ey * t); };
@@ -101,7 +106,7 @@ const marquee = canvasTex(1024, 360, (g, w, h) => {
   g.font = '900 170px Impact, "Arial Black", sans-serif';
   const tg = g.createLinearGradient(0, 90, 0, 260); tg.addColorStop(0, '#fff6a0'); tg.addColorStop(0.5, '#ffb000'); tg.addColorStop(1, '#ff3d6e');
   g.lineWidth = 18; g.strokeStyle = '#1a0030'; g.strokeText('HEAD·INKO', w / 2, 170); g.fillStyle = tg; g.fillText('HEAD·INKO', w / 2, 170);
-  g.font = '700 40px "Arial Black", sans-serif'; g.fillStyle = '#7cf2c8'; g.fillText('★ WIN A BODY ★ WIN A BODY ★', w / 2, 300);
+  g.font = '700 40px "Arial Black", sans-serif'; g.fillStyle = '#7cf2c8'; g.fillText('★ WIN A CROWN ★ WIN A CROWN ★', w / 2, 300);
 });
 const marq = new THREE.Mesh(new THREE.PlaneGeometry(FW + 0.6, (FW + 0.6) * 360 / 1024), new THREE.MeshBasicMaterial({ map: marquee, toneMapped: false }));
 marq.position.set(0, FH + 0.95, -0.12); scene.add(marq);
@@ -131,6 +136,7 @@ for (const s of SEGS) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.035, 0.24), s.rail ? chrome : s.cup ? plastic(0xff3d6e) : s.divider ? plastic(0x8ad3ff) : chrome);
   m.position.set((s.ax + s.bx) / 2, (s.ay + s.by) / 2, 0.06); m.rotation.z = Math.atan2(s.by - s.ay, s.bx - s.ax); m.castShadow = true; scene.add(m);
 }
+{ const len = Math.hypot(FLAP.bx - FLAP.ax, FLAP.by - FLAP.ay), m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.02, 0.2), new THREE.MeshStandardMaterial({ color: 0xffd23f, metalness: 0.8, roughness: 0.3 })); m.position.set((FLAP.ax + FLAP.bx) / 2, (FLAP.ay + FLAP.by) / 2, 0.06); m.rotation.z = Math.atan2(FLAP.by - FLAP.ay, FLAP.bx - FLAP.ax); scene.add(m); }
 // screen with reels
 const reelCanvas = document.createElement('canvas'); reelCanvas.width = 512; reelCanvas.height = 384;
 const reelTex = new THREE.CanvasTexture(reelCanvas); reelTex.colorSpace = THREE.SRGBColorSpace;
@@ -166,7 +172,7 @@ function drawScreen(t) {
   }
   g.textAlign = 'center'; g.font = '900 46px Impact, sans-serif';
   if (fever) { g.fillStyle = `hsl(${t * 600 % 360},100%,65%)`; g.fillText('F E V E R ! !', W / 2, 46); g.fillText(`× 3   ${Math.ceil(R2.fever)}s`, W / 2, 340); }
-  else { g.fillStyle = '#7cf2c8'; g.font = '700 34px "Arial Black", sans-serif'; g.fillText(R2.msg === 'insert head' ? '★ WIN A BODY ★ WIN A BODY ★ WIN A BODY ★'.slice(Math.floor(t * 8) % 14, Math.floor(t * 8) % 14 + 22) : R2.msg, W / 2, 46); g.fillStyle = '#8a8fb0'; g.font = '600 24px "Arial Black", sans-serif'; g.fillText(R2.pending ? `next spin: ${R2.pending}` : 'hit the pocket under me', W / 2, 340); }
+  else { g.fillStyle = '#7cf2c8'; g.font = '700 34px "Arial Black", sans-serif'; g.fillText(R2.msg === 'insert head' ? '★ WIN A CROWN ★ WIN A CROWN ★ WIN A CROWN ★'.slice(Math.floor(t * 8) % 14, Math.floor(t * 8) % 14 + 22) : R2.msg, W / 2, 46); g.fillStyle = '#8a8fb0'; g.font = '600 24px "Arial Black", sans-serif'; g.fillText(R2.pending ? `next spin: ${R2.pending}` : 'hit the pocket under me', W / 2, 340); }
   reelTex.needsUpdate = true;
 }
 // tulips and bumpers (visuals)
@@ -328,6 +334,7 @@ function seg(ax, ay, bx, by, rad, omega = 0, px = 0, py = 0) {
 function step(h) {
   B.vy -= GRAV * h; B.x += B.vx * h; B.y += B.vy * h;
   for (const s of SEGS) { const v = seg(s.ax, s.ay, s.bx, s.by, 0.018); if (v > 1.2) sfx('clack', v / 8); }
+  if (B.vy < 0) seg(FLAP.ax, FLAP.ay, FLAP.bx, FLAP.by, 0.018);
   for (const [px, py] of PINS) {
     const dx = B.x - px, dy = B.y - py; if (dx * dx + dy * dy > 0.04) continue;
     const d = Math.hypot(dx, dy), min = BR + 0.03; if (d >= min) continue;
@@ -378,7 +385,7 @@ function reelsDone() {
 function fever(sym) {
   R2.fever = 12; R2.msg = 'FEVER'; add(sym === '7' ? 3000 : 1000); sfx('win'); setTimeout(() => sfx('cash'), 400);
   toast(sym === '7' ? 'TRIPLE SEVEN — FEVER!!' : 'FEVER!!', 1800);
-  chat.say(['FEVER!!!', 'I\'M RICH', 'the lights!! THE LIGHTS!!', 'this is better than a body'], 1800, true);
+  chat.say(['FEVER!!!', 'I\'M RICH', 'the lights!! THE LIGHTS!!', 'I\'M ROYALTY'], 1800, true);
   for (let k = 0; k < 3; k++) setTimeout(() => confettiCannon(), k * 350);
 }
 function confettiCannon() { const c = new THREE.Color(); for (const sx of [-1, 1]) for (let i = 0; i < 90; i++) { c.setHSL(Math.random(), 0.9, 0.6); confetti.emit(P2(sx * (FW / 2 + 0.3), 0.3, 0.6), P2(-sx * (1 + Math.random() * 3), 3 + Math.random() * 5, Math.random()), c.clone(), 0.035, 2.5, { grav: 4, drag: 0.7, alpha: 1 }); } }
@@ -387,8 +394,8 @@ function land() {
   const i = SLOTX.findIndex((x, k) => k < SLOTX.length - 1 && B.x >= x && B.x < SLOTX[k + 1]);
   const p = PRIZES[Math.max(0, i)];
   B.phase = 'landed'; add(p.v); slotGlow[Math.max(0, i)].material.opacity = 0.9;
-  if (p.v >= 1000) { toast('A BODY!!', 1600); sfx('win'); confettiCannon(); chat.say(['A BODY!!! finally', 'arms! legs! wait, it\'s plaster', 'I can WALK'], 1600, true); }
-  else if (p.v > 0) { toast(p.t, 1000); sfx('ping'); chat.say(p.t === 'a nose' ? 'a spare nose. useful' : 'a hat. but no body to wear it with', 1300, true); }
+  if (p.v >= 1000) { toast('A CROWN!!', 1600); sfx('win'); confettiCannon(); chat.say(['A CROWN!!!', 'king of the basement', 'heavy is the head'], 1600, true); }
+  else if (p.v > 0) { toast(p.t, 1000); sfx('ping'); chat.say(p.t === 'a nose' ? 'a spare nose. useful' : 'a hat. I have exactly the head for it', 1300, true); }
   else { sfx('fail'); chat.say(['out.', 'down the drain', 'the machine ate me'], 1000, true); }
   setTimeout(() => {
     slotGlow[Math.max(0, i)].material.opacity = 0.12;
@@ -398,13 +405,13 @@ function land() {
 }
 function launch() {
   if (B.phase !== 'ready') return;
-  B.vy = 6.4 + B.power * 4.2; B.vx = 0; B.phase = 'play'; B.t = 0; S.heads--; $('drops').textContent = S.heads;
+  B.vy = 7.0 + B.power * 3.2; /* even the gentlest launch reaches the rail */ B.vx = 0; B.phase = 'play'; B.t = 0; S.heads--; $('drops').textContent = S.heads;
   sfx('whoosh', 0.7); if (B.power > 0.95) chat.say(['FULL POWER', 'WHEEE'], 800);
 }
 function finish() {
   B.phase = 'done';
   const nb = S.score > S.best; if (nb) { S.best = S.score; try { localStorage.setItem('bust-plinko-best', S.best); } catch { } $('best').textContent = S.best; }
-  card(`<h2>${S.score.toLocaleString()}</h2><p>${nb ? 'new high score!' : `best ${S.best.toLocaleString()}`}</p><p>${S.score > 6000 ? 'The machine is legally required to give you a body.' : S.score > 2500 ? 'Big winner. The lights agree.' : 'The house always wins. The house is a pachinko machine.'}</p>`,
+  card(`<h2>${S.score.toLocaleString()}</h2><p>${nb ? 'new high score!' : `best ${S.best.toLocaleString()}`}</p><p>${S.score > 6000 ? 'The machine is legally required to crown you.' : S.score > 2500 ? 'Big winner. The lights agree.' : 'The house always wins. The house is a pachinko machine.'}</p>`,
     [['play again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]);
 }
 
@@ -421,7 +428,7 @@ app.onFrame((dt, t) => {
   if (!head) return;
   for (const m of MILLS) m.a += m.w * dt;
   millMeshes.forEach((g, i) => { g.rotation.z = MILLS[i].a; });
-  if (B.phase === 'intro') { B.t += dt; if (B.t > 0.8) { B.phase = 'ready'; toast('hold to launch', 1300); chat.say(['pachinko? with my FACE?', 'there\'s a body in there somewhere'], 1500, true); } }
+  if (B.phase === 'intro') { B.t += dt; if (B.t > 0.8) { B.phase = 'ready'; toast('hold to launch', 1300); chat.say(['pachinko? with my FACE?', 'there\'s a crown in there somewhere'], 1500, true); } }
   if (B.phase === 'ready' && B.charging) { B.chargeT += dt; B.power = (1 - Math.cos(B.chargeT * 2.6)) / 2; }
   if (B.phase === 'play') {
     B.t += dt; const n = 8; for (let i = 0; i < n; i++) step(dt / n);
@@ -463,5 +470,5 @@ loadBust().then(b => {
   $('msg')?.remove();
   drawScreen(0);
   app.start();
-  window.GAME = { app, B, S, R2, launch, startPocket, fever, PINS, spin };
+  window.GAME = { app, B, S, R2, launch, startPocket, fever, PINS, spin, MILLS };
 }).catch(e => { $('msg').textContent = 'error: ' + e.message; console.error(e); });

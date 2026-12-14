@@ -18,7 +18,7 @@ const CUT = 1.30;                       // bust cut height (same as the Scan FX 
 const NECK = +(Q.get('neck') ?? 1.50);  // where the head breaks off
 const RES = +(Q.get('res') ?? 88);      // carving grid resolution (cells per side)
 const STRIKES = Math.max(3, +(Q.get('n') ?? 9));
-const END = 'last';
+const END = 'click'; // the last strike finishes the statue; one more click knocks the head off
 const START_IN_ARCADE = location.hash === '#arcade';
 let soundOn = Q.get('sound') !== '0';
 const $ = id => document.getElementById(id);
@@ -425,7 +425,7 @@ let D, BOXF, T, F, PREV, NZ, BASEF, Dmax = 0.3;
 let mc = null, vox = null, chips, dust, sparks, bust, shoulders, headG, headMesh, controls;
 let state = 'carving', strikes = 0, shake = 0, comHead, bustCenter;
 const fall = {};
-let BLOOM = null, LEAK = null, beatT = 0, beatN = 0, floorMat, floorMesh, Y_ARC = -4, ARC = null; const GL = { list: [] };
+let BLOOM = null, beatT = 0, beatN = 0, floorMat, floorMesh, Y_ARC = -4, ARC = null; const GL = { list: [] };
 const LAY = { k: 1 }; // 1: statue beside (or under) the title, 0: centred
 const CR = { t: 0, c: null, lines: null, decal: null, ctx: null, tex: null, hole: null, shards: [] };
 
@@ -482,12 +482,7 @@ async function setup() {
   floorMat = stoneMat('onyx', { space: 'world', scale: 0.5 }); floorMat.color.setScalar(0.32);
   floorMesh = new THREE.Mesh(floorGeo(null), floorMat); floorMesh.position.y = FLOOR; floorMesh.receiveShadow = true; scene.add(floorMesh);
   scene.fog = new THREE.Fog(0x0e0c0a, 1.9, 4.6);
-  { const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d'); g.lineCap = g.lineJoin = 'round';
-    const pts = []; let y = 32; for (let x = 10; x <= 502; x += 14) { y += (rnd() - 0.5) * 10; y = Math.max(14, Math.min(50, y)); pts.push([x, y]); }
-    for (const [w, a] of [[16, 0.08], [8, 0.18], [3, 0.6], [1.2, 1]]) { g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w; g.beginPath(); pts.forEach(([x, yy], i) => i ? g.lineTo(x, yy) : g.moveTo(x, yy)); g.stroke(); }
-    const t = new THREE.CanvasTexture(c);
-    LEAK = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.078).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, color: new THREE.Color(1.6, 0.4, 1.2) }));
-    LEAK.position.set(0.36, FLOOR + 0.0015, 0.3); LEAK.rotation.y = -0.5; scene.add(LEAK); }
+
   Y_ARC = FLOOR - 4.6;
   ARC = buildArcade(THREE, scene, Y_ARC, { games: ['bowl', 'pinball', 'plinko'], sound: (k, p) => { if (ac && (state === 'arcade' || state === 'going')) sfx(k, p); } });
   scene.add(makePlinth());
@@ -789,7 +784,7 @@ function strike(hit) {
     state = 'revealed'; hint('');
     setTimeout(() => sfx('reveal'), 250);
     if (END === 'last') setTimeout(knock, 1100);
-    else hint('now strike the head');
+    else { const n = strikes; setTimeout(() => { if (state === 'revealed' && strikes === n) hint('tap the head'); }, 3200); }
   }
 }
 function cellPos(q, out) { const x = q % N, y = Math.floor(q / N) % N, z = Math.floor(q / N2); return out.set(gx[x], gy[y], gz[z]); }
@@ -1004,7 +999,6 @@ function updateShards(dt) {
 // ---------- hints from below: light through a hairline crack, and a muffled beat once there's sound ----------
 function hints(dt, t) {
   const below = state === 'arcade' || state === 'going', loud = { carving: 0.03, revealed: 0.045, falling: 0.05, cracking: 0.09, dropping: 0.14 }[state] ?? (below ? 0.12 : 0.03);
-  if (LEAK && !below) { const flick = 0.55 + 0.45 * Math.sin(t * 7.3) * Math.sin(t * 3.1) + (Math.random() < 0.04 ? 0.5 : 0), hue = (t * 0.07) % 1; LEAK.material.color.setHSL(hue < 0.5 ? 0.9 : 0.52, 1, 0.55).multiplyScalar(flick * (state === 'cracking' ? 2.2 : 1.3)); }
   if (!ac || !soundOn) return;
   beatT -= dt; if (beatT <= 0) { beatT += 0.5; beatN++; sfx('beat', loud); if (below && beatN % 2) setTimeout(() => sfx('hat', 0.05), 250); }
 }
@@ -1082,6 +1076,7 @@ function bindInput() {
 function clickAt(x, y) {
   ndc.set(x, y);
   if (state === 'carving') { const h = pick(ndc); if (h) strike(h.p); }
+  else if (state === 'revealed') { const h = pick(ndc); if (h && h.bust) knock(); }
   else if (state === 'arcade') { ray.setFromCamera(ndc, camera); const m = ARC.hitTest(ray); if (m) goTo(m); }
 }
 
