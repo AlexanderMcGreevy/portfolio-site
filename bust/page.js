@@ -407,6 +407,9 @@ function sfx(kind, power = 1) {
     case 'crack': noise(a, t, 0.5, 'highpass', 1800, 0.5, 0.5); noise(a, t, 0.25, 'bandpass', 700, 1.2, 0.5); tone(a, t, 0.2, 'sine', 95, 0.5, 0.5); break;
     case 'thud': tone(a, t, 0.35, 'sine', 90 * j, 0.6 * P, 0.45); noise(a, t, 0.18, 'lowpass', 700, 0.7, 0.4 * P); break;
     case 'beat': tone(a, t, 0.2, 'sine', 64, 0.9 * P, 0.5); noise(a, t, 0.06, 'lowpass', 260, 0.7, 0.5 * P); break;
+    case 'pins': for (let i = 0; i < 7; i++) { noise(a, t + i * 0.025 + Math.random() * 0.02, 0.07, 'bandpass', 1800 + Math.random() * 1600, 2, 0.35 * P); tone(a, t + i * 0.03, 0.05, 'triangle', 900 + Math.random() * 600, 0.08 * P); } break;
+    case 'roll': noise(a, t, 1.0, 'lowpass', 220, 0.8, 0.5 * P); break;
+    case 'plink': tone(a, t, 0.09, 'sine', 1500 + Math.random() * 900, 0.5 * P, 0.98); break;
     case 'hat': noise(a, t, 0.035, 'highpass', 7000, 0.7, P); break;
     case 'reveal': tone(a, t, 1.6, 'sine', 523, 0.06, 1); tone(a, t + 0.08, 1.6, 'sine', 659, 0.05, 1); tone(a, t + 0.16, 1.8, 'sine', 784, 0.05, 1); break;
   }
@@ -486,7 +489,7 @@ async function setup() {
     LEAK = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.078).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, color: new THREE.Color(1.6, 0.4, 1.2) }));
     LEAK.position.set(0.36, FLOOR + 0.0015, 0.3); LEAK.rotation.y = -0.5; scene.add(LEAK); }
   Y_ARC = FLOOR - 4.6;
-  ARC = buildArcade(THREE, scene, Y_ARC, { games: ['bowl', 'pinball', 'plinko'] });
+  ARC = buildArcade(THREE, scene, Y_ARC, { games: ['bowl', 'pinball', 'plinko'], sound: (k, p) => { if (ac && (state === 'arcade' || state === 'going')) sfx(k, p); } });
   scene.add(makePlinth());
 
   // the bust (whole until it breaks), plus the two halves it breaks into
@@ -1054,7 +1057,7 @@ function updateHud() {
 // ---------- input ----------
 const ndc = new THREE.Vector2();
 function toNdc(e) { const r = renderer.domElement.getBoundingClientRect(); return ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); }
-let hovered = null;
+let hovered = null; const MOUSE = { x: 0, y: 0 }, camGoalA = new THREE.Vector3(), lookGoalA = new THREE.Vector3(), tmpA = new THREE.Vector3();
 function bindInput() {
   const el = renderer.domElement;
   let down = null;
@@ -1066,6 +1069,7 @@ function bindInput() {
     toNdc(e); clickAt(ndc.x, ndc.y);
   });
   el.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse') { MOUSE.x = e.clientX / innerWidth * 2 - 1; MOUSE.y = -(e.clientY / innerHeight * 2 - 1); }
     if (state !== 'arcade') return;
     ray.setFromCamera(toNdc(e), camera); const m = ARC.hitTest(ray);
     if (m !== hovered) { hovered = m; ARC.setHover(m && m.id); hoverLabel(m); el.style.cursor = m ? 'pointer' : 'default'; if (m) sfx('blip', 0.4); }
@@ -1097,7 +1101,12 @@ function loop() {
   const raw = clock.getDelta(), dt = Math.min(0.05, raw), t = clock.elapsedTime;
   govern(raw);
   if (state === 'carving' || state === 'revealed') controls.update(); else if (state !== 'arcade' && state !== 'going') updateFall(dt);
-  if (state === 'arcade') { controls.target.lerp(ARC.camLook, 1 - Math.exp(-dt * 2)); camera.position.lerp(ARC.camPos, 1 - Math.exp(-dt * 2)); camera.lookAt(controls.target); }
+  if (state === 'arcade') {
+    const hx = hovered ? (hovered.grp.position.x + ARC.group.position.x - ARC.camLook.x) : 0;
+    camGoalA.copy(ARC.camPos).add(tmpA.set(MOUSE.x * 0.32 + Math.sin(t * 0.21) * 0.06 + hx * 0.12, MOUSE.y * 0.12 + Math.sin(t * 0.17) * 0.03, 0));
+    lookGoalA.copy(ARC.camLook).add(tmpA.set(MOUSE.x * 0.45 + hx * 0.35, MOUSE.y * 0.25, 0));
+    const f = 1 - Math.exp(-dt * 2.2); camera.position.lerp(camGoalA, f); controls.target.lerp(lookGoalA, f); camera.lookAt(controls.target);
+  }
   if (state !== 'carving' && state !== 'revealed' && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); }
   updateShards(dt); ARC.update(dt, t); hints(dt, t);
   chips.update(dt); dust.update(dt); sparks.update(dt);

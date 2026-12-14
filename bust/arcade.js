@@ -1,7 +1,7 @@
 // The basement arcade: the room the head falls into. Three machines (bowling, the pinball table, the plinko cabinet)
 // with attract-mode animations, chasing bulbs and coin doors, plus carpet, neon, a sign and a shaft of light from the
 // hole above. Built once; update() animates, and the canvas screens redraw at 20 Hz only while you're down here.
-export function buildArcade(THREE, scene, Y, { games }) {
+export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
   const g = new THREE.Group(); g.position.y = Y; scene.add(g);
   const tex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };
   const glow = c => new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), toneMapped: false });
@@ -94,8 +94,8 @@ export function buildArcade(THREE, scene, Y, { games }) {
     const along = u => new THREE.Vector3(0, 0.92 + 0.02 + 0.035 - Math.sin(0.17) * (u - 0.5) * 1.6, -0.35 + Math.cos(0.17) * (u - 0.5) * 1.6);
     function anim(dt, t, hot) {
       A.t += dt * (hot ? 1.6 : 1);
-      if (A.phase === 'wait' && A.t > 3) { A.phase = 'roll'; A.t = 0; roller.visible = true; lastScore = ''; }
-      else if (A.phase === 'roll') { const u = 1 - Math.min(1, A.t / 1.1) * 0.82; roller.position.copy(along(u)); roller.rotation.x -= dt * 22; if (A.t >= 1.1) { A.phase = 'fly'; A.t = 0; roller.visible = false; lastScore = rnd() < 0.7 ? 'STRIKE!' : `${6 + Math.floor(rnd() * 4)} PINS`; pins.forEach((p, i) => { const f = A.fly[i]; f.v.set(p.home.x * 6 + (rnd() - 0.5) * 0.8, 0.6 + rnd() * 0.9, -0.4 - rnd() * 0.6); f.w.set((rnd() - 0.5) * 18, (rnd() - 0.5) * 8, (rnd() - 0.5) * 18); }); } }
+      if (A.phase === 'wait' && A.t > 3) { A.phase = 'roll'; A.t = 0; roller.visible = true; lastScore = ''; sound('roll', 0.35); }
+      else if (A.phase === 'roll') { const u = 1 - Math.min(1, A.t / 1.1) * 0.82; roller.position.copy(along(u)); roller.rotation.x -= dt * 22; if (A.t >= 1.1) { A.phase = 'fly'; A.t = 0; roller.visible = false; sound('pins', 0.6); lastScore = rnd() < 0.7 ? 'STRIKE!' : `${6 + Math.floor(rnd() * 4)} PINS`; pins.forEach((p, i) => { const f = A.fly[i]; f.v.set(p.home.x * 6 + (rnd() - 0.5) * 0.8, 0.6 + rnd() * 0.9, -0.4 - rnd() * 0.6); f.w.set((rnd() - 0.5) * 18, (rnd() - 0.5) * 8, (rnd() - 0.5) * 18); }); } }
       else if (A.phase === 'fly') { pins.forEach((p, i) => { const f = A.fly[i]; f.v.y -= 6 * dt; p.position.addScaledVector(f.v, dt); if (p.position.y < 1.06) { p.position.y = 1.06; f.v.multiplyScalar(0.3); f.w.multiplyScalar(0.5); } p.rotation.x += f.w.x * dt; p.rotation.z += f.w.z * dt; p.position.x = Math.max(-0.26, Math.min(0.26, p.position.x)); p.position.z = Math.max(-1.12, p.position.z); }); if (A.t > 1.6) { A.phase = 'reset'; A.t = 0; } }
       else if (A.phase === 'reset') { const k = Math.min(1, A.t / 0.6); pins.forEach(p => { p.position.lerp(p.home, k); p.rotation.x *= 1 - k; p.rotation.z *= 1 - k; }); if (k >= 1) { A.phase = 'wait'; A.t = 0; } }
     }
@@ -164,12 +164,40 @@ export function buildArcade(THREE, scene, Y, { games }) {
     const hit = box(0.85, 2.1, 0.9, new THREE.MeshBasicMaterial(), 0, 1.05, -0.2, grp);
     function anim(dt, t, hot) {
       drop.t += dt * (hot ? 9 : 6);
-      if (drop.t >= 1) { drop.t = 0; drop.row++; drop.from = drop.to; drop.to = Math.max(0.08, Math.min(0.92, drop.from + (rnd() < 0.5 ? -1 : 1) * 0.055));
+      if (drop.t >= 1) { drop.t = 0; drop.row++; if (drop.row <= ROWS) sound('plink', 0.12); drop.from = drop.to; drop.to = Math.max(0.08, Math.min(0.92, drop.from + (rnd() < 0.5 ? -1 : 1) * 0.055));
         if (drop.row === ROWS + 1) drop.slot = Math.max(0, Math.min(5, Math.floor(drop.to * 6)));
         if (drop.row > ROWS + 8) { drop.row = 0; drop.from = drop.to = 0.3 + rnd() * 0.4; drop.slot = -1; } }
     }
     return { col, mq, hit, blb, slots, anim, title: 'HEAD·INKO', blurb: 'Drop my head through the pins.' };
   });
+
+  // ---- room dressing ----
+  // an out-of-order cabinet: dark marquee, a screen full of static, a taped-on sign
+  { const grp = new THREE.Group(); grp.position.set(-2.75, 0, -2.2); grp.rotation.y = 0.45; g.add(grp);
+    box(0.72, 1.7, 0.6, std({ map: sideArt('#5a5470', '#1b1530'), roughness: 0.6 }), 0, 0.85, 0, grp);
+    const stat = screen(96, 72, (c, w, h, t) => { const id = c.createImageData(w, h); for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 120; id.data[i] = v * 0.8; id.data[i + 1] = v * 0.9; id.data[i + 2] = v; id.data[i + 3] = 255; } c.putImageData(id, 0, 0); if (Math.floor(t * 0.7) % 3 === 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(0, (t * 40) % h, w, 6); } });
+    const scr = plane(0.5, 0.38, new THREE.MeshBasicMaterial({ map: stat, toneMapped: false, color: new THREE.Color(0.8, 0.8, 0.8) }), 0, 1.25, 0.302, grp); scr.rotation.x = -0.12;
+    plane(0.66, 0.2, new THREE.MeshBasicMaterial({ map: marqueeTex('SPACE HEADS', 'insert coin', '#3a3550', '#20183a'), color: new THREE.Color(0.35, 0.35, 0.35) }), 0, 1.6, 0.302, grp);
+    const note = plane(0.3, 0.17, std({ map: tex(256, 144, (c, w, h) => { c.fillStyle = '#f4efe0'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,230,120,.6)'; c.fillRect(w / 2 - 40, -6, 80, 22); c.fillStyle = '#c8202e'; c.font = `900 40px ${FONT}`; c.textAlign = 'center'; c.fillText('OUT OF', w / 2, 66); c.fillText('ORDER', w / 2, 112); c.fillStyle = '#555'; c.font = '16px monospace'; c.fillText('(ate a head)', w / 2, 136); }), roughness: 0.9 }), 0.06, 1.14, 0.31, grp); note.rotation.z = -0.12;
+    coinDoor(grp, 0, 0.4, 0.302); }
+  // the high score board: real PINHEAD scores from this browser's leaderboard
+  { let list = []; try { list = JSON.parse(localStorage.getItem('bust-board-pinball') || '[]'); } catch { }
+    const board = tex(512, 340, (c, w, h) => { c.fillStyle = '#0c0718'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3fe0ff'; c.shadowColor = '#3fe0ff'; c.shadowBlur = 16; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20); c.shadowBlur = 0;
+      label(c, 'HIGH SCORES', w / 2, 54, 46, '#fff6c8', '#ff3fa4', 6); c.font = 'bold 20px monospace'; c.fillStyle = '#ff9ad8'; c.textAlign = 'center'; c.fillText('PINHEAD', w / 2, 92);
+      const rows = list.length ? list.slice(0, 5) : [{ name: '???', score: 0 }]; c.font = 'bold 28px monospace';
+      rows.forEach((e, i) => { const y = 136 + i * 40; c.fillStyle = i === 0 ? '#ffd23f' : '#d8fbff'; c.textAlign = 'left'; c.fillText(`${i + 1}. ${e.name}`, 70, y); c.textAlign = 'right'; c.fillText(e.score ? e.score.toLocaleString() : 'be the first', w - 70, y); }); });
+    plane(1.05, 0.7, new THREE.MeshBasicMaterial({ map: board, toneMapped: false }), -2.45, 2.3, -2.87); }
+  // a soda machine, glowing
+  { const grp = new THREE.Group(); grp.position.set(3.15, 0, -2.5); grp.rotation.y = -0.35; g.add(grp);
+    box(0.8, 1.85, 0.6, std({ color: 0xb0182e, roughness: 0.35, metalness: 0.3 }), 0, 0.925, 0, grp);
+    const front = tex(256, 512, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ff4a5e'); gr.addColorStop(1, '#a8102a'); c.fillStyle = gr; c.fillRect(0, 0, w * 0.68, h); c.save(); c.translate(w * 0.34, h * 0.45); c.rotate(-Math.PI / 2); label(c, 'MARBLE COLA', 0, 0, 58, '#fff', '#5a0010', 8); c.restore();
+      c.fillStyle = '#1a1a20'; c.fillRect(w * 0.7, 0, w * 0.3, h); for (let i = 0; i < 6; i++) { c.fillStyle = ['#ffd23f', '#3fe0ff', '#7cf29a', '#ff9ad8', '#fff', '#ffb02e'][i]; c.fillRect(w * 0.76, 40 + i * 52, w * 0.18, 34); } c.fillStyle = '#000'; c.fillRect(w * 0.74, h - 120, w * 0.22, 60); });
+    plane(0.74, 1.7, new THREE.MeshBasicMaterial({ map: front, toneMapped: false, color: new THREE.Color(1.1, 1.1, 1.1) }), 0, 0.95, 0.302, grp);
+    pool(3.0, -2.0, 1.3, [2.6, 0.3, 0.5]).material.color.multiplyScalar(0.25); }
+  // tokens on the carpet
+  { const n = 26, tok = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.018, 0.018, 0.004, 14), std({ color: 0xe0b040, metalness: 1, roughness: 0.3 }), n), o = new THREE.Object3D();
+    for (let i = 0; i < n; i++) { let x, z; do { x = (rnd() - 0.5) * 6; z = -1.2 + rnd() * 2.4; } while (Math.abs(x) < 0.6 && Math.abs(z + 0.7) < 0.6); o.position.set(x, 0.003, z); o.rotation.set((rnd() - 0.5) * 0.2, rnd() * 6, 0); o.updateMatrix(); tok.setMatrixAt(i, o.matrix); }
+    g.add(tok); }
 
   // a shaft of light down from the hole in the ceiling, with dust drifting in it
   const shaftTex = tex(16, 128, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
