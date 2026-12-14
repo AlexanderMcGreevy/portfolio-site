@@ -9,6 +9,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>
+const look = new URLSearchParams(location.search).get('intro');
+if (['veil','still','darkroom'].includes(look)) {
+  document.documentElement.dataset.intro = look;
+  const fonts = document.createElement('link');
+  fonts.rel = 'stylesheet';
+  fonts.href = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Instrument+Serif:ital@0;1&family=Cinzel:wght@600&display=swap';
+  document.head.appendChild(fonts);
+}
+</script>
 <style>
 :root{--ink:#efe8dc;--mute:#9c9286;--gold:#d8b46a;--neon:#ff3fa4;--cyan:#3fe0ff;--mono:'JetBrains Mono',ui-monospace,monospace}
 *{box-sizing:border-box}
@@ -74,6 +84,7 @@ body.arcade #arc{opacity:1;pointer-events:auto}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.eyebrow,h1,#intro p{opacity:1}}
 </style>
+<link rel="stylesheet" href="bust/intro.css">
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -103,6 +114,16 @@ body.arcade #arc{opacity:1;pointer-events:auto}
 <script>
 // paint the title's marble: warm white with grey veins, the same family as the block
 (() => {
+  if (document.documentElement.dataset.intro) {
+    const intro = document.getElementById('intro');
+    intro.querySelector('.label').textContent = 'Self-portrait in Carrara marble, 2026';
+    const touch = document.createElement('span');
+    touch.id = 'touch';
+    touch.textContent = 'Please touch.';
+    intro.insertBefore(touch,document.getElementById('hint'));
+    document.getElementById('back').textContent = '← Portfolio';
+    return;
+  }
   const c = document.createElement('canvas'), W = 600, H = 400; c.width = W; c.height = H; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#f6f1e8'); gr.addColorStop(.5, '#e7e0d3'); gr.addColorStop(1, '#f3ede2'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;

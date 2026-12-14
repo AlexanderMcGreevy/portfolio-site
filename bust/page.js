@@ -1,4 +1,6 @@
 // Chisel: the scan of me is hidden in a block of stone. Each click carves some away; at the end the head breaks off.
+import { createStoneSound } from './sound.js';
+import { introLook, lightGallery, backdrop } from './intro.js';
 import * as THREE from 'three';
 import { loadCarraraSatin } from '../lab/bust/carrara.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -363,13 +365,14 @@ function chipGeo() {
 }
 
 // ---------- sound (tiny WebAudio synth) ----------
-let ac = null, noiseBuf = null;
+let ac = null, noiseBuf = null, foley = null;
 function audio() {
   if (!soundOn) return null;
   if (!ac) {
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { soundOn = false; return null; }
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    foley = createStoneSound(ac, noiseBuf);
   }
   if (ac.state === 'suspended') ac.resume();
   return ac;
@@ -378,33 +381,31 @@ function noise(a, t, dur, type, freq, q, gain) {
   const s = a.createBufferSource(); s.buffer = noiseBuf;
   const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
   const g = a.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(f).connect(g).connect(a.destination); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+  s.connect(f).connect(g).connect(foley.arcade); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
 }
 function tone(a, t, dur, type, freq, gain, glide = 1) {
   const o = a.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * glide, t + dur);
   const g = a.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+  o.connect(g).connect(foley.arcade); o.start(t); o.stop(t + dur + 0.05);
 }
-function sfx(kind, power = 1) {
+const soundPosition = new THREE.Vector3();
+function sfx(kind, power = 1, at = null, delay = 0) {
+  if (!ac && navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
   const a = audio(); if (!a) return; const t = a.currentTime + 0.005, j = 0.9 + Math.random() * 0.2;
+  if (['stone','split','land','thud','crack','reveal'].includes(kind)) {
+    const pan = at ? soundPosition.copy(at).project(camera).x * .76 : 0;
+    return foley.play(kind, power, pan, delay);
+  }
   const P = power;
   switch (kind) {
-    case 'stone': noise(a, t, 0.12, 'bandpass', 2600 * j, 1.1, 0.5 * P); tone(a, t, 0.16, 'triangle', 1850 * j, 0.12 * P, 0.97); tone(a, t, 0.08, 'sine', 140, 0.35 * P, 0.6); break;
-    case 'sand': noise(a, t, 0.35, 'lowpass', 900 * j, 0.7, 0.45 * P); noise(a, t + 0.05, 0.5, 'bandpass', 3000, 0.6, 0.06 * P); break;
-    case 'plaster': noise(a, t, 0.1, 'bandpass', 1300 * j, 0.9, 0.55 * P); tone(a, t, 0.07, 'sine', 180, 0.3 * P, 0.6); noise(a, t + 0.02, 0.4, 'lowpass', 600, 0.5, 0.12 * P); break;
-    case 'ice': noise(a, t, 0.09, 'highpass', 4200 * j, 0.7, 0.35 * P); tone(a, t, 0.35, 'sine', 3150 * j, 0.08 * P, 1.01); tone(a, t + 0.02, 0.28, 'sine', 4720 * j, 0.05 * P); break;
-    case 'magic': noise(a, t, 0.1, 'bandpass', 2400 * j, 1, 0.3 * P); tone(a, t, 0.8, 'sine', 660 * j, 0.08 * P, 1.5); tone(a, t + 0.03, 0.9, 'sine', 990 * j, 0.05 * P, 1.5); break;
     case 'coin': tone(a, t, 0.09, 'square', 1320, 0.08 * P); tone(a, t + 0.09, 0.35, 'square', 1760, 0.07 * P); break;
     case 'hop': tone(a, t, 0.12, 'sine', 300, 0.25 * P, 1.8); break;
     case 'blip': tone(a, t, 0.07, 'square', 520 * j, 0.06 * P, 1.6); tone(a, t + 0.05, 0.06, 'square', 780 * j, 0.04 * P, 1.4); break;
-    case 'crack': noise(a, t, 0.5, 'highpass', 1800, 0.5, 0.5); noise(a, t, 0.25, 'bandpass', 700, 1.2, 0.5); tone(a, t, 0.2, 'sine', 95, 0.5, 0.5); break;
-    case 'thud': tone(a, t, 0.35, 'sine', 90 * j, 0.6 * P, 0.45); noise(a, t, 0.18, 'lowpass', 700, 0.7, 0.4 * P); break;
     case 'beat': tone(a, t, 0.2, 'sine', 64, 0.9 * P, 0.5); noise(a, t, 0.06, 'lowpass', 260, 0.7, 0.5 * P); break;
     case 'pins': for (let i = 0; i < 7; i++) { noise(a, t + i * 0.025 + Math.random() * 0.02, 0.07, 'bandpass', 1800 + Math.random() * 1600, 2, 0.35 * P); tone(a, t + i * 0.03, 0.05, 'triangle', 900 + Math.random() * 600, 0.08 * P); } break;
     case 'roll': noise(a, t, 1.0, 'lowpass', 220, 0.8, 0.5 * P); break;
     case 'plink': tone(a, t, 0.09, 'sine', 1500 + Math.random() * 900, 0.5 * P, 0.98); break;
     case 'hat': noise(a, t, 0.035, 'highpass', 7000, 0.7, P); break;
-    case 'reveal': tone(a, t, 1.6, 'sine', 523, 0.06, 1); tone(a, t + 0.08, 1.6, 'sine', 659, 0.05, 1); tone(a, t + 0.16, 1.8, 'sine', 784, 0.05, 1); break;
   }
 }
 
@@ -413,7 +414,7 @@ let FLOOR = CUT - 0.257;
 const PLINTH = { w: 0.44, d: 0.34, top: CUT + 0.004 };
 const BOX = { cx: 0, cz: 0, hx: 0.2, hz: 0.15, y0: CUT, y1: 1.85 };
 const BASE_H = 0.07;
-let quarry, block, foot, chips, dust, sparks, bust, shoulders, headG, headMesh, controls;
+let quarry, block, uncut, foot, chips, dust, sparks, bust, shoulders, headG, headMesh, controls;
 let state = 'loading', strikes = 0, shake = 0, comHead, bustCenter;
 const fall = {};
 let BLOOM = null, beatT = 0, beatN = 0, floorMat, floorMesh, Y_ARC = -4, ARC = null; const GL = { list: [] };
@@ -441,6 +442,18 @@ function prepBlock() {
     foot.castShadow = foot.receiveShadow = true;
     block.add(foot);
   }
+  // Before the first touch even subpixel joins between cells must be invisible.
+  // Use six continuous faces for the idle block. The fracture mesh still picks
+  // the exact piece underneath the cursor at the first impact.
+  const height = BOX.y1 - CUT;
+  const solid = new THREE.BoxGeometry(2*BOX.hx, height, 2*BOX.hz);
+  solid.translate(BOX.cx, CUT + height/2, BOX.cz);
+  uncut = new THREE.Mesh(solid, blockMat({ space: 'object' }));
+  uncut.castShadow = uncut.receiveShadow = true;
+  uncut.material.roughness = .49;
+  block.add(uncut);
+  quarry.mesh.visible = false;
+  if (foot) foot.visible = false;
   scene.add(block);
   buildArc();
   ARC.group.visible = false;
@@ -470,7 +483,7 @@ async function setup() {
   PLINTH.w = Math.max(0.44, BOX.hx * 2 + 0.05); PLINTH.d = Math.max(0.34, BOX.hz * 2 + 0.05);
 
   // scene
-  scene.background = bgGradient(VAR.bg[0], VAR.bg[1]);
+  scene.background = introLook ? canvasTex(backdrop()) : bgGradient(VAR.bg[0], VAR.bg[1]);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = VAR.env ?? 0.22;
@@ -482,9 +495,20 @@ async function setup() {
   const rim = new THREE.DirectionalLight(0xbfd4ff, 1.4); rim.position.set(2, CUT + 1, -2.2); scene.add(rim);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 0.15); scene.add(hemi);
   const fill = new THREE.DirectionalLight(0xffe6cc, 0.35); fill.position.set(2.2, CUT + 0.4, 1.8); scene.add(fill);
-  GL.list = [[key, 3.4], [rim, 1.4], [hemi, 0.15], [fill, 0.35]];
+  if (introLook) lightGallery(key, rim, hemi, fill, scene, renderer);
+  GL.list = [key, rim, hemi, fill].map(l => [l, l.intensity]);
   // the gallery floor: polished dark stone that fades into the dark (it cracks and gives way later)
   floorMat = stoneMat('onyx', { space: 'world', scale: 0.5 }); floorMat.color.setScalar(0.32);
+  if (introLook) {
+    const compile = floorMat.onBeforeCompile;
+    floorMat.transparent = true;
+    floorMat.onBeforeCompile = shader => {
+      compile(shader);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        diffuseColor.a *= 1. - smoothstep(.56, 1.88, length(vO.xz));
+        #include <opaque_fragment>`);
+    };
+  }
   floorMesh = new THREE.Mesh(floorGeo(null), floorMat); floorMesh.position.y = FLOOR; floorMesh.receiveShadow = true; scene.add(floorMesh);
   scene.fog = new THREE.Fog(0x0e0c0a, 1.9, 4.6);
 
@@ -576,13 +600,16 @@ let homeTarget = new THREE.Vector3(), homeDist = 2;
 const isWide = () => innerWidth / Math.max(1, innerHeight) > 1.1;
 function applyOffset() {
   const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), k = LAY.k;
-  if (isWide()) camera.setViewOffset(w, h, -w * 0.21 * k, 0, w, h); else camera.setViewOffset(w, h, 0, -h * 0.15 * k, w, h);
+  if (introLook === 'still') camera.setViewOffset(w,h,0,-h*(isWide() ? .009 : .032)*k,w,h);
+  else if (introLook) camera.setViewOffset(w,h,isWide() ? -w*.175*k : 0,isWide() ? 0 : -h*.114*k,w,h);
+  else if (isWide()) camera.setViewOffset(w, h, -w * 0.21 * k, 0, w, h); else camera.setViewOffset(w, h, 0, -h * 0.15 * k, w, h);
 }
 function frameCamera() {
   const y0 = FLOOR - 0.02, y1 = BOX.y1 + 0.06, wide = isWide();
   homeTarget.set(0, (y0 + y1) / 2, 0);
   const asp = Math.max(1, innerWidth) / Math.max(1, innerHeight);
-  const halfH = (y1 - y0) / 2 * (wide ? 1.32 : 1.6), halfW = 0.42;
+  const framing = introLook === 'still' ? (wide ? 1.59 : 1.65) : (wide ? 1.32 : 1.6);
+  const halfH = (y1 - y0) / 2 * framing, halfW = introLook ? .40 : .42;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   homeDist = Math.max(halfH / t, halfW / (t * (wide ? asp * 0.52 : asp)));
   // Portrait screens frame the marble from further away. Keep the fog
@@ -590,13 +617,18 @@ function frameCamera() {
   scene.fog.near = Math.max(1.9, homeDist+.34);
   scene.fog.far = scene.fog.near + 2.7;
   controls.target.copy(homeTarget);
-  camera.position.set(0, homeTarget.y + homeDist * 0.12, homeDist);
+  const yaw = { veil: .33, still: -.14, darkroom: -.35 }[introLook] || 0;
+  camera.position.set(homeDist * Math.sin(yaw), homeTarget.y + homeDist * .12, homeDist * Math.cos(yaw));
   controls.update();
 }
 function resize(e) {
   const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
   renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); applyOffset();
   if (composer) composer.setSize(w, h);
+  if (introLook && e?.type === 'resize' && !document.body.classList.contains('fallen')) {
+    scene.background.dispose();
+    scene.background = canvasTex(backdrop());
+  }
   const px = h * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   if (dust) { dust.uScale.value = px; sparks.uScale.value = px; }
   if (['carving','revealed','dropping-in'].includes(state) && e !== 'dpr') frameCamera(); // a resolution change keeps your view
@@ -619,16 +651,29 @@ const DUST = new THREE.Color(VAR.dust || '#ffffff'), SPARK = new THREE.Color(VAR
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let revealDelay = 0;
 function strike({ point, piece }) {
+  if (uncut) {
+    document.body.classList.add('carved');
+    block.remove(uncut);
+    uncut.geometry.dispose();
+    uncut.material.dispose();
+    uncut = null;
+    quarry.mesh.visible = true;
+    if (foot) foot.visible = true;
+  }
   const remaining = quarry.strike(point, piece, STRIKES - strikes);
   strikes++;
-  sfx('stone', remaining ? .95 : 1.2);
+  sfx('stone', remaining ? .95 : 1.2, point);
   shake = Math.max(shake, remaining ? .006 : .012);
   scatter(point, 32, 1.12);
   if (!remaining) {
     state = 'revealed';
     revealDelay = .48;
-    setTimeout(() => sfx('reveal'), 410);
-    setTimeout(() => { if (state === 'revealed') hint('tap the head'); }, 3200);
+    sfx('reveal', 1, point, .41);
+    setTimeout(() => {
+      if (state !== 'revealed') return;
+      if ($('touch')) $('touch').textContent = 'Tap the head.';
+      else hint('tap the head');
+    }, 3200);
   }
 }
 
@@ -649,11 +694,7 @@ function scatter(point, count, force) {
 }
 
 function splinter(point) {
-  const a = audio();
-  if (a) {
-    noise(a, a.currentTime, .095, 'bandpass', 1050 + rnd()*1050, .65, .31);
-    noise(a, a.currentTime, .17, 'lowpass', 620, .88, .18);
-  }
+  sfx('split', .84, point);
   scatter(point, 10, .72);
 }
 function crumble(point) {
@@ -667,11 +708,7 @@ function crumble(point) {
   }
 }
 function clatter(point, power) {
-  const a = audio();
-  if (a) {
-    noise(a, a.currentTime, .095, 'bandpass', 740 + rnd()*690, 1.25, .32*power);
-    tone(a, a.currentTime, .085, 'sine', 215 + rnd()*200, .075*power, .58);
-  }
+  sfx('land', power, point);
   scatter(point, 5, .29);
 }
 
@@ -705,13 +742,13 @@ function landDust(pw) {
     const side = Math.floor(rnd() * 4), u = rnd() * 2 - 1, x = side < 2 ? BOX.cx + u * BOX.hx : BOX.cx + (side === 2 ? -1 : 1) * BOX.hx, z = side < 2 ? BOX.cz + (side === 0 ? -1 : 1) * BOX.hz : BOX.cz + u * BOX.hz;
     tmp.set(x, y, z); tmp2.set((x - BOX.cx) * 3 + (rnd() - .5) * 0.3, 0.05 + rnd() * 0.25, (z - BOX.cz) * 3 + (rnd() - .5) * 0.3);
     dust.emit(tmp, tmp2, DUST, 0.012 + rnd() * 0.02, 1.2 + rnd() * 1.4, { grav: 0.04, drag: 2.4, grow: 0.025, alpha: 0.45 });
-    if (i % 6 === 0) chips.emit(tmp, tmp2.clone().multiplyScalar(1.6).setY(0.5 + rnd() * 0.6), 0.003 + rnd() * 0.006);
   }
 }
 function knock() {
   if (state === 'falling' || state === 'down') return;
   ARC.group.visible = true;
   state = 'falling'; hint('');
+  document.body.classList.add('release');
   sfx('crack'); shake = 0.02;
   bust.visible = false; shoulders.visible = headG.visible = true;
   controls.enabled = false;
@@ -879,10 +916,10 @@ function updateShards(dt) {
   for (const s of CR.shards) { if (s.done) continue; s.v.y -= 9.8 * dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.x += s.w.x * dt; s.m.rotation.y += s.w.y * dt; s.m.rotation.z += s.w.z * dt;
     if (s.m.position.y < Y_ARC + 0.03) { s.m.position.y = Y_ARC + 0.03; if (s.v.y < -1) { s.v.y *= -0.25; s.v.x *= 0.4; s.v.z *= 0.4; s.w.multiplyScalar(0.3); } else { s.done = true; s.m.rotation.x = Math.round(s.m.rotation.x / Math.PI) * Math.PI; s.m.rotation.z = Math.round(s.m.rotation.z / Math.PI) * Math.PI; } } }
 }
-// ---------- hints from below: light through a hairline crack, and a muffled beat once there's sound ----------
+// Bring in the arcade beat only as the floor gives way.
 function hints(dt, t) {
-  const below = state === 'arcade' || state === 'going', loud = { carving: 0.03, revealed: 0.045, falling: 0.05, cracking: 0.09, dropping: 0.14 }[state] ?? (below ? 0.12 : 0.03);
-  if (!ac || !soundOn) return;
+  const below = state === 'arcade' || state === 'going', loud = below ? .12 : .06;
+  if (!ac || !soundOn || (!below && state !== 'dropping')) return;
   beatT -= dt; if (beatT <= 0) { beatT += 0.5; beatN++; sfx('beat', loud); if (below && beatN % 2) setTimeout(() => sfx('hat', 0.05), 250); }
 }
 // ---------- the arcade ----------
@@ -914,7 +951,7 @@ function goTo(m) {
   if (state !== 'arcade') return; state = 'going'; sfx('coin', 1); hoverLabel(null); ARC.start(m.id); ARC.setHover(m.id);
   const w = mPos(m), from = camera.position.clone(), look0 = controls.target.clone(), to = new THREE.Vector3(w.x, Y_ARC + 1.3, w.z + 1.25), lookTo = new THREE.Vector3(w.x, Y_ARC + 1.2, w.z - 0.2); let t = -0.45; // a beat for PRESS START, then in
   const step = () => { t += 1 / 60 / 0.8; const e = smooth(0, 1, t); camera.position.lerpVectors(from, to, e); controls.target.lerpVectors(look0, lookTo, e); camera.lookAt(controls.target); document.body.style.setProperty('--fade', Math.max(0, (e - 0.35) / 0.65).toFixed(3));
-    if (t < 1) requestAnimationFrame(step); else location.href = `lab/bust/game/${m.id}.html?from=arcade`; };
+    if (t < 1) requestAnimationFrame(step); else location.href = `lab/bust/game/${m.id}.html?from=arcade${soundOn ? '' : '&sound=0'}`; };
   document.body.classList.add('leaving'); step();
 }
 const isPortrait = () => innerHeight > innerWidth * 1.05;
@@ -957,7 +994,7 @@ function bindInput() {
   const el = renderer.domElement;
   let down = null;
   // a click is a strike unless it was the end of a drag (turning the statue)
-  el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+  el.addEventListener('pointerdown', e => { audio(); down = { x: e.clientX, y: e.clientY }; });
   el.addEventListener('click', e => {
     const moved = down ? Math.hypot(e.clientX - down.x, e.clientY - down.y) : 0; down = null;
     if (moved > 6) return;
@@ -970,7 +1007,7 @@ function bindInput() {
     if (m !== hovered) { hovered = m; if (m) focusM = null; ARC.setHover(m ? m.id : focusM && focusM.id); hoverLabel(m || focusM); el.style.cursor = m ? 'pointer' : 'default'; if (m) sfx('blip', 0.4); }
   });
   $('again')?.addEventListener('click', () => { location.hash = ''; location.reload(); });
-  $('mute')?.addEventListener('click', () => { soundOn = !soundOn; $('mute').textContent = soundOn ? 'sound on' : 'sound off'; });
+  $('mute')?.addEventListener('click', () => { soundOn = !soundOn; if (soundOn) audio(); foley?.mute(!soundOn); $('mute').textContent = soundOn ? 'sound on' : 'sound off'; });
   if ($('mute')) $('mute').textContent = soundOn ? 'sound on' : 'sound off';
   addEventListener('keydown', e => {
     if (state !== 'arcade') return;

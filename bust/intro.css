@@ -1,0 +1,79 @@
+/* Opt-in title studies only. Leave both the standard intro and the arcade alone. */
+[data-intro] { --ink:#eee8dc; --mute:#b1a99f; --accent:#c4ac84 }
+[data-intro] body { background:#090909 }
+[data-intro] #back, [data-intro] body:not(.arcade) #mute {
+  top:clamp(18px,4.5vh,52px); bottom:auto; font:400 12px var(--mono);
+  color:var(--mute); letter-spacing:.045em; text-decoration:none;
+  text-shadow:0 1px 3px #0009; transition:color .23s;
+}
+[data-intro] #back { left:4vw }
+[data-intro] body:not(.arcade) #mute { right:4vw; padding:0 }
+[data-intro] body:not(.arcade) #mute::before { content:'⌁'; margin-right:7px; font-size:16px; line-height:0 }
+[data-intro] #back:hover,[data-intro] body:not(.arcade) #mute:hover { color:var(--ink) }
+[data-intro] #intro { width:40vw; left:9%; top:52%; text-align:left }
+[data-intro] #title {
+  font:italic 400 min(13.35vw,22vh)/.96 'Instrument Serif',Georgia,serif;
+  margin:.12em 0 .13em -.026em; letter-spacing:-.043em;
+  filter:none; color:var(--ink); text-shadow:0 3px 30px #0002;
+}
+[data-intro] .eyebrow { color:var(--accent); font-size:11px; letter-spacing:.22em }
+[data-intro] #intro .label { border:0; padding:0; margin:0; font:400 12px/1.5 var(--mono); color:var(--mute); max-width:none }
+[data-intro] #touch { color:var(--ink); font:italic 400 clamp(22px,1.9vw,34px) 'Instrument Serif',Georgia,serif; display:block; margin-top:5vh }
+[data-intro] #touch::before { content:''; display:inline-block; vertical-align:middle; width:36px; margin-right:14px; height:1px; background:var(--accent) }
+[data-intro] #hint { display:none }
+[data-intro] #ph { left:67.5% }
+[data-intro] #msg { color:#c9c1b7; text-shadow:0 1px 4px black; white-space:nowrap }
+[data-intro] .release #intro { opacity:0 }
+[data-intro="still"] { --ink:#edf2f9; --mute:#b0bbca; --accent:#98a9be }
+[data-intro="still"] #intro { left:0; top:0; width:100%; height:100%; transform:none; text-align:center; padding:0 }
+[data-intro="still"] #ph { left:50% }
+[data-intro="still"] .eyebrow { display:none }
+[data-intro="still"] #title { font:600 min(8.6vh,9vw)/1 Cinzel,Georgia,serif; letter-spacing:.25em; margin:5.7vh 0 0 .25em }
+[data-intro="still"] #intro .label { position:absolute; bottom:4.8vh; width:100%; letter-spacing:.12em; font-size:10px; text-transform:uppercase }
+[data-intro="still"] #touch { position:absolute; bottom:8.6vh; width:100%; font-size:clamp(22px,3.5vh,40px); margin:0; letter-spacing:.015em }
+[data-intro="still"] #touch::before { display:none }
+[data-intro="darkroom"] { --ink:#f5e5d6; --mute:#beaca7; --accent:#fc6951 }
+[data-intro="darkroom"] #intro { top:51%; left:9% }
+[data-intro="darkroom"] .eyebrow { font:400 12px var(--mono); letter-spacing:.14em; color:var(--ink) }
+[data-intro="darkroom"] #title {
+  font:600 min(14.4vw,25vh)/.95 'Barlow Condensed',Impact,sans-serif; text-transform:uppercase;
+  margin:.018em 0 .15em -.047em; letter-spacing:-.038em;
+}
+[data-intro="darkroom"] #touch { color:#efdfd6; font:400 13px var(--mono); letter-spacing:.03em; margin-top:6.5vh }
+[data-intro="darkroom"] #touch::before { height:6px; width:6px; margin-right:12px; border-radius:50%; background:#ff4e31; box-shadow:0 0 13px #ff2100 }
+@media(max-aspect-ratio:11/10){
+  [data-intro] #back, [data-intro] body:not(.arcade) #mute { top:2.7vh; font-size:11px }
+  [data-intro] #intro,[data-intro="darkroom"] #intro { text-align:center; width:100%; padding:0 8px; left:0; top:8.6%; transform:none }
+  [data-intro] #intro .eyebrow { font-size:9px }
+  [data-intro] #title { font-size:min(22vw,11vh); margin:.05em 0 .12em }
+  [data-intro="darkroom"] #title { font-size:min(23vw,11vh) }
+  [data-intro] #intro .label { font-size:10px }
+  [data-intro] #intro #touch { margin-top:1.8vh; font-size:22px }
+  [data-intro] #ph { left:50% }
+  [data-intro="darkroom"] #intro #touch { font-size:12px; margin-top:2.5vh }
+  [data-intro="still"] #intro { top:0 }
+  [data-intro="still"] #title { font-size:min(7.3vh,12vw); margin-top:10.6vh }
+  [data-intro="still"] #intro .label { bottom:5vh; font-size:9px; letter-spacing:.06em; left:0 }
+  [data-intro="still"] #intro #touch { left:0; bottom:9.2vh; font-size:26px }
+}
+@media(max-height:520px) and (min-aspect-ratio:11/10){
+  [data-intro] #intro .label { font-size:10px }
+  [data-intro="still"] #intro .label { display:none }
+  [data-intro="still"] #touch { bottom:3vh }
+}
+/* Let fallen chips recede into shadow behind the caption. */
+[data-intro] body::after {
+  content:''; position:fixed; inset:0; z-index:1; pointer-events:none; opacity:0;
+  transition:opacity .65s;
+  background:linear-gradient(0deg,#0807078a,transparent 28%),linear-gradient(90deg,#080707cc,transparent 48%);
+}
+[data-intro="still"] body::after {
+  background:linear-gradient(0deg,#070a11fc,#070a11cc 10%,transparent 17%);
+}
+[data-intro] .carved:not(.release):not(.arcade)::after { opacity:1 }
+[data-intro] #touch,[data-intro] #intro .label { text-shadow:0 1px 4px #000 }
+@media(max-aspect-ratio:11/10) {
+  [data-intro]:not([data-intro="still"]) body::after {
+    background:linear-gradient(0deg,#0807079e,transparent 22%,transparent 65%,#08070755 82%);
+  }
+}
