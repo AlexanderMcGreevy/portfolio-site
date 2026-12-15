@@ -223,7 +223,7 @@ function plaqueTex(brass) {
     g.fillStyle = '#3b260c';
   } else g.fillStyle = 'rgba(40,36,32,0.75)';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '600 46px Georgia, "Times New Roman", serif'; g.fillText('A · McGREEVY', 256, 56);
+  g.font = '600 46px Georgia, "Times New Roman", serif'; g.fillText('A · McGreevy', 256, 56);
   g.font = 'italic 24px Georgia, serif'; g.fillText('MMXXVI', 256, 98);
   return canvasTex(c);
 }
@@ -269,19 +269,29 @@ class Particles {
         }`,
       transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
+    this.active = 0;
+    this.slots = new THREE.BufferAttribute(new Uint16Array(cap),1).setUsage(THREE.DynamicDrawUsage);
+    g.setIndex(this.slots);
+    g.setDrawRange(0,0);
     this.points = new THREE.Points(g, m); this.points.frustumCulled = false;
     scene.add(this.points);
   }
   emit(p, v, color, size, life, { grav = 0, drag = 1, grow = 0, alpha = 1 } = {}) {
     const i = this.i; this.i = (this.i + 1) % this.cap;
+    this.active = Math.max(this.active,i+1);
     this.pos.set([p.x, p.y, p.z], i * 3); this.vel.set([v.x, v.y, v.z], i * 3);
     this.col.set([color.r, color.g, color.b], i * 3);
     this.size[i] = size; this.life[i] = life; this.max[i] = life; this.grav[i] = grav; this.drag[i] = drag; this.grow[i] = grow; this.a0[i] = alpha;
   }
   update(dt) {
-    for (let i = 0; i < this.cap; i++) {
-      if (this.life[i] <= 0) { this.alpha[i] = 0; continue; }
+    if (!this.active) return;
+    let end=0, count=0;
+    for (let i=0; i<this.active; i++) {
+      if (this.life[i]<=0) continue;
       this.life[i] -= dt;
+      if (this.life[i]<=0) { this.alpha[i]=0; continue; }
+      this.slots.array[count++]=i;
+      end=i+1;
       const k = Math.exp(-this.drag[i] * dt);
       this.vel[i * 3] *= k; this.vel[i * 3 + 1] = this.vel[i * 3 + 1] * k - this.grav[i] * dt; this.vel[i * 3 + 2] *= k;
       this.pos[i * 3] += this.vel[i * 3] * dt; this.pos[i * 3 + 1] += this.vel[i * 3 + 1] * dt; this.pos[i * 3 + 2] += this.vel[i * 3 + 2] * dt;
@@ -290,8 +300,18 @@ class Particles {
       const t = this.life[i] / this.max[i];
       this.alpha[i] = this.a0[i] * Math.min(1, t * 2.2) * Math.min(1, (1 - t) * 12);
     }
-    const a = this.points.geometry.attributes;
-    a.position.needsUpdate = a.size.needsUpdate = a.alpha.needsUpdate = a.pcol.needsUpdate = true;
+    const g = this.points.geometry;
+    g.setDrawRange(0,count);
+    this.active=end;
+    if (!end) { this.i=0; return; }
+    this.slots.clearUpdateRanges();
+    this.slots.addUpdateRange(0,count);
+    this.slots.needsUpdate=true;
+    for (const attr of Object.values(g.attributes)) {
+      attr.clearUpdateRanges();
+      attr.addUpdateRange(0,end*attr.itemSize);
+      attr.needsUpdate=true;
+    }
   }
 }
 
@@ -301,7 +321,9 @@ class Chips {
     this.cap = cap; this.i = 0;
     this.mesh = new THREE.InstancedMesh(geo, mat, cap);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.castShadow = true; this.mesh.frustumCulled = false;
+    this.mesh.count = 0;
+    this.mesh.frustumCulled = false;
+    this.flying = 0;
     this.p = new Float32Array(cap * 3); this.v = new Float32Array(cap * 3); this.r = new Float32Array(cap * 3); this.w = new Float32Array(cap * 3);
     this.s = new Float32Array(cap); this.state = new Uint8Array(cap); // 0 dead, 1 flying, 2 resting
     this.o = new THREE.Object3D();
@@ -312,33 +334,40 @@ class Chips {
     const i = this.i; this.i = (this.i + 1) % this.cap;
     this.p.set([p.x, p.y, p.z], i * 3); this.v.set([v.x, v.y, v.z], i * 3);
     this.r.set([rnd() * 6, rnd() * 6, rnd() * 6], i * 3); this.w.set([(rnd() - .5) * 30, (rnd() - .5) * 30, (rnd() - .5) * 30], i * 3);
+    this.mesh.count = Math.max(this.mesh.count,i+1);
+    if (this.state[i]!==1) this.flying++;
     this.s[i] = s; this.state[i] = 1;
   }
   update(dt) {
+    if (!this.flying) return;
     const o = this.o;
-    for (let i = 0; i < this.cap; i++) {
-      if (!this.state[i]) continue;
+    let first=this.cap, last=0;
+    for (let i=0; i<this.mesh.count; i++) {
+      if (this.state[i]!==1) continue;
+      first=Math.min(first,i); last=i;
       const j = i * 3, s = this.s[i];
-      if (this.state[i] === 1) {
-        this.v[j + 1] -= 9.8 * dt;
-        for (let k = 0; k < 3; k++) { this.p[j + k] += this.v[j + k] * dt; this.r[j + k] += this.w[j + k] * dt; }
-        const x = this.p[j], z = this.p[j + 2];
-        let ground = FLOOR;
-        if (Math.abs(x) < PLINTH.w / 2 && Math.abs(z) < PLINTH.d / 2) ground = PLINTH.top;
-        if (BASE && Math.abs(x - BOX.cx) < BOX.hx && Math.abs(z - BOX.cz) < BOX.hz) ground = Math.max(ground, CUT + BASE_H);
-        if (this.p[j + 1] - s < ground && this.v[j + 1] < 0 && this.p[j + 1] > ground - 0.06) {
-          this.p[j + 1] = ground + s * 0.6;
-          this.v[j + 1] *= -0.13; this.v[j] *= 0.41; this.v[j + 2] *= 0.41;
-          for (let k = 0; k < 3; k++) this.w[j + k] *= 0.5;
-          if (Math.abs(this.v[j + 1]) < 0.35) this.state[i] = 2;
-        } else if (this.p[j + 1] < FLOOR - 0.06) this.state[i] = 0;
-      }
+      this.v[j + 1] -= 9.8 * dt;
+      for (let k = 0; k < 3; k++) { this.p[j + k] += this.v[j + k] * dt; this.r[j + k] += this.w[j + k] * dt; }
+      const x = this.p[j], z = this.p[j + 2];
+      let ground = FLOOR;
+      if (Math.abs(x) < PLINTH.w / 2 && Math.abs(z) < PLINTH.d / 2) ground = PLINTH.top;
+      if (BASE && Math.abs(x - BOX.cx) < BOX.hx && Math.abs(z - BOX.cz) < BOX.hz) ground = Math.max(ground, CUT + BASE_H);
+      if (this.p[j + 1] - s < ground && this.v[j + 1] < 0 && this.p[j + 1] > ground - 0.06) {
+        this.p[j + 1] = ground + s * 0.6;
+        this.v[j + 1] *= -0.13; this.v[j] *= 0.41; this.v[j + 2] *= 0.41;
+        for (let k = 0; k < 3; k++) this.w[j + k] *= 0.5;
+        if (Math.abs(this.v[j + 1]) < 0.35) this.state[i] = 2;
+      } else if (this.p[j + 1] < FLOOR - 0.06) this.state[i] = 0;
+      if (this.state[i]!==1) this.flying--;
       o.position.set(this.p[j], this.p[j + 1], this.p[j + 2]);
       o.rotation.set(this.r[j], this.r[j + 1], this.r[j + 2]);
       o.scale.setScalar(this.state[i] ? s : 0);
       o.updateMatrix(); this.mesh.setMatrixAt(i, o.matrix);
     }
-    this.mesh.instanceMatrix.needsUpdate = true;
+    const matrix=this.mesh.instanceMatrix;
+    matrix.clearUpdateRanges();
+    matrix.addUpdateRange(first*16,(last-first+1)*16);
+    matrix.needsUpdate=true;
   }
 }
 function chipGeo() {
@@ -380,6 +409,7 @@ const CR = { t: 0, c: null, lines: null, decal: null, ctx: null, tex: null, hole
 function buildArc() { if (!ARC) ARC = buildArcade(THREE, scene, Y_ARC, { games: ['bowl', 'pinball', 'plinko'], sound: (k, p) => { if (mixer.time != null && (state === 'arcade' || state === 'going')) sfx(k, p); } }); }
 function prepBlock() {
   const bottom = CUT + (BASE ? BASE_H : 0);
+  pickPortrait = portraitPicker(bust.geometry);
   const surface = [], positions = bust.geometry.attributes.position;
   for (let i = 0; i < positions.count; i += 12) {
     const p = new THREE.Vector3().fromBufferAttribute(positions, i);
@@ -412,6 +442,9 @@ function prepBlock() {
   scene.add(block);
   buildArc();
   ARC.group.visible = false;
+  // Prepare the cut surfaces during the opening instead of on the first tap.
+  renderer.compile(quarry.mesh,camera,scene);
+  renderer.compile(bust,camera,scene);
   dropBlock();
 }
 async function setup() {
@@ -444,7 +477,8 @@ async function setup() {
   scene.environmentIntensity = VAR.env ?? 0.22;
   const key = new THREE.DirectionalLight(0xfff1e0, VAR.render === 'wire' ? 0.5 : 3.4);
   key.position.set(-2.0, CUT + 2.4, 1.0); key.target.position.set(0, CUT, 0);
-  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.01;
+  const shadowSize = innerWidth<700 ? 1024 : 1536;
+  key.castShadow = true; key.shadow.mapSize.set(shadowSize, shadowSize); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.01;
   Object.assign(key.shadow.camera, { left: -0.9, right: 0.9, top: 0.9, bottom: -0.9, near: 0.5, far: 8 });
   scene.add(key, key.target);
   const rim = new THREE.DirectionalLight(0xbfd4ff, 1.4); rim.position.set(2, CUT + 1, -2.2); scene.add(rim);
@@ -607,8 +641,11 @@ function frameCamera(keepDirection=false) {
 }
 function resize(e) {
   const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
-  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); applyOffset();
-  if (composer) composer.setSize(w, h);
+  // setPixelRatio already resizes the drawing buffer.
+  if (e!=='dpr') {
+    renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); applyOffset();
+    if (composer) composer.setSize(w, h);
+  }
   if (e?.type === 'resize' && !document.body.classList.contains('fallen')) {
     scene.background.dispose();
     scene.background = wall.value = canvasTex(backdrop());
@@ -620,12 +657,54 @@ function resize(e) {
 
 // ---------- picking ----------
 const ray = new THREE.Raycaster();
+let pickPortrait;
+// The scan is stationary until the head comes off. Group its original triangles
+// by centre and keep the full bounds of each group, including crossing faces.
+function portraitPicker(geometry) {
+  const pos=geometry.attributes.position, idx=geometry.index;
+  const groups=new Map();
+  const a=new THREE.Vector3(), b=a.clone(), c=a.clone(), point=a.clone();
+  function vertices(i) {
+    a.fromBufferAttribute(pos,idx ? idx.getX(i) : i);
+    b.fromBufferAttribute(pos,idx ? idx.getX(i+1) : i+1);
+    c.fromBufferAttribute(pos,idx ? idx.getX(i+2) : i+2);
+  }
+  const count=idx ? idx.count : pos.count;
+  for(let i=0;i<count;i+=3) {
+    vertices(i);
+    if(Math.max(a.y,b.y,c.y)<CUT) continue;
+    const key=Math.floor((a.x+b.x+c.x)/.135)+64*Math.floor((a.y+b.y+c.y)/.135)
+      +4096*Math.floor((a.z+b.z+c.z)/.135);
+    let group=groups.get(key);
+    if(!group) {
+      group={box:new THREE.Box3(), faces:[]};
+      groups.set(key,group);
+    }
+    group.box.expandByPoint(a).expandByPoint(b).expandByPoint(c);
+    group.faces.push(i);
+  }
+  return line=>{
+    let nearest=null, best=Infinity;
+    for(const {box,faces} of groups.values()) {
+      if(!line.intersectsBox(box)) continue;
+      for(const i of faces) {
+        vertices(i);
+        if(!line.intersectTriangle(a,b,c,false,point)) continue;
+        const d=line.origin.distanceToSquared(point);
+        if(d<best && inBust(point.x,point.y,point.z)) {
+          best=d; nearest=point.clone();
+        }
+      }
+    }
+    return nearest && {point:nearest,distance:Math.sqrt(best),bust:true};
+  };
+}
 function pick(ndc) {
   ray.setFromCamera(ndc, camera);
   const stone = quarry.pick(ray);
-  const portrait = ray.intersectObject(bust, false).find(h => inBust(h.point.x, h.point.y, h.point.z));
+  const portrait = pickPortrait(ray.ray);
   if (stone && (!portrait || stone.distance < portrait.distance)) return stone;
-  if (portrait) return { point: portrait.point, bust: true };
+  if (portrait) return portrait;
   return foot && ray.intersectObject(foot, false)[0];
 }
 
@@ -644,6 +723,7 @@ function strike({ point, piece }) {
     block.remove(uncut);
     uncut.geometry.dispose(); uncut.material.dispose(); uncut=null;
     if(document.documentElement.dataset.intro==='close') changeView(true,true);
+    bust.visible = true;
     quarry.mesh.visible = true;
     if (foot) foot.visible = true;
   }
@@ -682,7 +762,7 @@ function scatter(point, count, force) {
 }
 
 function splinter(point, slip) {
-  sfx('split', slip ? .21 : .62, point);
+  sfx('split', slip ? .13 : .44, point);
   scatter(point, slip ? 2 : 6, slip ? .19 : .43);
 }
 function crumble(point, speed) {
@@ -698,11 +778,17 @@ function crumble(point, speed) {
 function clatter(point, power, size, surface) {
   const kind = surface==='floor' ? 'land' : surface==='rubble' || surface==='fragment' ? 'rubble' : 'chip';
   const register = THREE.MathUtils.clamp(.035/size,.82,1.52);
-  sfx(kind, Math.min(1.15,power/Math.sqrt(profile.pitch)), point, 0, register);
-  if (state === 'carving' || state === 'revealed') jolt(.032 * power);
+  // Let the strike lead. Secondary contacts recede as the chips lose energy.
+  const level = kind==='land' ? .25 : kind==='chip' ? .19 : .14;
+  if (power > .115) {
+    const force = Math.min(1.15,power/Math.sqrt(profile.pitch));
+    sfx(kind, level*force, point, 0, register);
+  }
+  if (state === 'carving' || state === 'revealed') jolt(.014 * power);
   if (size>.033) scatter(point, 3, .17);
 }
 
+let shadowAge=0, shadowMoving=null;
 function updateCarving(dt) {
   if (state==='carving'||state==='revealed') {
     if(view!==destination) {
@@ -717,7 +803,20 @@ function updateCarving(dt) {
   const v = (recoilSpeed + 16*recoil)/31;
   recoilSpeed = decay * (recoilSpeed*cos - (31*recoil + 16*v)*sin);
   recoil = decay * (recoil*cos + v*sin);
-  quarry?.update(dt);
+  const moving=quarry?.update(dt);
+  if (state==='carving' || state==='revealed') {
+    // Only moving stone changes the light's view. Keep a final settled map.
+    renderer.shadowMap.autoUpdate=false;
+    shadowAge+=dt;
+    if (shadowMoving!==moving || (moving && shadowAge>=1/30-.001)) {
+      renderer.shadowMap.needsUpdate=true;
+      shadowAge=0;
+    }
+    shadowMoving=moving;
+  } else if (state!=='arcade' && state!=='going') {
+    renderer.shadowMap.autoUpdate=true;
+    shadowMoving=null;
+  }
 }
 
 const DROP = { y: 0, v: 0, on: false };
@@ -738,7 +837,7 @@ function updateDropIn(dt) {
       DROP.v *= -.035;
     }
     else {
-      DROP.on = false; DROP.v = 0; state = 'carving'; bust.visible = true;
+      DROP.on = false; DROP.v = 0; state = 'carving';
       const auto = Math.min(STRIKES, +(Q.get('auto') || 0));
       for (let i = 0; i < auto && state === 'carving'; i++) strike({ point: bustCenter.clone() });
       document.body.classList.add('loaded'); setTimeout(() => $('ph')?.remove(), 1000);
@@ -1054,11 +1153,13 @@ const clock = new THREE.Clock();
 // (with hysteresis: a step up that's followed by a drop within a few seconds becomes the ceiling, so it doesn't flip-flop)
 const MAX_DPR = Math.min(1.5, devicePixelRatio); let dpr = MAX_DPR, ema = 1 / 60, since = 0, good = 0, cap = MAX_DPR, lastUp = -99, clockT = 0;
 function govern(raw) {
-  if (raw > 0.25) return;
+  if (raw > 1 || document.hidden) return;
+  raw=Math.min(raw,.16);
   ema += (raw - ema) * 0.1; since += raw; clockT += raw; if (since < 1) return; since = 0;
   if (ema > 1 / 48 && dpr > 0.6) { if (clockT - lastUp < 5) cap = Math.max(0.6, dpr - 0.1); dpr = Math.max(0.6, dpr - 0.2); good = 0; renderer.setPixelRatio(dpr); resize('dpr'); }
   else if (ema < 1 / 57 && dpr < cap - 1e-6 && ++good >= 4) { dpr = Math.min(cap, dpr + 0.1); good = 0; lastUp = clockT; renderer.setPixelRatio(dpr); resize('dpr'); }
 }
+const shakeOffset=new THREE.Vector3();
 let UTS = null, utN = 0;
 function loop() {
   const raw = clock.getDelta(), t = clock.elapsedTime;
@@ -1086,7 +1187,7 @@ function loop() {
   if (!UTS || ++utN % 90 === 0) { UTS = new Set(); scene.traverse(o => { const u = o.material?.userData?.uTime; if (u) UTS.add(u); }); }
   for (const u of UTS) u.value = t;
   shake = reducedMotion ? 0 : shake * Math.exp(-dt * 12);
-  const sv = new THREE.Vector3((rnd() - .5) * shake, (rnd() - .5) * shake, 0);
+  const sv = shakeOffset.set((rnd() - .5) * shake, (rnd() - .5) * shake, 0);
   sv.y += recoil;
   camera.position.add(sv);
   if (composer && (state === 'arcade' || state === 'going' || state === 'dropping')) composer.render();

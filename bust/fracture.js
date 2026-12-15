@@ -109,7 +109,7 @@ function chipped(p, lo, hi) {
 }
 
 function buildGeometry(pieces, lo, hi) {
-  const points = [], seams = [], owners = [];
+  const points = [], seams = [];
   for (const p of pieces) {
     p.start = points.length / 3;
     for (const face of p.faces) {
@@ -127,7 +127,6 @@ function buildGeometry(pieces, lo, hi) {
           const next = chipped(a.clone().lerp(b, i / steps), lo, hi);
           points.push(top.x, top.y, top.z, prev.x, prev.y, prev.z, next.x, next.y, next.z);
           seams.push(height, inner, 0, inner, 0, inner);
-          owners.push(p);
           prev = next;
         }
         a = b;
@@ -142,6 +141,12 @@ function buildGeometry(pieces, lo, hi) {
   geo.setAttribute('seam', new THREE.Float32BufferAttribute(seams, 2));
   geo.setAttribute('opening', new THREE.BufferAttribute(new Float32Array(points.length / 3), 1));
   geo.computeVertexNormals();
+  const positions=geo.attributes.position;
+  for(const p of pieces) {
+    p.box=new THREE.Box3();
+    const v=new V();
+    for(let i=p.start;i<p.end;i++) p.box.expandByPoint(v.fromBufferAttribute(positions,i));
+  }
   // Keep internal faces out of both the color and shadow passes. Until the
   // crack opens, adjacent wedges share a single uninterrupted outer surface.
   const index = new THREE.BufferAttribute(new Uint32Array(points.length / 3), 1);
@@ -156,10 +161,14 @@ function buildGeometry(pieces, lo, hi) {
       }
     }
     geo.setDrawRange(0, length);
-    index.needsUpdate = true;
+    index.clearUpdateRanges();
+    if(length) {
+      index.addUpdateRange(0,length);
+      index.needsUpdate = true;
+    }
   }
   showCuts();
-  return { geo, owners, showCuts };
+  return { geo, showCuts };
 }
 
 // One draw call for the intact part of the block.
@@ -231,7 +240,7 @@ export function fractureBlock({ bounds, bottom, plinth, floor, surface, material
   const lo = new V(cx-hx,bottom,cz-hz), hi = new V(cx+hx,y1,cz+hz);
   const pieces = partition(lo,hi,random);
   supports(pieces,surface,bottom);
-  const { geo, owners, showCuts } = buildGeometry(pieces,lo,hi);
+  const { geo, showCuts } = buildGeometry(pieces,lo,hi);
   const impact = { value:new THREE.Vector4(0,0,0,1) };
   const mesh = new THREE.Mesh(geo,prepareMaterial(material,impact));
   mesh.frustumCulled = false;
@@ -246,10 +255,27 @@ export function fractureBlock({ bounds, bottom, plinth, floor, surface, material
   seed=50539;
   debris.reset(profile);
 
-  function pick(ray) {
-    const owner = h => owners[h.face.a/3];
-    const h = ray.intersectObject(mesh,false).find(h=>!owner(h).loose);
-    return h && { point:h.point, distance:h.distance, piece:owner(h) };
+  // At rest the block is in world space. Test only exposed triangles in
+  // intersected cells, with the same winding and displaced edges we draw.
+  const a=new V(), b=new V(), c=new V(), point=new V();
+  function pick({ray}) {
+    let hit=null, best=Infinity;
+    const pos=geo.attributes.position;
+    for(const piece of pieces) {
+      if(piece.loose || !ray.intersectsBox(piece.box)) continue;
+      for(const face of piece.faces) {
+        if(face.neighbor>=0 && !pieces[face.neighbor].broken) continue;
+        for(let i=face.start;i<face.end;i+=3) {
+          a.fromBufferAttribute(pos,i);
+          b.fromBufferAttribute(pos,i+1);
+          c.fromBufferAttribute(pos,i+2);
+          if(!ray.intersectTriangle(a,b,c,true,point)) continue;
+          const d=ray.origin.distanceToSquared(point);
+          if(d<best) {best=d;hit={point:point.clone(),distance:Math.sqrt(d),piece};}
+        }
+      }
+    }
+    return hit;
   }
 
   function strike(hit, piece, blowsLeft) {
@@ -328,10 +354,16 @@ export function fractureBlock({ bounds, bottom, plinth, floor, surface, material
     elapsed+=dt;
     impact.value.w+=dt;
     let open=false, changed=false;
+    if(pending.size) opening.clearUpdateRanges();
     for(const p of pending) {
       if(elapsed<p.startTime) continue;
       const phase=(elapsed-p.startTime)/(p.release-p.startTime);
-      opening.array.fill(Math.min(1,phase*2),p.start,p.end); open=true;
+      const amount=Math.min(1,phase*2);
+      if(opening.array[p.start]!==amount) {
+        opening.array.fill(amount,p.start,p.end);
+        opening.addUpdateRange(p.start,p.end-p.start);
+        open=true;
+      }
       if(phase<1) continue;
       p.broken=true; changed=true; pending.delete(p);
       debris.release(p,p.source);
@@ -343,6 +375,7 @@ export function fractureBlock({ bounds, bottom, plinth, floor, surface, material
     if(open) opening.needsUpdate=true;
     if(changed) showCuts();
     debris.update(dt);
+    return pending.size>0 || debris.moving;
   }
   function stats() {
     return { cells:pieces.length, fraction:1-remaining/total, cuts, slips, largestSlip, pending:pending.size, ...debris.stats() };
