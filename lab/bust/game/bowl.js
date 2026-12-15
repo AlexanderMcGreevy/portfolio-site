@@ -549,7 +549,8 @@ function stepReturn(dt) {
     body.position.set(x, y, z); body.quaternion.setFromEuler(k * Math.PI * 2, Math.PI, 0);
     if (r.from) { if (!r.hop) { r.hop = true; sfx('whoosh', 0.3); } }
     else if (!r.said && rnd() < 0.35) { r.said = true; chat.say(['again?', 'who keeps doing this', 'I\'m dizzy', 'round two', 'back in the machine. lovely.'], 1200, true); } r.said = true; }
-  else { sfx('thud', 0.4); dust.puff(new THREE.Vector3(0, LANE.top, 0.55), 18, '#efe9df', { spread: 0.4 }); G.rt = null; readyBall(); }
+  // At low frame rates the wall-clock sweep timer can outrun a full-screen cartoon.
+  else if (!reel.fullscreen) { sfx('thud', 0.4); dust.puff(new THREE.Vector3(0, LANE.top, 0.55), 18, '#efe9df', { spread: 0.4 }); G.rt = null; readyBall(); }
 }
 
 // ---------- the head, as a cut-out photo for the cartoons ----------

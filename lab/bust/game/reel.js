@@ -1,6 +1,8 @@
 // The Reel: absurd little cartoons that barge across the screen between rolls, like the ones on an old bowling
 // alley's TVs, but worse. Drawn live on a 2D canvas (no assets) with a paper cut-out of the head pasted in.
 //   const reel = createReel({ cue: kind => ... });  reel.setHead(canvas);  reel.play('strike');  reel.update(dt) each frame
+import { lastCall } from './last-call.js';
+
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -206,6 +208,8 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
         for (const s of [-1, 1]) { const mx = lead + s * P * 0.48, my = L - P * 0.85 + Math.sin(t * 30 + s) * P * 0.06; g.fillStyle = s > 0 ? C.orange : C.green; g.strokeStyle = C.ink; g.lineWidth = 3; g.beginPath(); g.ellipse(mx, my, P * 0.09, P * 0.12, s * 0.5, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.moveTo(mx, my + P * 0.1); g.lineTo(mx - s * P * 0.05, my + P * 0.25); g.stroke(); }
         caption(g, st.cap, W / 2, H * 0.18, Math.min(30, W * 0.045), seg(u, 0.15, 0.25) * (1 - seg(u, 0.9, 1)), { italic: false });
       } },
+    // SPARE: the last pin in the lounge.
+    lastCall: { ...lastCall, fullscreen: true, draw(st, u, t) { lastCall.draw(g, st, W, H, t, pinPath, star); } },
     // SPARE: a spare tyre (get it)
     tire: { d: 3.0, cues: [[0.2, 'honk'], [1.4, 'honk'], [0.9, 'boing']],
       draw(st, u, t) {
@@ -463,7 +467,7 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
         if (u > 0.2 && u < 0.9) { bigText(g, 'THE END', W / 2, H * 0.26, Math.min(W * 0.12, 110), seg(u, 0.2, 0.8) * 1.3, t * 0.3, { font: 'Georgia, serif', weight: 700, cols: [C.gold, '#fff1c1'], track: 0.12 }); if (st.score !== '') caption(g, `final score: ${st.score}`, W / 2, H * 0.4, Math.min(24, W * 0.045), seg(u, 0.4, 0.5), { italic: false }); }
       } },
   };
-  const POOLS = { strike: ['mow', 'ascend', 'orbit', 'conga'], spare: ['tire', 'parachute', 'broom'], gutter: ['boat', 'snail', 'laugh'], split: ['banana', 'splits'], meh: ['news', 'tumble', 'melt'], idle: ['ufo', 'unicycle', 'eye', 'cubist'], turkey: ['turkey'], over: ['bow'] };
+  const POOLS = { strike: ['mow', 'ascend', 'orbit', 'conga'], spare: ['lastCall', 'tire', 'parachute', 'broom'], gutter: ['boat', 'snail', 'laugh'], split: ['banana', 'splits'], meh: ['news', 'tumble', 'melt'], idle: ['ufo', 'unicycle', 'eye', 'cubist'], turkey: ['turkey'], over: ['bow'] };
 
   // the colour swipe on the way in: three fat diagonal bands
   function wipe(e) {
@@ -473,18 +477,24 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
 
   return {
     get busy() { return !!cur; },
+    get fullscreen() { return !!cur?.show.fullscreen; },
     get canvas() { return cv; },
     setHead,
     shows: Object.keys(S),
     // play a show by pool name ('strike') or show name ('orbit'); a show already running isn't interrupted (one is queued)
     play(what, arg) {
-      const pool = POOLS[what], name = pool ? (pool.length > 1 ? pick(pool.filter(n => n !== last[what])) : pool[0]) : what; if (!S[name]) return null;
+      const pool = POOLS[what];
+      // Show the new short on the first spare, then use the usual no-repeat rotation.
+      let name = what;
+      if (what === 'spare' && !last.spare) name = 'lastCall';
+      else if (pool) name = pool.length === 1 ? pool[0] : pick(pool.filter(n => n !== last[what]));
+      if (!S[name]) return null;
       if (pool) last[what] = name;
       const item = { name, show: S[name], st: {}, t: 0, fired: 0, arg };
       if (cur) { if (queue.length < 1) queue.push(item); return name; }
       start(item); return name;
     },
-    stop() { cur = null; queue = []; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); },
+    stop() { cv.style.zIndex = String(z); cur = null; queue = []; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); },
     update(dt) {
       if (!cur) { if (dirty) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); dirty = false; } return; }
       cur.t += dt; const sh = cur.show, u = cur.t / sh.d;
@@ -492,10 +502,11 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); dirty = true;
       try { sh.draw(cur.st, Math.min(1, u), cur.t); } catch (e) { console.error(e); cur.t = sh.d; }
       if (sh.wipe) wipe(cur.t / 0.55);
-      if (u >= 1) { cur = null; const n = queue.shift(); if (n) start(n); }
+      if (u >= 1) { cv.style.zIndex = String(z); cur = null; const n = queue.shift(); if (n) start(n); }
     },
   };
   function start(item) {
+    if (item.show.fullscreen) cv.style.zIndex = String(z + 2);
     item.show.cues?.sort((a, b) => a[0] - b[0]);
     item.show.init?.(item.st, item.arg); cur = item;
   }
