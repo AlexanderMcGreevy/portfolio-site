@@ -49,7 +49,7 @@ body.replay #vhs{opacity:1}
 ol.board{list-style:none;margin:10px auto;padding:0;max-width:240px;font:700 15px/1.7 "Courier New",monospace;color:#e9c46a;text-align:left}ol.board li{display:flex;gap:10px}ol.board li span{margin-left:auto}
 #card .line{font:700 13px "JetBrains Mono",monospace;letter-spacing:.04em;opacity:.9;color:#e9c46a}
 #ini{font:700 34px Impact,monospace;width:4.2em;text-align:center;text-transform:uppercase;letter-spacing:.2em;background:#111;color:#e9c46a;border:2px solid #e9c46a;border-radius:8px;padding:4px 0;margin:6px 0}
-#aim{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);padding:4px 15px;border-radius:4px;background:#0b2732ed;
+#aim{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);padding:4px 15px;border-radius:4px;background:#0b2732ed;
   font:700 13px "JetBrains Mono",monospace;color:#ffe2a4;white-space:nowrap;pointer-events:none}
 #aim:empty{display:none}
 #help{display:flex;justify-content:center;align-items:flex-end;gap:22px;bottom:0;height:90px;padding:0 0 12px;
@@ -59,15 +59,13 @@ body:has(#aim.speed) #help span{display:none}
 #aim.speed{bottom:13px}
 kbd{font:700 12px "JetBrains Mono",monospace;display:inline-block;background:#fef2d5;color:#103642;border-radius:3px;padding:1px 5px;box-shadow:0 2px #c69665;text-shadow:none}
 #back,#game-sound{opacity:.94;color:#fff2d7}
-#meter{bottom:41px;height:9px;background:#081c28;box-shadow:0 0 0 1px #fff8deaa}
-#meter i{background:#ffca48}
 #toast{font:italic 700 clamp(28px,6vw,58px)/1 "Barlow Condensed",sans-serif;color:#fff4cc;text-shadow:2px 3px #94241c,0 3px 12px #1d091e}
 body.replay :is(#hud,#aim,#help){visibility:hidden}
 @media(pointer:coarse),(max-width:760px){
   #help .swipe{display:block}
   #help .key{display:none}
   #help{padding-bottom:36px;font-size:12px;background:linear-gradient(transparent,#060e1ab0 50%,#060e1afb)}
-  #aim.speed{bottom:39px}#aim{bottom:81px}#meter{bottom:64px}
+  #aim.speed{bottom:39px}#aim{bottom:76px}
 }
 @media(max-width:520px),(max-height:510px){
   #hud{top:8px;gap:3px;padding:3px}
@@ -82,8 +80,7 @@ body.replay :is(#hud,#aim,#help){visibility:hidden}
   #rack{margin-top:3px}#rack i{width:5px;height:5px}
 }
 @media(max-height:510px){
-  #aim{bottom:39px;font-size:11px}#help{height:64px;padding-bottom:9px;font-size:10px}
-  #meter{bottom:27px;height:5px}
+  #aim{bottom:36px;font-size:11px}#help{height:64px;padding-bottom:9px;font-size:10px}
   #back,#game-sound{font-size:10px}
 }
 </style>
@@ -115,7 +112,6 @@ body.replay :is(#hud,#aim,#help){visibility:hidden}
 <div id="aim"></div>
 <div id="toast"></div>
 <div id="card" hidden></div>
-<div class="meter" id="meter"><i></i></div>
 <a id="back" href="./">← games</a>
 <script type="module" src="bowl.js"></script>
 </body>

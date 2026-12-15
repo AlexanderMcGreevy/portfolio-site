@@ -301,43 +301,55 @@ let head, body, R, chat;
 const dust = new Particles(app, 1200, false), confetti = new Particles(app, 700, false), glow = new Particles(app, 900, true);
 const el = app.renderer.domElement;
 const MIN_SPEED = 2.5, MAX_SPEED = 9, SPEED_RANGE = MAX_SPEED - MIN_SPEED;
-const powerFor = speed => (speed - MIN_SPEED) / SPEED_RANGE;
-const meter = $('meter'), aim = $('aim');
-function showPower(power) {
-  meter.classList.add('on');
-  meter.firstElementChild.style.width = power * 100 + '%';
-  aim.textContent = `Power ${Math.round(power * 100)}%`;
-}
+const aim = $('aim');
 let swipe = null;
-function swipeSpeed(dy) {
-  const ms = Math.max(60, performance.now() - swipe.t);
-  return THREE.MathUtils.clamp(dy / ms * MAX_SPEED, MIN_SPEED, MAX_SPEED);
-}
-function cancelSwipe() {
-  swipe = null;
-  meter.classList.remove('on');
-}
 el.addEventListener('pointerdown', e => {
-  if (G.phase !== 'ready' || G.charging || swipe) return;
-  swipe = { id: e.pointerId, y: e.clientY, t: performance.now(), pts: [[e.clientX, e.clientY]] };
+  if (G.phase !== 'ready' || G.charging || swipe || e.button !== 0) return;
+  swipe = { id: e.pointerId, pts: [[e.clientX, e.clientY, e.timeStamp]] };
   el.setPointerCapture(e.pointerId);
 });
 el.addEventListener('pointermove', e => {
   if (swipe) {
-    if (swipe.id === e.pointerId) swipe.pts.push([e.clientX, e.clientY]);
+    if (swipe.id === e.pointerId) swipe.pts.push([e.clientX, e.clientY, e.timeStamp]);
   } else if (G.phase === 'ready') G.x = Math.max(-0.4, Math.min(0.4, (e.clientX / innerWidth - 0.5) * 1.1));
 });
-el.addEventListener('lostpointercapture', e => { if (e.pointerId === swipe?.id) cancelSwipe(); });
+function cancelSwipe(e) { if (e.pointerId === swipe?.id) swipe = null; }
+el.addEventListener('pointercancel', cancelSwipe);
+el.addEventListener('lostpointercapture', cancelSwipe);
 el.addEventListener('pointerup', e => {
   if (swipe?.id !== e.pointerId) return;
-  const P = swipe.pts.concat([[e.clientX, e.clientY]]), dy = swipe.y - e.clientY, speed = swipeSpeed(dy);
-  cancelSwipe();
-  if (G.phase !== 'ready' || dy < 30) return; // a tap just lines up
-  // the direction of the first half of the swipe is the aim; a bend in the second half is spin (a hook)
-  const m = P[Math.floor(P.length / 2)], e1 = P[P.length - 1], a1 = Math.atan2(m[0] - P[0][0], P[0][1] - m[1] || 1), a2 = Math.atan2(e1[0] - m[0], m[1] - e1[1] || 1);
-  const spin = Math.max(-1, Math.min(1, (a2 - a1) * 1.6));
-  throwBall(speed, Math.max(-0.1, Math.min(0.1, a1 * 0.3)), spin);
+  const points = swipe.pts;
+  swipe = null;
+  if (G.phase !== 'ready') return;
+  points.push([e.clientX, e.clientY, e.timeStamp]);
+  const roll = readSwipe(points);
+  if (roll) throwBall(roll.speed, roll.angle, roll.spin);
 });
+
+function readSwipe(points) {
+  // Start at the bottom of the backswing. Ignore a pause before moving or lifting.
+  const start = points.reduce((low, p) => p[1] >= low[1] ? p : low);
+  const end = points[points.length - 1], dy = start[1] - end[1];
+  if (dy < 30) return null;
+  const first = points.indexOf(start) + 1;
+  let last = points.length - 1;
+  while (last > first && points[last - 1][1] <= end[1] + 2) last--;
+  const begin = Math.max(start[2], points[first][2] - 50);
+  const ms = Math.max(60, points[last][2] - begin);
+  const speed = THREE.MathUtils.clamp(dy / ms * MAX_SPEED, MIN_SPEED, MAX_SPEED);
+
+  // Split by distance so sparse or uneven pointer events don't turn a straight flick into a hook.
+  const half = dy / 2, midY = start[1] - half;
+  let i = first;
+  while (points[i][1] > midY) i++;
+  const a = points[i - 1], b = points[i];
+  const sampleX = THREE.MathUtils.lerp(a[0], b[0], (a[1] - midY) / (a[1] - b[1]));
+  const straightX = (start[0] + end[0]) / 2;
+  const midX = Math.abs(sampleX - straightX) <= 2 ? straightX : sampleX; // tolerate tiny finger movements
+  const heading = Math.atan2(midX - start[0], half);
+  const bend = Math.atan2(end[0] - midX, half) - heading;
+  return { speed, angle: THREE.MathUtils.clamp(heading * 0.3, -0.1, 0.1), spin: THREE.MathUtils.clamp(bend * 1.6, -1, 1) };
+}
 // the swipe leaves a glowing streak on the glass (it fades once you let go); its bend shows the hook you're putting on
 const trail = (() => { const c = document.createElement('canvas'); Object.assign(c.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '0' }); el.after(c); return { c, g: c.getContext('2d'), pts: [], fade: 0 }; })();
 function drawTrail(dt) {
@@ -362,11 +374,10 @@ addEventListener('keyup', e => {
   keys.delete(e.code);
   if (e.code === 'Space' && G.charging) {
     G.charging = false;
-    meter.classList.remove('on');
     if (G.phase === 'ready') throwBall(MIN_SPEED + G.power * SPEED_RANGE, G.ang, G.spin);
   }
 });
-addEventListener('blur', () => { keys.clear(); G.charging = false; cancelSwipe(); });
+addEventListener('blur', () => { keys.clear(); G.charging = false; swipe = null; });
 
 function throwBall(speed, ang, spin = 0) {
   G.phase = 'rolling'; G.t0 = app.t; G.simT = 0; REC.length = 0; G.hitT = null; G.hooked = 0; G.hitPins = false; G.firstHit = false; G.spinV = spin; AIM.mesh.visible = false; G.idle = 0;
@@ -459,13 +470,8 @@ function drawAim() {
     AIM.o.updateMatrix(); AIM.mesh.setMatrixAt(i, AIM.o.matrix);
   }
   AIM.mesh.instanceMatrix.needsUpdate = true; AIM.mesh.material.opacity = 0.83 + 0.14 * Math.sin(app.t * 4);
-  if (G.charging) return showPower(G.power);
-  if (swipe) {
-    const dy = swipe.y - swipe.pts[swipe.pts.length - 1][1];
-    if (dy >= 30) return showPower(powerFor(swipeSpeed(dy)));
-    meter.classList.remove('on');
-  }
   aim.textContent = `aim ${G.ang >= 0 ? '+' : ''}${Math.round(G.ang * 180 / Math.PI)}° · hook ${G.spin === 0 ? 'none' : (G.spin > 0 ? '→ ' : '← ') + Math.round(Math.abs(G.spin) * 100) + '%'}`;
+  if (G.charging) aim.textContent += ` · ${Math.round(G.power * 100)}%`;
 }
 
 function settle() {
@@ -758,7 +764,7 @@ makePins().then(() => {
   // the cartoons look better with the detailed marble bust: fetch it quietly once the game's going, and swap the cut-out
   setTimeout(() => loadBust().then(b => { try { reel.setHead(headSprite(makeHead(b))); } catch (e) { console.warn(e); } }).catch(() => {}), 2500);
   body = phys.link(head, headBody(phys, R, { x: seat.x, y: seat.y, z: seat.z }));
-  body.linearDamping = 0.04; body.angularDamping = 0.05; body.mass = 6.5; body.updateMassProperties();
+  body.linearDamping = 0.04; body.angularDamping = 0.05; body.mass = 7; body.updateMassProperties();
   body.addEventListener('collide', e => {
     const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
     if (e.body.material === phys.M.pin && v > 1) {
