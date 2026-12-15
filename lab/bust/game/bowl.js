@@ -1,5 +1,5 @@
 // Bust Bowling: you are the ball. The pins are ten bowling pins with your head on top. Five frames.
-import { THREE, CANNON, createApp, createWorld, loadMiniBust, stoneMat, staticBox,
+import { THREE, CANNON, createApp, createWorld, loadBust, loadMiniBust, makeHead, stoneMat, staticBox,
   headBody, Particles, sfx, toast, card, $, rnd, talker, OW, mixer } from './kit.js';
 import { createMusic } from './music.js';
 import { createReel } from './reel.js';
@@ -416,18 +416,21 @@ function stepReturn(dt) {
 }
 
 // ---------- the head, as a cut-out photo for the cartoons ----------
-function headSprite() {
-  const N = 384, rt = new THREE.WebGLRenderTarget(N, N), r = app.renderer;
-  const sc = new THREE.Scene(); sc.environment = scene.environment; sc.environmentIntensity = 0.7;
-  const m = new THREE.Mesh(head.geometry, head.material); m.rotation.set(0.08, -0.32, 0); sc.add(m);
-  const l = new THREE.DirectionalLight(0xfff1e0, 2.8); l.position.set(-1.2, 1.4, 2.2); sc.add(l, new THREE.AmbientLight(0xffffff, 0.45));
+function headSprite(src = head, opt = {}) {
+  const N = 384, rt = new THREE.WebGLRenderTarget(N, N), r = app.renderer, flat = opt.flat ?? src === head;
+  const sc = new THREE.Scene(); sc.environment = scene.environment; sc.environmentIntensity = flat ? 0.25 : 0.7;
+  // the low-poly ball head gets flat shading and a side light so it reads at cartoon size; the marble bust is lit softly
+  const mat = flat ? new THREE.MeshStandardMaterial({ color: 0xf1e9dc, roughness: 0.55, flatShading: true }) : null;
+  const m = new THREE.Mesh(src.geometry, mat || src.material); m.rotation.set(...(opt.rot ?? [0.08, -0.32, 0])); sc.add(m);
+  const l = new THREE.DirectionalLight(0xfff1e0, flat ? 3.4 : 2.8); l.position.set(...(flat ? [-1.6, 1.2, 1.6] : [-1.2, 1.4, 2.2])); sc.add(l, new THREE.AmbientLight(0xffffff, flat ? 0.25 : 0.45));
+  if (flat) { const rim = new THREE.DirectionalLight(0xbfd8ff, 0.8); rim.position.set(1.5, 0.5, -1); sc.add(rim); }
   const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
   const cam = new THREE.PerspectiveCamera(24, 1, 0.01, 20), dist = Math.max(size.x, size.y) * 0.58 / Math.tan(THREE.MathUtils.degToRad(12));
   cam.position.set(ctr.x, ctr.y, ctr.z + dist); cam.lookAt(ctr);
   const prev = r.getRenderTarget(), cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha();
   r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(); r.render(sc, cam);
   const buf = new Uint8Array(N * N * 4); r.readRenderTargetPixels(rt, 0, 0, N, N, buf);
-  r.setRenderTarget(prev); r.setClearColor(cc, ca); rt.dispose();
+  r.setRenderTarget(prev); r.setClearColor(cc, ca); rt.dispose(); mat?.dispose();
   // linear light out of the render target: a gentle tone curve, then sRGB, and flip it right way up
   const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), img = g.createImageData(N, N), lut = new Uint8ClampedArray(256);
   for (let i = 0; i < 256; i++) { const v = i / 255, tm = 1 - Math.exp(-v * 1.9); lut[i] = Math.round(255 * (tm <= 0.0031308 ? tm * 12.92 : 1.055 * Math.pow(tm, 1 / 2.4) - 0.055)); }
@@ -527,6 +530,8 @@ makePins().then(() => {
   gpb.position.set(GIANT.x, JOIN * ball.k / 2, GIANT.z); phys.world.addBody(gpb);
   GIANT.top = (JOIN - SINK + HEAD.com.y) * ball.k; GIANT.k = ball.k;
   try { reel.setHead(headSprite()); } catch (e) { console.warn('no cut-out head for the cartoons', e); }
+  // the cartoons look better with the detailed marble bust: fetch it quietly once the game's going, and swap the cut-out
+  setTimeout(() => loadBust().then(b => { try { reel.setHead(headSprite(makeHead(b))); } catch (e) { console.warn(e); } }).catch(() => {}), 2500);
   body = phys.link(head, headBody(phys, R, { x: GIANT.x, y: GIANT.top, z: GIANT.z }));
   body.linearDamping = 0.04; body.angularDamping = 0.05; body.mass = 6.5; body.updateMassProperties();
   body.addEventListener('collide', e => {
@@ -556,5 +561,5 @@ makePins().then(() => {
   $('msg')?.remove();
   app.start();
   drawBoard(); drawRack();
-  window.GAME = { app, G, body, pins, throwBall, settle, music, mixer, resetPins, isDown, reel, NEON, marks, totals, score };
+  window.GAME = { app, G, body, pins, throwBall, settle, music, mixer, resetPins, isDown, reel, NEON, marks, totals, score, headSprite };
 }).catch(e => { $('msg').textContent = 'error: ' + e.message; console.error(e); });
