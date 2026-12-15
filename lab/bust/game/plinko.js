@@ -4,6 +4,7 @@
 // 2D physics in the board plane (x across, y up); the board is drawn at z = 0.
 import { THREE, createApp, loadBust, loadMiniBust, makeHead, Particles, sfx, toast, card, $, talker, OW, mixer } from './kit.js';
 import { createMusic } from './music.js';
+import * as Board from './leaderboard.js';
 const music = createMusic(mixer); // the parlour loop; REACH and FEVER get their own sections
 
 const app = createApp({ exposure: 1.0, env: 0.6, fov: 34, bg: ['#1a0f2e', '#050308'], bloom: [0.75, 0.45, 0.82] });
@@ -423,8 +424,9 @@ function launch() {
 function finish() {
   B.phase = 'done'; music.sting('gameover'); music.mode('off'); setTimeout(() => music.mode('idle'), 3500);
   const nb = S.score > S.best; if (nb) { S.best = S.score; try { localStorage.setItem('bust-plinko-best', S.best); } catch { } $('best').textContent = S.best; }
-  card(`<h2>${S.score.toLocaleString()}</h2><p>${nb ? 'new high score!' : `best ${S.best.toLocaleString()}`}</p><p>${S.score > 6000 ? 'The machine is legally required to crown you.' : S.score > 2500 ? 'Big winner. The lights agree.' : 'The house always wins. The house is a pachinko machine.'}</p>`,
-    [['play again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]);
+  Board.endCard('plinko', S.score, card, { head: `<h2>${S.score.toLocaleString()}</h2>`,
+    note: `<p>${nb ? 'new personal best!' : `your best ${S.best.toLocaleString()}`}</p><p>${S.score > 6000 ? 'The machine is legally required to crown you.' : S.score > 2500 ? 'Big winner. The lights agree.' : 'The house always wins. The house is a pachinko machine.'}</p>`,
+    buttons: [['play again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]] });
 }
 
 // ---------- input: hold to set power, release to launch ----------

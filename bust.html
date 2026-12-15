@@ -86,6 +86,7 @@ body.arcade #arc{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.eyebrow,h1,#intro p{opacity:1}}
 </style>
 <link rel="stylesheet" href="bust/intro.css">
+<script>window.BUST_SCORES_URL = '/api/scores'; /* the arcade high-score board; with no backend it answers 503 and stays local */</script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",

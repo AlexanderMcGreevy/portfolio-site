@@ -7,6 +7,7 @@
 <title>PINHEAD</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Cormorant+Garamond:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="game.css">
+<script>window.BUST_SCORES_URL = '/api/scores'; /* api/scores.js; with no backend it answers 503 and the boards stay local */</script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -14,7 +15,6 @@
   "cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
 }}
 </script>
-<style>ol.board{list-style:none;margin:10px auto;padding:0;max-width:260px;font:700 15px/1.7 "Courier New",monospace;color:#ff8a1a;text-align:left}ol.board li{display:flex;gap:10px}ol.board li span{margin-left:auto}</style>
 </head>
 <body>
 <div id="msg">waxing the table…</div>

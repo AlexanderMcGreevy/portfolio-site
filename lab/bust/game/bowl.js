@@ -447,21 +447,15 @@ function finish() {
   reel.play('over', { score: s });
   setTimeout(() => endCard(s), 4300); // after the curtain call
 }
-// the end: your line, a verdict, and the arcade's initials board (this browser, or the world if a scores API is set)
-async function endCard(s) {
+// the end: the shared arcade card (initials when you make the top 10, then the board), with your line and a personal best on top
+function endCard(s) {
   let best = 0; try { best = +localStorage.getItem('bust-bowl-best') || 0; } catch { }
   const nb = s > best; if (nb) try { localStorage.setItem('bust-bowl-best', s); } catch { }
-  const line = `<p class="line">${G.frames.map(f => marks(f).join(' ')).join(' &nbsp;|&nbsp; ')}</p>`;
   const verdict = s >= 120 ? 'A perfect bust. Er. Best.' : s >= 70 ? 'Not bad for a head with no arms.' : s >= 35 ? 'The tiny busts respect you. Slightly.' : 'The tiny busts are unionising.';
-  const again = [['bowl again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]];
-  let ok = false; try { ok = await Board.qualifies('bowl', s); } catch { }
-  const list = async () => (await Board.top('bowl')).map((e, i) => `<li><b>${String(i + 1).padStart(2, ' ')}.</b> ${e.name} <span>${e.score}</span></li>`).join('') || '<li>no scores yet</li>';
-  const showBoard = async () => card(`<h2>${s}</h2>${line}<p>${nb ? 'new personal best!' : best ? `your best ${best}` : verdict}</p><ol class="board">${await list()}</ol><p style="opacity:.5">top 10 · ${Board.isGlobal() ? 'world' : 'this browser'}</p>`, again);
-  if (!ok) return showBoard();
-  music.sting('crown');
-  card(`<h2>${s}</h2>${line}<p>${verdict}<br>high score! sign the lane:</p><input id="ini" maxlength="3" autocomplete="off" value="${Board.lastInitials()}">`,
-    [['save', async () => { const v = $('ini').value; Board.rememberInitials(v); await Board.submit('bowl', v, s); showBoard(); }], ['skip', showBoard]]);
-  setTimeout(() => $('ini')?.focus(), 100);
+  if (nb && s > 0) music.sting('crown');
+  Board.endCard('bowl', s, card, { head: `<h2>${s}</h2><p class="line">${G.frames.map(f => marks(f).join(' ')).join(' &nbsp;|&nbsp; ')}</p>`,
+    note: `<p>${verdict}${nb && s > 0 ? '<br>new personal best!' : best ? `<br>your best ${best}` : ''}</p>`,
+    buttons: [['bowl again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]] });
 }
 
 // ---------- the pinsetter: bar down, deadwood swept into the pit, standing pins lifted and set back (or a fresh rack lowered) ----------

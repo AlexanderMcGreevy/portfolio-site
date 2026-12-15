@@ -48,6 +48,7 @@ ol.board{list-style:none;margin:10px auto;padding:0;max-width:240px;font:700 15p
 #aim{position:fixed;left:50%;bottom:68px;transform:translateX(-50%);font:500 12px "JetBrains Mono",monospace;color:#e9c46a;opacity:.85;pointer-events:none;text-shadow:0 1px 3px #000}
 @media(max-width:680px){#board .fr{width:42px;height:40px}#board .fr.last{width:54px}#board{top:40px}#aim{bottom:110px}#rack{top:auto;bottom:150px;left:10px}}
 </style>
+<script>window.BUST_SCORES_URL = '/api/scores'; /* api/scores.js; with no backend it answers 503 and the boards stay local */</script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",

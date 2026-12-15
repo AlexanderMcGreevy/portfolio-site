@@ -1,6 +1,7 @@
 // The basement arcade: the room the head falls into. Three machines (bowling, the pinball table, the plinko cabinet)
 // with attract-mode animations, chasing bulbs and coin doors, plus carpet, neon, a sign and a shaft of light from the
 // hole above. Built once; update() animates, and the canvas screens redraw at 20 Hz only while you're down here.
+import { top as topScores } from '../lab/bust/game/leaderboard.js';
 export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
   const g = new THREE.Group(); g.position.y = Y; scene.add(g);
   const tex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };
@@ -190,13 +191,14 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     plane(0.7, 0.22, dead, 0, 1.82, 0.311, grp);
     const note = plane(0.3, 0.17, std({ map: tex(256, 144, (c, w, h) => { c.fillStyle = '#f4efe0'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,230,120,.6)'; c.fillRect(w / 2 - 40, -6, 80, 22); c.fillStyle = '#c8202e'; c.font = `900 40px ${FONT}`; c.textAlign = 'center'; c.fillText('OUT OF', w / 2, 66); c.fillText('ORDER', w / 2, 112); c.fillStyle = '#555'; c.font = '16px monospace'; c.fillText('(ate a head)', w / 2, 136); }), roughness: 0.9 }), 0.08, 1.12, 0.33, grp); note.rotation.z = -0.12;
     coinDoor(grp, 0, 0.4, 0.302); }
-  // the high score board: real PINHEAD scores from this browser's leaderboard
-  { let list = []; try { list = JSON.parse(localStorage.getItem('bust-board-pinball') || '[]'); } catch { }
-    const board = tex(512, 340, (c, w, h) => { c.fillStyle = '#0c0718'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3fe0ff'; c.shadowColor = '#3fe0ff'; c.shadowBlur = 16; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20); c.shadowBlur = 0;
+  // the high score board: real PINHEAD scores (global when api/scores is live, else this browser's), redrawn when they arrive
+  { const drawBoard = list => (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#0c0718'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3fe0ff'; c.shadowColor = '#3fe0ff'; c.shadowBlur = 16; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20); c.shadowBlur = 0;
       label(c, 'HIGH SCORES', w / 2, 54, 46, '#fff6c8', '#ff3fa4', 6); c.font = 'bold 20px monospace'; c.fillStyle = '#ff9ad8'; c.textAlign = 'center'; c.fillText('PINHEAD', w / 2, 92);
       const rows = list.length ? list.slice(0, 5) : [{ name: '???', score: 0 }]; c.font = 'bold 28px monospace';
-      rows.forEach((e, i) => { const y = 136 + i * 40; c.fillStyle = i === 0 ? '#ffd23f' : '#d8fbff'; c.textAlign = 'left'; c.fillText(`${i + 1}. ${e.name}`, 70, y); c.textAlign = 'right'; c.fillText(e.score ? e.score.toLocaleString() : 'be the first', w - 70, y); }); });
-    plane(1.05, 0.7, new THREE.MeshBasicMaterial({ map: board, toneMapped: false }), -2.45, 2.3, -2.87); }
+      rows.forEach((e, i) => { const y = 136 + i * 40; c.fillStyle = i === 0 ? '#ffd23f' : '#d8fbff'; c.textAlign = 'left'; c.fillText(`${i + 1}. ${e.name}`, 70, y); c.textAlign = 'right'; c.fillText(e.score ? e.score.toLocaleString() : 'be the first', w - 70, y); }); };
+    const board = tex(512, 340, drawBoard([]));
+    plane(1.05, 0.7, new THREE.MeshBasicMaterial({ map: board, toneMapped: false }), -2.45, 2.3, -2.87);
+    topScores('pinball', 5).then(list => { drawBoard(list)(board.image.getContext('2d'), 512, 340); board.needsUpdate = true; }).catch(() => { }); }
   // a soda machine, glowing
   { const grp = new THREE.Group(); grp.position.set(3.15, 0, -2.5); grp.rotation.y = -0.35; g.add(grp);
     box(0.8, 1.85, 0.6, std({ color: 0xb0182e, roughness: 0.35, metalness: 0.3 }), 0, 0.925, 0, grp);

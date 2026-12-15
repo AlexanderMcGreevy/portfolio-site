@@ -1,26 +1,47 @@
 // Leaderboard for the bust games. Local (this browser) by default.
 // To make it global, point it at a scores API: set window.BUST_SCORES_URL before loading a game, or add ?scores=<url>.
+// The site's own API is api/scores.js (see docs/leaderboard.md). If it answers with an error (503 = no backend set up) the
+// board quietly stays local for the rest of the page.
 // The API it expects:  GET  <url>?game=<id>          -> [{ name, score, at }]  (best first)
 //                      POST <url>  { game, name, score } -> 200
 const API = new URLSearchParams(location.search).get('scores') || window.BUST_SCORES_URL || null;
+let live = null, fresh = false; /* live: null = not tried yet, false = the API failed once, so stay local for this page */
 const KEY = g => 'bust-board-' + g;
 const clean = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || '???';
 
 function localTop(game) { try { return JSON.parse(localStorage.getItem(KEY(game)) || '[]'); } catch { return []; } }
 function localSave(game, list) { try { localStorage.setItem(KEY(game), JSON.stringify(list.slice(0, 50))); } catch { } }
 
-export const isGlobal = () => !!API;
+const tidy = list => list.map(e => ({ name: clean(e.name), score: Math.floor(+e.score) || 0, at: +e.at || 0 }));
+export const isGlobal = () => !!API && live !== false;
 export async function top(game, n = 10) {
-  if (API) { try { const r = await fetch(`${API}?game=${encodeURIComponent(game)}`); if (r.ok) return (await r.json()).slice(0, n); } catch { } }
+  if (API && live !== false) {
+    try { const r = await fetch(`${API}?game=${encodeURIComponent(game)}${fresh ? '&fresh=' + Date.now() : ''}`); /* fresh skips the 10 s edge cache right after you post */
+      if (r.ok) { const j = await r.json(); if (Array.isArray(j)) { live = true; fresh = false; return tidy(j).slice(0, n); } } } catch { }
+    live = false;
+  }
   return localTop(game).slice(0, n);
 }
 export async function submit(game, name, score) {
   const entry = { name: clean(name), score: Math.floor(score), at: Date.now() };
   const list = localTop(game); list.push(entry); list.sort((a, b) => b.score - a.score); localSave(game, list);
-  if (API) { try { await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game, name: entry.name, score: entry.score }) }); } catch { } }
+  if (API && live !== false) { try { const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game, name: entry.name, score: entry.score }) }); if (r.ok) fresh = true; else if (r.status >= 500 || r.status === 404) live = false; } catch { live = false; } }
   return entry;
 }
 export async function qualifies(game, score, n = 10) { const t = await top(game, n); return score > 0 && (t.length < n || score > t[t.length - 1].score); }
 export function lastInitials() { try { return localStorage.getItem('bust-initials') || ''; } catch { return ''; } }
 export function rememberInitials(s) { try { localStorage.setItem('bust-initials', clean(s)); } catch { } }
 export { clean };
+
+// The end-of-game card: asks for initials when the score makes the top 10, then shows the board.
+// card is kit.js's card() (passed in so this file stays free of three.js for the arcade room to import).
+export async function endCard(game, score, card, { head, note = '', buttons = [] }) {
+  const rows = async () => (await top(game)).map((e, i) => `<li><b>${String(i + 1).padStart(2, ' ')}.</b> ${e.name} <span>${e.score.toLocaleString()}</span></li>`).join('') || '<li>no scores yet</li>';
+  const show = async () => { const r = await rows(); card(`${head}${note}<ol class="board">${r}</ol><p style="opacity:.5">top 10 · ${isGlobal() ? 'world' : 'this browser'}</p>`, buttons); };
+  if (!(await qualifies(game, score))) return show();
+  let done = false;
+  const save = async () => { if (done) return; done = true; const v = document.getElementById('ini')?.value || ''; rememberInitials(v); await submit(game, v, score); show(); };
+  card(`${head}<p>high score! enter your initials</p><input id="ini" maxlength="3" autocomplete="off" value="${lastInitials()}" style="font:700 34px Impact,monospace;width:4.2em;text-align:center;text-transform:uppercase;letter-spacing:.2em;background:#111;color:#ff8a1a;border:2px solid #ff8a1a;border-radius:8px;padding:4px 0;margin:6px 0">`,
+    [['save', save], ['skip', () => { done = true; show(); }]]);
+  setTimeout(() => { const el = document.getElementById('ini'); if (!el) return; el.focus(); el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') save(); }); }, 100);
+}
