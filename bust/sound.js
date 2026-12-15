@@ -38,7 +38,7 @@ export function createVoices(ctx) {
   const between = (a,b) => a + (b-a)*Math.random();
   // Coalesce simultaneous contacts within a physics step.
   const intervals = { split:.04, land:.04, chip:.04, rubble:.04, pin:.024, clack:.023,
-    peg:.027, kick:.025, bumper:.038, lane:.088, thud:.042, blip:.073, knock:.03, ping:.048 };
+    peg:.027, kick:.025, bumper:.038, lane:.088, thud:.042, plinth:.25, blip:.073, knock:.03, ping:.048 };
   const last = new Map();
   function play(kind, power = 1, pan = 0, delay = 0, register = 1) {
     const now = ctx.currentTime + .003 + delay;
@@ -149,6 +149,21 @@ export function createVoices(ctx) {
         ring(.002,212*pitch,.23,.113,.65);
         grit(.001,390,.2,.74);
         grit(.004,1680,.06,.34);
+        break;
+      case 'plinth':
+        // The whole block set down on its pedestal: the weight arrives as a low, falling thump, stone knocks on stone,
+        // the hollow bronze answers faintly, then a little grit settles.
+        ring(0,92*pitch,.66,.5,.58,.002);
+        ring(.004,52*pitch,.82,.34,.82,.004);
+        ring(0,176*pitch,.31,.3,.64);
+        ring(.001,402*pitch,.15,.13,.92);
+        grit(0,640,.17,.8,.72);
+        grit(0,240,.32,.5,.6,.004);
+        grit(.001,2650,.04,.36);
+        ring(.006,1046,.52,.02,.998,.002);
+        ring(.006,1712,.33,.011);
+        for (let i=0; i<5; i++) grit(.055+i*between(.028,.06),between(1500,4300),.048,.15/(1+i*.45));
+        grit(.07,820,.55,.12,.6,.14);
         break;
       case 'reveal':
         ring(0,73.42,2.65,.115,.997,.12);
