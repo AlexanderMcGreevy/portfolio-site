@@ -15,6 +15,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildArcade } from './arcade.js';
+import { createLanding, landingKind, mountPicker } from './landing.js';
 
 const Q = new URLSearchParams(location.search);
 const MODEL = Q.get('model') || 'lab/bust/model/bust.glb'; // bust-only crop of the full-res scan (body-scan/work/bust.py)
@@ -393,6 +394,7 @@ const PLINTH = {
 };
 const BOX = { cx: 0, cz: 0, hx: 0.2, hz: 0.15, y0: CUT, y1: 1.85 };
 const BASE_H = 0.07;
+let landing, landKind = landingKind(Q);
 let quarry, block, uncut, foot, chips, dust, sparks, bust, shoulders, headG, headMesh, controls;
 let state = 'loading', strikes = 0, shake = 0, comHead, bustCenter;
 const fall = {};
@@ -530,6 +532,7 @@ async function setup() {
   if (VAR.render === 'voxel') chips.mesh.material = stoneMat('voxel', { space: 'voxel' });
   dust = new Particles(2600, false);
   sparks = new Particles(900, true);
+  landing = createLanding({ THREE, scene, dust, chips, sparks, rnd, box: BOX, plinth: PLINTH, floor: FLOOR, color: DUST });
 
   {
     composer = new EffectComposer(renderer);
@@ -802,8 +805,8 @@ function updateDropIn(dt) {
       const pw = Math.min(1.35, -DROP.v / 4);
       DROP.hits++;
       jolt(.25);
-      sfx('thud', pw);
-      landDust(pw);
+      if (DROP.hits === 1) sfx('plinth', .72 * pw, tmp.set(BOX.cx, CUT, BOX.cz));
+      landing.fire(landKind, pw, CUT + 0.01);
       DROP.v *= -.035;
     }
     else {
@@ -814,14 +817,6 @@ function updateDropIn(dt) {
     }
   }
   block.position.y = DROP.y;
-}
-function landDust(pw) {
-  const y = CUT + 0.01;
-  for (let i = 0; i < 90 * pw; i++) {
-    const side = Math.floor(rnd() * 4), u = rnd() * 2 - 1, x = side < 2 ? BOX.cx + u * BOX.hx : BOX.cx + (side === 2 ? -1 : 1) * BOX.hx, z = side < 2 ? BOX.cz + (side === 0 ? -1 : 1) * BOX.hz : BOX.cz + u * BOX.hz;
-    tmp.set(x, y, z); tmp2.set((x - BOX.cx) * 3 + (rnd() - .5) * 0.3, 0.05 + rnd() * 0.25, (z - BOX.cz) * 3 + (rnd() - .5) * 0.3);
-    dust.emit(tmp, tmp2, DUST, 0.012 + rnd() * 0.02, 1.2 + rnd() * 1.4, { grav: 0.04, drag: 2.4, grow: 0.025, alpha: 0.45 });
-  }
 }
 function knock() {
   if (state === 'falling' || state === 'down') return;
@@ -1153,7 +1148,7 @@ function loop() {
   if (state === 'arcade' || state === 'going') headInArcade(dt, t);
   if (!['carving', 'revealed', 'loading', 'dropping-in'].includes(state) && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); }
   updateShards(dt); ARC?.update(dt, t); hints();
-  chips.update(dt); dust.update(dt); sparks.update(dt);
+  landing.update(dt); chips.update(dt); dust.update(dt); sparks.update(dt);
   if (!UTS || ++utN % 90 === 0) { UTS = new Set(); scene.traverse(o => { const u = o.material?.userData?.uTime; if (u) UTS.add(u); }); }
   for (const u of UTS) u.value = t;
   shake = reducedMotion ? 0 : shake * Math.exp(-dt * 12);
@@ -1172,5 +1167,7 @@ setup().then(() => {
   if (START_IN_ARCADE) { buildArc(); instantArcade(); }
   loop();
   if (!START_IN_ARCADE) prepBlock();
-  window.CHISEL = { ready: true, get study(){return profile.id;}, stats:()=>quarry?.stats(), renderer, scene, get composer() { return composer; }, BLOOM, fall, headG, camera, controls, get ARC() { return ARC; }, CR, LAY, prep: () => DROP, sim(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { updateDropIn(dt); updateCarving(dt); if (!['carving', 'revealed', 'arcade', 'going', 'loading', 'dropping-in'].includes(state)) updateFall(dt); if (!['carving', 'revealed', 'loading', 'dropping-in'].includes(state) && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); } updateShards(dt); ARC?.update(dt, t); chips.update(dt); dust.update(dt); sparks.update(dt); } }, clickAt, knock, goTo, get state() { return state; }, get strikes() { return strikes; }, comHead, bustCenter, box: BOX };
+  /* ?land=...: show the landing picker; each pick drops the uncarved block again */
+  if (Q.has('land') && !START_IN_ARCADE) mountPicker(landKind, kind => { landKind = kind; if (uncut && (state === 'carving' || state === 'dropping-in')) dropBlock(); });
+  window.CHISEL = { ready: true, get study(){return profile.id;}, stats:()=>quarry?.stats(), renderer, scene, get composer() { return composer; }, BLOOM, fall, headG, camera, controls, get ARC() { return ARC; }, CR, LAY, prep: () => DROP, sim(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { updateDropIn(dt); updateCarving(dt); if (!['carving', 'revealed', 'arcade', 'going', 'loading', 'dropping-in'].includes(state)) updateFall(dt); if (!['carving', 'revealed', 'loading', 'dropping-in'].includes(state) && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); } updateShards(dt); ARC?.update(dt, t); landing.update(dt); chips.update(dt); dust.update(dt); sparks.update(dt); } }, clickAt, knock, goTo, get state() { return state; }, get strikes() { return strikes; }, comHead, bustCenter, box: BOX };
 }).catch(e => { if (msg) msg.textContent = 'error: ' + e.message; console.error(e); });
