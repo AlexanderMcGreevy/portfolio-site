@@ -20,7 +20,7 @@
 <meta name="theme-color" content="#0a0b0a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@600&family=Cinzel:wght@600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0a0b0a;--card:#0f110f;--card2:#131613;--ink:#e8ece7;--mute:#8c968b;--soft:#c9d1c8;--line:rgba(160,255,170,.1);--line2:rgba(160,255,170,.18);
   --acc:#7cf29a;--acc-ink:#06210f;--amber:#ffcf6b;--blue:#8ad3ff;--r:4px;--mono:'JetBrains Mono',ui-monospace,monospace}
@@ -497,7 +497,8 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   /*
 
 /* the hero: each experience is a small world, and they orbit each other (hero-orbit.js). Clicking the one in front
    enters it. Without WebGL it falls back to the single range (terrain3d.js), which opens the experiences dialog */
-const orbit = window.HeroOrbit && HeroOrbit.mount($('range'), { experiences: XP, onPick: w => { location.href = w.href; } });
+const orbit = window.HeroOrbit && HeroOrbit.mount($('range'), { experiences: XP, onPick: w => { location.href = w.href; },
+  onFront: w => { $('range').style.background = w.glow ? 'radial-gradient(circle at 50% 60%,' + w.glow + ',transparent 60%)' : ''; } });   /* a soft glow in the front world's colour */
 if (orbit) document.querySelector('.model .hint').remove();
 else {
   Terrain3D.mount($('range'), { onPick: openXP });
