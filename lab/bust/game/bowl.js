@@ -1,5 +1,5 @@
 // Bust Bowling: you are the ball. The pins are ten bowling pins with your head on top. Five frames.
-import { THREE, CANNON, createApp, createWorld, loadBust, loadMiniBust, makeHead, stoneMat, staticBox,
+import { THREE, CANNON, createApp, createWorld, loadBust, loadMiniBust, makeHead, makePedestal, PLINTH, stoneMat, staticBox,
   headBody, Particles, sfx, toast, card, $, rnd, talker, OW, mixer } from './kit.js';
 import { createMusic } from './music.js';
 import { createReel } from './reel.js';
@@ -141,7 +141,8 @@ function pinHead(mini) { // just the head of the little scan, base at y = 0, HEA
   const Q = g.attributes.position.array, used = new Set(keep), H = g.boundingBox.max.y, com = new THREE.Vector3(); let nr = 0, nmax = 0, nn = 0;
   for (const i of used) { const x = Q[i * 3], y = Q[i * 3 + 1], z = Q[i * 3 + 2]; com.x += x; com.y += y; com.z += z; if (y < H * 0.08) { const r = Math.hypot(x, z); nr += r; nmax = Math.max(nmax, r); nn++; } }
   com.divideScalar(used.size);
-  return { g, H, neckR: nn ? nr / nn : 0.02, neckMax: nmax || 0.025, com, used };
+  const neckC = new THREE.Vector3(); let nc = 0; for (const i of used) if (Q[i * 3 + 1] < H * 0.08) { neckC.x += Q[i * 3]; neckC.z += Q[i * 3 + 2]; nc++; } if (nc) neckC.divideScalar(nc);
+  return { g, H, neckR: nn ? nr / nn : 0.02, neckMax: nmax || 0.025, com, used, neckC };
 }
 function pinShell(neckR) { // the lathe profile, flaring from the pin's narrowest point out to meet the head's neck
   // ends exactly as wide as the head's neck, capped inside it, so the two surfaces cross with no step
@@ -490,11 +491,11 @@ const camGoal = new THREE.Vector3(), look = new THREE.Vector3(0, 0.15, -6), look
 const tmpV = new THREE.Vector3(), tmpC = new THREE.Color(), cyan = new THREE.Color(0.4, 1.6, 2.2), pink = new THREE.Color(2.2, 0.5, 1.4);
 app.onFrame((dt, t) => {
   if (!body) return;
-  if (G.phase === 'intro' && G.introT != null) { // sitting on the giant pin, wobbling, then off it goes
+  if (G.phase === 'intro' && G.introT != null) { // still on the statue's shoulders, wobbling, then off it goes
     G.introT += dt; const t2 = G.introT;
-    if (t2 < GIANT.hold) { const w = Math.max(0, t2 - 0.6) * 0.18 * Math.sin(t2 * 14); body.position.set(GIANT.x, GIANT.top, GIANT.z); body.velocity.setZero(); body.angularVelocity.setZero(); body.quaternion.setFromEuler(w, 0.5, w * 0.6);
+    if (t2 < TORSO.hold) { const w = Math.max(0, t2 - 0.6) * 0.14 * Math.sin(t2 * 14); body.position.copy(TORSO.at); body.velocity.setZero(); body.angularVelocity.setZero(); body.quaternion.setFromEuler(w, TORSO.rot, w * 0.6);
       if (t2 > 0.6 && !G.wob) { G.wob = true; sfx('creak', 0.5, -0.5); } }
-    else if (!G.fell) { G.fell = true; body.velocity.set(0.75, 0.5, 0.05); body.angularVelocity.set(1, 0.5, -4); body.angularDamping = 0.6; setTimeout(() => { body.angularDamping = 0.05; }, 2500); sfx('whoosh', 0.4, -0.4); }
+    else if (!G.fell) { G.fell = true; body.velocity.set(0.6, 0.45, 0.05); body.angularVelocity.set(1, 0.5, -4); body.angularDamping = 0.6; setTimeout(() => { body.angularDamping = 0.05; }, 2500); sfx('whoosh', 0.4, -0.4); }
   }
   if (G.phase === 'ready') {
     if (keys.has('ArrowLeft') || keys.has('KeyA')) G.x = Math.max(-0.4, G.x - dt * 0.6);
@@ -564,19 +565,23 @@ app.onFrame((dt, t) => {
 });
 
 // ---------- go ----------
-// the opening: a giant pin by the approach, wearing the ball as its head. it wobbles, and the head rolls off
-const GIANT = { x: -1.32, z: 1.35, hold: 1.6 };
-makePins().then(() => {
+// the opening: the statue on its plinth by the approach, head still on its shoulders. it wobbles, and the head falls off
+const TORSO = { x: -1.25, z: 1.4, rot: 0.4, hold: 1.7, at: new CANNON.Vec3(), bodies: [] };
+Promise.all([loadBust(), makePins()]).then(([b]) => {
   R = BALL_R;
   const ball = makeBall(); head = ball.mesh; scene.add(head);
-  const gp = pinBody(HEAD.shell); gp.scale.setScalar(ball.k); gp.position.set(GIANT.x, 0, GIANT.z); gp.rotation.y = 0.5; scene.add(gp);
-  const gpb = new CANNON.Body({ mass: 0, material: phys.M.wall, shape: new CANNON.Cylinder(0.03 * ball.k, 0.05 * ball.k, JOIN * ball.k, 16) });
-  gpb.position.set(GIANT.x, JOIN * ball.k / 2, GIANT.z); phys.world.addBody(gpb);
-  GIANT.top = (JOIN - SINK + HEAD.com.y) * ball.k; GIANT.k = ball.k;
-  try { reel.setHead(headSprite()); } catch (e) { console.warn('no cut-out head for the cartoons', e); }
-  // the cartoons look better with the detailed marble bust: fetch it quietly once the game's going, and swap the cut-out
-  setTimeout(() => loadBust().then(b => { try { reel.setHead(headSprite(makeHead(b))); } catch (e) { console.warn(e); } }).catch(() => {}), 2500);
-  body = phys.link(head, headBody(phys, R, { x: GIANT.x, y: GIANT.top, z: GIANT.z }));
+  const ped = makePedestal(b); ped.position.set(TORSO.x, 0, TORSO.z); ped.rotation.y = TORSO.rot; scene.add(ped); ped.updateMatrixWorld(true);
+  // the plinth and the shoulders are solid, so the head tumbles off them rather than through them
+  TORSO.bodies.push(staticBox(phys, scene, { x: PLINTH.w / 2, y: PLINTH.h / 2, z: PLINTH.d / 2 }, { x: TORSO.x, y: PLINTH.h / 2, z: TORSO.z }, null, { rotY: TORSO.rot }),
+    staticBox(phys, scene, { x: 0.19, y: 0.08, z: 0.09 }, { x: TORSO.x, y: PLINTH.h + 0.08, z: TORSO.z }, null, { rotY: TORSO.rot }));
+  // seat the ball's neck on the statue's neck: the neck point in the plinth's frame, less the ball's own neck offset
+  const k = ball.k, nOff = new THREE.Vector3((HEAD.neckC.x - HEAD.com.x) * k, -HEAD.com.y * k, (HEAD.neckC.z - HEAD.com.z) * k);
+  // where the statue's neck actually is: the middle of the shoulders' topmost ring of vertices
+  const SP = b.shoulders.attributes.position.array, used = new Set(b.shoulders.index.array); let top = -1e9; for (const i of used) top = Math.max(top, SP[i * 3 + 1]);
+  const neck = new THREE.Vector3(); let nn = 0; for (const i of used) if (SP[i * 3 + 1] > top - 0.012) { neck.x += SP[i * 3]; neck.z += SP[i * 3 + 2]; nn++; } neck.divideScalar(Math.max(1, nn)); neck.y = top - 0.016;
+  const seat = ped.localToWorld(neck.sub(nOff)); TORSO.at.set(seat.x, seat.y, seat.z);
+  try { reel.setHead(headSprite(makeHead(b))); } catch (e) { console.warn('no cut-out head for the cartoons', e); }
+  body = phys.link(head, headBody(phys, R, { x: seat.x, y: seat.y, z: seat.z }));
   body.linearDamping = 0.04; body.angularDamping = 0.05; body.mass = 6.5; body.updateMassProperties();
   body.addEventListener('collide', e => {
     const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
@@ -592,7 +597,7 @@ makePins().then(() => {
   G.introT = 0;
   const land = e => { // the first proper bump on the floor
     const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
-    if (G.introT < GIANT.hold || v < 0.5 || e.body === gpb) return;
+    if (G.introT < TORSO.hold || v < 0.5 || TORSO.bodies.includes(e.body)) return;
     body.removeEventListener('collide', land);
     sfx('thud', v / 3); dust.puff(head.position.clone().setY(0.02), 60, '#efe9df');
     setTimeout(() => chat.say('wait. am I the ball?', 1600, true), 500);
