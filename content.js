@@ -304,7 +304,10 @@ window.CONTENT = {
       sub: 'Hike Mt. Washington through my story' },
     { id: 'sigil', title: 'Sigil', href: 'magic/sigil.html', img: 'img/sigil-preview.jpg', tags: ['canvas', 'gestures', 'glyphs'],
       blurb: 'A dark void you write into. Draw a glyph and its threads write that part of my story where you drew it; trace a project\'s seal to open it, combine glyphs, and find the ones that aren\'t in the legend.',
-      sub: 'Draw glyphs in the dark to summon my story' }
+      sub: 'Draw glyphs in the dark to summon my story' },
+    { id: 'blockhead', model: 'head-relief', title: 'BlockHead', href: 'bust.html', img: 'img/blockhead-preview.jpg', tags: ['3D', 'sculpting', 'WebGL'],
+      blurb: 'A block of Carrara marble and a chisel. Carve my head out of it, strike by strike, and see what happens when the last chip falls.',
+      sub: 'Chisel my head out of a block of marble' }
     /* The Wall is hidden for now (wall.html is still in the repo). To show it again, restore this entry:
     , { id: 'wall', title: 'The Wall', href: 'wall.html', img: 'img/wall-preview.jpg', tags: ['bouldering', 'game'],
       blurb: 'Climb an indoor bouldering problem one limb at a time. Grab the taped holds to uncover projects along the route.' } */
