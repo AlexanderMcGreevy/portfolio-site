@@ -331,17 +331,25 @@ class Chips {
       if (this.state[i]!==1) continue;
       first=Math.min(first,i); last=i;
       const j = i * 3, s = this.s[i];
+      const previousY = this.p[j + 1];
       this.v[j + 1] -= 9.8 * dt;
       for (let k = 0; k < 3; k++) { this.p[j + k] += this.v[j + k] * dt; this.r[j + k] += this.w[j + k] * dt; }
       const x = this.p[j], z = this.p[j + 2];
       let ground = FLOOR;
-      if (Math.abs(x) < PLINTH.w / 2 && Math.abs(z) < PLINTH.d / 2) ground = PLINTH.top;
-      if (BASE && Math.abs(x - BOX.cx) < BOX.hx && Math.abs(z - BOX.cz) < BOX.hz) ground = Math.max(ground, CUT + BASE_H);
-      if (this.p[j + 1] - s < ground && this.v[j + 1] < 0 && this.p[j + 1] > ground - 0.06) {
+      if (previousY >= PLINTH.top && Math.abs(x) < PLINTH.w / 2 && Math.abs(z) < PLINTH.d / 2) ground = PLINTH.top;
+      if (BASE && previousY >= CUT + BASE_H && Math.abs(x - BOX.cx) < BOX.hx && Math.abs(z - BOX.cz) < BOX.hz) ground = CUT + BASE_H;
+      if (this.p[j + 1] - s < ground && this.v[j + 1] < 0 && previousY >= ground) {
         this.p[j + 1] = ground + s * 0.6;
-        this.v[j + 1] *= -0.13; this.v[j] *= 0.41; this.v[j + 2] *= 0.41;
-        for (let k = 0; k < 3; k++) this.w[j + k] *= 0.5;
-        if (Math.abs(this.v[j + 1]) < 0.35) this.state[i] = 2;
+        this.v[j + 1] *= -0.13;
+        if (ground === FLOOR) {
+          this.v[j] *= 0.41; this.v[j + 2] *= 0.41;
+          for (let k = 0; k < 3; k++) this.w[j + k] *= 0.5;
+          if (this.v[j + 1] < 0.35) this.state[i] = 2;
+        } else {
+          // The little impact flecks also have to clear the pedestal.
+          const edge = PLINTH.w / 2 - Math.abs(x) < PLINTH.d / 2 - Math.abs(z) ? j : j + 2;
+          this.v[edge] += (Math.sign(this.p[edge]) || 1) * 2.4 * dt;
+        }
       } else if (this.p[j + 1] < FLOOR - 0.06) this.state[i] = 0;
       if (this.state[i]!==1) this.flying--;
       o.position.set(this.p[j], this.p[j + 1], this.p[j + 2]);

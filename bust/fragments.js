@@ -7,6 +7,7 @@ const delta=(a,b)=>new V().subVectors(a,b);
 const density=2700;
 const gravity=9.81;
 const step=1/120;
+const fadeStart=1.1, fadeEnd=4.6; // seconds since a chip settled
 
 export function measure(faces) {
   const base=faces[0].points[0], a=new V(), b=new V(), c=new V();
@@ -61,7 +62,6 @@ function contacts(pieces,surface,bounds,plinth,bottom,floor) {
   const result={};
   function below(at, ceiling) {
     const {x,z}=at;
-    result.owner=null;
     if(Math.abs(x-cx)<hx && Math.abs(z-cz)<hz) {
       const k=grid(x,z);
       let high=scan[k]<=ceiling ? Math.max(bottom,scan[k]) : bottom;
@@ -69,7 +69,7 @@ function contacts(pieces,surface,bounds,plinth,bottom,floor) {
       for(const entry of cells[k]) {
         if(entry.y<high) break;
         if(!entry.owner.broken && entry.y<=ceiling) {
-          high=entry.y; result.owner=entry.owner; kind='stone'; break;
+          high=entry.y; kind='stone'; break;
         }
       }
       if(high<=ceiling) {result.y=high;result.kind=kind;return result;}
@@ -106,13 +106,14 @@ function contacts(pieces,surface,bounds,plinth,bottom,floor) {
 // Write whole triangles into one stream. The list of moving bodies changes
 // whenever a piece splits or settles. No triangle can reference a vertex
 // in another piece, even when a different body takes its place next frame.
-function batch(parent,material,initial) {
+function batch(parent,material,initial,clock=null) {
   const mesh=new THREE.Mesh(new THREE.BufferGeometry(),material);
   mesh.frustumCulled=false;
-  mesh.castShadow=mesh.receiveShadow=true;
+  mesh.receiveShadow=true;
+  mesh.castShadow=!clock;
   parent.add(mesh);
-  let used=0, sent=0, stream;
-  const stride=6; // world-space position and flat normal
+  let first=0, used=0, sent=0, stream;
+  const stride=clock ? 7 : 6; // position, flat normal, optional landing time
   function reserve(count) {
     const before=mesh.geometry, geometry=new THREE.BufferGeometry();
     const data=new Float32Array(count*stride);
@@ -120,6 +121,7 @@ function batch(parent,material,initial) {
     stream=new THREE.InterleavedBuffer(data,stride).setUsage(THREE.DynamicDrawUsage);
     geometry.setAttribute('position',new THREE.InterleavedBufferAttribute(stream,3,0));
     geometry.setAttribute('normal',new THREE.InterleavedBufferAttribute(stream,3,3));
+    if(clock) geometry.setAttribute('landedAt',new THREE.InterleavedBufferAttribute(stream,1,6));
     geometry.setDrawRange(0,0);
     mesh.geometry=geometry;
     before.dispose();
@@ -127,12 +129,18 @@ function batch(parent,material,initial) {
   }
   reserve(initial);
   function clear() {
-    used=sent=0;
+    first=used=sent=0;
     mesh.geometry.setDrawRange(0,0);
   }
   const matrix=new THREE.Matrix4(), normal=new V(), center=new V(), rotation=new Q();
   const world=[];
   function append(part,alpha=1) {
+    // Reuse the expired prefix in large blocks, never repack every frame.
+    if(used+part.triangles.length>stream.count && first>stream.count/3) {
+      stream.array.copyWithin(0,first*stride,used*stride);
+      used-=first;
+      first=sent=0;
+    }
     const end=used+part.triangles.length;
     if(end>stream.count) reserve(Math.max(end,2*stream.count));
     // Interpolate the rigid pose, never the individual vertices. A newly
@@ -151,23 +159,34 @@ function batch(parent,material,initial) {
         const v=world[tri[j]];
         data[k++]=v.x; data[k++]=v.y; data[k++]=v.z;
         data[k++]=normal.x; data[k++]=normal.y; data[k++]=normal.z;
+        if(clock) data[k++]=clock.value;
       }
     }
     used=end;
   }
   function flush() {
-    if(used===sent) return;
-    if(!sent) stream.clearUpdateRanges();
-    stream.addUpdateRange(stride*sent,stride*(used-sent));
-    stream.needsUpdate=true;
-    mesh.geometry.setDrawRange(0,used);
-    sent=used;
+    if(clock && used) {
+      // Landing times are ordered. Retire whole triangles from the draw
+      // range as soon as they're invisible, even with no new strikes.
+      const cutoff=clock.value-fadeEnd;
+      while(first<used && stream.array[first*stride+6]<=cutoff) first+=3;
+      if(first===used) return clear();
+    }
+    if(used!==sent) {
+      if(!sent) stream.clearUpdateRanges();
+      stream.addUpdateRange(stride*sent,stride*(used-sent));
+      stream.needsUpdate=true;
+      sent=used;
+    }
+    mesh.geometry.setDrawRange(first,used-first);
   }
   return {clear,append,flush};
 }
 
-function roughStone(floor) {
+function roughStone(floor,clock=null) {
   const mat=new THREE.MeshStandardMaterial({color:0xf4f2ec,roughness:.86,flatShading:true,envMapIntensity:.62});
+  mat.transparent=!!clock;
+  mat.depthWrite=!clock;
   mat.onBeforeCompile=shader=>{
     shader.uniforms.floorY={value:floor};
     shader.vertexShader='varying vec3 rock;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -178,6 +197,15 @@ function roughStone(floor) {
       float glow=.035+.13*smoothstep(.01,.115,h)+.835*smoothstep(.135,.34,h);
       outgoingLight *= (.88+.15*grain)*glow;
       #include <opaque_fragment>`);
+    if(clock) {
+      shader.uniforms.debrisTime=clock;
+      shader.vertexShader='attribute float landedAt; uniform float debrisTime; varying float visibility;\n'+
+        shader.vertexShader.replace('#include <begin_vertex>',`
+          #include <begin_vertex>
+          visibility=1.-smoothstep(${fadeStart},${fadeEnd},debrisTime-landedAt);`);
+      shader.fragmentShader='varying float visibility;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
+        'diffuseColor.a *= visibility;\n#include <opaque_fragment>');
+    }
   };
   return mat;
 }
@@ -225,7 +253,10 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
   const supports=contacts(pieces,surface,bounds,plinth,bottom,floor);
   const surfaceMat=roughStone(floor);
   const live=batch(mesh,surfaceMat,49152), bed=batch(mesh,surfaceMat,196608);
-  const moving=new Set(), lodged=new Set();
+  const clock={value:0};
+  const fines=batch(mesh,roughStone(floor,clock),49152,clock);
+  const moving=new Set();
+  let frameTime, fadeBudget;
   let lastHit, drift, shove;
   let cfg, seed, pathSeed, elapsed, residual, finishing, lastLand, lastDust, loudest, stats;
   const random=()=> (seed=seed*16807%2147483647)/2147483647;
@@ -234,8 +265,9 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
   function reset(profile) {
     cfg=profile;seed=2753;pathSeed=1+Math.floor(Math.random()*2147483645);
     lastHit=null;elapsed=residual=0;finishing=false;lastLand=lastDust=-1;loudest=null;
-    moving.clear();lodged.clear();bed.clear();live.clear();supports.reset();
-    stats={released:0,collisions:0,broken:{},settled:0,settledVolume:0,fine:0,coarse:0,stuck:0,peak:0};
+    moving.clear();bed.clear();live.clear();fines.clear();supports.reset();
+    frameTime=1/60;clock.value=fadeBudget=0;
+    stats={released:0,collisions:0,broken:{},settled:0,settledVolume:0,temporary:0,fine:0,coarse:0,peak:0};
   }
 
   // Shear the largest remaining region along irregular planes. Thin planes
@@ -336,20 +368,8 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
     return normal.addScaledVector(new V(at.x,0,at.z).normalize(),.43).normalize();
   }
 
-  function unjam(p) {
-    const dir=outward(p.at);
-    p.v.copy(dir).multiplyScalar(.72+random()*.36);
-    p.v.y=.26+random()*.36;
-    p.omega.copy(randomAxis()).multiplyScalar(4+random()*4);
-    p.contact=null;p.rest=0;p.age=0;
-    p.previousAt.copy(p.at);p.previousQ.copy(p.q);
-    moving.add(p);
-  }
-
   function finish() {
     finishing=true;
-    for(const p of lodged) unjam(p);
-    lodged.clear();
   }
 
   function release(cell,hit) {
@@ -468,6 +488,24 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
     return strikeSurface(p,kind,speed);
   }
 
+  function settle(p) {
+    moving.delete(p);
+    stats.settled++;stats.settledVolume+=p.volume;
+    // Save 15% of the floor pieces for fading at full speed, up to 39%
+    // below 30 fps. Limit unused credit so a run of wedges can't clear a
+    // whole patch later. Only lasting stone supports subsequent impacts.
+    const load=clamp((frameTime-1/50)/(1/30-1/50),0,1);
+    fadeBudget=Math.min(3,fadeBudget+.15+.24*load);
+    if(fadeBudget>=1 && p.size<.017+.011*Math.random()) {
+      fadeBudget--;
+      fines.append(p);
+      stats.temporary++;
+    } else {
+      bed.append(p);
+      supports.deposit(p);
+    }
+  }
+
   function advance(p,dt) {
     p.previousAt.copy(p.at);
     p.previousQ.copy(p.q);
@@ -512,20 +550,13 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
       p.omega.multiplyScalar(Math.exp(-dt*cfg.brake*14));
       p.rest+=dt;
       if((p.rest>.10 && v.lengthSq()<.004 && p.omega.lengthSq()<.48) || p.rest>.5 || p.age>3.6) {
-        moving.delete(p); bed.append(p); supports.deposit(p);
-        stats.settled++;stats.settledVolume+=p.volume;
+        settle(p);
       }
     } else {
-      // A lip shears speed out of the drop. The residual motion carries
-      // fragments over the edge. A few with deep support can lodge in place.
+      // Only the floor and its rubble can put a fragment to sleep. Carry
+      // loose pieces over the lip even if the player pauses between strikes.
       const dir=slideDirection(p);
-      p.rest+=dt;
-      if(!finishing && p.rest>.035 && lodged.size<10 && p.size>.026 &&
-          p.age<.95 && v.lengthSq()<.055 && random()<.055) {
-        p.owner=hit.owner;
-        moving.delete(p);lodged.add(p);stats.stuck++;
-        return;
-      }
+      p.rest=0;
       const slope=(finishing?3.9:2.65)*(.64+p.pace*.87);
       v.x+=dir.x*slope*dt;v.z+=dir.z*slope*dt;
       const pace=Math.hypot(v.x,v.z), max=finishing ? Math.max(.61,p.pace) : p.pace;
@@ -591,13 +622,10 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
 
   const stepBodies=[];
   function update(dt) {
-    if(!moving.size && !lodged.size) return;
-    for(const p of lodged) if(p.owner?.broken) {
-      lodged.delete(p);p.rest=0;p.contact=null;
-      p.previousAt.copy(p.at);p.previousQ.copy(p.q);
-      p.v.copy(outward(p.at)).multiplyScalar(.13); moving.add(p);
-    }
-    if(!moving.size) return;
+    clock.value+=dt;
+    if(!moving.size) {fines.flush();return;}
+    // Average actual frame times during carving, ignoring isolated hitches.
+    frameTime+=(Math.min(dt,.05)-frameTime)*(1-Math.exp(-dt/.8));
     stats.peak=Math.max(stats.peak,moving.size);
     residual+=dt;
     // Very rapid taps can leave over a thousand bodies airborne. The swept
@@ -619,8 +647,7 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
     live.clear();
     const alpha=residual/interval;
     for(const p of moving) live.append(p,alpha);
-    for(const p of lodged) live.append(p);
-    live.flush();bed.flush();
+    live.flush();bed.flush();fines.flush();
   }
-  return {reset,release,finish,update,get moving(){return moving.size>0;},stats:()=>({...stats,moving:moving.size,lodged:lodged.size})};
+  return {reset,release,finish,update,get moving(){return moving.size>0;},stats:()=>({...stats,moving:moving.size})};
 }
