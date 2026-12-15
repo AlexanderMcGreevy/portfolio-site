@@ -453,7 +453,9 @@ function settle() {
   else next = 'end';
   G.next = next;
   const after = () => { if (next === 'end') { G.frame++; return finish(); } startSweep(next === 'frame' || next === 'rerack'); };
-  if (strikeReplay) setTimeout(() => startReplay(() => { reel.play(show); setTimeout(after, 900); }), 900);
+  // A spare on the last bonus ball can run past the usual end-card timer.
+  if (next === 'end' && reel.fullscreen) G.afterReel = after;
+  else if (strikeReplay) setTimeout(() => startReplay(() => { reel.play(show); setTimeout(after, 900); }), 900);
   else setTimeout(after, show ? 1300 : 1000);
 }
 // ---------- the instant replay: every strike gets one, slowed down, from a low orbiting camera. tap or press a key to skip ----------
@@ -631,6 +633,9 @@ app.onFrame((dt, t) => {
   // the sign flashes after a strike / spare / gutter, then shows the lane number
   if (SIGN.mode) { SIGN.t += dt; if (SIGN.t - SIGN.last > 0.06) { SIGN.last = SIGN.t; drawSign(SIGN.mode, SIGN.t); } signM.material.emissiveIntensity = 0.9; if (SIGN.t > 2.6) { SIGN.mode = null; SIGN.last = 0; drawSign(null); signM.material.emissiveIntensity = 0; } }
   confetti.update(dt); reel.update(dt); drawTrail(dt);
+  if (G.afterReel && !reel.fullscreen) {
+    const after = G.afterReel; G.afterReel = null; after();
+  }
   // the alley goes cosmic after a strike, and stays that way while the streak lasts
   NEON.goal = G.strikes >= 2 || app.t < NEON.until ? 1 : 0; NEON.c += (NEON.goal - NEON.c) * Math.min(1, dt * 2.2); const nc = NEON.c;
   app.key.intensity = LIT.key * (1 - 0.62 * nc); if (hemi) hemi.intensity = LIT.hemi * (1 - 0.6 * nc); if (fillL) fillL.intensity = LIT.fill * (1 - 0.5 * nc); scene.environmentIntensity = LIT.env * (1 - 0.6 * nc);

@@ -20,6 +20,26 @@ function gradient(g, y, end, colors) {
   return ramp;
 }
 
+// Cache the neon at its final size so the lettering stays sharp as the camera moves in.
+function neon(resolution) {
+  const sign = document.createElement('canvas');
+  sign.width = Math.ceil(380 * resolution); sign.height = Math.ceil(200 * resolution);
+  const g = sign.getContext('2d');
+  g.translate(sign.width / 2, sign.height / 2); g.scale(resolution, resolution);
+  g.fillStyle = '#17192e'; g.strokeStyle = '#070c1d'; g.lineWidth = 8;
+  g.beginPath(); g.roundRect(-159, -68, 318, 135, 54); g.fill(); g.stroke();
+  g.shadowColor = aqua; g.shadowBlur = 10 * resolution; g.strokeStyle = aqua; g.lineWidth = 3;
+  g.beginPath(); g.roundRect(-149, -58, 298, 115, 45); g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.font = 'italic 900 73px "Arial Black", sans-serif';
+  g.shadowColor = pink; g.shadowBlur = 14 * resolution; g.lineWidth = 6; g.strokeStyle = pink;
+  g.strokeText('SPARE', 0, -10, 248); g.fillStyle = '#ffe8d2'; g.fillText('SPARE', 0, -10, 248);
+  g.shadowColor = aqua; g.shadowBlur = 7 * resolution; g.fillStyle = aqua; g.font = 'bold 20px monospace';
+  g.fillText('L O U N G E', 0, 34);
+  for (const side of [-1, 1]) line(g, aqua, 2, side * 85, 33, side * 114, 33);
+  return sign;
+}
+
 // Paint the room once per showing, at the reel's actual pixel density.
 function lounge(g, half, top, bottom, x, portrait) {
   const w = 2 * half, lamp = portrait ? -372 : -340;
@@ -58,23 +78,6 @@ function lounge(g, half, top, bottom, x, portrait) {
     oval(g, cx, cy, 5, 5, '#ad283c');
   }
   line(g, ink, 6, x, -top, x, lamp);
-  // The neon shifts above the pendant when the viewport is tall enough.
-  g.save();
-  const signX = portrait ? 0 : Math.min(half * 0.44, 205);
-  const size = portrait ? 1.08 : Math.min(1, (half - signX - 19) / 165);
-  g.translate(signX, portrait ? -Math.min(565, top - 110) : -313); g.rotate(-0.065); g.scale(size, size);
-  g.fillStyle = '#17192e'; g.strokeStyle = '#070c1d'; g.lineWidth = 8;
-  g.beginPath(); g.roundRect(-159, -68, 318, 135, 54); g.fill(); g.stroke();
-  g.shadowColor = aqua; g.shadowBlur = 13; g.strokeStyle = aqua; g.lineWidth = 3;
-  g.beginPath(); g.roundRect(-149, -58, 298, 115, 45); g.stroke();
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = 'italic 900 73px "Arial Black", sans-serif';
-  g.shadowColor = pink; g.shadowBlur = 18; g.lineWidth = 6; g.strokeStyle = pink;
-  g.strokeText('SPARE', 0, -10, 248); g.fillStyle = '#ffe8d2'; g.fillText('SPARE', 0, -10, 248);
-  g.shadowColor = aqua; g.shadowBlur = 9; g.fillStyle = aqua; g.font = 'bold 20px monospace';
-  g.fillText('L O U N G E', 0, 34);
-  for (const side of [-1, 1]) line(g, aqua, 2, side * 85, 33, side * 114, 33);
-  g.restore();
 
   // Brass pendant, its pool of light, and the lacquered counter.
   g.fillStyle = gradient(g, lamp, 0, ['#ffe88989', '#ffa04813']);
@@ -164,30 +167,42 @@ function expression(g, t, sip, wind, hit) {
 }
 
 const release = 1.93, crash = 2.36, slam = 2.76;
+const zoomStart = slam + 1, zoomEnd = zoomStart + 2.2;
 export const lastCall = {
-  d: 3.55,
+  d: zoomEnd + 0.6,
   cues: [[0.76, 'plunk'], [1.03, 'plunk'], [release - 0.08, 'whoosh'], [crash, 'glass'], [slam, 'thud'], [slam + 0.19, 'knock'], [slam + 0.27, 'ding']],
   draw(g, st, W, H, t, pinPath, star) {
     const scale = Math.min(W / 540, H / 610), half = W / scale / 2, portrait = H > W * 1.65;
     const base = portrait ? Math.max(H * 0.64, 610 * scale) : H * 0.71, px = -Math.min(half * 0.31, 158);
     const since = t - slam, hit = since >= 0;
     const jolt = hit ? Math.exp(-since * 14) * Math.sin(since * 86) : 0;
-    // Redraw the background on resize, including rotation during the cutaway.
+    // The neon hangs above the lamp on phones and to its right on wider screens.
+    const signX = portrait ? 0 : Math.min(half * 0.44, 205);
+    const signY = portrait ? -Math.min(565, base / scale - 110) : -313;
+    const size = portrait ? 1.08 : Math.min(1, (half - signX - 19) / 165);
+    const closeUp = Math.min(W * 0.88 / 318, H * 0.65 / 135) / size;
     if (!st.room || st.w !== W || st.h !== H) {
-      const room = st.room = document.createElement('canvas');
       st.w = W; st.h = H;
-      room.width = g.canvas.width; room.height = g.canvas.height;
+      const dpr = g.canvas.width / W;
+      st.sign = neon(closeUp * size * dpr);
+      // Include the extra wall above the opening shot that the final framing reveals.
+      st.top = Math.max(base / scale, -signY + H / (2 * closeUp));
+      const room = st.room = document.createElement('canvas');
+      room.width = g.canvas.width; room.height = Math.ceil((st.top * scale + H - base) * dpr);
       const bg = room.getContext('2d');
-      bg.scale(room.width / W, room.height / H); bg.translate(W / 2, base); bg.scale(scale, scale);
-      lounge(bg, half, base / scale, (H - base) / scale, px, portrait);
+      bg.scale(dpr, dpr); bg.translate(W / 2, st.top * scale); bg.scale(scale, scale);
+      lounge(bg, half, st.top, (H - base) / scale, px, portrait);
     }
     g.save(); g.lineCap = g.lineJoin = 'round';
-    g.globalAlpha = beat(t, 0, 0.14) * (1 - beat(t, 3.35, lastCall.d));
-    g.translate(W / 2, base);
+    g.globalAlpha = beat(t, 0, 0.14) * (1 - beat(t, lastCall.d - 0.25, lastCall.d));
+    const push = beat(t, zoomStart, zoomEnd);
     const zoom = 1 + 0.045 * (beat(t, 0.15, 1.6) - beat(t, 1.72, release)) + 0.08 * Math.abs(jolt);
-    g.scale(zoom, zoom); g.translate(0, jolt * 7 * scale);
-    g.drawImage(st.room, -W / 2, -base, W, H);
-    g.scale(scale, scale);
+    const camera = mix(scale * zoom, closeUp, push);
+    g.translate(W / 2 - push * signX * closeUp, mix(base + jolt * 7 * scale, H / 2 - signY * closeUp, push));
+    g.scale(camera, camera);
+    g.drawImage(st.room, -half, -st.top, 2 * half, st.top + (H - base) / scale);
+    g.save(); g.imageSmoothingQuality = 'high'; g.translate(signX, signY); g.rotate(-0.065); g.scale(size, size);
+    g.drawImage(st.sign, -190, -100, 380, 200); g.restore();
 
     // Slump, take two gulps, wind up, pitch, then plant the forehead on the bar.
     const sip = beat(t, 0.26, 0.71) - beat(t, 1.1, 1.44);
