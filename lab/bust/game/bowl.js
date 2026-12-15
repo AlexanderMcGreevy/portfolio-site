@@ -302,31 +302,55 @@ const dust = new Particles(app, 1200, false), confetti = new Particles(app, 700,
 const el = app.renderer.domElement;
 const MIN_SPEED = 2.5, MAX_SPEED = 9, SPEED_RANGE = MAX_SPEED - MIN_SPEED;
 const aim = $('aim');
-let swipe = null;
-el.addEventListener('pointerdown', e => {
+let swipe = null, handledControl = null;
+// Track the whole page, including swipes that start on Sound or Back.
+document.addEventListener('pointerdown', e => {
+  handledControl = null;
   // A swipe can start as the ball lands, provided it's ready by release.
   const landing = G.phase === 'return' && G.rt.t >= 0.8 && !reel.fullscreen;
   if ((G.phase !== 'ready' && !landing) || G.charging || swipe || e.button !== 0) return;
-  swipe = { id: e.pointerId, pts: [[e.clientX, e.clientY, e.timeStamp]] };
-  el.setPointerCapture(e.pointerId);
+  swipe = { id: e.pointerId, control: e.target.closest('#game-sound, #back'), pts: [[e.clientX, e.clientY, e.timeStamp]] };
+  e.target.setPointerCapture(e.pointerId);
 });
-el.addEventListener('pointermove', e => {
+document.addEventListener('pointermove', e => {
   if (swipe) {
     if (swipe.id === e.pointerId) swipe.pts.push([e.clientX, e.clientY, e.timeStamp]);
-  } else if (G.phase === 'ready') G.x = Math.max(-0.4, Math.min(0.4, (e.clientX / innerWidth - 0.5) * 1.1));
+  } else if (e.target === el && G.phase === 'ready') G.x = Math.max(-0.4, Math.min(0.4, (e.clientX / innerWidth - 0.5) * 1.1));
 });
 function cancelSwipe(e) { if (e.pointerId === swipe?.id) swipe = null; }
-el.addEventListener('pointercancel', cancelSwipe);
-el.addEventListener('lostpointercapture', cancelSwipe);
-el.addEventListener('pointerup', e => {
+document.addEventListener('pointercancel', cancelSwipe);
+document.addEventListener('lostpointercapture', cancelSwipe);
+document.addEventListener('pointerup', e => {
   if (swipe?.id !== e.pointerId) return;
-  const points = swipe.pts;
+  const { pts: points, control } = swipe;
   swipe = null;
-  if (G.phase !== 'ready') return;
   points.push([e.clientX, e.clientY, e.timeStamp]);
+  if (control) {
+    const [x0, y0] = points[0];
+    const dragged = points.some(([x, y]) => Math.hypot(x - x0, y - y0) > 9);
+    if (dragged) {
+      handledControl = control;
+      control.blur();
+    } else if (e.pointerType === 'touch') {
+      // A fast flick can suppress the browser's next tap. Handle it on release.
+      handledControl = control;
+      control.click();
+      return;
+    }
+  }
+  if (G.phase !== 'ready') return;
   const roll = readSwipe(points);
   if (roll) throwBall(roll.speed, roll.angle, roll.spin);
 });
+
+// Suppress the follow-up pointer click, preserving keyboard and scripted clicks.
+document.addEventListener('click', e => {
+  if (e.detail && handledControl?.contains(e.target)) {
+    e.preventDefault();
+    e.stopPropagation();
+    handledControl = null;
+  }
+}, true);
 
 function readSwipe(points) {
   // Start at the bottom of the backswing. Ignore a pause before moving or lifting.
