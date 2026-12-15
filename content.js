@@ -48,7 +48,7 @@ window.CONTENT = {
     { id: 'neu', logo: 'img/logos/neu.png', place: 'Northeastern University', role: 'B.S. Computer Science, software concentration (Khoury) · GPA 3.5', dates: 'Aug 2025 – May 2028', where: 'Boston, MA',
       line: 'Transferred in. Director of Growth for the Northeastern Claude Club (150+ members). NUHOC Lodge Committee trainee.' },
     { id: 'wsg', logo: 'img/logos/wsg.png', place: 'Waterside Group', role: 'Software Engineering Co-op', dates: 'Jul – Dec 2026', where: 'Boston, MA',
-      line: 'Hospitality and real-estate group with a dozen brands. Shipped three public sites, a reusable CMS package that now runs two of them, and features in the internal company portal.', trail: 'coop' }
+      line: 'Hospitality and real-estate group with a dozen brands. Built Flying Bridge Marina\'s site and CMS, turned that CMS into a kit the company\'s new sites start from, launched South Peak on it, and built AI and analytics tools for sales. 873 pull requests across 13 repositories.', trail: 'coop' }
   ],
 
   /* ③ GEAR: each gear item is a skill group. level: 3 = every day, 2 = comfortable, 1 = have used. */
@@ -60,13 +60,13 @@ window.CONTENT = {
     { id: 'stove', gear: 'Stove', group: 'Backend & cloud', items: [
       ['Node.js', 2], ['Supabase', 3], ['PostgreSQL', 3], ['REST APIs', 3], ['Vercel', 3], ['AWS (EC2, RDS)', 1], ['Google Cloud Run', 1] ], used: ['platform', 'fbm', 'hilabels'] },
     { id: 'radio', gear: 'Radio', group: 'AI', items: [
-      ['Claude API', 3], ['Gemini API', 2], ['RAG (pgvector)', 2], ['Voyage embeddings', 2], ['Vercel AI SDK', 2] ], used: ['platform', 'fbm', 'clast'] },
+      ['Claude API', 3], ['Claude Batch API', 2], ['Gemini API', 2], ['RAG (pgvector)', 2], ['Voyage embeddings', 2], ['Vercel AI SDK', 2] ], used: ['callbrief', 'fbm', 'platform', 'clast'] },
     { id: 'compass', gear: 'Compass', group: 'CMS & editors', items: [
-      ['Payload CMS', 2], ['Custom Supabase CMS', 3], ['Lexical', 2], ['TipTap / ProseMirror', 2] ], used: ['harborlights', 'southpeak'] },
+      ['Payload CMS', 2], ['Custom Supabase CMS', 3], ['Lexical', 2], ['TipTap / ProseMirror', 2] ], used: ['cmskit', 'fbm', 'southpeak', 'harborlights'] },
     { id: 'multitool', gear: 'Multitool', group: 'Languages', items: [
       ['Python', 2], ['Java', 2], ['SQL', 3], ['Bash', 2], ['OCaml', 1], ['RISC-V', 1] ], used: ['hilabels', 'looksmith'] },
     { id: 'firstaid', gear: 'Repair kit', group: 'Testing & tooling', items: [
-      ['Vitest', 2], ['GitHub Actions', 2], ['Git', 3], ['pnpm / Turborepo', 2], ['Claude Code', 3] ], used: ['fbm'] }
+      ['Vitest', 2], ['GitHub Actions', 2], ['Git', 3], ['pnpm / Turborepo', 2], ['Claude Code', 3] ], used: ['cmskit', 'fbm', 'callbrief'] }
   ],
   /* sewn onto the pack */
   softSkills: ['Teaching', 'Explaining tech to non-engineers', 'Shipping fast', 'Owning a codebase end to end'],
@@ -97,29 +97,44 @@ window.CONTENT = {
         { src: 'img/projects/ecoprompt-trimmed.jpg', kind: 'browser', alt: 'Trimmed prompt with the tokens and CO2 saved' },
         { src: 'img/projects/ecoprompt-page.jpg', kind: 'browser', alt: 'The EcoPrompt panel sitting on the ChatGPT page, ready before you type' } ] },
 
-    { id: 'fbm', type: 'work', date: '2026-11', branch: 'coop', at: 'wsg', when: 'Jul – Dec 2026', title: 'Flying Bridge Marina', award: 'Waterside co-op', dist: '1.6 mi',
+    { id: 'fbm', type: 'work', date: '2026-12', branch: 'coop', at: 'wsg', when: 'Jul – Dec 2026', title: 'Flying Bridge Marina', award: 'Waterside co-op', dist: '1.6 mi',
       one: 'A boat dealer\'s new website and the CMS behind it, built almost entirely by me.',
-      what: 'Block-based CMS with about 50 section types and live draft preview; a boat inventory finder with side-by-side compare; "Tucker", a Claude assistant grounded in live inventory; scheduled publishing, a photo library and saved-search alerts; and the trade-in valuation pop-up, built on a teammate\'s AI pricing engine.',
-      stack: ['Next.js 16', 'TypeScript', 'Supabase', 'Lexical', 'Claude API', 'HubSpot', 'Vitest'], role: 'Main developer',
+      what: 'A CMS built from scratch: drafts, version history, a live preview that streams unsaved edits as you type, scheduled publishing, and page trash and rename with automatic redirects. Plus a boat inventory finder with compare and saved-search email alerts; "Tucker", a Claude assistant that uses tool calls to search inventory, events and locations; the old WordPress blog moved over without breaking a single address; and the trade-in valuation pop-up, built on a teammate\'s AI pricing engine.',
+      stack: ['Next.js 16', 'TypeScript', 'Supabase', 'Lexical', 'Claude API (tool use)', 'HubSpot', 'Vitest'], role: 'Main developer · 366 pull requests',
       links: [['Live site', 'https://flyingbridgemarina.com']], public: true,
       shots: [
         { src: 'img/projects/fbm.jpg', kind: 'browser', alt: 'Flying Bridge Marina homepage with the Ask Tucker button' },
         { src: 'img/projects/fbm-inventory.jpg', kind: 'browser', alt: 'Boat inventory with filters across 129 boats' },
         { src: 'img/projects/fbm-tucker.jpg', kind: 'browser', alt: 'Tucker, the site\'s Claude-powered assistant' } ] },
-    { id: 'southpeak', type: 'work', date: '2026-11', branch: 'coop', at: 'wsg', when: 'Jul – Dec 2026', title: 'South Peak Resort', award: 'Waterside co-op', dist: '1.9 mi',
-      one: 'Moved a ski resort\'s site off WordPress, then rebuilt it again on the company\'s own CMS kit.',
-      what: 'Rebuilt the site to match the live one, wrote about 20 repeatable migration scripts, built the homes and homesites listings with an interactive map, connected the "Gus" RAG chatbot, and moved pages from dynamic rendering to ISR. Now rebuilding it a second time on cms-kit and Supabase, which I lead with a teammate: I own the layout, content plumbing, CMS and infrastructure.',
-      stack: ['Next.js 16', 'Payload CMS 3', 'cms-kit', 'Supabase', 'Neon Postgres', 'pgvector', 'Turborepo'], role: 'Lead on the migration and the cms-kit rebuild',
+    { id: 'southpeak', type: 'work', date: '2026-12', branch: 'coop', at: 'wsg', when: 'Jul – Dec 2026', title: 'South Peak Resort', award: 'Waterside co-op', dist: '1.9 mi',
+      one: 'Moved a ski resort\'s site off WordPress and launched it on my CMS kit in 11 days.',
+      what: 'A first rebuild on Payload CMS, then a second on cms-kit that went live on Dec 4, eleven days after its repo started: every old WordPress address redirected (176 of them, each checked live), consent-first tracking, interactive property and trail maps, a page-flip Articles reader, an Instagram feed, events from the company calendar, and the resort\'s RAG chatbot set up with a calendar tool. I led it with a teammate and owned the kit, data, CMS and infrastructure.',
+      stack: ['Next.js 16', 'cms-kit', 'Supabase', 'TypeScript', 'Consent Mode v2', 'Payload CMS 3 (first build)'], role: 'Co-lead',
       links: [['Live site', 'https://www.southpeakresort.com']], public: true },
-    { id: 'harborlights', type: 'work', date: '2026-11', branch: 'coop', at: 'wsg', when: 'Jul – Dec 2026', title: 'Harbor Lights → cms-kit', award: 'Waterside co-op', dist: '2.3 mi',
-      one: 'Built one venue\'s CMS, then turned it into a package every company site can install.',
-      what: 'A Supabase CMS for an event venue, then extracted into a reusable package with its own admin, read API, safety-railed database scripts, a command-line tool for scaffolding and migrating sites, three versioned releases, and a second example site to prove it works beyond the first. It now runs Harbor Lights and South Peak.',
-      stack: ['Next.js 16', 'React 19', 'Supabase', 'Tailwind v4', 'MapLibre'], role: 'Main developer',
-      links: [['Live site', 'https://harborlightsri.com']], public: true },
+    { id: 'cmskit', type: 'work', date: '2026-12', branch: 'coop', at: 'wsg', when: 'Nov – Dec 2026', title: 'cms-kit', award: 'Waterside co-op · internal', dist: '2.1 mi',
+      one: 'Turned the Flying Bridge CMS into a kit that gives any new company site its own custom CMS.',
+      what: 'After building the marina\'s CMS, I made it the company baseline: a versioned TypeScript package with a command-line tool that scaffolds a site, runs its migrations and wires its routes. A site adds its own content types and gets drafts, publishing and history for free, and forms deliver to HubSpot, file uploads included. Shipped 20 releases in three weeks, put Harbor Lights and South Peak on it, and guided the other co-ops building more sites with it.',
+      stack: ['TypeScript', 'Next.js 16', 'React 19', 'Supabase', 'Lexical', 'Vitest', 'GitHub Packages'], role: 'Creator and main developer',
+      links: [], public: false },
+    { id: 'harborlights', type: 'work', date: '2026-11', branch: 'coop', at: 'wsg', when: 'Nov – Dec 2026', title: 'Harbor Lights', award: 'Waterside co-op · new build not live yet', dist: '2.3 mi',
+      one: 'An event venue\'s site rebuilt with its own CMS, then the first site moved onto cms-kit.',
+      what: 'A Next.js rebuild of the venue\'s site with a Supabase CMS ported from the marina\'s: section types, live preview, scheduled publishing, staff sign-in with their company accounts, and events synced from the company portal with a per-field three-way merge, so neither side\'s edits get overwritten.',
+      stack: ['Next.js 16', 'React 19', 'Supabase', 'Tailwind v4', 'Lexical', 'MapLibre'], role: 'Main developer',
+      links: [], public: true },
     { id: 'platform', type: 'work', date: '2026-11', branch: 'coop', at: 'wsg', when: 'Jul – Dec 2026', title: 'Document Archive & Editor', award: 'Waterside co-op · internal', dist: '2.6 mi',
       one: 'The company\'s document library and a Word-grade editor, searchable by AI.',
       what: 'A versioned archive for 1,000+ files with access rules per business enforced in the database, a collaborative editor with tracked changes and review rounds, Word and PDF import that keeps the formatting, and RAG indexing so the company assistant can answer from every document. Also built the flipbook studio that turns PDFs into page-flip books for the brand sites, and "Sign in with Waterside", which lets staff log in to each site\'s CMS with their portal account.',
       stack: ['Next.js', 'Supabase (RLS)', 'TipTap', 'Claude', 'Voyage + pgvector'], role: 'One of four core contributors',
+      links: [], public: false },
+    { id: 'outreach', type: 'work', date: '2026-12', branch: 'coop', at: 'wsg', when: 'Dec 2026', title: 'Outreach analytics', award: 'Waterside co-op · internal', dist: '2.8 mi',
+      one: 'Showed sales which AI-written emails actually work, without storing anyone\'s IP address.',
+      what: 'Open and click tracking for the AI-written first emails sales sends, on each brand\'s own domain, with bot scoring and honest open states (some mail apps just can\'t be read). Website visits are recorded only after the reader accepts cookies. A "What\'s working" view compares audiences, home values, areas and send times on replies, opens and clicks, with CSV export. Live for three brands.',
+      stack: ['Next.js', 'TypeScript', 'Supabase', 'MaxMind', 'Consent Mode v2'], role: 'Built it',
+      links: [], public: false },
+    { id: 'callbrief', type: 'work', date: '2026-12', branch: 'coop', at: 'wsg', when: 'Dec 2026', title: 'Call Brief: AI research', award: 'Waterside co-op · internal', dist: '2.9 mi',
+      one: 'Cut the cost of AI research on each sales lead by 85%.',
+      what: 'In the sales team\'s calling app: a capped Claude Batch API job that writes short bios of well-known homeowners, with the rules for trusting a source checked in code. Swapping the model\'s built-in web search for Google results read by Claude took it from about 5.4¢ to 0.8¢ an owner. Also a daily job that matches 5,400+ leads to FAA, SEC and IRS public records, and the flow for approving leads reps find on calls.',
+      stack: ['Claude Batch API', 'Serper', 'Next.js', 'Supabase', 'GitHub Actions'], role: 'Owned three features',
       links: [], public: false },
     { id: 'clearinghouse', type: 'work', date: '2025-08', branch: 'coop', at: 'tch', when: 'Jun – Aug 2025', title: 'CHIPS Simulation', award: 'The Clearing House internship · internal', dist: '1.2 mi',
       one: 'Rebuilt the frontend of a payments data simulation platform in React.',
