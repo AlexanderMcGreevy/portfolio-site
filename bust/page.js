@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { bronzePedestal } from './pedestal.js';
 import { blend } from './blend.js';
 import { fractureBlock } from './fracture.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -33,7 +34,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 
 // ---------- variants ----------
 const VARIANTS = {
-  carrara:   { title: 'Carrara', block: 'carrara', head: 'carrara', plinth: 'carrara', bg: ['#3d3832', '#0e0c0a'], exp: 0.8, env: 0.22, dust: '#efe9df', dustN: 1.2, sound: 'stone', base: 1 },
+  carrara:   { title: 'Carrara', block: 'carrara', head: 'carrara', plinth: 'bronze', bg: ['#3d3832', '#0e0c0a'], exp: 0.8, env: 0.22, dust: '#efe9df', dustN: 1.2, sound: 'stone', base: 1 },
   nero:      { title: 'Nero Marquina', block: 'nero', head: 'nero', plinth: 'onyx', bg: ['#2a2420', '#060504'], exp: 1.1, env: 0.55, dust: '#5d564f', sparks: '#ffc46a', sparkN: 1, sound: 'stone', base: 1 },
   granite:   { title: 'Granite', block: 'granite', head: 'granite', plinth: 'granite', bg: ['#c9d1c8', '#6f7a72'], exp: 0.95, flat: true, dust: '#b9b7b0', sparks: '#ffb35c', sparkN: 0.6, sound: 'stone', base: 1 },
   sandstone: { title: 'Sandstone', block: 'sandstone', head: 'sandstone', plinth: 'sandstone', bg: ['#efe2c9', '#a98e6a'], exp: 0.95, dust: '#d9b88f', dustN: 2.2, chipN: 0.35, grains: true, sound: 'sand', base: 1 },
@@ -214,22 +215,6 @@ function blockMat(opts = {}) {
 
 // ---------- helpers ----------
 function canvasTex(c) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
-function plaqueTex(brass) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-  const g = c.getContext('2d');
-  if (brass) {
-    const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#e9c46a'); gr.addColorStop(0.5, '#b8873a'); gr.addColorStop(1, '#8a6228');
-    g.fillStyle = gr; g.fillRect(0, 0, 512, 128); g.strokeStyle = '#5b3d14'; g.lineWidth = 6; g.strokeRect(8, 8, 496, 112);
-    g.fillStyle = '#3b260c';
-  } else g.fillStyle = 'rgba(40,36,32,0.75)';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '600 46px Georgia, "Times New Roman", serif'; g.fillText('A · McGreevy', 256, 56);
-  g.font = 'italic 24px Georgia, serif'; g.fillText('MMXXVI', 256, 98);
-  return canvasTex(c);
-}
-
-// value noise for the carving field (JS side)
-// integer hash on the lattice (much cheaper than a sin hash; this runs millions of times while the block is built)
 // ---------- bust clipping (same planes as Scan FX) ----------
 const SHOULDER = { a: 1.25, xr: 0.13, xl: -0.13 };
 function plane(nx, ny, nz, c) { const p = new THREE.Plane(new THREE.Vector3(nx, ny, nz), c); const l = p.normal.length(); p.normal.divideScalar(l); p.constant /= l; return p; }
@@ -394,7 +379,10 @@ function sfx(kind, power = 1, at = null, delay = 0, register = 1) {
 
 // ---------- globals filled in setup ----------
 let FLOOR = CUT - 0.257;
-const PLINTH = { w: 0.44, d: 0.34, top: CUT + 0.004 };
+const PLINTH = {
+  w: 0.44, d: 0.34, top: CUT + 0.004,
+  step: { w: .398, d: .334, h: .083 },
+};
 const BOX = { cx: 0, cz: 0, hx: 0.2, hz: 0.15, y0: CUT, y1: 1.85 };
 const BASE_H = 0.07;
 let quarry, block, uncut, foot, chips, dust, sparks, bust, shoulders, headG, headMesh, controls;
@@ -514,7 +502,7 @@ async function setup() {
   scene.fog = new THREE.Fog(0x0e0c0a, 1.9, 4.6);
 
   Y_ARC = FLOOR - 4.6;
-  scene.add(makePlinth());
+  scene.add(bronzePedestal(PLINTH, FLOOR));
 
   // the bust (whole until it breaks), plus the two halves it breaks into
   const DETAIL = +(Q.get('detail') ?? 0.7);
@@ -568,32 +556,6 @@ function bakedGeo(root) {
   geo.applyMatrix4(mesh.matrixWorld);
   if (!geo.attributes.normal) geo.computeVertexNormals();
   return { geo, map: mesh.material.map };
-}
-
-function makePlinth() {
-  const g = new THREE.Group();
-  const wire = VAR.plinth === 'wire';
-  const mat = wire ? null : stoneMat(VAR.plinth, { space: 'object', scale: 1.7 });
-  const sx = PLINTH.w / 0.44, sz = PLINTH.d / 0.34;
-  const parts = [
-    [new THREE.BoxGeometry(0.44 * sx, 0.045, 0.34 * sz), CUT - 0.0225 + 0.004],
-    [new THREE.BoxGeometry(0.40 * sx, 0.012, 0.30 * sz), CUT - 0.051],
-    [new THREE.CylinderGeometry(0.085 * sx, 0.11 * sx, 0.13, 64), CUT - 0.057 - 0.065],
-    [new THREE.BoxGeometry(0.30 * sx, 0.07, 0.26 * sz), CUT - 0.187 - 0.035],
-  ];
-  for (const [geo, y] of parts) {
-    const m = wire ? new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), new THREE.LineBasicMaterial({ color: 0x8fdcff, transparent: true, opacity: 0.7 }))
-      : new THREE.Mesh(geo, mat);
-    m.position.set(BOX.cx * 0, y, 0); m.castShadow = m.receiveShadow = true; g.add(m);
-  }
-  if (!wire) {
-    const brass = ['nero', 'gold', 'magic', 'ice'].includes(VN);
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.05), brass
-      ? new THREE.MeshStandardMaterial({ map: plaqueTex(true), metalness: 0.85, roughness: 0.35 })
-      : new THREE.MeshStandardMaterial({ map: plaqueTex(false), transparent: true, roughness: 0.9 }));
-    p.position.set(0, CUT - 0.222, 0.13 * sz + 0.0005); g.add(p);
-  }
-  return g;
 }
 
 // ---------- camera ----------

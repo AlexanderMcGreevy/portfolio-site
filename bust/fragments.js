@@ -77,8 +77,8 @@ function contacts(pieces,surface,bounds,plinth,bottom,floor) {
     if(Math.abs(x)<hw && Math.abs(z)<hd && plinth.top<=ceiling) {
       result.y=plinth.top;result.kind='ledge';return result;
     }
-    if(Math.abs(x)<hw*.682 && Math.abs(z)<hd*.765 && floor+.07<=ceiling) {
-      result.y=floor+.07;result.kind='step';return result;
+    if(Math.abs(x)<plinth.step.w/2 && Math.abs(z)<plinth.step.d/2 && floor+plinth.step.h<=ceiling) {
+      result.y=floor+plinth.step.h;result.kind='step';return result;
     }
     const height=pile[pileAt(x,z)]||0;
     result.kind=height>.003?'rubble':'floor';
@@ -103,53 +103,65 @@ function contacts(pieces,surface,bounds,plinth,bottom,floor) {
   return {below,deposit,reset:()=>pile.fill(0)};
 }
 
-// Draw moving pieces in one batch, and append settled stone to a second
-// batch. Upload only the vertices and triangles that have changed.
+// Write whole triangles into one stream. The list of moving bodies changes
+// whenever a piece splits or settles. No triangle can reference a vertex
+// in another piece, even when a different body takes its place next frame.
 function batch(parent,material,initial) {
   const mesh=new THREE.Mesh(new THREE.BufferGeometry(),material);
   mesh.frustumCulled=false;
   mesh.castShadow=mesh.receiveShadow=true;
   parent.add(mesh);
-  let used=0, indices=0, sent=0, sentIndices=0, xyz, index;
+  let used=0, sent=0, stream;
+  const stride=6; // world-space position and flat normal
   function reserve(count) {
     const before=mesh.geometry, geometry=new THREE.BufferGeometry();
-    const positions=new Float32Array(count*3), tri=new Uint32Array(count*6);
-    if(xyz) {positions.set(xyz.array);tri.set(index.array);}
-    xyz=new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage);
-    index=new THREE.BufferAttribute(tri,1).setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('position',xyz);
-    geometry.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(count*3),3,true));
-    geometry.setIndex(index);
+    const data=new Float32Array(count*stride);
+    if(used) data.set(stream.array.subarray(0,used*stride));
+    stream=new THREE.InterleavedBuffer(data,stride).setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute('position',new THREE.InterleavedBufferAttribute(stream,3,0));
+    geometry.setAttribute('normal',new THREE.InterleavedBufferAttribute(stream,3,3));
     geometry.setDrawRange(0,0);
     mesh.geometry=geometry;
     before.dispose();
-    sent=sentIndices=0;
+    sent=0;
   }
   reserve(initial);
-  function clear() {used=indices=sent=sentIndices=0;mesh.geometry.setDrawRange(0,0);}
-  const matrix=new THREE.Matrix4();
-  function append(part) {
-    if(used+part.vertices.length>xyz.count) reserve(2*xyz.count);
-    const start=used;
-    const m=matrix.makeRotationFromQuaternion(part.q).elements, at=part.at;
-    const pos=xyz.array, tri=index.array;
-    let k=used*3;
-    for(const {x,y,z} of part.vertices) {
-      pos[k++]=m[0]*x + m[4]*y + m[8]*z + at.x;
-      pos[k++]=m[1]*x + m[5]*y + m[9]*z + at.y;
-      pos[k++]=m[2]*x + m[6]*y + m[10]*z + at.z;
+  function clear() {
+    used=sent=0;
+    mesh.geometry.setDrawRange(0,0);
+  }
+  const matrix=new THREE.Matrix4(), normal=new V(), center=new V(), rotation=new Q();
+  const world=[];
+  function append(part,alpha=1) {
+    const end=used+part.triangles.length;
+    if(end>stream.count) reserve(Math.max(end,2*stream.count));
+    // Interpolate the rigid pose, never the individual vertices. A newly
+    // cleaved piece starts at its own cut face, not at its parent's centre.
+    center.lerpVectors(part.previousAt,part.at,alpha);
+    rotation.slerpQuaternions(part.previousQ,part.q,alpha);
+    matrix.makeRotationFromQuaternion(rotation).setPosition(center);
+    for(let i=0;i<part.vertices.length;i++) {
+      (world[i]??=new V()).copy(part.vertices[i]).applyMatrix4(matrix);
     }
-    used+=part.vertices.length;
-    for(const i of part.triangles) tri[indices++]=start+i;
+    const data=stream.array, tri=part.triangles;
+    let k=used*stride;
+    for(let i=0;i<tri.length;i+=3) {
+      THREE.Triangle.getNormal(world[tri[i]],world[tri[i+1]],world[tri[i+2]],normal);
+      for(let j=i;j<i+3;j++) {
+        const v=world[tri[j]];
+        data[k++]=v.x; data[k++]=v.y; data[k++]=v.z;
+        data[k++]=normal.x; data[k++]=normal.y; data[k++]=normal.z;
+      }
+    }
+    used=end;
   }
   function flush() {
     if(used===sent) return;
-    if(!sent) {xyz.clearUpdateRanges();index.clearUpdateRanges();}
-    xyz.addUpdateRange(3*sent,3*(used-sent));
-    index.addUpdateRange(sentIndices,indices-sentIndices);
-    xyz.needsUpdate=index.needsUpdate=true;
-    mesh.geometry.setDrawRange(0,indices);
-    sent=used; sentIndices=indices;
+    if(!sent) stream.clearUpdateRanges();
+    stream.addUpdateRange(stride*sent,stride*(used-sent));
+    stream.needsUpdate=true;
+    mesh.geometry.setDrawRange(0,used);
+    sent=used;
   }
   return {clear,append,flush};
 }
@@ -186,7 +198,8 @@ function body(faces,volume) {
   const local=vertices.map(v=>delta(v,at));
   const extent=Math.sqrt(Math.max(...local.map(v=>v.lengthSq())));
   return {at,vertices:local,triangles,polygons,volume,size:Math.cbrt(volume),mass:density*volume,
-    extent,q:new Q(),v:new V(),omega:new V(),low:new V(),rest:0,age:0,depth:0,contact:null};
+    previousAt:at.clone(),previousQ:new Q(),q:new Q(),extent,
+    v:new V(),omega:new V(),low:new V(),rest:0,age:0,depth:0,contact:null};
 }
 
 function polygonsAt(p) {
@@ -211,7 +224,7 @@ function support(p) {
 export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,trim,onLand,onCrumble}) {
   const supports=contacts(pieces,surface,bounds,plinth,bottom,floor);
   const surfaceMat=roughStone(floor);
-  const live=batch(mesh,surfaceMat,8192), bed=batch(mesh,surfaceMat,32768);
+  const live=batch(mesh,surfaceMat,49152), bed=batch(mesh,surfaceMat,196608);
   const moving=new Set(), lodged=new Set();
   let lastHit, drift, shove;
   let cfg, seed, pathSeed, elapsed, residual, finishing, lastLand, lastDust, loudest, stats;
@@ -267,6 +280,37 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
     return parts;
   }
 
+  // An oblique cut near a corner can produce a needle. Bisect unusually
+  // long pieces across their longest span before giving them a rigid pose.
+  // Both halves keep the actual cut faces and volume of the original.
+  function shorten(parts) {
+    for(let i=0;i<parts.length;i++) {
+      const {faces,volume}=parts[i];
+      // Compare length to volume so broad, heavy wedges stay intact.
+      const size=Math.cbrt(volume);
+      const limit=Math.max(.033,Math.min(4*size,.064+size*1.04));
+      let a=faces[0].points[0], b=a;
+      // Two sweeps find opposite tips without testing every vertex pair.
+      for(let sweep=0;sweep<2;sweep++) {
+        a=b;
+        let far=0;
+        for(const face of faces) for(const v of face.points) {
+          const d=a.distanceToSquared(v);
+          if(d>far) {far=d; b=v;}
+        }
+      }
+      if(a.distanceToSquared(b)<=limit*limit) continue;
+      const n=delta(b,a).normalize(), middle=(a.dot(n)+b.dot(n))*.5;
+      const left=trim(faces,n,middle,-1), right=trim(faces,n.negate(),-middle,-1);
+      if(left.length<4 || right.length<4) continue;
+      const lv=measure(left), rv=measure(right);
+      if(Math.min(lv,rv)<1e-7 || Math.abs(lv+rv-volume)>volume*1e-5) continue;
+      parts[i]={faces:left,volume:lv};
+      parts.push({faces:right,volume:rv});
+      i--; // Also check the first half. The second will be visited in turn.
+    }
+  }
+
   // Give sibling chips a shared shear direction, with independent deviations.
   // Sample once per body so a glancing slide won't jitter between time steps.
   const draw=()=> (pathSeed=pathSeed*48271%2147483647)/2147483647;
@@ -298,6 +342,7 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
     p.v.y=.26+random()*.36;
     p.omega.copy(randomAxis()).multiplyScalar(4+random()*4);
     p.contact=null;p.rest=0;p.age=0;
+    p.previousAt.copy(p.at);p.previousQ.copy(p.q);
     moving.add(p);
   }
 
@@ -342,6 +387,7 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
         }
       }
     }
+    shorten(parts);
     for(const part of parts) {
       const p=body(part.faces,part.volume);
       travel(p,shear,carry);
@@ -378,6 +424,7 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
     if(count<2 || p.depth>2 || p.size<.019 || work<.025) return false;
     const parts=split(polygonsAt(p),p.volume,count,null,true);
     if(parts.length<2) return false;
+    shorten(parts);
     stats.broken[kind]=(stats.broken[kind]||0)+1;
     const dir=outward(p.at);
     for(const part of parts) {
@@ -422,6 +469,8 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
   }
 
   function advance(p,dt) {
+    p.previousAt.copy(p.at);
+    p.previousQ.copy(p.q);
     p.age+=dt;
     const before=p.at.y+p.low.y;
     const v=p.v;
@@ -545,6 +594,7 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
     if(!moving.size && !lodged.size) return;
     for(const p of lodged) if(p.owner?.broken) {
       lodged.delete(p);p.rest=0;p.contact=null;
+      p.previousAt.copy(p.at);p.previousQ.copy(p.q);
       p.v.copy(outward(p.at)).multiplyScalar(.13); moving.add(p);
     }
     if(!moving.size) return;
@@ -567,7 +617,8 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
     }
     if(!moving.size) {loudest=null;stepBodies.length=0;}
     live.clear();
-    for(const p of moving) live.append(p);
+    const alpha=residual/interval;
+    for(const p of moving) live.append(p,alpha);
     for(const p of lodged) live.append(p);
     live.flush();bed.flush();
   }
