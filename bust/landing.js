@@ -1,7 +1,8 @@
 // The moment the marble block settles on the plinth after the page opens.
-// Mockups to compare: ?land=classic|dust|chips|ring|motes (adding ?land also shows a small picker that replays the drop).
+// The default is ring-chips (the ring plus the chips). Compare: ?land=ring-chips|classic|dust|chips|ring|motes (adding ?land also shows a small picker that replays the drop).
 // Each one stays under ~150 points (plus one ring mesh for "ring"), so it costs nothing extra on phones.
 export const LANDINGS = {
+  'ring-chips': 'the shockwave ring with chips skittering off the plinth (the default)',
   classic: 'the original skirt of dust',
   dust: 'a soft marble puff that spills off the plinth',
   chips: 'small chips skittering off the plinth',
@@ -10,7 +11,7 @@ export const LANDINGS = {
 };
 export function landingKind(query) {
   const k = query.get('land');
-  return k in LANDINGS ? k : 'classic';
+  return Object.hasOwn(LANDINGS, k) ? k : 'ring-chips'; /* the default everyone sees */
 }
 
 // world: { THREE, scene, dust, chips, sparks, rnd, box, plinth, floor, top, color }
@@ -108,7 +109,8 @@ export function createLanding(world) {
   }
 
   function fire(kind, pw, top) {
-    if (kind === 'dust') puff(pw, top);
+    if (kind === 'ring-chips') { shockwave(pw); skitter(pw, top); }
+    else if (kind === 'dust') puff(pw, top);
     else if (kind === 'chips') skitter(pw, top);
     else if (kind === 'ring') shockwave(pw);
     else if (kind === 'motes') motes(pw, top);
