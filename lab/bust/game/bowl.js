@@ -180,8 +180,8 @@ function makeBall() {
   const P = HEAD.g.attributes.position.array, d = []; for (const i of HEAD.used) d.push(Math.hypot(P[i * 3] - HEAD.com.x, P[i * 3 + 1] - HEAD.com.y, P[i * 3 + 2] - HEAD.com.z)); d.sort((a, b) => a - b);
   const k = BALL_R / 0.92 / d[Math.floor(d.length * 0.55)];
   const g = HEAD.g.clone(); g.translate(-HEAD.com.x, -HEAD.com.y, -HEAD.com.z); g.scale(k, k, k);
-  const m = new THREE.Mesh(g, resin); m.castShadow = m.receiveShadow = true;
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(HEAD.neckMax * k * 1.02, HEAD.neckMax * k * 1.02, 0.004, 28), resin); cap.position.y = -HEAD.com.y * k + 0.003; m.add(cap);
+  const m = new THREE.Mesh(g, ballMarble); m.castShadow = m.receiveShadow = true;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(HEAD.neckMax * k * 1.02, HEAD.neckMax * k * 1.02, 0.004, 28), ballMarble); cap.position.y = -HEAD.com.y * k + 0.003; m.add(cap);
   // three finger holes, drilled into the back of the head
   m.updateMatrixWorld(true); const ray = new THREE.Raycaster(), hole = new THREE.MeshBasicMaterial({ color: 0x050308 }), lip = new THREE.MeshStandardMaterial({ color: 0x2a2030, roughness: 0.4 });
   for (const [x, y, r] of [[-0.2, 0.28, 0.0135], [0.2, 0.28, 0.0135], [0, -0.22, 0.016]]) {
@@ -193,20 +193,8 @@ function makeBall() {
   }
   return { mesh: m, k };
 }
-// the ball's resin: a deep swirled urethane, worked out from the head's own shape (no texture, no UVs needed), under a hard clearcoat
-const resin = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06 });
-resin.onBeforeCompile = sh => {
-  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <color_fragment>', `#include <color_fragment>
-    vec3 q = vObj * 26.0;
-    float w = sin(q.x + 2.2 * sin(q.y * 1.3 + sin(q.z * 0.7))) + sin(q.z * 1.1 + 2.0 * sin(q.x * 0.9 + q.y * 0.4));
-    float t = 0.5 + 0.25 * w;
-    vec3 c = mix(vec3(0.03, 0.015, 0.14), vec3(0.5, 0.04, 0.42), smoothstep(0.25, 0.75, t));
-    c = mix(c, vec3(0.08, 0.55, 0.75), smoothstep(0.78, 0.95, t) * 0.85);
-    c += vec3(0.9, 0.8, 1.0) * smoothstep(0.985, 1.0, 0.5 + 0.5 * sin(q.y * 3.0 + w * 4.0)) * 0.25; // a little pearl
-    diffuseColor.rgb = c;`);
-};
-resin.customProgramCacheKey = () => 'bowl-resin';
+// the ball stays marble, like the statue it came off
+const ballMarble = stoneMat('carrara');
 const inWorld = b => phys.world.bodies.includes(b);
 function resetPins(all) {
   for (const p of pins) {

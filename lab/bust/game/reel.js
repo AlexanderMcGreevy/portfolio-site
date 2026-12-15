@@ -405,6 +405,46 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
         g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(ix - R * 0.2, iy - R * 0.22, R * 0.08, 0, TAU); g.fill();
         if (blink) { g.fillStyle = '#d9b8a0'; g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill(); g.strokeStyle = C.ink; g.lineWidth = 3; g.stroke(); g.beginPath(); g.moveTo(x - R, y); g.quadraticCurveTo(x, y + R * 0.3, x + R, y); g.stroke(); }
       } },
+    // meh: the persistence of bowling. a pin melts over a branch, like a clock in a painting
+    melt: { d: 3.6, cues: [[0.3, 'slidedown']],
+      draw(st, u, t) {
+        const P = PH() * 1.5, a = seg(u, 0, 0.1) * (1 - seg(u, 0.9, 1)), bx = W * 0.46, by = H * 0.5, k = eIO(seg(u, 0.1, 0.75));
+        g.save(); g.globalAlpha = a;
+        // a desert, more or less
+        const gr = g.createLinearGradient(0, H * 0.55, 0, H); gr.addColorStop(0, 'rgba(232,180,110,.0)'); gr.addColorStop(0.3, 'rgba(232,180,110,.55)'); gr.addColorStop(1, 'rgba(190,120,70,.7)'); g.fillStyle = gr; g.fillRect(0, H * 0.55, W, H * 0.45);
+        g.strokeStyle = '#4a2f1c'; g.lineCap = 'round'; g.lineWidth = 9; g.beginPath(); g.moveTo(-10, by + 40); g.quadraticCurveTo(bx * 0.6, by + 10, bx + P * 0.3, by); g.stroke();
+        g.lineWidth = 5; g.beginPath(); g.moveTo(bx * 0.55, by + 18); g.lineTo(bx * 0.45, by - 40); g.stroke();
+        // the pin lies along the branch; past the end of it, it sags like soft cheese (drawn lying down off-screen, then
+        // copied back a sliver at a time, each sliver dropped by how far past the branch it is)
+        const pw = Math.ceil(P * 1.05), ph = Math.ceil(P * 0.5);
+        if (!st.c || st.c.width !== pw) { st.c = document.createElement('canvas'); st.c.width = pw; st.c.height = ph; const q = st.c.getContext('2d'); pin(q, 4, ph / 2, P * 0.98, { rot: Math.PI / 2, face: 'closed', mouth: 'o' }); }
+        const x0 = bx - P * 0.5, tip = bx + P * 0.3, top = by - ph * 0.82;
+        for (let c = 0; c < pw; c += 2) { const x = x0 + c, over = Math.max(0, x - tip), dy = k * over * over / (P * 0.32), st2 = 1 + k * over / P * 0.9;
+          g.drawImage(st.c, c, 0, 2, ph, x - over * k * 0.18, top + dy, 2.6, ph * st2); }
+        for (let i = 0; i < 3; i++) { const dk = seg(u, 0.5 + i * 0.12, 0.8 + i * 0.12); if (dk <= 0 || dk >= 1) continue; const over = P * (0.6 - i * 0.1), dx = tip + over * (1 - k * 0.18), dy = top + k * over * over / (P * 0.32) + ph * 1.2 + eIn(dk) * H * 0.4; g.fillStyle = C.paper; g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath(); g.ellipse(dx, dy, 6, 9 + dk * 6, 0, 0, TAU); g.fill(); g.stroke(); }
+        g.restore();
+        caption(g, 'the persistence of bowling', W / 2, H * 0.2, Math.min(24, W * 0.045), seg(u, 0.2, 0.3) * (1 - seg(u, 0.9, 1)));
+      } },
+    // idle: a cubist portrait of the head, assembled from the wrong angles, then framed
+    cubist: { d: 3.8, cues: [[0.1, 'whoosh'], [1.6, 'ding']],
+      init(st) { st.bits = Array.from({ length: 9 }, (_, i) => ({ c: RAINBOW[i % 6], a: Math.random() * TAU, r: 0.6 + Math.random() * 0.6, rot: (Math.random() - 0.5) * 1.2, n: 3 + (i % 3) })); st.off = [[-0.06, 0.05, -0.12], [0.04, -0.08, 0.08], [0.02, 0.1, -0.05]]; },
+      draw(st, u, t) {
+        const S = Math.min(W, H) * 0.42, cx = W / 2, cy = H * 0.45, a = seg(u, 0, 0.08) * (1 - seg(u, 0.9, 1)), k = eOut(seg(u, 0.05, 0.4));
+        g.save(); g.globalAlpha = a;
+        for (const b of st.bits) { const d = S * (1 - k) * 2.5; g.save(); g.translate(cx + Math.cos(b.a) * (S * 0.45 * b.r + d), cy + Math.sin(b.a) * (S * 0.4 * b.r + d)); g.rotate(b.rot + t * 0.2); g.fillStyle = b.c; g.strokeStyle = C.ink; g.lineWidth = 3; g.beginPath();
+          for (let i = 0; i < b.n; i++) { const q = i * TAU / b.n; g.lineTo(Math.cos(q) * S * 0.16, Math.sin(q) * S * 0.16); } g.closePath(); g.fill(); g.stroke(); g.restore(); }
+        // three vertical slices of the head, each a little off
+        for (let i = 0; i < 3; i++) { const o = st.off[i], from = [[-W, 0], [0, -H], [W, 0]][i], x = cx + (from[0] * (1 - k)) + o[0] * S, y = cy + (from[1] * (1 - k)) + o[1] * S;
+          g.save(); g.translate(x, y); g.rotate(o[2] * k);
+          if (head) { const sw = head.width / 3; g.drawImage(head, i * sw, 0, sw, head.height, -S / 2 + i * S / 3, -S / 2, S / 3, S); }
+          else { g.fillStyle = '#e8e2d6'; g.fillRect(-S / 2 + i * S / 3, -S / 2, S / 3, S); }
+          g.restore(); }
+        // the frame drops over it
+        const fk = back(seg(u, 0.4, 0.55)), fy = lerp(-H, cy, fk), fw = S * 1.35, fh = S * 1.3;
+        if (fk > 0) { g.strokeStyle = C.gold; g.lineWidth = S * 0.07; g.strokeRect(cx - fw / 2, fy - fh / 2, fw, fh); g.strokeStyle = '#8a6a2a'; g.lineWidth = 2; g.strokeRect(cx - fw / 2 - S * 0.035, fy - fh / 2 - S * 0.035, fw + S * 0.07, fh + S * 0.07); g.strokeRect(cx - fw / 2 + S * 0.035, fy - fh / 2 + S * 0.035, fw - S * 0.07, fh - S * 0.07); }
+        g.restore();
+        caption(g, 'Portrait of the Bowler as a Young Head (oil on lane)', W / 2, Math.min(H * 0.88, cy + S * 0.85), Math.min(18, W * 0.034), seg(u, 0.5, 0.6) * (1 - seg(u, 0.9, 1)));
+      } },
     // game over: curtain call
     bow: { d: 4.2, cues: [[0.1, 'tada'], [1.2, 'applause'], [2.4, 'applause']],
       init(st, arg) { st.score = arg?.score ?? ''; },
@@ -423,7 +463,7 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
         if (u > 0.2 && u < 0.9) { bigText(g, 'THE END', W / 2, H * 0.26, Math.min(W * 0.12, 110), seg(u, 0.2, 0.8) * 1.3, t * 0.3, { font: 'Georgia, serif', weight: 700, cols: [C.gold, '#fff1c1'], track: 0.12 }); if (st.score !== '') caption(g, `final score: ${st.score}`, W / 2, H * 0.4, Math.min(24, W * 0.045), seg(u, 0.4, 0.5), { italic: false }); }
       } },
   };
-  const POOLS = { strike: ['mow', 'ascend', 'orbit', 'conga'], spare: ['tire', 'parachute', 'broom'], gutter: ['boat', 'snail', 'laugh'], split: ['banana', 'splits'], meh: ['news', 'tumble'], idle: ['ufo', 'unicycle', 'eye'], turkey: ['turkey'], over: ['bow'] };
+  const POOLS = { strike: ['mow', 'ascend', 'orbit', 'conga'], spare: ['tire', 'parachute', 'broom'], gutter: ['boat', 'snail', 'laugh'], split: ['banana', 'splits'], meh: ['news', 'tumble', 'melt'], idle: ['ufo', 'unicycle', 'eye', 'cubist'], turkey: ['turkey'], over: ['bow'] };
 
   // the colour swipe on the way in: three fat diagonal bands
   function wipe(e) {
