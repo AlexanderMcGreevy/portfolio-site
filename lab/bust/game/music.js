@@ -29,7 +29,7 @@ export function createMusic(mixer, songs = {}, stings = {}) {
   function tone(t, f, dur, type, vol, o = {}) {
     const osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = type; osc.frequency.setValueAtTime(f, t);
     if (o.slide) osc.frequency.exponentialRampToValueAtTime(f * o.slide, t + dur);
-    if (o.vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 6; lg.gain.value = f * 0.012; l.connect(lg).connect(osc.frequency); l.start(t); l.stop(t + dur + 0.05); }
+    if (o.vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = o.vibHz || 6; lg.gain.value = f * (o.vibD || 0.012); l.connect(lg).connect(osc.frequency); l.start(t); l.stop(t + dur + 0.05); }
     if (o.detune) osc.detune.value = o.detune;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + (o.a ?? 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     let node = osc; if (o.lp) { const f2 = ctx.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = o.lp; f2.Q.value = o.q ?? 0.7; node = osc.connect(f2); }
@@ -100,6 +100,28 @@ export function createMusic(mixer, songs = {}, stings = {}) {
     else if (kind === 'strike') { duck(t, 2); noise(t, 1.6, 'bandpass', 1100, 0.45, 0.5, 0, stingOut); noise(t + 0.15, 1.4, 'bandpass', 2400, 0.25, 0.5, 0, stingOut); [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => tone(t + i * 0.07, hz(60 + n), i === 6 ? 0.9 : 0.2, 'square', 0.09, { lp: 5000, vib: i === 6, dest: stingOut })); }
     else if (kind === 'spare') { tone(t, hz(84), 0.5, 'sine', 0.18, { dest: stingOut }); tone(t + 0.14, hz(88), 0.7, 'sine', 0.16, { dest: stingOut }); noise(t, 0.6, 'bandpass', 1500, 0.15, 0.6, 0, stingOut); }
     else if (kind === 'gutter') { duck(t, 1.8); [[58, 0, 0.32], [57, 0.34, 0.32], [56, 0.68, 0.32], [55, 1.02, 0.95]].forEach(([m, d, l], i) => tone(t + d, hz(m), l, 'sawtooth', 0.17, { lp: 1300, vib: i === 3, slide: i === 3 ? 0.97 : 1, a: 0.03, dest: stingOut })); }
+    // ---- cartoon noises for the bowling interludes (reel.js) ----
+    else if (kind === 'slide') tone(t, 420, 0.55, 'sine', 0.2, { slide: 3.4, vib: true, vibHz: 7, vibD: 0.02, a: 0.03, dest: stingOut });
+    else if (kind === 'slidedown') tone(t, 1500, 0.8, 'sine', 0.18, { slide: 0.28, vib: true, vibHz: 7, vibD: 0.02, a: 0.03, dest: stingOut });
+    else if (kind === 'boing') { tone(t, 150, 0.5, 'triangle', 0.34, { vib: true, vibHz: 16, vibD: 0.22, slide: 1.6, dest: stingOut }); tone(t, 300, 0.3, 'sine', 0.1, { vib: true, vibHz: 16, vibD: 0.2, dest: stingOut }); }
+    else if (kind === 'gobble') for (let k = 0; k < 2; k++) for (let i = 0; i < 7; i++) tone(t + k * 0.42 + i * 0.042, 260 + (i % 2) * 150 + k * 30, 0.05, 'square', 0.12, { lp: 1600, q: 4, dest: stingOut });
+    else if (kind === 'harp') [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31].forEach((n, i) => { tone(t + i * 0.035, hz(67 + n), 1.1, 'triangle', 0.07, { dest: stingOut }); tone(t + i * 0.035, hz(79 + n), 0.5, 'sine', 0.025, { dest: stingOut }); });
+    else if (kind === 'honk') for (const d of [0, 0.2]) { tone(t + d, 410, 0.16, 'square', 0.11, { lp: 1900, q: 3, slide: 0.96, dest: stingOut }); tone(t + d, 417, 0.16, 'sawtooth', 0.06, { lp: 1500, dest: stingOut }); }
+    else if (kind === 'tada') { duck(t, 1.2); [[60, 0], [60, 0.11], [67, 0.22]].forEach(([m, d], i) => { for (const n of [0, 4, 7]) tone(t + d, hz(m + n), i === 2 ? 1.1 : 0.09, 'sawtooth', 0.05, { lp: 3400, detune: n ? 6 : -6, vib: i === 2, dest: stingOut }); }); }
+    else if (kind === 'ufo') { tone(t, 620, 1.6, 'sine', 0.13, { vib: true, vibHz: 9, vibD: 0.14, slide: 1.5, a: 0.1, dest: stingOut }); tone(t + 0.8, 900, 0.9, 'sine', 0.08, { vib: true, vibHz: 11, vibD: 0.12, slide: 0.5, dest: stingOut }); }
+    else if (kind === 'wind') { noise(t, 2.2, 'bandpass', 500, 0.3, 3, 1400, stingOut); noise(t + 0.6, 1.6, 'bandpass', 900, 0.18, 4, 400, stingOut); }
+    else if (kind === 'crickets') for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) tone(t + i * 0.34 + j * 0.045, 4400, 0.03, 'sine', 0.05, { dest: stingOut });
+    else if (kind === 'pop') tone(t, 900, 0.09, 'sine', 0.22, { slide: 0.25, dest: stingOut });
+    else if (kind === 'splat') { noise(t, 0.3, 'lowpass', 700, 0.6, 1, 200, stingOut); tone(t, 140, 0.25, 'sine', 0.3, { slide: 0.4, dest: stingOut }); }
+    else if (kind === 'laugh') [0, 1, 2, 3, 4].forEach(i => { tone(t + i * 0.13, 330 - i * 18, 0.09, 'sawtooth', 0.1, { lp: 1100, q: 5, a: 0.01, dest: stingOut }); noise(t + i * 0.13, 0.05, 'bandpass', 1800, 0.12, 2, 0, stingOut); });
+    else if (kind === 'ding') { tone(t, 1760, 1, 'sine', 0.16, { dest: stingOut }); tone(t, 3520, 0.4, 'sine', 0.04, { dest: stingOut }); }
+    else if (kind === 'splash') { noise(t, 0.5, 'bandpass', 1200, 0.5, 0.7, 300, stingOut); noise(t + 0.05, 0.7, 'highpass', 4000, 0.18, 0.7, 0, stingOut); }
+    else if (kind === 'conga') { // a kazoo line over bongos, then HEY (an original little figure, not anyone's song)
+      duck(t, 2.4); const b = 0.15;
+      [[0, 67], [1, 67], [2, 67], [3, 69], [4, 71], [6, 69], [7, 67], [8, 64], [9, 64], [10, 64], [11, 65], [12, 67]].forEach(([s, m]) => tone(t + s * b, hz(m), b * 0.9, 'sawtooth', 0.07, { lp: 1800, q: 3, vib: true, vibHz: 7, vibD: 0.01, dest: stingOut }));
+      for (let s = 0; s < 14; s++) if (s % 4 !== 2) tone(t + s * b, s % 2 ? 330 : 220, 0.12, 'sine', 0.18, { slide: 0.75, dest: stingOut });
+      noise(t + 13 * b, 0.25, 'bandpass', 1100, 0.5, 1.2, 0, stingOut); tone(t + 13 * b, 520, 0.25, 'sawtooth', 0.1, { lp: 2000, slide: 1.3, dest: stingOut }); }
+    else if (kind === 'applause') for (let i = 0; i < 70; i++) noise(t + Math.random() * 2.2 * Math.sqrt(Math.random()), 0.04, 'bandpass', 1000 + Math.random() * 1600, 0.12 * (1 - i / 90), 1.3, 0, stingOut);
     else if (kind === 'gameover') { duck(t, 2); [[72, 0], [67, 0.25], [64, 0.5], [60, 0.75]].forEach(([m, d]) => tone(t + d, hz(m), 0.5, 'triangle', 0.12, { dest: stingOut })); }
   }
   return { mode(m) { want = m; }, sting, get playing() { return cur; } };
