@@ -17,6 +17,7 @@ export const CUT = 1.30, NECK = 1.50;
 export const PLINTH = { w: 0.58, d: 0.44, h: 0.261 }; // same plinth as the chisel page; h = top surface
 const Q = new URLSearchParams(location.search);
 const mixer = createSound(Q);
+export { mixer };
 let rs = 4242; export const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
 
 // ---------- materials ----------

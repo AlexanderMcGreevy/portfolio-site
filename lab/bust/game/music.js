@@ -1,0 +1,91 @@
+// Procedural music for the bust games: no audio files, just oscillators and noise scheduled on the shared mixer's
+// music bus (so the sound button mutes it). A 16th-note step sequencer with three looping sections, plus stingers.
+//   const music = createMusic(mixer); music.mode('idle' | 'reach' | 'fever' | 'off'); music.sting('fever' | 'crown' | ...)
+// Nothing plays until the mixer has an unlocked AudioContext (the first click or key).
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+// the pachinko parlour: a bouncy loop, a tense REACH build, and a faster FEVER in a brighter key with a hook
+const SONG = {
+  idle:  { bpm: 124, key: 60, vol: 0.5, chords: [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]], drums: 'groove', arp: 'up', bass: 'skip', lead: null },
+  reach: { bpm: 146, key: 67, vol: 0.62, chords: [[0, 4, 7], [0, 4, 7], [1, 5, 8], [2, 6, 9]], drums: 'roll', arp: 'climb', bass: 'pedal', lead: null },
+  fever: { bpm: 156, key: 62, vol: 0.7, chords: [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]], drums: 'four', arp: 'up', bass: 'pump',
+    // the hook: 64 sixteenths, semitones above the key (null = rest)
+    lead: [12, null, 14, null, 16, null, 19, 16, 14, null, 12, null, 7, null, 12, null, 9, null, 9, 12, 14, null, 16, null, 14, 12, 9, null, 7, null, null, null,
+           12, null, 14, null, 16, null, 19, 21, 19, null, 16, null, 14, null, 12, null, 14, null, 16, 14, 12, null, 11, null, 12, null, null, null, 24, null, null, null] },
+};
+
+export function createMusic(mixer) {
+  let want = 'idle', cur = null, step = 0, next = 0, out = null, ctx = null;
+  function setup() {
+    if (out || !mixer.ctx || !mixer.musicBus) return !!out;
+    ctx = mixer.ctx; out = ctx.createGain(); out.gain.value = 0; out.connect(mixer.musicBus);
+    return true;
+  }
+  // ---- voices ----
+  function tone(t, f, dur, type, vol, o = {}) {
+    const osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = type; osc.frequency.setValueAtTime(f, t);
+    if (o.slide) osc.frequency.exponentialRampToValueAtTime(f * o.slide, t + dur);
+    if (o.vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 6; lg.gain.value = f * 0.012; l.connect(lg).connect(osc.frequency); l.start(t); l.stop(t + dur + 0.05); }
+    if (o.detune) osc.detune.value = o.detune;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + (o.a ?? 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let node = osc; if (o.lp) { const f2 = ctx.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = o.lp; f2.Q.value = o.q ?? 0.7; node = osc.connect(f2); }
+    node.connect(g).connect(out); osc.start(t); osc.stop(t + dur + 0.05);
+  }
+  function noise(t, dur, type, f, vol, q = 0.8, sweep = 0) {
+    const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = mixer.noise;
+    fl.type = type; fl.frequency.setValueAtTime(f, t); if (sweep) fl.frequency.exponentialRampToValueAtTime(sweep, t + dur); fl.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(fl).connect(g).connect(out); src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05);
+  }
+  const kick = (t, v) => { tone(t, 150, 0.24, 'sine', 0.9 * v, { slide: 0.3 }); noise(t, 0.02, 'lowpass', 900, 0.25 * v); };
+  const snare = (t, v) => { noise(t, 0.13, 'bandpass', 1900, 0.5 * v, 0.9); tone(t, 200, 0.08, 'triangle', 0.25 * v, { slide: 0.7 }); };
+  const hat = (t, v, open) => noise(t, open ? 0.16 : 0.035, 'highpass', 7400, 0.22 * v);
+  const clap = (t, v) => { for (let i = 0; i < 3; i++) noise(t + i * 0.011, 0.09, 'bandpass', 1250, 0.32 * v, 1.4); };
+  // ---- one 16th note of the current section ----
+  function play(S, st, t, sp) {
+    const s = st % 16, bar = Math.floor(st / 16) % 4, ch = S.chords[bar], K = S.key, v = S.vol;
+    // drums
+    if (S.drums === 'groove') { if (s === 0 || s === 8 || (s === 10 && bar % 2)) kick(t, v); if (s === 4 || s === 12) snare(t, v * 0.8); if (s % 2) hat(t, v * 0.6); if (s === 14) hat(t, v * 0.5, true); }
+    else if (S.drums === 'four') { if (s % 4 === 0) kick(t, v); if (s === 4 || s === 12) clap(t, v); hat(t, v * (s % 2 ? 0.75 : 0.35), s % 4 === 2); }
+    else if (S.drums === 'roll') { if (s === 0 || s === 8) kick(t, v); const k = (bar * 16 + s) / 64; snare(t, v * (0.15 + k * 0.8)); if (bar === 3) snare(t + sp / 2, v * (0.2 + k * 0.8)); }
+    // bass
+    const root = K - 24 + ch[0];
+    if (S.bass === 'skip' && [0, 3, 6, 8, 11, 14].includes(s)) tone(t, hz(root + (s === 14 ? 12 : 0)), sp * 1.6, 'triangle', 0.5 * v, { lp: 900 });
+    if (S.bass === 'pump' && s % 2 === 0) tone(t, hz(root + (s % 4 ? 12 : 0)), sp * 1.4, 'sawtooth', 0.22 * v, { lp: 700 });
+    if (S.bass === 'pedal' && s % 2 === 0) tone(t, hz(K - 24), sp * 1.5, 'sawtooth', 0.2 * v, { lp: 500 + bar * 250 });
+    // arpeggio
+    if (S.arp === 'up') { const pat = [0, 1, 2, 1, 0, 1, 2, 3], i = pat[s % 8], n = K + ch[i % 3] + (i === 3 ? 12 : 0) + 12; tone(t, hz(n), sp * 0.9, 'square', 0.045 * v, { lp: 3200 }); }
+    if (S.arp === 'climb') tone(t, hz(K + 12 + (bar * 16 + s) / 2), sp * 0.8, 'square', (0.03 + bar * 0.012) * v, { lp: 2600 });
+    // chord stabs in the fever, a riser in the reach
+    if (S.drums === 'four' && (s === 0 || s === 6 || s === 10)) for (const c of ch) tone(t, hz(K + c), sp * 1.6, 'sawtooth', 0.05 * v, { lp: 2400, detune: (c % 2 ? 7 : -7) });
+    if (S.drums === 'roll' && s === 0 && bar === 0) noise(t, sp * 64, 'bandpass', 300, 0.16 * v, 2, 5000);
+    // lead
+    if (S.lead) { const n = S.lead[st % S.lead.length]; if (n != null) { let len = 1; while (len < 4 && S.lead[(st + len) % S.lead.length] == null) len++; tone(t, hz(K + 12 + n), sp * len * 0.95, 'square', 0.07 * v, { vib: true, lp: 4200 }); tone(t, hz(K + n), sp * len * 0.95, 'triangle', 0.05 * v); } }
+    // a twinkle now and then over the idle loop
+    if (S.arp === 'up' && S.drums === 'groove' && s === 15 && bar === 3) tone(t, hz(K + 31), 0.6, 'sine', 0.05 * v);
+  }
+  // ---- the scheduler: a little ahead of the audio clock ----
+  setInterval(() => {
+    if (!setup() || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    if (want !== cur) { cur = want; step = 0; next = Math.max(next, now + 0.03); out.gain.setTargetAtTime(cur === 'off' ? 0 : 1, now, 0.15); }
+    if (cur === 'off') return;
+    const S = SONG[cur], sp = 60 / S.bpm / 4;
+    if (next < now - 0.25) next = now + 0.03; // after a stall, don't try to catch up
+    while (next < now + 0.12) { play(S, step, next, sp); next += sp; step++; }
+  }, 25);
+  // ---- stingers, over the top (the loop ducks under them) ----
+  function duck(t, len) { out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0.25, t, 0.04); out.gain.setTargetAtTime(1, t + len, 0.3); }
+  function sting(kind) {
+    if (!setup() || ctx.state !== 'running') return;
+    const t = ctx.currentTime + 0.02;
+    if (kind === 'fever') { duck(t, 1.3); [0, 4, 7, 12, 16, 19, 24, 28].forEach((n, i) => tone(t + i * 0.05, hz(62 + n), 0.5, 'square', 0.09, { lp: 5000 })); for (const n of [0, 4, 7, 12]) tone(t + 0.4, hz(62 + n), 1.2, 'sawtooth', 0.07, { lp: 3000, detune: n % 2 ? 9 : -9 }); noise(t + 0.4, 1.4, 'highpass', 5000, 0.25); kick(t + 0.4, 1); }
+    else if (kind === 'crown') { duck(t, 1.6); [[67, 0], [72, 0.12], [76, 0.24], [79, 0.36], [84, 0.5]].forEach(([m, d], i) => tone(t + d, hz(m), i === 4 ? 1.1 : 0.16, 'square', 0.1, { vib: i === 4, lp: 5000 })); for (const m of [60, 64, 67, 72]) tone(t + 0.5, hz(m), 1.1, 'sawtooth', 0.05, { lp: 2600 }); noise(t + 0.5, 1.2, 'highpass', 6000, 0.2); }
+    else if (kind === 'prize') { tone(t, hz(79), 0.12, 'square', 0.08, { lp: 5000 }); tone(t + 0.09, hz(84), 0.3, 'square', 0.08, { lp: 5000 }); }
+    else if (kind === 'reach') { duck(t, 0.9); tone(t, 600, 0.45, 'sawtooth', 0.06, { slide: 2, lp: 3000 }); tone(t + 0.45, 1200, 0.45, 'sawtooth', 0.06, { slide: 0.5, lp: 3000 }); }
+    else if (kind === 'miss') { tone(t, 330, 0.55, 'sawtooth', 0.07, { slide: 0.5, lp: 1400 }); }
+    else if (kind === 'feverEnd') { [24, 19, 16, 12, 7, 4, 0].forEach((n, i) => tone(t + i * 0.07, hz(62 + n), 0.3, 'square', 0.06, { lp: 3000 })); }
+    else if (kind === 'gameover') { duck(t, 2); [[72, 0], [67, 0.25], [64, 0.5], [60, 0.75]].forEach(([m, d]) => tone(t + d, hz(m), 0.5, 'triangle', 0.12)); }
+  }
+  return { mode(m) { want = m; }, sting, get playing() { return cur; } };
+}

@@ -2,7 +2,9 @@
 // Launch the head up the left rail (hold to set power); it rides the top arc and drops into the field: pins, windmills,
 // bumpers, tulip catchers, and a start pocket under the screen that spins the reels. Three of a kind = FEVER.
 // 2D physics in the board plane (x across, y up); the board is drawn at z = 0.
-import { THREE, createApp, loadBust, loadMiniBust, makeHead, Particles, sfx, toast, card, $, talker, OW } from './kit.js';
+import { THREE, createApp, loadBust, loadMiniBust, makeHead, Particles, sfx, toast, card, $, talker, OW, mixer } from './kit.js';
+import { createMusic } from './music.js';
+const music = createMusic(mixer); // the parlour loop; REACH and FEVER get their own sections
 
 const app = createApp({ exposure: 1.0, env: 0.6, fov: 34, bg: ['#1a0f2e', '#050308'], bloom: [0.75, 0.45, 0.82] });
 const { scene, camera } = app;
@@ -383,17 +385,17 @@ function spin() {
     r.target = target; r.v = 14 + i * 2; r.stopAt = now + 1.0 + i * 0.55 + (i === 2 && REELS[0].target === REELS[1].target ? 1.2 : 0); r.done = false;
   });
   // reach! (two match, the third keeps spinning longer)
-  setTimeout(() => { if (REELS[0].target === REELS[1].target) { R2.msg = 'R E A C H !'; chat.say(['come on come on', 'REACH!!', 'one more!!'], 1200, true); } }, 1150);
+  setTimeout(() => { if (REELS[0].target === REELS[1].target) { R2.msg = 'R E A C H !'; music.mode('reach'); music.sting('reach'); chat.say(['come on come on', 'REACH!!', 'one more!!'], 1200, true); } }, 1150);
 }
 function reelsDone() {
   R2.spinning = false;
   const [a, b, c] = REELS.map(r => r.target);
   if (a === b && b === c) { fever(SYMS[a]); }
-  else { R2.msg = ['so close', 'try again', 'almost!', 'nope'][Math.floor(Math.random() * 4)]; }
+  else { R2.msg = ['so close', 'try again', 'almost!', 'nope'][Math.floor(Math.random() * 4)]; if (R2.fever <= 0) music.mode('idle'); if (a === b) music.sting('miss'); }
   if (R2.pending > 0) { R2.pending--; setTimeout(spin, 600); }
 }
 function fever(sym) {
-  R2.fever = 12; R2.msg = 'FEVER'; add(sym === '7' ? 3000 : 1000); sfx('win'); setTimeout(() => sfx('cash'), 400);
+  R2.fever = 12; R2.msg = 'FEVER'; music.sting('fever'); music.mode('fever'); add(sym === '7' ? 3000 : 1000); sfx('win'); setTimeout(() => sfx('cash'), 400);
   toast(sym === '7' ? 'TRIPLE SEVEN — FEVER!!' : 'FEVER!!', 1800);
   chat.say(['FEVER!!!', 'I\'M RICH', 'the lights!! THE LIGHTS!!', 'I\'M ROYALTY'], 1800, true);
   for (let k = 0; k < 3; k++) setTimeout(() => confettiCannon(), k * 350);
@@ -404,8 +406,8 @@ function land() {
   const i = SLOTX.findIndex((x, k) => k < SLOTX.length - 1 && B.x >= x && B.x < SLOTX[k + 1]);
   const p = PRIZES[Math.max(0, i)];
   B.phase = 'landed'; add(p.v); slotGlow[Math.max(0, i)].material.opacity = 0.9;
-  if (p.v >= 1000) { toast('A CROWN!!', 1600); sfx('win'); confettiCannon(); chat.say(['A CROWN!!!', 'king of the basement', 'heavy is the head'], 1600, true); }
-  else if (p.v > 0) { toast(p.t, 1000); sfx('ping'); chat.say(p.t === 'a nose' ? 'a spare nose. useful' : 'a hat. I have exactly the head for it', 1300, true); }
+  if (p.v >= 1000) { toast('A CROWN!!', 1600); sfx('win'); music.sting('crown'); confettiCannon(); chat.say(['A CROWN!!!', 'king of the basement', 'heavy is the head'], 1600, true); }
+  else if (p.v > 0) { toast(p.t, 1000); sfx('ping'); music.sting('prize'); chat.say(p.t === 'a nose' ? 'a spare nose. useful' : 'a hat. I have exactly the head for it', 1300, true); }
   else { sfx('fail'); chat.say(['out.', 'down the drain', 'the machine ate me'], 1000, true); }
   setTimeout(() => {
     slotGlow[Math.max(0, i)].material.opacity = 0.12;
@@ -419,7 +421,7 @@ function launch() {
   sfx('spring', .38 + B.power*.52, -.57); if (B.power > 0.95) chat.say(['FULL POWER', 'WHEEE'], 800);
 }
 function finish() {
-  B.phase = 'done';
+  B.phase = 'done'; music.sting('gameover'); music.mode('off'); setTimeout(() => music.mode('idle'), 3500);
   const nb = S.score > S.best; if (nb) { S.best = S.score; try { localStorage.setItem('bust-plinko-best', S.best); } catch { } $('best').textContent = S.best; }
   card(`<h2>${S.score.toLocaleString()}</h2><p>${nb ? 'new high score!' : `best ${S.best.toLocaleString()}`}</p><p>${S.score > 6000 ? 'The machine is legally required to crown you.' : S.score > 2500 ? 'Big winner. The lights agree.' : 'The house always wins. The house is a pachinko machine.'}</p>`,
     [['play again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]);
@@ -457,7 +459,7 @@ app.onFrame((dt, t) => {
   BUMPERS.forEach((b, i) => { b.flash = Math.max(0, b.flash - dt * 4); bumpMeshes[i].m.material.emissive.setRGB(b.flash * 0.6, b.flash * 1.6, b.flash * 2); bumpMeshes[i].ring.material.color.setScalar(1 + b.flash * 3); });
   TULIPS.forEach((tu, i) => { tu.open = Math.max(0, tu.open - dt * 1.5); const w = tulipWings[i]; w.l.rotation.z = 0.5 + tu.open * 0.9; w.r.rotation.z = -0.5 - tu.open * 0.9; w.mat.color.setRGB(1 + tu.open * 2, 0.48, 0.75 + tu.open); });
   REELS.forEach(r => { if (r.done) return; if (app.t < r.stopAt) r.pos += r.v * dt; else { const goal = Math.ceil(r.pos / SYMS.length) * SYMS.length + r.target; r.pos += Math.min(goal - r.pos, Math.max(0.5, (goal - r.pos) * 8) * dt); if (goal - r.pos < 0.01) { r.pos = goal; r.done = true; sfx('flipper', .54, (REELS.indexOf(r)-1)*.38, .82); if (REELS.every(x => x.done)) reelsDone(); } } });
-  if (R2.fever > 0) { R2.fever -= dt; if (R2.fever <= 0) { R2.msg = 'insert head'; chat.say('the fever has broken', 1200, true); } if (Math.random() < dt * 2) confettiCannon(); }
+  if (R2.fever > 0) { R2.fever -= dt; if (R2.fever <= 0) { R2.msg = 'insert head'; chat.say('the fever has broken', 1200, true); music.sting('feverEnd'); music.mode('idle'); } if (Math.random() < dt * 2) confettiCannon(); }
   LIGHT.flash = Math.max(0, LIGHT.flash - dt * 3);
   drawScreen(t); lights(t);
   // camera: the whole cabinet, a slight lean, a gentle sway
@@ -480,5 +482,5 @@ loadBust().then(b => {
   $('msg')?.remove();
   drawScreen(0);
   app.start();
-  window.GAME = { app, B, S, R2, launch, startPocket, fever, PINS, spin, MILLS };
+  window.GAME = { app, B, S, R2, launch, startPocket, fever, PINS, spin, MILLS, music, mixer };
 }).catch(e => { $('msg').textContent = 'error: ' + e.message; console.error(e); });

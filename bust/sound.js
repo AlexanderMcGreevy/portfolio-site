@@ -32,6 +32,8 @@ export function createVoices(ctx) {
   const dry = gain(.9);
   dry.connect(limiter);
   dry.connect(room);
+  // music (game/music.js) has its own bus into the same limiter, so the sound button mutes it too; a little room on it
+  const music = gain(.5); music.connect(limiter); const musicRoom = gain(.12); music.connect(musicRoom).connect(room);
 
   const between = (a,b) => a + (b-a)*Math.random();
   // Coalesce simultaneous contacts within a physics step.
@@ -237,7 +239,7 @@ export function createVoices(ctx) {
     output.gain.cancelScheduledValues(ctx.currentTime);
     output.gain.setTargetAtTime(off ? 0 : .91,ctx.currentTime,.008);
   }
-  return { play, mute };
+  return { play, mute, music, noise };
 }
 
 // Each document owns one graph. No context is created until a user gesture.
@@ -295,6 +297,6 @@ export function createSound(query) {
   function play(...args) {
     if (enabled && !document.hidden) voices?.play(...args);
   }
-  return { play, unlock, attach, get enabled(){return enabled;},
+  return { play, unlock, attach, get enabled(){return enabled;}, get ctx(){return ctx;}, get musicBus(){return voices?.music;}, get noise(){return voices?.noise;},
     get time(){return enabled && !document.hidden && ctx?.state==='running' ? ctx.currentTime : null;} };
 }
