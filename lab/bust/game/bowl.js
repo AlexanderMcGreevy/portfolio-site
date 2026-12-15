@@ -304,7 +304,9 @@ const MIN_SPEED = 2.5, MAX_SPEED = 9, SPEED_RANGE = MAX_SPEED - MIN_SPEED;
 const aim = $('aim');
 let swipe = null;
 el.addEventListener('pointerdown', e => {
-  if (G.phase !== 'ready' || G.charging || swipe || e.button !== 0) return;
+  // A swipe can start as the ball lands, provided it's ready by release.
+  const landing = G.phase === 'return' && G.rt.t >= 0.8 && !reel.fullscreen;
+  if ((G.phase !== 'ready' && !landing) || G.charging || swipe || e.button !== 0) return;
   swipe = { id: e.pointerId, pts: [[e.clientX, e.clientY, e.timeStamp]] };
   el.setPointerCapture(e.pointerId);
 });
@@ -330,7 +332,7 @@ function readSwipe(points) {
   // Start at the bottom of the backswing. Ignore a pause before moving or lifting.
   const start = points.reduce((low, p) => p[1] >= low[1] ? p : low);
   const end = points[points.length - 1], dy = start[1] - end[1];
-  if (dy < 30) return null;
+  if (dy < 20) return null; // keep taps and small adjustments off the scorecard
   const first = points.indexOf(start) + 1;
   let last = points.length - 1;
   while (last > first && points[last - 1][1] <= end[1] + 2) last--;
@@ -345,10 +347,14 @@ function readSwipe(points) {
   const a = points[i - 1], b = points[i];
   const sampleX = THREE.MathUtils.lerp(a[0], b[0], (a[1] - midY) / (a[1] - b[1]));
   const straightX = (start[0] + end[0]) / 2;
-  const midX = Math.abs(sampleX - straightX) <= 2 ? straightX : sampleX; // tolerate tiny finger movements
-  const heading = Math.atan2(midX - start[0], half);
-  const bend = Math.atan2(end[0] - midX, half) - heading;
-  return { speed, angle: THREE.MathUtils.clamp(heading * 0.3, -0.1, 0.1), spin: THREE.MathUtils.clamp(bend * 1.6, -1, 1) };
+  const midX = Math.abs(sampleX - straightX) <= Math.max(3, dy * 0.015) ? straightX : sampleX;
+  const dx = midX - start[0];
+  const bend = Math.atan2(end[0] - midX, half) - Math.atan2(dx, half);
+  // Allow 2% sideways drift (at least 2px over the swipe) without changing the hook.
+  const slack = Math.max(1, half * 0.02);
+  const aimX = Math.sign(dx) * Math.max(0, Math.abs(dx) - slack);
+  const angle = THREE.MathUtils.clamp(Math.atan2(aimX, half) * 0.3, -0.1, 0.1);
+  return { speed, angle, spin: THREE.MathUtils.clamp(bend * 1.6, -1, 1) };
 }
 // the swipe leaves a glowing streak on the glass (it fades once you let go); its bend shows the hook you're putting on
 const trail = (() => { const c = document.createElement('canvas'); Object.assign(c.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '0' }); el.after(c); return { c, g: c.getContext('2d'), pts: [], fade: 0 }; })();
