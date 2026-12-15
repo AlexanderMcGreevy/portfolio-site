@@ -2,13 +2,17 @@
 
 PINHEAD (pinball), HEAD·INKO (plinko) and Bust Bowling all share one global top-10 board per game. The in-scene "HIGH SCORES" board in the basement shows the PINHEAD list.
 
-- **API:** `api/scores.js` is one Vercel serverless function that uses Upstash Redis through its REST API (plain `fetch`, so there are no packages and no `package.json`).
+- **API:** `api/scores.js` is one Vercel serverless function that works with any Redis. It has no packages and no `package.json`. It looks for the connection in this order:
+  1. `REDIS_URL`, or any `*_REDIS_URL` that starts with `redis://` or `rediss://`. This is what Vercel's **Redis** store injects. The function talks to it with a small RESP client built on Node's `net` and `tls`.
+  2. Upstash's REST API through `fetch`, using `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
 - **Client:** `lab/bust/game/leaderboard.js`. Each arcade page sets `window.BUST_SCORES_URL = '/api/scores'`.
 - **No backend:** the function answers 503 and the boards quietly fall back to this browser's own scores. The site works with or without a backend.
 
 ## Turn it on (about 2 minutes, free tier)
 
-1. In the Vercel dashboard, open this project and go to **Storage**. Choose **Create Database** (or **Connect Store**), pick **Upstash for Redis** from the Marketplace, take the **free** plan, and connect it to this project for all environments. This adds the `KV_REST_API_URL` and `KV_REST_API_TOKEN` env vars. The function also accepts `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` if you set those yourself from an Upstash console database.
+1. In the Vercel dashboard, open this project and go to **Storage**. Connect a Redis database (free plan) to this project for Production and Preview. Either kind works:
+   - **Redis:** adds `REDIS_URL`.
+   - **Upstash for Redis:** adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
 2. **Redeploy** (Deployments → ⋯ → Redeploy), so the function picks up the new env vars.
 3. Check it: `https://<your-domain>/api/scores?game=pinball` should return `[]`, not `{"error":"no scores backend"}`. After a game, the board footer says **top 10 · world** instead of **top 10 · this browser**.
 
