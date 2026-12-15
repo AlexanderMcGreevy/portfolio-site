@@ -181,10 +181,21 @@ function makeBall() {
   const P = HEAD.g.attributes.position.array, d = []; for (const i of HEAD.used) d.push(Math.hypot(P[i * 3] - HEAD.com.x, P[i * 3 + 1] - HEAD.com.y, P[i * 3 + 2] - HEAD.com.z)); d.sort((a, b) => a - b);
   const k = BALL_R / 0.92 / d[Math.floor(d.length * 0.55)];
   const g = HEAD.g.clone(); g.translate(-HEAD.com.x, -HEAD.com.y, -HEAD.com.z); g.scale(k, k, k);
-  const m = new THREE.Mesh(g, lacquer); m.castShadow = m.receiveShadow = true;
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(HEAD.neckMax * k * 1.02, HEAD.neckMax * k * 1.02, 0.004, 28), lacquer); cap.position.y = -HEAD.com.y * k + 0.003; m.add(cap);
+  const m = new THREE.Mesh(g, ballMarble); m.castShadow = m.receiveShadow = true;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(HEAD.neckMax * k * 1.02, HEAD.neckMax * k * 1.02, 0.004, 28), ballMarble); cap.position.y = -HEAD.com.y * k + 0.003; m.add(cap);
+  // three finger holes, drilled into the back of the head
+  m.updateMatrixWorld(true); const ray = new THREE.Raycaster(), hole = new THREE.MeshBasicMaterial({ color: 0x050308 }), lip = new THREE.MeshStandardMaterial({ color: 0x2a2030, roughness: 0.4 });
+  for (const [x, y, r] of [[-0.2, 0.28, 0.0135], [0.2, 0.28, 0.0135], [0, -0.22, 0.016]]) {
+    const d = new THREE.Vector3(x, y, -1).normalize(); ray.set(d.clone().multiplyScalar(1), d.clone().negate());
+    const hit = ray.intersectObject(m, false)[0]; if (!hit) continue;
+    const n = hit.face.normal.clone().transformDirection(m.matrixWorld);
+    for (const [geo, mat, off] of [[new THREE.RingGeometry(r, r * 1.3, 24), lip, 0.0025], [new THREE.CircleGeometry(r, 24), hole, 0.003]]) {
+      const c = new THREE.Mesh(geo, mat); c.position.copy(hit.point).addScaledVector(n, off); c.lookAt(c.position.clone().add(n)); m.add(c); }
+  }
   return { mesh: m, k };
 }
+// the ball stays marble, like the statue it came off
+const ballMarble = stoneMat('carrara');
 const inWorld = b => phys.world.bodies.includes(b);
 function resetPins(all) {
   for (const p of pins) {
