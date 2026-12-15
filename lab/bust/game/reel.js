@@ -141,7 +141,7 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
   // ---------------------------------------------------------------- the shows
   // each: d (seconds), wipe (a colour swipe on the way in), cues [[seconds, sound]], init(st) and draw(st, u, t)
   // ground line and a pin height that suit the screen
-  const GL = () => H * 0.8, PH = () => clamp(Math.min(H * 0.2, W * 0.13), 56, 150);
+  const tall = () => W < H * 0.8, GL = () => H * (tall() ? 0.64 : 0.8), PH = () => clamp(Math.min(H * 0.2, W * (tall() ? 0.21 : 0.13)), 56, 150);
   const S = {
     // STRIKE: the head mows down a row of ten pins, which leave the screen in various directions
     mow: { d: 3.0, wipe: true, cues: [[0.25, 'whoosh'], [0.55, 'slide'], [1.0, 'boing']],

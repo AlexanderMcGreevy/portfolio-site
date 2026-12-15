@@ -28,6 +28,16 @@
 @keyframes bump{0%{transform:scale(1.6);color:#ffd23f}100%{transform:none}}
 #score{display:inline-block}
 #aim.speed{font-size:18px;font-weight:700;letter-spacing:.04em;color:#fff4d0;text-shadow:0 0 10px rgba(255,63,164,.8),0 1px 3px #000}
+#replay{position:fixed;left:50%;top:72px;transform:translateX(-50%);display:none;align-items:center;gap:8px;font:700 16px "JetBrains Mono",monospace;letter-spacing:.3em;color:#fff;text-shadow:2px 0 rgba(255,63,164,.7),-2px 0 rgba(63,224,255,.7);pointer-events:none;z-index:2}
+#replay i{width:10px;height:10px;border-radius:50%;background:#ff2a3c;box-shadow:0 0 10px #ff2a3c;animation:rec 1s steps(2) infinite}
+#replay small{display:block;position:absolute;top:24px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.1em;opacity:.6;white-space:nowrap;text-shadow:none}
+@keyframes rec{50%{opacity:0}}
+body.replay #replay{display:flex}
+body::before,body::after{content:"";position:fixed;left:0;right:0;height:0;background:#000;z-index:1;pointer-events:none;transition:height .35s cubic-bezier(.6,0,.3,1)}
+body::before{top:0}body::after{bottom:0}
+body.replay::before,body.replay::after{height:9vh}
+#vhs{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s;background:repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0 1px,transparent 1px 3px)}
+body.replay #vhs{opacity:1}
 #aim{position:fixed;left:50%;bottom:68px;transform:translateX(-50%);font:500 12px "JetBrains Mono",monospace;color:#e9c46a;opacity:.85;pointer-events:none;text-shadow:0 1px 3px #000}
 @media(max-width:680px){#board .fr{width:42px;height:40px}#board .fr.last{width:54px}#board{top:40px}#aim{bottom:110px}#rack{top:auto;bottom:150px;left:10px}}
 </style>
@@ -45,6 +55,8 @@
 <div id="board" aria-label="Scoreboard"></div>
 <div id="aim"></div>
 <div id="rack" aria-label="Pins standing"></div>
+<div id="vhs"></div>
+<div id="replay"><i></i>REPLAY<small>tap to skip</small></div>
 <div id="help">swipe up to bowl · curve it to hook · keys ← → Q E Z C, hold space</div>
 <div id="toast"></div>
 <div id="card" hidden></div>

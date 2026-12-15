@@ -237,7 +237,7 @@ addEventListener('keyup', e => {
 });
 
 function throwBall(speed, ang, spin = 0) {
-  G.phase = 'rolling'; G.t0 = app.t; G.simT = 0; G.hooked = 0; G.hitPins = false; G.firstHit = false; G.spinV = spin; AIM.mesh.visible = false; G.idle = 0;
+  G.phase = 'rolling'; G.t0 = app.t; G.simT = 0; REC.length = 0; G.hitT = null; G.hooked = 0; G.hitPins = false; G.firstHit = false; G.spinV = spin; AIM.mesh.visible = false; G.idle = 0;
   G.standing = pins.filter(p => !p.down).length; G.mph = speed * 2.237;
   const vx = Math.sin(ang) * speed, vz = -Math.cos(ang) * speed;
   body.velocity.set(vx, 0, vz); body.angularVelocity.set(vz / R, 0, -vx / R);
@@ -336,7 +336,9 @@ function settle() {
   if (big === 'STRIKE') { G.strikes++; if (G.strikes >= 3) big = 'TURKEY'; } else G.strikes = 0;
   if (big === 'STRIKE') show = 'strike'; else if (big === 'TURKEY') show = 'turkey'; else if (big === 'SPARE') show = 'spare';
   else if (!show && now > 0 && now <= 3 && Math.random() < 0.7) show = 'meh';
-  if (show === 'meh') reel.play('meh', { headline: now === 0 ? 'HEAD MISSES EVERYTHING, AGAIN' : `HEAD TOPPLES ${['NO', 'ONE', 'TWO', 'THREE'][now] ?? now} PIN${now === 1 ? '' : 'S'}` });
+  const strikeReplay = (big === 'STRIKE' || big === 'TURKEY') && REC.length > 20 && G.hitT != null;
+  if (strikeReplay) { /* the cartoon waits for the replay */ }
+  else if (show === 'meh') reel.play('meh', { headline: now === 0 ? 'HEAD MISSES EVERYTHING, AGAIN' : `HEAD TOPPLES ${['NO', 'ONE', 'TWO', 'THREE'][now] ?? now} PIN${now === 1 ? '' : 'S'}` });
   else if (show) reel.play(show);
   if (big) { SIGN.mode = big; SIGN.t = 0; }
   setTimeout(() => chat.say(big === 'TURKEY' ? ['A TURKEY', 'three in a row. gobble.', 'I am the bowling'] : say, 1700, true), big ? 400 : 0);
@@ -353,11 +355,40 @@ function settle() {
   else if (r === 1) next = fr[0] === 10 ? (fr[1] === 10 ? 'rerack' : 'second') : fr[0] + fr[1] === 10 ? 'rerack' : 'end';
   else next = 'end';
   G.next = next;
-  setTimeout(() => {
-    if (next === 'end') { G.frame++; return finish(); }
-    startSweep(next === 'frame' || next === 'rerack');
-  }, show ? 1300 : 1000);
+  const after = () => { if (next === 'end') { G.frame++; return finish(); } startSweep(next === 'frame' || next === 'rerack'); };
+  if (strikeReplay) setTimeout(() => startReplay(() => { reel.play(show); setTimeout(after, 900); }), 900);
+  else setTimeout(after, show ? 1300 : 1000);
 }
+// ---------- the instant replay: every strike gets one, slowed down, from a low orbiting camera. tap or press a key to skip ----------
+const REC = [], N_REC = 11 * 7; // head + ten pins, position and quaternion each
+function record() {
+  const d = new Float32Array(N_REC); let k = 0;
+  for (const b of [body, ...pins.map(p => p.body)]) { d[k++] = b.position.x; d[k++] = b.position.y; d[k++] = b.position.z; d[k++] = b.quaternion.x; d[k++] = b.quaternion.y; d[k++] = b.quaternion.z; d[k++] = b.quaternion.w; }
+  REC.push({ t: G.simT, d }); if (REC.length > 900) REC.shift();
+}
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+function startReplay(done) {
+  G.phase = 'replay'; G.rp = { t: 0, t0: Math.max(REC[0].t, G.hitT - 0.55), t1: Math.min(REC[REC.length - 1].t, G.hitT + 1.35), speed: 0.62, done, i: 0, crashed: false, skip: false };
+  document.body.classList.add('replay');
+  sfx('whoosh', 0.5); music.sting('pop');
+}
+function stepReplay(dt) {
+  const r = G.rp; r.t += dt * r.speed; const tt = r.t0 + r.t;
+  while (r.i < REC.length - 2 && REC[r.i + 1].t < tt) r.i++;
+  const A = REC[r.i], B = REC[Math.min(REC.length - 1, r.i + 1)], k = B.t > A.t ? Math.max(0, Math.min(1, (tt - A.t) / (B.t - A.t))) : 0;
+  [head, ...pins.map(p => p.grp)].forEach((m, j) => { const o = j * 7, a = A.d, b = B.d;
+    m.position.set(a[o] + (b[o] - a[o]) * k, a[o + 1] + (b[o + 1] - a[o + 1]) * k, a[o + 2] + (b[o + 2] - a[o + 2]) * k);
+    qa.set(a[o + 3], a[o + 4], a[o + 5], a[o + 6]); qb.set(b[o + 3], b[o + 4], b[o + 5], b[o + 6]); m.quaternion.slerpQuaternions(qa, qb, k);
+    if (j > 0) m.visible = true; });
+  if (!r.crashed && tt >= G.hitT) { r.crashed = true; SHAKE(0.03); for (let i = 0; i < 5; i++) setTimeout(() => sfx('pins', 0.4 + Math.random() * 0.4, (Math.random() - 0.5) * 0.6), i * 70); sparks(new THREE.Vector3(head.position.x, LANE.top + 0.12, head.position.z - R * 0.8), 50); }
+  if (tt >= r.t1 || r.skip) {
+    G.rp = null; document.body.classList.remove('replay');
+    for (const p of pins) p.grp.visible = !p.down || inWorld(p.body); // as they were
+    phys.step(0); // meshes back to where the bodies really are
+    G.phase = 'counting'; r.done();
+  }
+}
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (G.rp && G.rp.t > 0.25) G.rp.skip = true; });
 function advance() { // after the sweep: move the frame / roll along
   if (G.next === 'frame') { G.frame++; G.roll = 0; $('frame').textContent = `Frame ${G.frame + 1} of 5`; }
   else G.roll++;
@@ -467,7 +498,8 @@ app.onFrame((dt, t) => {
   }
   G.ts += ((app.t < G.slowUntil ? 0.28 : 1) - G.ts) * Math.min(1, dt * 8); const sdt = dt * G.ts; G.simT += sdt;
   if (G.phase === 'sweep') stepSweep(dt); else if (G.phase === 'return') stepReturn(dt);
-  phys.step(sdt);
+  if (G.phase === 'replay') stepReplay(dt); else phys.step(sdt);
+  if (G.phase === 'rolling') record();
   if (G.phase === 'rolling') {
     const p = body.position;
     // the hook bites on the dry back end, only while the head is on the lane (not in the gutter), and only so much
@@ -507,10 +539,11 @@ app.onFrame((dt, t) => {
   if (G.phase === 'rolling' && app.t < G.slowUntil + 0.3) { camGoal.set(0.7, 0.32, HEADPIN + 1.1); lookGoal.set(0, 0.16, HEADPIN - 0.3); } // the slow-mo angle
   else if (G.phase === 'rolling' && p.z < -5.8) { camGoal.set(0.25, 0.75, HEADPIN + 2.3); lookGoal.set(0, 0.15, HEADPIN - 0.4); }
   else if (G.phase === 'rolling' || G.phase === 'counting') { camGoal.set(p.x * 0.6, 0.5, Math.max(p.z, -5.8) + 1.25); lookGoal.set(p.x * 0.3, 0.12, p.z - 3); }
+  else if (G.phase === 'replay') { const a = -1.0 + G.rp.t * 0.55; camGoal.set(Math.sin(a) * 1.25, 0.3 + G.rp.t * 0.08, HEADPIN - 0.35 + Math.cos(a) * 1.25); lookGoal.set(0, 0.14, HEADPIN - 0.35); }
   else if (G.phase === 'sweep') { camGoal.set(0.3, 0.62, HEADPIN + 2.1); lookGoal.set(0, 0.2, HEADPIN - 0.3); }
   else if (G.phase === 'return') { camGoal.set(0.35, 0.62, 1.85); lookGoal.set(0.35, 0.1, -2.5); }
   else if (G.phase === 'intro') { camGoal.set(-0.2, 0.9, 2.4); lookGoal.copy(p); }
-  else { camGoal.set(p.x * 0.5, 0.5, 1.6); lookGoal.set(0, 0.1, -5.5); }
+  else { const port = camera.aspect < 0.8 ? 1 : 0; camGoal.set(p.x * 0.5, 0.5 + port * 0.24, 1.6 + port * 0.75); lookGoal.set(0, 0.1 - port * 0.02, -5.5); } // a phone gets a step back, so the head doesn't fill it
   if (G.cam) { camGoal.set(...G.cam[0]); lookGoal.set(...G.cam[1]); } // a held camera, for looking at things
   const fast = G.phase === 'sweep' || (G.phase === 'counting' && p.z < -5.8) ? 2.2 : 3.5;
   camera.position.lerp(camGoal, 1 - Math.exp(-dt * fast));
