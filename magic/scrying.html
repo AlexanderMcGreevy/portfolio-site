@@ -132,7 +132,7 @@ a{color:var(--aqua)}
   </nav>
   <div class="tools">
     <button class="chip" id="plainBtn" type="button" aria-pressed="false">read plainly</button>
-    <button class="chip" id="sndBtn" type="button" aria-pressed="false" aria-label="Sound (off)" title="Sound">♪<span class="sndw"> off</span></button>
+    <button class="chip" id="sndBtn" type="button" aria-pressed="true" aria-label="Sound (on)" title="Sound">♪<span class="sndw"> on</span></button>
   </div>
   <div id="runes" role="group" aria-label="Runes at the water's edge"></div>
   <button id="more" type="button" hidden aria-label="Drift the vision on: more below"><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M2 2L8 8L14 2"/></svg><span>drift on</span></button>
@@ -2426,7 +2426,7 @@ function hutTouch(idx) {
   const h = HUT[idx], d = DRIFT[idx];
   if (h.id === 'guitar') {
     sfx.strum();
-    if (!sfx.on) whisper('The pool is muted; the ♪ button lets the guitar sing.', 5000);
+    if (!sfx.want) whisper('The pool is muted; the ♪ button lets the guitar sing.', 5000);
     for (let s = 0; s < 6; s++) setTimeout(() => { for (let k = -2; k <= 2; k++) disturb(d.x + k * 12, d.y - 25 + s * 10, 5, 0.8); }, s * 45);
   } else if (h.id === 'mead') {
     for (let k = 0; k < 7; k++) setTimeout(() => disturb(d.x + (Math.random() - 0.5) * 18, d.y - k * 7, 4, 0.9), k * 260);
@@ -2509,9 +2509,9 @@ function answerActivate(s) {
   openItem(s.kind, s.id);
 }
 
-/* ================================================================ sound (muted until asked) */
+/* ================================================================ sound (on by default; the browser lets it start on the first gesture) */
 const sfx = {
-  on: false, ac: null, master: null, droneG: null, last: -1, ks: null,
+  on: false, want: true, ac: null, master: null, droneG: null, last: -1, ks: null,
   enable() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
@@ -2609,12 +2609,22 @@ const sfx = {
   }
 };
 const sndBtn = $('#sndBtn');
+function sndShow() {
+  sndBtn.setAttribute('aria-pressed', sfx.want); sndBtn.querySelector('.sndw').textContent = sfx.want ? ' on' : ' off';
+  sndBtn.setAttribute('aria-label', 'Sound (' + (sfx.want ? 'on' : 'off') + ')');
+}
 sndBtn.addEventListener('click', () => {
-  if (sfx.on) sfx.disable(); else if (!sfx.enable()) { whisper('This browser keeps the pool silent.'); return; }
-  sndBtn.setAttribute('aria-pressed', sfx.on); sndBtn.querySelector('.sndw').textContent = sfx.on ? ' on' : ' off';
-  sndBtn.setAttribute('aria-label', 'Sound (' + (sfx.on ? 'on' : 'off') + ')');
+  sfx.want = !sfx.want;
+  if (!sfx.want) sfx.disable(); else if (!sfx.enable()) { sfx.want = false; sndShow(); whisper('This browser keeps the pool silent.'); return; }
+  sndShow();
   if (sfx.on) sfx.drop();
 });
+/* sound starts on: wake the audio on the first gesture anywhere (capture, so it is running before that gesture's own sounds) */
+const sndWake = () => {
+  if (sfx.want && !sfx.enable()) { sfx.want = false; sndShow(); }
+  if (!sfx.want || (sfx.ac && sfx.ac.state === 'running')) ['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(t => removeEventListener(t, sndWake, true));
+};
+['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(t => addEventListener(t, sndWake, true));
 
 /* ================================================================ the voice of the pool */
 const whisperEl = $('#whisper'), capEl = $('#caption');

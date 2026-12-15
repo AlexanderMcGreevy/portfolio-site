@@ -288,6 +288,9 @@ export function createSound(query) {
   }
   for (const event of ['pointerdown','pointerup','keydown']) window.addEventListener(event,unlock,true);
   document.addEventListener('visibilitychange',sync);
+  // Sound is on by default, so try to start right away: when the browser allows it (for example after a click on
+  // another page of this site), the opening drop is heard. Otherwise the context waits, suspended, for the first gesture.
+  unlock();
   function attach(el) {
     if (!el) return;
     button = el;
