@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+  <defs>
+    <linearGradient id="walnut">
+      <stop stop-color="#66321d"/>
+      <stop offset=".26" stop-color="#e1974f"/>
+      <stop offset=".5" stop-color="#ad5027"/>
+      <stop offset=".86" stop-color="#612619"/>
+      <stop offset="1" stop-color="#351916"/>
+    </linearGradient>
+    <linearGradient id="brass">
+      <stop stop-color="#9c581e"/>
+      <stop offset=".3" stop-color="#fff2ae"/>
+      <stop offset=".58" stop-color="#edb754"/>
+      <stop offset="1" stop-color="#92511e"/>
+    </linearGradient>
+    <path id="body" d="M-4 0l1.7-15h-1.6v-4C-3-23-6-29-5.2-36l.7-4q4.5-2 9 0l.7 4C6-29 3-23 3.9-19v4H2.3L4 0Z"/>
+  </defs>
+  <!-- The middle of the sharpened edge is the pointer hotspot. -->
+  <g transform="translate(5 35) rotate(45)" stroke-linejoin="round">
+    <use href="#body" stroke="#fff1d2" stroke-width="3.6"/>
+    <use href="#body" fill="url(#walnut)" stroke="#25191a" stroke-width="2.2"/>
+    <path d="M-3.5-35q0 6 1.3 11" fill="none" stroke="#ffbf76" stroke-linecap="round"/>
+    <path d="M1-35q1.2 5 .1 11L3-34Z" fill="#632314"/>
+    <path d="M-5-37l.5-3q4.5-2 9 0l.5 3ZM-4-19h8v4h-8z" fill="url(#brass)" stroke="#331b13"/>
+    <path d="M-3.7-20.5h7.4" stroke="#411d16"/>
+    <path d="M-4 0l1.7-14.5h4.6L4 0Z" fill="#bbcbd5"/>
+    <path d="M-4 0l1.7-14.5h1.1L-1.5 0Z" fill="#fff"/>
+    <path d="M0-14.5h2.3L4 0H1Z" fill="#4b6176"/>
+    <path d="M-3.6-3.4h7.2L4 0h-8Z" fill="#ecfaff"/>
+    <path d="M-4 0h8" stroke="#1e212a" stroke-width="1.2"/>
+  </g>
+</svg>
