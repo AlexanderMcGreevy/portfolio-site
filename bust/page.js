@@ -1136,7 +1136,7 @@ function loop() {
   updateDropIn(dt); updateCarving(dt);
   if (state === 'arcade') {
     // Keep the outside cabinets in view on laptop screens.
-    let fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(0.48 / camera.aspect)), 30, 38);
+    let fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(0.497 / camera.aspect)), 30, 38);
     if (isPortrait()) {
       fov = 52; const m = focusM || ARC.machines[1], w = mPos(m, tmpA);
       // Leave room above the controls for the deepest cabinet (the bowling lane).

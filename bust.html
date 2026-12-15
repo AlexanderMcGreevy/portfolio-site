@@ -60,6 +60,7 @@ h1 .small{font-size:.42em;letter-spacing:.24em;font-weight:800;margin-left:.1em}
 body.fallen #intro{opacity:0;transform:translate(-30px,-50%)}
 
 /* the basement */
+[data-intro] body.arcade #back{top:1.4vh;left:2vw;text-shadow:0 1px 4px #070511}
 #arc{position:fixed;left:0;right:0;bottom:22px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;pointer-events:none;transition:opacity 1s .6s}
 body.arcade #arc{opacity:1;pointer-events:auto}
 #arc::before{content:"";position:absolute;inset:32px 0 -22px;z-index:-1;pointer-events:none;background:linear-gradient(transparent,#0d071fe0)}

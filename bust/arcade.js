@@ -39,7 +39,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
   box(9.6, 0.03, 0.03, neon[0], 0, 0.06, -2.88); box(0.03, 0.03, 8.6, neon[1], -4.58, 0.06, 0.3); box(0.03, 0.03, 8.6, neon[1], 4.58, 0.06, 0.3);
   const signTex = tex(1024, 256, (c, w, h) => {
     c.shadowColor = '#ff3fa4'; c.shadowBlur = 24; label(c, 'THE BASEMENT', w / 2, h * 0.42, 150, '#ffe0f2', '#ff3fa4', 10);
-    c.shadowColor = '#3fe0ff'; c.font = `700 46px ${FONT}`; c.fillStyle = '#d8fbff'; c.fillText('★ ARCADE ★ OPEN LATE ★ NO ADULT SUPERVISION ★', w / 2, h * 0.82, w * 0.9);
+    c.shadowColor = '#3fe0ff'; c.font = `700 46px ${FONT}`; c.fillStyle = '#d8fbff'; c.fillText('★ ARCADE ★ OPEN LATE ★', w / 2, h * 0.82, w * 0.9);
   });
   const sign = plane(3.07, 0.67, new THREE.MeshBasicMaterial({ map: signTex, transparent: true, toneMapped: false, color: new THREE.Color(1.25, 1.25, 1.25) }), 0, 2.46, -2.86);
 
