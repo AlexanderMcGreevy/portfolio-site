@@ -618,6 +618,7 @@ function resize(e) {
   if (e!=='dpr') {
     renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); applyOffset();
     if (composer) composer.setSize(w, h);
+    ARC?.setPortrait(isPortrait());
   }
   if (e?.type === 'resize' && !document.body.classList.contains('fallen')) {
     scene.background.dispose();
@@ -1025,6 +1026,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 function enterArcade() {
   $('ph')?.remove();
   state = 'arcade'; setArcadeLevel(1); document.body.classList.add('fallen', 'arcade'); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  ARC.setPortrait(isPortrait());
   ARC.lightsOn(); for (const [l] of GL.list) l.visible = false; // the gallery lights are dark down here anyway: stop shading them
   controls.target.copy(ARC.camLook); camera.position.copy(camera.position);
 }
@@ -1133,14 +1135,17 @@ function loop() {
   if (state === 'carving' || state === 'revealed' || state === 'loading' || state === 'dropping-in') controls.update(); else if (state !== 'arcade' && state !== 'going') updateFall(dt);
   updateDropIn(dt); updateCarving(dt);
   if (state === 'arcade') {
-    let fov = 30;
+    // Keep the outside cabinets in view on laptop screens.
+    let fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(0.48 / camera.aspect)), 30, 38);
     if (isPortrait()) {
       fov = 52; const m = focusM || ARC.machines[1], w = mPos(m, tmpA);
-      camGoalA.set(w.x + Math.sin(t * 0.21) * 0.04, Y_ARC + 1.45, w.z + 2.7); lookGoalA.set(w.x, Y_ARC + 1.0, w.z - 0.2);
+      // Leave room above the controls for the deepest cabinet (the bowling lane).
+      camGoalA.set(w.x + Math.sin(t * 0.21) * 0.04, Y_ARC + 1.45, w.z + 3.55);
+      lookGoalA.set(w.x, Y_ARC + 0.72, w.z - 0.2);
     } else {
       const sel = hovered || focusM, hx = sel ? (mPos(sel, tmpA).x - ARC.camLook.x) : 0;
       camGoalA.copy(ARC.camPos).add(tmpA.set(MOUSE.x * 0.32 + Math.sin(t * 0.21) * 0.06 + hx * 0.12, MOUSE.y * 0.12 + Math.sin(t * 0.17) * 0.03, 0));
-      lookGoalA.copy(ARC.camLook).add(tmpA.set(MOUSE.x * 0.45 + hx * 0.35, MOUSE.y * 0.25, 0));
+      lookGoalA.copy(ARC.camLook).add(tmpA.set(MOUSE.x * 0.45 + hx * 0.35, MOUSE.y * 0.09, 0));
     }
     const f = 1 - Math.exp(-dt * 2.2); camera.position.lerp(camGoalA, f); controls.target.lerp(lookGoalA, f); camera.lookAt(controls.target);
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * f; camera.updateProjectionMatrix(); applyOffset(); }

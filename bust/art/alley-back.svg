@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="440" height="322" viewBox="0 0 440 322">
+  <title>Bust Bowling • scoring panel</title>
+  <desc>Alley arrows and lanes.</desc>
+<defs>
+   <linearGradient id="metal" x2="0" y2="1" ><stop offset="0%" stop-color="#643d38"/><stop offset="33%" stop-color="#fff4ce"/><stop offset="66%" stop-color="#aa7056"/><stop offset="100%" stop-color="#372339"/></linearGradient>
+   <g id="side">
+     <path fill="#fd6823" d="M0 12H203L69 140V300H0Z"/>
+     <path fill="#ffe897" d="M0 12H155L50 108V300H0Z"/>
+     <path fill="#007577" d="M0 12H108L30 86V300H0Z"/>
+     <path fill="#fff4ce" d="M21 145L47 172V213L21 186ZM21 201L47 228V269L21 242Z"/>
+   </g>
+</defs>
+<rect width="440" height="322" fill="#2a1422"/>
+<use xlink:href="#side"/><use xlink:href="#side" transform="translate(440) scale(-1 1)"/>
+<rect x="46" y="75" width="348" height="123" rx="12" fill="#200f1a" stroke="url(#metal)" stroke-width="9"/>
+<rect width="440" height="25" fill="url(#metal)"/>
+<rect x="8" y="302" width="424" height="20" fill="#ffb147"/>
+<polygon points="142,33 146,42 156,43 149,50 151,60 142,55 133,60 135,50 128,43 138,42" fill="#fff6b5"/><polygon points="181,33 185,42 195,43 188,50 190,60 181,55 172,60 174,50 167,43 177,42" fill="#fff6b5"/><polygon points="220,29 225,41 238,42 229,51 231,63 220,57 209,63 211,51 202,42 215,41" fill="#fff6b5"/><polygon points="259,33 263,42 273,43 266,50 268,60 259,55 250,60 252,50 245,43 255,42" fill="#fff6b5"/><polygon points="298,33 302,42 312,43 305,50 307,60 298,55 289,60 291,50 284,43 294,42" fill="#fff6b5"/>
+<path fill="#fff3b6" d="M55 216H385V224H55Z"/>
+<path fill="#bd3a21" d="M55 230H385V239H55Z"/>
+</svg>

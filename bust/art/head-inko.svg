@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="840" height="268" viewBox="0 0 840 268">
+  <title>Head·inko</title>
+  <desc>Candy letters with a dropping glass bead between the words. Lettering based on Coiny.</desc>
+<defs>
+  <linearGradient id="water" x2="0" y2="1" ><stop offset="0%" stop-color="#362685"/><stop offset="50%" stop-color="#0784c9"/><stop offset="100%" stop-color="#0fe2df"/></linearGradient>
+  <linearGradient id="ice" x2="0" y2="1" ><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#fffbeb"/><stop offset="100%" stop-color="#82fbff"/></linearGradient>
+  <linearGradient id="lemon" x2="0" y2="1" ><stop offset="0%" stop-color="#fffba1"/><stop offset="50%" stop-color="#ffe533"/><stop offset="100%" stop-color="#ff9225"/></linearGradient>
+  <radialGradient id="pop" cx=".34" cy=".27" r=".76"><stop stop-color="#ffa3df"/><stop offset=".6" stop-color="#ff348e"/><stop offset="1" stop-color="#a7116b"/></radialGradient>
+  <g id="bead">
+    <circle r="44" fill="url(#pop)" stroke="#2a0c5c" stroke-width="9"/>
+    <path d="M-26 0Q-27 -15 -7 -25" fill="none" stroke="white" stroke-width="11" stroke-linecap="round"/>
+  </g>
+  <g id="title">
+    <g >
+    <path transform="rotate(-7 65 124) translate(0 -3)" fill="url(#ice)" d="M117 175Q117 191 113 197Q110 204 102 204Q95 204 91 198Q88 192 88 177L88 155H62V175Q62 191 58 197Q55 204 47 204Q39 204 36 198Q32 192 32 177L32 96Q32 84 36 79Q40 73 47 73Q54 73 58 77Q62 81 62 94V126H88V96Q88 88 90 83Q92 77 95 75Q98 73 102 73Q110 73 113 77Q117 81 117 94Z"/>
+    <path transform="rotate(4 171 124) translate(0 5)" fill="url(#ice)" d="M191 126Q198 126 200 130Q203 133 203 141Q203 147 200 150Q197 153 190 153H169V173L197 173Q204 173 207 176Q210 180 210 188Q210 197 206 200Q203 204 195 204H154Q146 204 143 198Q139 192 139 177V96Q139 73 154 73H195Q203 73 206 76Q210 80 210 89Q210 97 207 101Q204 104 197 104H169V126Z"/>
+    <path transform="rotate(-6 263 124) translate(0 -4)" fill="url(#ice)" d="M268 104Q263 104 260 109Q258 114 258 126V149H279V126Q279 118 278 113Q276 108 274 106Q272 104 268 104ZM279 175H258V185Q258 195 254 199Q251 204 242 204Q239 204 236 202Q234 201 232 197Q231 194 230 187Q229 180 229 170Q228 160 228 145Q228 132 230 121Q232 110 235 102Q238 94 242 89Q246 83 251 80Q255 76 260 75Q264 73 269 73Q274 73 279 75Q285 77 290 83Q295 88 299 96Q303 104 306 117Q308 129 308 145Q308 170 307 182Q306 194 303 199Q300 204 294 204Q286 204 282 199Q279 195 279 185Z"/>
+    <path transform="rotate(6 360 124) translate(0 4)" fill="url(#ice)" d="M358 178Q361 178 364 177Q366 176 369 173Q371 170 372 166Q374 161 374 154Q375 147 375 137Q375 126 374 119Q373 111 370 107Q368 103 365 102Q362 100 358 100ZM362 73Q382 73 394 90Q406 108 406 138Q406 148 405 157Q404 166 401 175Q398 183 394 190Q390 196 383 200Q376 204 368 204H343Q335 204 332 198Q329 192 329 177V96Q329 73 343 73Z"/>
+  </g>
+    <g >
+    <path transform="rotate(-5 533 124) translate(0 -6)" fill="url(#lemon)" d="M527 175Q527 189 524 196Q521 203 514 203Q507 203 504 197Q501 191 501 176V97Q501 74 514 74Q520 74 524 78Q527 82 527 95Z"/>
+    <path transform="rotate(4 581 124) translate(0 4)" fill="url(#lemon)" d="M621 185Q621 193 618 198Q615 203 609 203Q608 203 606 202Q605 202 603 200Q602 199 600 197Q599 196 597 193Q595 191 594 189Q593 187 591 184Q589 180 588 179L567 146V187Q567 196 565 199Q563 203 558 203Q553 203 551 199Q548 195 548 187V96Q548 85 552 80Q555 74 561 74Q565 74 568 76Q570 78 574 84L603 131V90Q603 82 605 78Q608 74 612 74Q617 74 619 78Q621 82 621 90Z"/>
+    <path transform="rotate(-4 675 124) translate(0 -5)" fill="url(#lemon)" d="M695 141Q701 142 706 151Q710 159 710 173Q710 186 709 192Q708 198 705 201Q703 203 697 203Q693 203 690 201Q687 199 685 195Q684 191 684 184Q684 176 684 170Q683 165 683 162Q682 158 681 157Q680 155 678 154Q677 154 675 154H669V175Q669 190 666 196Q662 203 655 203Q649 203 645 197Q642 191 642 176V98Q642 86 645 80Q648 74 654 74Q657 74 660 75Q662 76 664 78Q666 80 667 84Q668 88 668 95Q668 100 668 108Q668 115 668 118Q668 120 669 122Q670 124 671 125Q673 126 675 126Q680 126 682 119Q683 113 683 93Q683 84 687 79Q690 74 697 74Q705 74 707 79Q710 84 710 96Q710 117 705 129Q701 140 695 141Z"/>
+    <path transform="rotate(8 760 124) translate(0 3)" fill="url(#lemon)" d="M766 177Q770 177 773 171Q775 165 777 157Q778 149 778 139Q778 130 777 121Q775 113 773 107Q770 101 766 101Q762 101 760 107Q757 113 755 121Q754 130 754 139Q754 149 755 157Q757 165 760 171Q762 177 766 177ZM726 139Q726 109 737 91Q748 73 766 73Q784 73 795 91Q806 109 806 139Q806 159 801 174Q795 189 786 197Q777 204 766 204Q755 204 746 197Q737 189 731 174Q726 159 726 139Z"/>
+  </g>
+  </g>
+  <g id="rainbow" fill="none" stroke-width="20">
+    <path d="M-35 121Q75 -48 222 36T552 58T900 69" stroke="#ff4196"/>
+    <path d="M-35 141Q75 -28 222 56T552 78T900 89" stroke="#ffb944"/>
+    <path d="M-35 161Q75 -8 222 76T552 98T900 109" stroke="#fff696"/>
+    <path d="M-35 181Q75 12 222 96T552 118T900 129" stroke="#1ef1e7"/>
+  </g>
+</defs>
+<rect width="840" height="268" fill="url(#water)"/>
+<use xlink:href="#rainbow"/>
+<use xlink:href="#rainbow" transform="translate(840 288) scale(-1)" opacity=".73"/>
+<polygon points="48,12 54,28 71,33 57,44 58,61 43,51 27,57 32,41 21,27 38,26" fill="#fff6d3"/><polygon points="230,202 237,220 255,225 241,237 241,256 225,246 207,252 212,234 201,219 220,218" fill="#fff6d3"/><polygon points="383,8 390,26 408,31 394,43 394,62 378,52 360,58 365,40 354,25 373,24" fill="#fff6d3"/><polygon points="512,13 516,24 528,28 518,35 519,47 509,40 498,44 501,33 494,23 505,23" fill="#fff6d3"/><polygon points="698,205 704,220 720,225 707,235 707,252 693,243 678,248 682,233 672,219 689,219" fill="#fff6d3"/><polygon points="777,1 784,18 800,23 787,34 787,52 772,42 756,48 760,31 750,17 767,16" fill="#fff6d3"/>
+<use xlink:href="#bead" transform="translate(59 216) scale(0.65)"/><use xlink:href="#bead" transform="translate(165 21) scale(0.46)"/><use xlink:href="#bead" transform="translate(583 229) scale(0.72)"/><use xlink:href="#bead" transform="translate(806 219) scale(0.8)"/><use xlink:href="#bead" transform="translate(321 249) scale(0.4)"/><use xlink:href="#bead" transform="translate(624 22) scale(0.51)"/>
+<g stroke-linejoin="round">
+  <use xlink:href="#title" stroke="#2d0c60" stroke-width="29" transform="translate(0 15)"/>
+  <use xlink:href="#title" stroke="#df258e" stroke-width="15" transform="translate(0 14)"/>
+  <use xlink:href="#title" stroke="#291059" stroke-width="22"/>
+  <use xlink:href="#title"/>
+</g>
+<path stroke="#fff" stroke-width="8" stroke-linecap="round" d="M428 47V79M449 27V78M472 41V85"/>
+<use xlink:href="#bead" transform="translate(449 138) scale(.93)"/>
+<polygon points="15,46 20,67 41,72 20,77 15,98 10,77 -11,72 10,67" fill="white"/><polygon points="116,177 121,201 145,206 121,211 116,235 111,211 87,206 111,201" fill="white"/><polygon points="595,29 601,54 626,60 601,66 595,91 589,66 564,60 589,54" fill="white"/><polygon points="462,177 466,197 486,201 466,205 462,225 458,205 438,201 458,197" fill="white"/><polygon points="806,34 812,62 840,68 812,74 806,102 800,74 772,68 800,62" fill="white"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="580" height="178" viewBox="0 0 580 178">
+  <title>Pinhead • apron</title>
+  <desc>Hot pink lightning and a pair of stars.</desc>
+<defs>
+ <linearGradient id="electric" x2="0" y2="1" ><stop offset="0%" stop-color="#650c50"/><stop offset="50%" stop-color="#f5146c"/><stop offset="100%" stop-color="#560f44"/></linearGradient>
+ <pattern id="dots" width="15" height="15" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><circle cx="7" cy="7" r="4" fill="#30113b"/></pattern>
+ <g id="bolt">
+   <path fill="#ffb11d" stroke="#28153a" stroke-width="9" d="M-24 5L124 59L91 4L222 119L119 86L148 131L-18 87Z"/>
+   <path fill="#fff3c7" d="M0 28L149 80L112 34L186 101L68 60L89 82L0 60Z"/>
+   <polygon points="70,91 74,112 94,120 75,130 74,152 58,137 37,142 46,123 35,105 56,107" fill="#fff6bb"/>
+ </g>
+</defs>
+<rect width="580" height="178" fill="url(#electric)"/>
+<rect width="580" height="178" fill="url(#dots)"/>
+<use xlink:href="#bolt"/><use xlink:href="#bolt" transform="translate(580) scale(-1 1)"/>
+<path stroke="#ffda83" stroke-width="7" d="M0 163H580"/>
+</svg>

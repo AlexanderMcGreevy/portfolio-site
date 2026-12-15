@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="456" height="1050" viewBox="0 0 456 1050">
+  <title>Head·inko • cabinet</title>
+  <desc>Rainbow trails connect the pegboard to the control deck.</desc>
+<defs>
+  <linearGradient id="ocean" x2="0" y2="1" ><stop offset="0%" stop-color="#1451a3"/><stop offset="33%" stop-color="#00b1d1"/><stop offset="66%" stop-color="#253d9f"/><stop offset="100%" stop-color="#181c57"/></linearGradient>
+  <g id="side">
+    <path fill="#26115d" d="M23 100H52V655H23Z"/>
+    <path fill="#fffaa1" d="M13 55L41 67L13 79Z"/>
+    <path fill="#3dfbff" d="M5 4H169L126 31H5ZM5 41H85L64 55H5Z"/>
+    <circle cx="23" cy="133" r="10" fill="#ffa1ed" stroke="#1f2077" stroke-width="4"/><circle cx="23" cy="180" r="10" fill="#fffd9a" stroke="#1f2077" stroke-width="4"/><circle cx="23" cy="227" r="10" fill="#76ffff" stroke="#1f2077" stroke-width="4"/><circle cx="23" cy="274" r="10" fill="#ffa1ed" stroke="#1f2077" stroke-width="4"/><circle cx="23" cy="321" r="10" fill="#fffd9a" stroke="#1f2077" stroke-width="4"/><circle cx="23" cy="368" r="10" fill="#76ffff" stroke="#1f2077" stroke-width="4"/><circle cx="23" cy="415" r="10" fill="#ffa1ed" stroke="#1f2077" stroke-width="4"/><circle cx="23" cy="462" r="10" fill="#fffd9a" stroke="#1f2077" stroke-width="4"/><circle cx="23" cy="509" r="10" fill="#76ffff" stroke="#1f2077" stroke-width="4"/><circle cx="23" cy="556" r="10" fill="#ffa1ed" stroke="#1f2077" stroke-width="4"/><circle cx="23" cy="603" r="10" fill="#fffd9a" stroke="#1f2077" stroke-width="4"/>
+    <path fill="#ff4396" d="M0 658Q198 664 248 924Q99 866 0 922Z"/>
+    <path fill="#ffe443" d="M0 715Q162 708 240 953H0Z"/>
+    <path fill="#4feded" d="M0 762Q139 760 212 962H0Z"/>
+    <path fill="#3141a5" d="M0 798Q118 796 187 965H0Z"/>
+    <polygon points="58,837 77,857 103,855 91,878 101,903 75,898 54,915 51,889 28,875 52,863" fill="#fffa89"/>
+    <polygon points="26,785 30,805 50,809 30,813 26,833 22,813 2,809 22,805" fill="#ffffff"/>
+  </g>
+</defs>
+<rect width="456" height="1050" fill="url(#ocean)"/>
+<use xlink:href="#side"/><use xlink:href="#side" transform="translate(456) scale(-1 1)"/>
+<path fill="#141444" stroke="#ffdd81" stroke-width="6" d="M36 107L90 68H366L420 107V660L390 687H66L36 660Z"/>
+<path fill="#fff49b" d="M141 28H193L167 54ZM263 28H315L289 54Z"/>
+<polygon points="228,3 239,19 257,24 245,40 246,59 228,52 210,59 211,40 199,24 217,19" fill="#ff5e9f"/>
+<path fill="#141234" d="M0 965H456V1050H0Z"/>
+<path stroke="#66d7fc" stroke-width="6" d="M0 973H456"/>
+<path stroke="#54517a" stroke-dasharray="5 9" stroke-width="30" d="M63 1014H393"/>
+</svg>

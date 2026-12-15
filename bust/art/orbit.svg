@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="432" height="1020" viewBox="0 0 432 1020">
+  <title>Space Heads • cabinet</title>
+  <desc>Saturn over a violet wireframe horizon.</desc>
+<defs>
+  <linearGradient id="sky" x2="0" y2="1" ><stop offset="0%" stop-color="#312458"/><stop offset="25%" stop-color="#110f30"/><stop offset="50%" stop-color="#161a48"/><stop offset="75%" stop-color="#901065"/><stop offset="100%" stop-color="#1c0c2b"/></linearGradient>
+  <linearGradient id="planet" x2="0" y2="1" ><stop offset="0%" stop-color="#ffd761"/><stop offset="33%" stop-color="#ff8130"/><stop offset="66%" stop-color="#ed237f"/><stop offset="100%" stop-color="#5b1b8a"/></linearGradient>
+  <linearGradient id="grid" x2="0" y2="1" ><stop offset="0%" stop-color="#49ffff"/><stop offset="100%" stop-color="#9231dc"/></linearGradient>
+  <pattern id="vents" width="18" height="10" patternUnits="userSpaceOnUse"><rect width="11" height="10" fill="#0c0a1c"/></pattern>
+</defs>
+<rect width="432" height="1020" fill="url(#sky)"/>
+<g stroke-width="5">
+  <path fill="none" stroke="#9343da" d="M17 0V517L35 547H395L415 517V0M18 588V968H414V588"/>
+  <path fill="none" stroke="#33cbd3" d="M27 0V510L40 533H389L405 510V0"/>
+</g>
+<path fill="url(#vents)" d="M58 23H149V71H58ZM283 23H376V71H283Z"/>
+<polygon points="61,675 63,685 73,687 63,689 61,699 59,689 49,687 59,685" fill="#ffcc8f"/><polygon points="394,755 397,769 411,772 397,775 394,789 391,775 377,772 391,769" fill="white"/><polygon points="326,601 328,609 336,611 328,613 326,621 324,613 316,611 324,609" fill="#ffb4d1"/><polygon points="236,634 239,647 252,650 239,653 236,666 233,653 220,650 233,647" fill="#fff"/><polygon points="44,581 47,593 59,596 47,599 44,611 41,599 29,596 41,593" fill="#ffee61"/><polygon points="325,822 328,834 340,837 328,840 325,852 322,840 310,837 322,834" fill="white"/><polygon points="289,701 290,708 297,709 290,710 289,717 288,710 281,709 288,708" fill="#fbc9fb"/><polygon points="192,591 194,598 201,600 194,602 192,609 190,602 183,600 190,598" fill="#f4b7f5"/><polygon points="242,802 244,812 254,814 244,816 242,826 240,816 230,814 240,812" fill="#fff"/><polygon points="211,22 215,40 233,44 215,48 211,66 207,48 189,44 207,40" fill="#eee"/><polygon points="191,345 196,366 217,371 196,376 191,397 186,376 165,371 186,366" fill="#ff7d99"/>
+<g transform="translate(329 696) rotate(-24)">
+ <ellipse fill="none" rx="101" ry="15" stroke="#8576f1" stroke-width="8"/>
+ <circle fill="url(#planet)" r="67"/>
+ <path fill="#d0416d" d="M-67 -4H67V3H-67ZM-64 -18H64V-12H-64ZM-61 -30H61V-25H-61Z"/>
+ <path fill="none" stroke="#a4ffff" stroke-width="10" d="M-101 0A101 16 0 1 0 101 0"/>
+</g>
+<path fill="#191942" stroke="#a451cc" stroke-width="4" d="M0 755L37 788L57 754L89 807L101 774L128 811L174 779L219 834L278 801L319 817L371 790L390 802L432 763V930H0Z"/>
+<path fill="#191032" d="M0 842H432V1020H0Z"/>
+<path fill="none" stroke="url(#grid)" stroke-width="3" d="M0 842H432M0 857H432M0 883H432M0 919H432M0 966H432M-8 842L-624 975M20 842L-519 975M48 842L-414 975M76 842L-309 975M104 842L-204 975M132 842L-99 975M160 842L6 975M188 842L111 975M216 842L216 975M244 842L321 975M272 842L426 975M300 842L531 975M328 842L636 975M356 842L741 975M384 842L846 975M412 842L951 975M440 842L1056 975"/>
+<rect y="970" width="432" height="50" fill="#09091b"/>
+<path fill="#160c2b" d="M0 0H11V1020H0ZM421 0H432V1020H421Z"/>
+</svg>

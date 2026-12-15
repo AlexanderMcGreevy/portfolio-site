@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="254" viewBox="0 0 800 254">
+  <title>Space Heads</title>
+  <desc>A fading pixel marquee with two floating space helmets.</desc>
+<defs>
+  <linearGradient id="void" x2="0" y2="1" ><stop offset="0%" stop-color="#0c0925"/><stop offset="50%" stop-color="#3d1769"/><stop offset="100%" stop-color="#0f122f"/></linearGradient>
+  <linearGradient id="sunset" x2="0" y2="1">
+    <stop stop-color="#fff9ca"/><stop offset=".43" stop-color="#ffcc5f"/><stop offset=".44" stop-color="#ff8840"/>
+    <stop offset=".8" stop-color="#ff7587"/><stop offset="1" stop-color="#fd4cbc"/>
+  </linearGradient>
+  <pattern id="scan" width="8" height="8" patternUnits="userSpaceOnUse">
+    <rect width="8" height="2" fill="#120924" opacity=".3"/>
+  </pattern>
+  <g id="helmet">
+    <path fill="#80faff" d="M-26 -45H26V-35H37V-19H47V18H35V32H21V43H-21V32H-35V18H-47V-19H-37V-35H-26Z"/>
+    <path fill="#fff6dc" d="M-26 -45H16V-37H25V-27H-19V-16H-36V-35H-26Z"/>
+    <path fill="#170c39" d="M-29 -19H29V12H20V22H-20V12H-29Z"/>
+    <path fill="#ff88be" d="M-17 -7H-5V7H-17ZM5 -7H17V7H5Z"/>
+    <path fill="#bb48da" d="M-49 -10H-37V15H-49ZM37 -10H49V15H37Z"/>
+  </g>
+  <g id="logo"><path d="M1 0h4v1H1ZM0 1h2v1H0ZM0 2h2v1H0ZM1 3h3v1H1ZM3 4h2v1H3ZM3 5h2v1H3ZM0 6h4v1H0ZM6 0h4v1H6ZM6 1h2v1H6ZM10 1h1v1H10ZM6 2h2v1H6ZM10 2h1v1H10ZM6 3h4v1H6ZM6 4h2v1H6ZM6 5h2v1H6ZM6 6h2v1H6ZM13 0h3v1H13ZM12 1h2v1H12ZM16 1h1v1H16ZM12 2h2v1H12ZM16 2h1v1H16ZM12 3h5v1H12ZM12 4h2v1H12ZM16 4h1v1H16ZM12 5h2v1H12ZM16 5h1v1H16ZM12 6h2v1H12ZM16 6h1v1H16ZM19 0h4v1H19ZM18 1h2v1H18ZM18 2h2v1H18ZM18 3h2v1H18ZM18 4h2v1H18ZM18 5h2v1H18ZM19 6h4v1H19ZM24 0h5v1H24ZM24 1h2v1H24ZM24 2h2v1H24ZM24 3h4v1H24ZM24 4h2v1H24ZM24 5h2v1H24ZM24 6h5v1H24Z"/><path transform="translate(33)" d="M0 0h2v1H0ZM4 0h1v1H4ZM0 1h2v1H0ZM4 1h1v1H4ZM0 2h2v1H0ZM4 2h1v1H4ZM0 3h5v1H0ZM0 4h2v1H0ZM4 4h1v1H4ZM0 5h2v1H0ZM4 5h1v1H4ZM0 6h2v1H0ZM4 6h1v1H4ZM6 0h5v1H6ZM6 1h2v1H6ZM6 2h2v1H6ZM6 3h4v1H6ZM6 4h2v1H6ZM6 5h2v1H6ZM6 6h5v1H6ZM13 0h3v1H13ZM12 1h2v1H12ZM16 1h1v1H16ZM12 2h2v1H12ZM16 2h1v1H16ZM12 3h5v1H12ZM12 4h2v1H12ZM16 4h1v1H16ZM12 5h2v1H12ZM16 5h1v1H16ZM12 6h2v1H12ZM16 6h1v1H16ZM18 0h4v1H18ZM18 1h2v1H18ZM22 1h1v1H22ZM18 2h2v1H18ZM22 2h1v1H22ZM18 3h2v1H18ZM22 3h1v1H22ZM18 4h2v1H18ZM22 4h1v1H22ZM18 5h2v1H18ZM22 5h1v1H22ZM18 6h4v1H18ZM25 0h4v1H25ZM24 1h2v1H24ZM24 2h2v1H24ZM25 3h3v1H25ZM27 4h2v1H27ZM27 5h2v1H27ZM24 6h4v1H24Z"/></g>
+  <g id="wings"><path fill="#7df6ff" d="M0 0H304L332 10H0Z"/><path fill="#815aff" d="M0 18H266L286 27H0Z"/><path fill="#fc56bf" d="M0 35H210L224 42H0Z"/></g>
+</defs>
+<rect width="800" height="254" fill="url(#void)"/>
+<g shape-rendering="crispEdges">
+  <use xlink:href="#wings"/>
+  <use xlink:href="#wings" transform="translate(800) scale(-1 1)"/>
+  <use xlink:href="#wings" transform="translate(0 254) scale(1 -1)"/>
+  <use xlink:href="#wings" transform="translate(800 254) scale(-1)"/>
+  <use xlink:href="#helmet" x="58" y="124"/><use xlink:href="#helmet" x="742" y="124"/>
+  <g transform="translate(121 67) scale(9 15)">
+    <use xlink:href="#logo" fill="#1c073f" stroke="#160929" stroke-width="1.1" y="1"/>
+    <use xlink:href="#logo" fill="#a047cb" y=".76"/>
+    <use xlink:href="#logo" fill="url(#sunset)"/>
+  </g>
+  <path fill="#fff6e0" d="M397 18h9v12h12v10h-12v12h-9V40h-12V30h12ZM397 201h9v12h12v10h-12v12h-9V223h-12V213h12Z"/>
+  <rect x="46" y="60" width="7" height="7" fill="#aeeaff"/><rect x="94" y="185" width="8" height="8" fill="#aeeaff"/><rect x="339" y="44" width="10" height="10" fill="#aeeaff"/><rect x="485" y="199" width="6" height="6" fill="#aeeaff"/><rect x="629" y="41" width="9" height="9" fill="#aeeaff"/><rect x="712" y="49" width="7" height="7" fill="#aeeaff"/><rect x="764" y="181" width="10" height="10" fill="#aeeaff"/><rect x="268" y="198" width="8" height="8" fill="#aeeaff"/><rect x="134" y="210" width="4" height="4" fill="#aeeaff"/><rect x="500" y="35" width="6" height="6" fill="#aeeaff"/><rect x="691" y="207" width="6" height="6" fill="#aeeaff"/><rect x="104" y="51" width="5" height="5" fill="#aeeaff"/><rect x="303" y="221" width="8" height="8" fill="#aeeaff"/><rect x="333" y="26" width="4" height="4" fill="#aeeaff"/><rect x="450" y="25" width="7" height="7" fill="#aeeaff"/>
+</g>
+<rect width="800" height="254" fill="url(#scan)"/>
+</svg>

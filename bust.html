@@ -62,10 +62,12 @@ body.fallen #intro{opacity:0;transform:translate(-30px,-50%)}
 /* the basement */
 #arc{position:fixed;left:0;right:0;bottom:22px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;pointer-events:none;transition:opacity 1s .6s}
 body.arcade #arc{opacity:1;pointer-events:auto}
-#pick{height:42px;text-align:center;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s}
+#arc::before{content:"";position:absolute;inset:32px 0 -22px;z-index:-1;pointer-events:none;background:linear-gradient(transparent,#0d071fe0)}
+#pick{position:relative;isolation:isolate;min-width:240px;height:42px;text-align:center;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s}
 #pick.on{opacity:1;transform:none}
+#pick.on::before{content:"";position:absolute;inset:-12px -32px;z-index:-1;background:radial-gradient(ellipse,#100820ed 20%,transparent 72%)}
 #pick b{display:block;font:900 22px/1.1 Impact,"Arial Black",sans-serif;letter-spacing:.06em;color:#fff;text-shadow:0 0 12px var(--neon)}
-#pick span{color:#d6cfff;font-size:12px}
+#pick span{color:#f3eeff;text-shadow:0 1px 3px #100820;font-size:12px}
 .machines{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .machines button,#again{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:rgba(20,10,36,.7);border:1px solid rgba(255,63,164,.6);border-radius:999px;padding:9px 16px;cursor:pointer;box-shadow:0 0 18px -6px var(--neon);transition:background .2s,transform .2s}
 .machines button:hover{background:rgba(255,63,164,.25);transform:translateY(-2px)}
