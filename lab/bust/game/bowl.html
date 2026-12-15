@@ -59,14 +59,8 @@ body:has(#aim.speed) #help span{display:none}
 #aim.speed{bottom:13px}
 kbd{font:700 12px "JetBrains Mono",monospace;display:inline-block;background:#fef2d5;color:#103642;border-radius:3px;padding:1px 5px;box-shadow:0 2px #c69665;text-shadow:none}
 #back,#game-sound{opacity:.94;color:#fff2d7}
-#meter{bottom:41px;height:9px;overflow:visible;transition:none;
-  background:linear-gradient(90deg,#846139 var(--start),#49ffa8 var(--start) var(--end),#ec4d30 var(--end));
-  box-shadow:0 0 0 2px #081c28,0 0 0 3px #ffe2a477}
-#meter i{position:relative;border-radius:inherit;background:#ffdb8838}
-#meter i::after{content:"";position:absolute;right:-2px;top:-3px;bottom:-3px;width:4px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #081c28}
-#aim[data-zone="sweet"]{color:#64ffb0}
-#aim[data-zone="over"]{color:#ff967e}
-#aim.speed[data-zone]{font-size:clamp(12px,3.5vw,17px);letter-spacing:0}
+#meter{bottom:41px;height:9px;background:#081c28;box-shadow:0 0 0 1px #fff8deaa}
+#meter i{background:#ffca48}
 #toast{font:italic 700 clamp(28px,6vw,58px)/1 "Barlow Condensed",sans-serif;color:#fff4cc;text-shadow:2px 3px #94241c,0 3px 12px #1d091e}
 body.replay :is(#hud,#aim,#help){visibility:hidden}
 @media(pointer:coarse),(max-width:760px){
@@ -115,8 +109,8 @@ body.replay :is(#hud,#aim,#help){visibility:hidden}
   <span class="key"><kbd>←</kbd> <kbd>→</kbd> Move</span>
   <span class="key"><kbd>Q</kbd> <kbd>E</kbd> Aim</span>
   <span class="key"><kbd>Z</kbd> <kbd>C</kbd> Hook</span>
-  <span class="key">Hold <kbd>Space</kbd> · Release on green</span>
-  <span class="swipe">Swipe up · Release on green · Curve to hook</span>
+  <span class="key">Hold <kbd>Space</kbd> to bowl</span>
+  <span class="swipe">Swipe up to bowl · Curve to hook</span>
 </div>
 <div id="aim"></div>
 <div id="toast"></div>

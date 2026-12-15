@@ -17,7 +17,7 @@ const reel = createReel({ cue: k => CARTOON.has(k) ? music.sting(k) : sfx(k, 0.7
 const phys = createWorld();
 // Keep the pins sliding, but damp the rebounds that clear distant pins.
 { const W = phys.world, M = phys.M, cm = (a, b) => W.getContactMaterial(a, b);
-  Object.assign(cm(M.pin, M.pin), { restitution: 0.32, friction: 0.12 });
+  Object.assign(cm(M.pin, M.pin), { restitution: 0.40, friction: 0.12 });
   Object.assign(cm(M.pin, M.floor), { restitution: 0.16, friction: 0.22 });
   Object.assign(cm(M.pin, M.head), { restitution: 0.36, friction: 0.08 }); }
 // Scale the roll from release to the front pin, keeping the approach and pin deck fixed in size.
@@ -301,19 +301,12 @@ let head, body, R, chat;
 const dust = new Particles(app, 1200, false), confetti = new Particles(app, 700, false), glow = new Particles(app, 900, true);
 const el = app.renderer.domElement;
 const MIN_SPEED = 2.5, MAX_SPEED = 9, SPEED_RANGE = MAX_SPEED - MIN_SPEED;
-const SWEET_START = 0.70, SWEET_END = 0.85;
 const powerFor = speed => (speed - MIN_SPEED) / SPEED_RANGE;
-const powerZone = power => power > SWEET_END ? 'over' : power >= SWEET_START ? 'sweet' : 'low';
-const powerLabels = { low: 'Aim for green', sweet: 'Sweet spot', over: 'Too fast' };
 const meter = $('meter'), aim = $('aim');
-meter.style.setProperty('--start', SWEET_START * 100 + '%');
-meter.style.setProperty('--end', SWEET_END * 100 + '%');
 function showPower(power) {
-  const zone = powerZone(power);
   meter.classList.add('on');
   meter.firstElementChild.style.width = power * 100 + '%';
-  aim.dataset.zone = zone;
-  aim.textContent = `Power ${Math.round(power * 100)}% · ${powerLabels[zone]}`;
+  aim.textContent = `Power ${Math.round(power * 100)}%`;
 }
 let swipe = null;
 function swipeSpeed(dy) {
@@ -323,7 +316,6 @@ function swipeSpeed(dy) {
 function cancelSwipe() {
   swipe = null;
   meter.classList.remove('on');
-  delete aim.dataset.zone;
 }
 el.addEventListener('pointerdown', e => {
   if (G.phase !== 'ready' || G.charging || swipe) return;
@@ -379,20 +371,15 @@ addEventListener('blur', () => { keys.clear(); G.charging = false; cancelSwipe()
 function throwBall(speed, ang, spin = 0) {
   G.phase = 'rolling'; G.t0 = app.t; G.simT = 0; REC.length = 0; G.hitT = null; G.hooked = 0; G.hitPins = false; G.firstHit = false; G.spinV = spin; AIM.mesh.visible = false; G.idle = 0;
   G.standing = pins.filter(p => !p.down).length; G.mph = speed * 2.237;
-  // At full power the release can drift about 34 cm at the rack.
-  const power = powerFor(speed), zone = powerZone(power);
-  const excess = Math.max(0, (power - SWEET_END) / (1 - SWEET_END));
-  const spread = zone === 'sweet' ? 0.001 : 0.003 + 0.026 * excess;
-  ang += (Math.random() * 2 - 1) * spread;
+  ang += (Math.random() - 0.5) * 0.006; // Same small release variation at every speed.
   const vx = Math.sin(ang) * speed, vz = -Math.cos(ang) * speed;
   body.velocity.set(vx, 0, vz); body.angularVelocity.set(vz / R, 0, -vx / R);
   sfx('whoosh', .32 + speed * .06, body.position.x);
   pins.forEach(p => p.body.wakeUp());
   BULB.mode = 'roll';
   aim.classList.add('speed');
-  aim.dataset.zone = zone;
   const hook = Math.abs(spin) > 0.15 ? ` · ${spin > 0 ? '→' : '←'} hook` : '';
-  aim.textContent = `${G.mph.toFixed(1)} mph${hook}${zone === 'low' ? '' : ' · ' + powerLabels[zone]}`;
+  aim.textContent = `${G.mph.toFixed(1)} mph${hook}`;
   if (Math.abs(spin) > 0.6) setTimeout(() => chat.say(['watch the hook', 'I am curving. on purpose.', 'spin doctor'], 1200, true), 500);
   else if (speed > 8.5) chat.say(['FULL SEND', 'I can see my house', 'too fast too fast'], 1200, true);
   else if (speed < 3.2) chat.say(['gentle...', 'is this... bowling?', 'I am rolling. slowly. with dignity'], 1500, true);
@@ -405,7 +392,6 @@ function readyBall() {
   body.velocity.setZero(); body.angularVelocity.setZero();
   body.position.set(0, LANE.top + R + 0.01, RELEASE_Z); body.quaternion.setFromEuler(0, Math.PI, 0); body.aabbNeedsUpdate = true;
   aim.classList.remove('speed');
-  delete aim.dataset.zone;
   drawBoard(); drawRack();
 }
 
@@ -478,7 +464,6 @@ function drawAim() {
     const dy = swipe.y - swipe.pts[swipe.pts.length - 1][1];
     if (dy >= 30) return showPower(powerFor(swipeSpeed(dy)));
     meter.classList.remove('on');
-    delete aim.dataset.zone;
   }
   aim.textContent = `aim ${G.ang >= 0 ? '+' : ''}${Math.round(G.ang * 180 / Math.PI)}° · hook ${G.spin === 0 ? 'none' : (G.spin > 0 ? '→ ' : '← ') + Math.round(Math.abs(G.spin) * 100) + '%'}`;
 }
