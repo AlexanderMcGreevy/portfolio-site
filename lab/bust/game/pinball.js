@@ -3,7 +3,9 @@
 // the ball, star-cap pop bumpers with tiny busts, a spinner orbit, a ramp, N-O-S-E drop targets, a lock scoop, MULTIBALL,
 // P-I-N-H-E-A-D letters for PINHEAD MODE, light shows, GI, a dot-matrix display, a backglass and a cabinet.
 // Hand-rolled 2D physics on the table plane (x across, y up); drawn with z = -y.
-import { THREE, createApp, loadBust, loadMiniBust, makeHead, stoneMat, Particles, sfx, toast, card, $, talker, OW, CUT, PLINTH } from './kit.js';
+import { THREE, createApp, loadBust, loadMiniBust, makeHead, stoneMat, Particles, sfx, toast, card, $, talker, OW, CUT, PLINTH, mixer } from './kit.js';
+import { createMusic } from './music.js';
+import { SONGS, STINGS } from './pinhead-music.js';
 import * as Board from './leaderboard.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -547,6 +549,12 @@ let headProto = null, chat = null, VARIANTS = [];
 const balls = [];
 const G = { phase: 'intro', score: 0, ballNo: 1, balls: 3, mult: 1, lockLit: false, locked: 0, multiball: false, saveUntil: 0, combo: 0, comboT: 0, best: 0, plunger: null, power: 0, charging: false, msgs: [], spinCount: 0, bumpCount: 0, nose: 0, mode: 0, modeOn: false, frenzy: 0, gi: 1, giT: 1, feedLit: false, tilt: 0, tilted: false, skill: -1, skillUntil: 0, extraLit: false };
 try { G.best = +localStorage.getItem('bust-pinball-best') || 0; } catch { }
+// the soundtrack follows the table: drift in the shooter lane, a groove in play, its own song for each big mode, silence on TILT
+const music = createMusic(mixer, SONGS, STINGS), MUS = { frenzy: false };
+function musicTick() {
+  const fr = app.t < G.frenzy; if (MUS.frenzy && !fr && !G.modeOn && !G.multiball) music.sting('frenzyEnd'); MUS.frenzy = fr;
+  music.mode(G.phase === 'over' || G.tilted ? 'off' : G.modeOn ? 'pinhead' : G.multiball ? 'multi' : fr ? 'frenzy' : G.phase === 'intro' || balls.length === 0 || (G.phase === 'plunger' && balls.length <= 1) ? 'drift' : 'play');
+}
 $('best').textContent = G.best;
 // a soft dark contact shadow under every head, so it never melts into the playfield
 const blobGeo = new THREE.PlaneGeometry(BR * 3.4, BR * 3.4).rotateX(-Math.PI / 2), blobMat = new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(10,6,24,.75)'); gr.addColorStop(0.45, 'rgba(10,6,24,.45)'); gr.addColorStop(1, 'rgba(10,6,24,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }), transparent: true, depthWrite: false });
@@ -624,10 +632,11 @@ function award(why) { // light the next P-I-N-H-E-A-D letter
   const L = PH.find(l => !l.on); if (!L) return;
   L.on = true; add(500); show('sweep', 0.9); sfx('bell', 0.7);
   if (PH.every(l => l.on)) return pinheadMode();
+  music.sting('letter', PH.filter(l => l.on).length);
   say(PH.map(l => l.on ? l.ch : '·').join(' '), 1.6, true);
 }
 function pinheadMode() {
-  G.modeOn = true; G.mode = app.t + 25; flashScreen('#ff5ad0', 0.5);
+  G.modeOn = true; G.mode = app.t + 25; flashScreen('#ff5ad0', 0.5); music.sting('modeStart');
   sfx('win'); setTimeout(() => sfx('cash'), 300); say('PINHEAD MODE', 3, true); toast('PINHEAD MODE · everything x3', 1800); show('rainbow', 2.5);
   chat.say(['why is my big head so small', 'PINHEAD MODE', 'everything x3!!', 'I\'m GOLD now'], 1800, true); confettiCannon(); fireworks(4); flash(0); flash(1); flash(2); flash(3);
 }
@@ -636,28 +645,28 @@ function hitTarget(s) {
   t.down = true; s.on = false; t.s.mesh.visible = false; t.label.visible = false; add(250); sfx('knock', 1); burst(t.cx, t.cy, 14, '#ffd23f');
   G.nose = TARGETS.filter(t => t.down).length;
   if (TARGETS.every(t => t.down)) {
-    add(1500); G.lockLit = true; setTimeout(sneeze, 700); say('N·O·S·E  LOCK IS LIT', 2.2, true); chat.say(['I can smell victory', 'NOSE!!', 'lock is lit!'], 1300, true); flash(1); flash(0); show('strobe', 0.8); award('NOSE');
+    add(1500); G.lockLit = true; music.sting('lockLit'); setTimeout(sneeze, 700); say('N·O·S·E  LOCK IS LIT', 2.2, true); chat.say(['I can smell victory', 'NOSE!!', 'lock is lit!'], 1300, true); flash(1); flash(0); show('strobe', 0.8); award('NOSE');
     setTimeout(() => TARGETS.forEach(t => { t.down = false; t.s.on = true; t.s.mesh.visible = true; t.label.visible = true; }), 2500);
   } else say(['N', 'NO', 'NOS', 'NOSE'][G.nose - 1] + '...', 1);
 }
 function litBumper(bp) {
   if (bp.lit || G.feedLit) return; bp.lit = true;
-  if (BUMP.every(q => q.lit)) { G.feedLit = true; BUMP.forEach(q => { q.lit = false; }); say('FEED THE HEAD', 2, true); show('sweep', 0.8); chat.say(['I\'m hungry', 'feed me the ramp', 'snack time'], 1300, true); }
+  if (BUMP.every(q => q.lit)) { G.feedLit = true; music.sting('feed'); BUMP.forEach(q => { q.lit = false; }); say('FEED THE HEAD', 2, true); show('sweep', 0.8); chat.say(['I\'m hungry', 'feed me the ramp', 'snack time'], 1300, true); }
 }
-function skillShot() { flashScreen('#5ae8ff', 0.35); fireworks(2); add(5000); say('SKILL SHOT  +5000', 2, true); show('rainbow', 1); sfx('win'); BIG.spin += Math.PI * 2; chat.say(['nailed it', 'SKILL SHOT', 'that was on purpose'], 1100, true); }
+function skillShot() { flashScreen('#5ae8ff', 0.35); music.sting('skill'); fireworks(2); add(5000); say('SKILL SHOT  +5000', 2, true); show('rainbow', 1); sfx('win'); BIG.spin += Math.PI * 2; chat.say(['nailed it', 'SKILL SHOT', 'that was on purpose'], 1100, true); }
 // the giant bust eats a head off the ramp, chews it, and spits it back onto the table
 const mouthPos = () => BIG.head.localToWorld(BIG.mouth.clone());
 function spit(b) {
   b.eaten = null; b.mesh.visible = b.blob.visible = true; b.mesh.scale.copy(headProto.scale);
   b.x = C + (Math.random() - 0.5) * 0.4; b.y = 3.3; b.vx = (Math.random() - 0.5) * 2; b.vy = -2.5;
   add(5000); sfx('kick'); sfx('thud', 0.7); burst(b.x, b.y, 40, '#ffffff', 3, 0.3); SHAKE.v = 0.05; BIG.chew = 0;
-  G.frenzy = app.t + 15; setTimeout(() => say('BUMPER FRENZY', 2, true), 2300);
+  G.frenzy = app.t + 15; music.sting('spit'); setTimeout(() => { say('BUMPER FRENZY', 2, true); music.sting('frenzy'); }, 2300);
   say('TASTES LIKE MARBLE', 2.2, true); chat.say(['PTOOEY', 'tastes like me', 'needs salt', 'spat out. again.'], 1200, true); award('EAT');
 }
 const JUMP_TO = [[C, 1.95], [0.15, 1.7], [-0.42, 1.95]];
 function land(b) {
   const to = b.jump.to; b.jump = null; b.x = to.x; b.y = -to.z; b.vx = (Math.random() - 0.5) * 1.6; b.vy = -1.2;
-  SHAKE.v = 0.1; flashScreen('#ffffff', 0.3); burst(b.x, b.y, 40, '#ffd23f', 3, 0.05); sfx('thud', 1); sfx('clack', 1); add(7500); fireworks(2); BIG.spin += Math.PI * 2;
+  SHAKE.v = 0.1; music.sting('land'); flashScreen('#ffffff', 0.3); burst(b.x, b.y, 40, '#ffd23f', 3, 0.05); sfx('thud', 1); sfx('clack', 1); add(7500); fireworks(2); BIG.spin += Math.PI * 2;
   say('STUCK THE LANDING', 2, true); chat.say(['10/10', 'nailed it. face first.', 'I believe I can fly'], 1200, true); award('JUMP');
 }
 function fireworks(n = 3) {
@@ -669,7 +678,7 @@ function fireworks(n = 3) {
 }
 // the giant bust sneezes: a big head-jerk, a mist off its nose, and every head on the table gets blown up the playfield
 function sneeze() {
-  if (!BIG.head) return; BIG.sneeze = 1; SHAKE.v = 0.12; flashScreen('#ffffff', 0.3); sfx('thud', 1); sfx('whoosh', 1);
+  if (!BIG.head) return; BIG.sneeze = 1; music.sting('sneeze'); SHAKE.v = 0.12; flashScreen('#ffffff', 0.3); sfx('thud', 1); sfx('whoosh', 1);
   say('ACHOO!', 1.6, true); chat.say(['bless me', 'excuse me', 'sorry. marble dust.', 'gesundheit (to me)'], 1200, true);
   const m = mouthPos(); for (let i = 0; i < 90; i++) sparks.emit(m.clone(), new THREE.Vector3((Math.random() - 0.5) * 2.2, -0.3 + Math.random() * 0.5, 1 + Math.random() * 2.5), mistC, 0.025, 0.8, { grav: 1, drag: 1.5 });
   for (const b of balls) if (!b.inRamp && !b.eaten && !b.jump && !b.hold && b !== G.plunger) { b.vy += 2.6 + Math.random(); b.vx += (Math.random() - 0.5) * 1.5; }
@@ -678,16 +687,16 @@ function nudge() {
   if (G.tilted || G.phase !== 'play') return;
   G.tilt += 1; SHAKE.v = 0.07; sfx('thud', 0.8);
   const dx = (Math.random() - 0.5) * 1.4; for (const b of balls) if (!b.inRamp && !b.eaten && !b.jump && !b.hold && b !== G.plunger) { b.vx += dx; b.vy += 0.7; }
-  if (G.tilt > 3.2) { G.tilted = true; flips.forEach(f => { f.on = false; }); say('T I L T', 99, true); show('out', 99); flashScreen('#ff2020', 0.5); sfx('fail'); chat.say(['you TILTED me', 'rude.', 'my face!! my dignity!!'], 1500, true); }
-  else if (G.tilt > 2.1) { say('DANGER', 1.2, true); chat.say(['careful...', 'stop shaking me', 'easy!!'], 900, true); }
+  if (G.tilt > 3.2) { G.tilted = true; flips.forEach(f => { f.on = false; }); say('T I L T', 99, true); music.sting('tilt'); show('out', 99); flashScreen('#ff2020', 0.5); sfx('fail'); chat.say(['you TILTED me', 'rude.', 'my face!! my dignity!!'], 1500, true); }
+  else if (G.tilt > 2.1) { say('DANGER', 1.2, true); music.sting('danger'); chat.say(['careful...', 'stop shaking me', 'easy!!'], 900, true); }
 }
 function enterRamp(b, speed) {
   b.inRamp = { t: 0, speed: Math.max(1.6, speed * 0.55) };
   if (G.feedLit) { b.inRamp.eat = true; G.feedLit = false; } else if (G.jumpLit) { b.inRamp.jump = true; G.jumpLit = false; }
   G.combo = G.comboT > 0 ? G.combo + 1 : 1; G.comboT = 3.5;
   const pts = 500 * G.combo; add(pts); sfx('whoosh', 1); flash(1, 1); BIG.spin += Math.PI * 2;
-  say(G.combo > 1 ? `RAMP COMBO X${G.combo}` : 'RAMP!', 1.5, G.combo > 1); if (G.combo >= 3) chat.say(['I\'m flying', 'COMBO!!', 'again! again!'], 900, true);
-  if (G.combo >= 3 && !G.jumpLit && !b.inRamp.jump) { G.jumpLit = true; setTimeout(() => say('HEAD JUMP IS LIT', 1.8, true), 1600); }
+  say(G.combo > 1 ? `RAMP COMBO X${G.combo}` : 'RAMP!', 1.5, G.combo > 1); if (G.combo > 1) music.sting('combo', G.combo); if (G.combo >= 3) chat.say(['I\'m flying', 'COMBO!!', 'again! again!'], 900, true);
+  if (G.combo >= 3 && !G.jumpLit && !b.inRamp.jump) { G.jumpLit = true; setTimeout(() => { say('HEAD JUMP IS LIT', 1.8, true); music.sting('jumpLit'); }, 1600); }
   award('RAMP');
 }
 function scoop(b) {
@@ -695,22 +704,22 @@ function scoop(b) {
   if (G.lockLit && !G.multiball) {
     G.locked++; G.lockLit = false; removeBall(b); sfx('sink'); flash(2); flash(3); show('sweep', 1.2);
     if (G.locked >= 2) { startMultiball(); }
-    else { say(`HEAD ${G.locked} LOCKED`, 2, true); chat.say(['wait, where did I go', 'locked in. cosy.', 'save me a seat'], 1300, true); setTimeout(() => serve(), 900); }
+    else { say(`HEAD ${G.locked} LOCKED`, 2, true); music.sting('locked', G.locked); chat.say(['wait, where did I go', 'locked in. cosy.', 'save me a seat'], 1300, true); setTimeout(() => serve(), 900); }
   } else {
-    if (G.extraLit) { G.extraLit = false; G.balls++; $('balls').textContent = G.balls; say('EXTRA HEAD', 2.5, true); sfx('cash'); show('rainbow', 1.2); chat.say(['another me!', 'EXTRA HEAD', 'I\'m multiplying'], 1300, true); }
+    if (G.extraLit) { G.extraLit = false; G.balls++; $('balls').textContent = G.balls; say('EXTRA HEAD', 2.5, true); music.sting('extra'); sfx('cash'); show('rainbow', 1.2); chat.say(['another me!', 'EXTRA HEAD', 'I\'m multiplying'], 1300, true); }
     add(G.multiball ? 5000 : 300); sfx('ping'); if (G.multiball) { say('JACKPOT!!', 2, true); jackpot(); } else award('SCOOP');
     b.x = SCOOP.x; b.y = SCOOP.y; b.vx = 0; b.vy = 0; b.hold = 0.6;
   }
 }
 function startMultiball() {
-  G.multiball = true; G.locked = 0; flashScreen('#7cf2c8', 0.4); sfx('win'); setTimeout(() => sfx('cash'), 350);
+  G.multiball = true; G.locked = 0; flashScreen('#7cf2c8', 0.4); music.sting('multiball'); sfx('win'); setTimeout(() => sfx('cash'), 350);
   say('M U L T I B A L L', 3, true); toast('MULTIBALL', 1600); show('rainbow', 3);
   chat.say(['THERE ARE THREE OF ME', 'oh no. oh YES.', 'so many of me', 'why is one of me jade'], 2000, true);
   for (let i = 0; i < 3; i++) setTimeout(() => { const nb = newBall(SCOOP.x, SCOOP.y, 1.8 + Math.random(), -0.5 - Math.random()), v = VARIANTS[1 + Math.floor(Math.random() * (VARIANTS.length - 1))]; nb.mat = v.m; if (i === 0) say(`${v.name} ME`, 1.4, true); burst(SCOOP.x, SCOOP.y, 30, '#ffd23f', 3); sfx('kick'); }, 300 + i * 650);
   G.saveUntil = app.t + 6;
   confettiCannon();
 }
-function jackpot() { flashScreen('#ffd23f', 0.45); flash(0); flash(1); flash(2); flash(3); show('strobe', 1.2); BIG.spin += Math.PI * 4; confettiCannon(); fireworks(3); chat.say(['JACKPOT', 'I\'M RICH (in points)', 'the lights!!'], 1200, true); }
+function jackpot() { flashScreen('#ffd23f', 0.45); music.sting('jackpot'); flash(0); flash(1); flash(2); flash(3); show('strobe', 1.2); BIG.spin += Math.PI * 4; confettiCannon(); fireworks(3); chat.say(['JACKPOT', 'I\'M RICH (in points)', 'the lights!!'], 1200, true); }
 function confettiCannon() { const c = new THREE.Color(); for (const sx of [-1, 1]) for (let i = 0; i < 80; i++) { c.setHSL(Math.random(), 0.9, 0.6); confetti.emit(W3(sx * 1.1, 0.4, 0.3), new THREE.Vector3(-sx * (0.5 + Math.random() * 1.5), 2 + Math.random() * 3, -(1 + Math.random() * 3)), c.clone(), 0.03, 2.2, { grav: 4, drag: 0.7, alpha: 1 }); } }
 function serve() { // a fresh head waits in the shooter lane
   const b = newBall(1.06, 0.3); G.plunger = b; G.phase = 'plunger'; G.saveUntil = 0;
@@ -720,8 +729,8 @@ function drained(b) {
   removeBall(b);
   if (G.tilted && balls.length === 0 && !G.plunger) { G.tilted = false; G.tilt = 0; SHOW.kind = null; G.msgs.length = 0; G.saveUntil = 0; G.saveArmed = false; }
   if (balls.length > 0 || G.plunger) { if (G.multiball && balls.length === 1) { G.multiball = false; say('multiball over', 1.5); } return; }
-  if (app.t < G.saveUntil && !G.saveUsed) { G.saveUsed = true; G.saveUntil = 0; say('HEAD SAVED', 1.8, true); show('strobe', 0.6); chat.say(['saved!', 'second chance', 'phew'], 1000, true); return serve(); }
-  G.multiball = false; G.mult = 1; G.saveUsed = false; G.balls--; $('balls').textContent = G.balls; sfx('fail'); show('out', 1.3); BIG.shake = 1.2;
+  if (app.t < G.saveUntil && !G.saveUsed) { G.saveUsed = true; G.saveUntil = 0; say('HEAD SAVED', 1.8, true); music.sting('saved'); show('strobe', 0.6); chat.say(['saved!', 'second chance', 'phew'], 1000, true); return serve(); }
+  G.multiball = false; G.mult = 1; G.saveUsed = false; G.balls--; $('balls').textContent = G.balls; sfx('fail'); music.sting('drain'); show('out', 1.3); BIG.shake = 1.2;
   chat.say(['DRAIN', 'nooo the gutter', 'flippers?? hello??', 'I slipped'], 1300, true);
   say(G.balls > 0 ? `HEAD ${4 - G.balls} OF 3` : 'GAME OVER', 2.2, true);
   if (G.balls <= 0) return setTimeout(gameOver, 1500);
@@ -730,14 +739,14 @@ function drained(b) {
 function launch() {
   const b = G.plunger; if (!b) return;
   b.vy = 5.4 + G.power * 4.3; b.vx = 0; G.plunger = null; G.phase = 'play'; G.skillUntil = app.t + 4; if (!G.saveUsed) G.saveUntil = Math.max(G.saveUntil, app.t + 3); G.saveArmed = false;
-  sfx('spring', .86, .62); chat.say(['LAUNCH', 'wheee', 'here we go again'], 800);
+  sfx('spring', .86, .62); music.sting('launch'); chat.say(['LAUNCH', 'wheee', 'here we go again'], 800);
 }
 
 // ======================= LEADERBOARD (arcade initials) =======================
 async function gameOver() {
   G.phase = 'over';
   const s = G.score, nb = s > G.best; if (nb) { G.best = s; try { localStorage.setItem('bust-pinball-best', s); } catch { } $('best').textContent = s.toLocaleString(); }
-  const ok = await Board.qualifies('pinball', s);
+  const ok = await Board.qualifies('pinball', s); music.sting(ok || nb ? 'highscore' : 'gameover');
   const list = async () => (await Board.top('pinball')).map((e, i) => `<li><b>${String(i + 1).padStart(2, ' ')}.</b> ${e.name} <span>${e.score.toLocaleString()}</span></li>`).join('') || '<li>no scores yet</li>';
   const scope = Board.isGlobal() ? 'world' : 'this browser';
   if (ok) {
@@ -921,8 +930,8 @@ app.onFrame((dt, t) => {
   for (const b of [...balls]) {
     if (b.scoopCool > 0) b.scoopCool -= dt;
     if (b.hold) { b.hold -= dt; if (b.hold <= 0) { b.hold = 0; b.vx = 2.4; b.vy = -1.2; b.scooped = false; b.scoopCool = 0.5; sfx('kick'); burst(SCOOP.x, SCOOP.y, 16, '#ffd23f', 2.5); } }
-    if (b.inRamp && b.inRamp.eat && b.inRamp.t >= 0.33) { b.eaten = { t: 0, from: RAMP.getPoint(b.inRamp.t).add(new THREE.Vector3(0, BR, 0)) }; b.inRamp = null; say('NOM NOM NOM', 1.8, true); chat.say(['wait no', 'am I... food?', 'not the mouth'], 900, true); }
-    if (b.inRamp && b.inRamp.jump && b.inRamp.t >= 0.3) { const to = JUMP_TO[Math.floor(Math.random() * JUMP_TO.length)]; b.jump = { t: 0, dur: 1.3, from: RAMP.getPoint(b.inRamp.t).add(new THREE.Vector3(0, BR, 0)), to: W3(to[0], to[1], BR) }; b.inRamp = null; sfx('whoosh', 1); say('HEAD JUMP!', 1.4, true); chat.say(['I CAN FLY', 'AAAAAAAA', 'look ma, no body'], 1000, true); }
+    if (b.inRamp && b.inRamp.eat && b.inRamp.t >= 0.33) { b.eaten = { t: 0, from: RAMP.getPoint(b.inRamp.t).add(new THREE.Vector3(0, BR, 0)) }; b.inRamp = null; music.sting('gulp'); say('NOM NOM NOM', 1.8, true); chat.say(['wait no', 'am I... food?', 'not the mouth'], 900, true); }
+    if (b.inRamp && b.inRamp.jump && b.inRamp.t >= 0.3) { const to = JUMP_TO[Math.floor(Math.random() * JUMP_TO.length)]; b.jump = { t: 0, dur: 1.3, from: RAMP.getPoint(b.inRamp.t).add(new THREE.Vector3(0, BR, 0)), to: W3(to[0], to[1], BR) }; b.inRamp = null; sfx('whoosh', 1); music.sting('jump'); say('HEAD JUMP!', 1.4, true); chat.say(['I CAN FLY', 'AAAAAAAA', 'look ma, no body'], 1000, true); }
     if (b.jump) { b.jump.t += dt; if (b.jump.t >= b.jump.dur) land(b); continue; }
     if (b.eaten) { b.eaten.t += dt; if (b.eaten.t > 2.1) spit(b); continue; }
     if (b.inRamp) { const r = b.inRamp; r.t += dt * r.speed / RAMP.getLength(); if (r.t >= 1) { const end = RAMP.getPoint(1); b.x = end.x; b.y = -end.z; b.vx = 0.8; b.vy = -1.6; b.inRamp = null; sfx('clack', 0.8); } }
@@ -931,7 +940,7 @@ app.onFrame((dt, t) => {
     if (!b.inRamp && !b.hold && b !== G.plunger && Math.hypot(b.vx, b.vy) < 0.08) { b.still += dt; if (b.still > 0.8) { b.vx += (Math.random() - 0.5) * 1.5; b.vy -= 0.5; b.still = 0; } } else b.still = 0;
     if (b.y < -0.3 && !b.inRamp) drained(b);
   }
-  G.comboT -= dt; G.tilt = Math.max(0, G.tilt - dt * 0.8);
+  G.comboT -= dt; G.tilt = Math.max(0, G.tilt - dt * 0.8); musicTick();
   // lightning during BUMPER FRENZY (re-jagged ~16 times a second)
   BOLT.t -= dt;
   if (app.t < G.frenzy || BOLT.zaps.length) {
@@ -944,7 +953,7 @@ app.onFrame((dt, t) => {
   } else BOLT.mesh.count = 0;
   // the ramp catches fire during a ramp combo
   if (G.comboT > 0 && G.combo >= 2) for (let i = 0; i < 4; i++) { const p = RAMP.getPoint(Math.random()); fireC.setHSL(0.02 + Math.random() * 0.09, 1, 0.55).multiplyScalar(2.4); sparks.emit(p.add(new THREE.Vector3((Math.random() - 0.5) * 0.08, BR * 0.4, (Math.random() - 0.5) * 0.08)), new THREE.Vector3((Math.random() - 0.5) * 0.2, 0.5 + Math.random() * 0.5, (Math.random() - 0.5) * 0.2), fireC, 0.02, 0.45, { grav: -0.6, drag: 1.5 }); }
-  if (G.modeOn && app.t > G.mode) { G.modeOn = false; G.extraLit = true; PH.forEach(l => { l.on = false; }); say('PINHEAD MODE OVER', 2, true); chat.say(['my head came back', 'normal size. boo.'], 1200, true); }
+  if (G.modeOn && app.t > G.mode) { G.modeOn = false; G.extraLit = true; PH.forEach(l => { l.on = false; }); say('PINHEAD MODE OVER', 2, true); music.sting('modeEnd'); chat.say(['my head came back', 'normal size. boo.'], 1200, true); }
   SPIN.a += SPIN.w * dt; if (SPIN.w > 0.5) { const before = Math.floor((SPIN.a - SPIN.w * dt) / Math.PI), after = Math.floor(SPIN.a / Math.PI); if (after > before) { add(25); sfx('clack', 0.3); if (++G.spinCount % 20 === 0) award('SPINNER'); } } SPIN.w *= Math.exp(-dt * 1.6);
   spinner.rotation.x = SPIN.a;
   // draw balls
@@ -1030,5 +1039,5 @@ loadBust().then(b => {
   cameraGoal(0, 1.6); camera.position.copy(camGoal); look.copy(lookGoal);
   $('msg')?.remove();
   app.start();
-  window.GAME = { app, G, balls, flips, launch, serve, startMultiball, hitTarget, TARGETS, SCOOP, gameOver, award, pinheadMode, show, BIG, CAM, LOOKUP, CAM_DOWN, table, searchlights, sneeze, BOLT, nudge, BUMP, LET, insert, fireworks, DISCO, get VARIANTS() { return VARIANTS; } };
+  window.GAME = { app, G, music, mixer, musicTick, balls, flips, launch, serve, startMultiball, hitTarget, TARGETS, SCOOP, gameOver, award, pinheadMode, show, BIG, CAM, LOOKUP, CAM_DOWN, table, searchlights, sneeze, BOLT, nudge, BUMP, LET, insert, fireworks, DISCO, get VARIANTS() { return VARIANTS; } };
 }).catch(e => { $('msg').textContent = 'error: ' + e.message; console.error(e); });

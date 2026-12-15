@@ -16,7 +16,7 @@ const SONG = {
   alley: { bpm: 108, key: 60, vol: 0.55, swing: 0.32, chords: [[2, 5, 9, 12], [7, 11, 14, 17], [0, 4, 7, 11], [9, 13, 16, 19]], drums: 'brush', arp: 'comp', bass: 'walk', lead: null },
 };
 
-export function createMusic(mixer, songs = {}) {
+export function createMusic(mixer, songs = {}, stings = {}) {
   const SONGS = { ...SONG, ...songs };
   let want = 'idle', cur = null, step = 0, next = 0, out = null, stingOut = null, ctx = null;
   function setup() {
@@ -45,6 +45,9 @@ export function createMusic(mixer, songs = {}) {
   const snare = (t, v) => { noise(t, 0.13, 'bandpass', 1900, 0.5 * v, 0.9); tone(t, 200, 0.08, 'triangle', 0.25 * v, { slide: 0.7 }); };
   const hat = (t, v, open) => noise(t, open ? 0.16 : 0.035, 'highpass', 7400, 0.22 * v);
   const clap = (t, v) => { for (let i = 0; i < 3; i++) noise(t + i * 0.011, 0.09, 'bandpass', 1250, 0.32 * v, 1.4); };
+  // a game can bring its own sections (a song with fn(V, at) writes its own parts) and its own stingers (stings[kind](V, t, arg), voices routed past the duck)
+  const V = { tone, noise, kick, snare, hat, clap, hz };
+  const SV = { hz, tone: (t, f, d, ty, vol, o = {}) => tone(t, f, d, ty, vol, { ...o, dest: stingOut }), noise: (t, d, ty, f, vol, q, sw) => noise(t, d, ty, f, vol, q, sw, stingOut), duck: (t, l) => duck(t, l) };
   // ---- one 16th note of the current section ----
   function play(S, st, t, sp) {
     const s = st % 16, bar = Math.floor(st / 16) % 4, ch = S.chords[bar], K = S.key, v = S.vol;
@@ -70,6 +73,7 @@ export function createMusic(mixer, songs = {}) {
     if (S.lead) { const n = S.lead[st % S.lead.length]; if (n != null) { let len = 1; while (len < 4 && S.lead[(st + len) % S.lead.length] == null) len++; tone(t, hz(K + 12 + n), sp * len * 0.95, 'square', 0.07 * v, { vib: true, lp: 4200 }); tone(t, hz(K + n), sp * len * 0.95, 'triangle', 0.05 * v); } }
     // a twinkle now and then over the idle loop
     if (S.arp === 'up' && S.drums === 'groove' && s === 15 && bar === 3) tone(t, hz(K + 31), 0.6, 'sine', 0.05 * v);
+    if (S.fn) S.fn(V, { s, bar, st, t, sp, ch, K, v });
   }
   // ---- the scheduler: a little ahead of the audio clock ----
   setInterval(() => {
@@ -83,9 +87,10 @@ export function createMusic(mixer, songs = {}) {
   }, 25);
   // ---- stingers, over the top (the loop ducks under them) ----
   function duck(t, len) { out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0.25, t, 0.04); out.gain.setTargetAtTime(1, t + len, 0.3); }
-  function sting(kind) {
+  function sting(kind, arg) {
     if (!setup() || ctx.state !== 'running') return;
     const t = ctx.currentTime + 0.02;
+    if (stings[kind]) return stings[kind](SV, t, arg);
     if (kind === 'fever') { duck(t, 1.3); [0, 4, 7, 12, 16, 19, 24, 28].forEach((n, i) => tone(t + i * 0.05, hz(62 + n), 0.5, 'square', 0.09, { lp: 5000, dest: stingOut })); for (const n of [0, 4, 7, 12]) tone(t + 0.4, hz(62 + n), 1.2, 'sawtooth', 0.07, { lp: 3000, detune: n % 2 ? 9 : -9, dest: stingOut }); noise(t + 0.4, 1.4, 'highpass', 5000, 0.25, 0.8, 0, stingOut); tone(t + 0.4, 150, 0.3, 'sine', 0.9, { slide: 0.3, dest: stingOut }); }
     else if (kind === 'crown') { duck(t, 1.6); [[67, 0], [72, 0.12], [76, 0.24], [79, 0.36], [84, 0.5]].forEach(([m, d], i) => tone(t + d, hz(m), i === 4 ? 1.1 : 0.16, 'square', 0.1, { vib: i === 4, lp: 5000, dest: stingOut })); for (const m of [60, 64, 67, 72]) tone(t + 0.5, hz(m), 1.1, 'sawtooth', 0.05, { lp: 2600, dest: stingOut }); noise(t + 0.5, 1.2, 'highpass', 6000, 0.2, 0.8, 0, stingOut); }
     else if (kind === 'prize') { tone(t, hz(79), 0.12, 'square', 0.08, { lp: 5000, dest: stingOut }); tone(t + 0.09, hz(84), 0.3, 'square', 0.08, { lp: 5000, dest: stingOut }); }

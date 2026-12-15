@@ -69,7 +69,7 @@ function show(v) {
   history.replaceState(null, '', '?v=' + v);
 }
 document.querySelectorAll('#vs button').forEach(b => b.addEventListener('click', () => show(b.dataset.v)));
-show(new URLSearchParams(location.search).get('v') || 'head-block');
+show(new URLSearchParams(location.search).get('v') || 'head-relief'); /* G, the pick */
 </script>
 </body>
 </html>
