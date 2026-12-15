@@ -4,7 +4,7 @@
 // Storage: Upstash Redis over its REST API. scores:<game> is a sorted set (member = initials, GT keeps each
 // player's best), at:<game> is a hash of initials -> when that best was set. No env vars -> 503, and the
 // games fall back to this browser's own scores.
-const MAX = { pinball: 10000000, plinko: 200000, bowl: 150 }; /* allowlist + the most believable score per game */
+const GAMES = new Set(['pinball', 'plinko', 'bowl']); /* allowlist; no score caps */
 const PER_MIN = 10, KEEP = 100;
 
 async function redis(cmds) {
@@ -22,7 +22,7 @@ module.exports = async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const game = String(req.query.game || '');
-      if (!MAX[game]) return res.status(400).json({ error: 'unknown game' });
+      if (!GAMES.has(game)) return res.status(400).json({ error: 'unknown game' });
       const [flat] = await redis([['ZREVRANGE', 'scores:' + game, 0, 9, 'WITHSCORES']]);
       const names = flat.filter((_, i) => i % 2 === 0);
       const [ats] = names.length ? await redis([['HMGET', 'at:' + game, ...names]]) : [[]];
@@ -32,7 +32,7 @@ module.exports = async function handler(req, res) {
     if (req.method === 'POST') {
       let b = req.body || {}; if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
       const game = String(b.game || ''), name = String(b.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3), score = Number(b.score);
-      if (!MAX[game] || !name || !Number.isInteger(score) || score <= 0 || score > MAX[game]) return res.status(400).json({ error: 'bad score' });
+      if (!GAMES.has(game) || !name || !Number.isSafeInteger(score) || score <= 0) return res.status(400).json({ error: 'bad score' });
       const ip = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || 'unknown').split(',')[0].trim();
       const rl = 'rl:' + ip + ':' + Math.floor(Date.now() / 60000);
       const [n] = await redis([['INCR', rl], ['EXPIRE', rl, 60]]);

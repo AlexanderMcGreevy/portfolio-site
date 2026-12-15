@@ -21,7 +21,7 @@ Make sure the branch is deployed first. Preview deployments of `leaderboard-api`
 | `GET /api/scores?game=pinball` | `[{ name, score, at }]`, best first, top 10. Cached 10 s at the edge (`s-maxage=10`). |
 | `POST /api/scores` with `{ game, name, score }` | `200 { ok, best }` |
 | No env vars | `503`, so the client stays local |
-| Bad game, score or initials | `400` |
+| Unknown game, score not a positive whole number, or empty initials | `400` |
 | More than 10 POSTs a minute from one IP | `429` |
 | Redis error | `502` |
 
@@ -34,7 +34,7 @@ Make sure the branch is deployed first. Preview deployments of `leaderboard-api`
 ## Cheap anti-cheat (it's a portfolio toy, not a bank)
 
 - **Allowed games:** `pinball`, `plinko` and `bowl`.
-- **Score caps:** pinball 10,000,000, plinko 200,000, bowl 150. Five frames with no bonus balls tops out at 120. Change the caps in `MAX` at the top of `api/scores.js`.
+- **Scores:** any positive whole number. There are no per-game caps.
 - **Initials:** cleaned to `[A-Z0-9]{1,3}` on the server, and cleaned again in the client before they're drawn.
 - **Rate limit:** 10 POSTs a minute per IP.
 
