@@ -218,12 +218,15 @@
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
         ac = new AC();
-        master = ac.createGain(); master.gain.value = .45; master.connect(ac.destination);
-        noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        master = ac.createGain(); master.gain.value = muted ? 0 : .56;
+        const comp = ac.createDynamicsCompressor();
+        comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = .004;
+        master.connect(comp).connect(ac.destination);
+        noiseBuf = ac.createBuffer(1, 5 * ac.sampleRate, ac.sampleRate);
         const d = noiseBuf.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       }
-      if (ac.state === 'suspended') ac.resume();
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
       return ac;
     }
     function tone(type, f0, f1, dur, vol, delay = 0) {
@@ -238,8 +241,9 @@
       const t = a.currentTime + delay, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
       s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
       if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, t + dur);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
-      s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.016, dur*.08));
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 3); s.stop(t + dur + .02);
     }
     // a looping wind bed that rises with height and speed
     let wind = null;
@@ -248,35 +252,69 @@
       if (!wind) {
         const s = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain();
         s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 400; f.Q.value = .6; gn.gain.value = 0;
+        const gust = ac.createOscillator(), depth = ac.createGain();
+        gust.frequency.value = .16; depth.gain.value = 74;
+        gust.connect(depth).connect(f.frequency); gust.start();
         s.connect(f); f.connect(gn); gn.connect(master); s.start();
         wind = { f, gn };
       }
       const t = ac.currentTime;
-      wind.gn.gain.setTargetAtTime(muted ? 0 : level, t, .25);
+      wind.gn.gain.setTargetAtTime(level * .82, t, .32);
       wind.f.frequency.setTargetAtTime(260 + level * 5200, t, .25);
     }
+    const vary = f => f * (.93 + Math.random() * .14);
     const lib = {
-      jump: (k = 1) => { tone('sine', 260 * k, 620 * k, .16, .22); },
-      boing: (k = 1) => { tone('sine', 180 * k, 520 * k, .28, .28); tone('triangle', 90 * k, 260 * k, .22, .12); },
-      land: (k = .5) => { noise(.09 + k * .12, .12 + k * .5, 260 + k * 200, .8); tone('sine', 120, 50, .14, .15 * k); },
-      stick: () => { tone('triangle', 240, 110, .07, .25); noise(.05, .18, 1800, 1.5); },
-      clink: () => { tone('sine', 2100, 1900, .22, .12); tone('sine', 3150, 2900, .16, .07, .01); },
-      fire: () => { noise(.16, .22, 900, 1.2, 0, 2600); },
-      attach: () => { tone('square', 900, 700, .045, .08); noise(.04, .15, 3000, 2); },
-      tick: () => { tone('square', 1400, 1300, .02, .025); },
+      jump: (k = 1) => {
+        noise(.14, .31*k, 750, .75, 0, 1680);
+        tone('sine', 231*k, 590*k, .21, .134, .016);
+      },
+      boing: (k = 1) => {
+        tone('sine', 172*k, 502*k, .32, .248);
+        tone('sine', 360*k, 985*k, .18, .067);
+        tone('triangle', 92*k, 245*k, .28, .103, .025);
+      },
+      land: (k = .5) => {
+        tone('sine', vary(144), 57, .16 + .16*k, .31*k);
+        noise(.11 + k*.13, .23 + k*.51, vary(424), .8);
+        noise(.095, .25*k, vary(1600), 1.1, .014, 690);
+        noise(.07, .13*k, 2100, 1, .058);
+      },
+      stick: () => {
+        tone('triangle', vary(225), 104, .108, .178);
+        noise(.09, .3, vary(1410), 1.1);
+        noise(.12, .136, 2060, .9, .018, 530);
+      },
+      clink: () => {
+        const f = vary(1280);
+        tone('sine', f, f*.99, .39, .106);
+        tone('sine', f*2.18, f*2.16, .18, .045);
+        noise(.044, .151, 3300, 1.22);
+      },
+      fire: () => { noise(.21, .26, 620, .87, 0, 2600); tone('sine', 213, 96, .118, .167); },
+      attach: () => {
+        tone('sine', 455, 420, .128, .175);
+        tone('sine', 1322, 1320, .25, .069, .006);
+        noise(.067, .27, 2250, 1.32);
+        noise(.037, .157, 1250, 1, .032);
+      },
+      tick: () => { tone('sine', vary(920), 710, .038, .046); noise(.027, .065, 1850); },
       whoosh: (k = 1) => { noise(.3, .15 * k, 500, .7, 0, 1400); },
       bonk: (k = .6) => { tone('triangle', 330, 150, .1, .2 * k); noise(.06, .2 * k, 700, 1); },
-      found: () => { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .32, .13, i * .07)); },
+      found: () => { [523, 659, 784, 1047].forEach((f, i) => tone('sine', f, f, .48, .132, i * .077)); },
       fall: () => { tone('triangle', 392, 370, .22, .16); tone('triangle', 330, 311, .26, .16, .22); tone('triangle', 262, 196, .7, .18, .48); },
-      win: () => { [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, .45, .14, i * .09)); },
+      win: () => { [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone('sine', f, f, .72, .143, i * .097)); },
       start: () => { tone('sine', 440, 880, .18, .12); },
-      whistle: () => { tone('sine', 1500, 380, 1.1, .07); tone('sine', 1520, 390, 1.1, .03); }
+      whistle: () => { noise(1.1, .17, 1830, 3.1, 0, 485); tone('sine', 1240, 310, 1.2, .054); }
     };
     return {
       play(name, k) { try { lib[name]?.(k); } catch { /* audio is optional */ } },
       unlock() { ctx(); },
       wind(level) { try { windSet(level); } catch { /* audio is optional */ } },
-      toggle() { muted = !muted; return muted; },
+      toggle() {
+        muted = !muted;
+        if (master) master.gain.setTargetAtTime(muted ? 0 : .56, ac.currentTime, .012);
+        return muted;
+      },
       get muted() { return muted; }
     };
   })();

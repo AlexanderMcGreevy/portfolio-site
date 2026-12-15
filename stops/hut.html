@@ -98,7 +98,10 @@ const Aud = (() => {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
       try { ac = new AC(); } catch (e) { return null; }
       out = ac.createGain(); out.gain.value = .85;
-      const cm = ac.createDynamicsCompressor(); out.connect(cm); cm.connect(ac.destination);
+      const cm = ac.createDynamicsCompressor(), hp = ac.createBiquadFilter();
+      hp.type = 'highpass'; hp.frequency.value = 42;
+      cm.threshold.value = -16; cm.attack.value = .003; cm.ratio.value = 5;
+      out.connect(hp).connect(cm).connect(ac.destination);
       nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
       const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
@@ -107,7 +110,7 @@ const Aud = (() => {
   }
   function pluck(freq) { // Karplus-Strong
     const key = Math.round(freq * 10); if (cache.has(key)) return cache.get(key);
-    const sr = ac.sampleRate, n = Math.floor(sr * 2.6), N = Math.max(2, Math.round(sr / freq));
+    const sr = ac.sampleRate, n = Math.floor(sr * 2.6), N = Math.max(2, Math.round(sr / freq + .5));
     const buf = ac.createBuffer(1, n, sr), d = buf.getChannelData(0), r = new Float32Array(N);
     let prev = 0; for (let i = 0; i < N; i++) { prev = prev * .55 + (Math.random() * 2 - 1) * .45; r[i] = prev; }
     let p = 0, peak = 1e-4;
@@ -116,7 +119,17 @@ const Aud = (() => {
     for (let i = 0; i < n; i++) { let g = .9 / peak; if (i > n - fade) g *= (n - i) / fade; d[i] *= g; }
     cache.set(key, buf); return buf;
   }
-  function play(buf, t, g) { const s = ac.createBufferSource(); s.buffer = buf; const G = ac.createGain(); G.gain.value = g; s.connect(G); G.connect(out); s.start(t); }
+  function play(buf, t, gain, pan) {
+    const s = ac.createBufferSource(), g = ac.createGain(), body = ac.createBiquadFilter();
+    s.buffer = buf; s.detune.value = Math.random()*4 - 2;
+    body.type = 'peaking'; body.frequency.value = 195; body.Q.value = 1.3; body.gain.value = 3;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(gain,t+.003);
+    s.connect(body).connect(g);
+    const pos = ac.createStereoPanner?.();
+    if (pos) { pos.pan.value = pan; g.connect(pos).connect(out); }
+    else g.connect(out);
+    s.start(t);
+  }
   const CH = [[82.41, 123.47, 164.81, 196.0, 246.94, 329.63], [65.41, 98.0, 130.81, 164.81, 196.0, 261.63], [98.0, 123.47, 146.83, 196.0, 246.94, 392.0], [73.42, 110.0, 146.83, 220.0, 293.66, 369.99]];
   function env(g, t, a, d, peak) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
   function osc(type, f0, f1, t, dur, peak, dest) {
@@ -131,15 +144,17 @@ const Aud = (() => {
     init,
     strum() {
       if (!init()) return; const t = ac.currentTime + .02, ch = CH[chordI++ % CH.length], order = dirDown ? ch : ch.slice().reverse(); dirDown = !dirDown;
-      order.forEach((f, i) => play(pluck(f), t + i * .045, .34 - i * .012 * (dirDown ? -1 : 1)));
+      const speed = .031 + Math.random()*.013;
+      noise(t, .13, 'bandpass', 1860, .063, .78);
+      order.forEach((f, i) => play(pluck(f), t + i*speed + .004*Math.random(), .26 - .009*i, (ch.indexOf(f)-2.5)*.105));
     },
     bloop() { if (!init()) return; const t = ac.currentTime; [0, .1, .24].forEach((d, i) => osc('sine', 180 + i * 60, 520 + i * 90, t + d, .13, .3)); },
-    ting() { if (!init()) return; const t = ac.currentTime; osc('triangle', 2350, 2300, t, .9, .16); osc('triangle', 3520, 3480, t, .6, .1); osc('sine', 1180, 1170, t, 1.1, .1); },
+    ting() { if (!init()) return; const t = ac.currentTime; osc('sine', 1175, 1173, t, 1.38, .116); osc('sine', 2366, 2364, t, .68, .052); osc('sine', 3240, 3237, t+.008, .36, .026); },
     puff() { if (!init()) return; const t = ac.currentTime; noise(t, .5, 'bandpass', 520, .42, .6); osc('sine', 130, 60, t, .25, .12); },
-    crackle() { if (!init()) return; const t = ac.currentTime; for (let i = 0; i < 9; i++) noise(t + Math.random() * .7, .04 + Math.random() * .05, 'highpass', 2500 + Math.random() * 3000, .18); noise(t, .5, 'lowpass', 400, .2); },
-    thud() { if (!init()) return; const t = ac.currentTime; osc('sine', 110, 42, t, .22, .5); noise(t, .08, 'lowpass', 600, .2); },
+    crackle() { if (!init()) return; const t = ac.currentTime; for (let i = 0; i < 9; i++) noise(t + Math.random() * .7, .04 + Math.random() * .05, 'highpass', 1540 + Math.random() * 2500, .042 + Math.random()*.07); noise(t, .5, 'lowpass', 400, .2); },
+    thud() { if (!init()) return; const t = ac.currentTime; osc('sine', 130, 53, t, .31, .32); noise(t, .13, 'lowpass', 880, .26); osc('sine', 267, 199, t+.014, .17, .086); },
     tok() { if (!init()) return; const t = ac.currentTime; osc('triangle', 620, 380, t, .12, .25); },
-    page() { if (!init()) return; const t = ac.currentTime; noise(t, .16, 'bandpass', 3200, .22, .8); noise(t + .13, .12, 'bandpass', 2600, .16, .8); },
+    page() { if (!init()) return; const t = ac.currentTime; noise(t, .18, 'bandpass', 2200, .128, .91); noise(t + .065, .23, 'bandpass', 970, .179, .73); noise(t + .16, .08, 'bandpass', 3100, .088, .8); },
     pop() { if (!init()) return; const t = ac.currentTime; osc('sine', 300, 900, t, .1, .25); },
     harp() {
       if (!init()) return; const t = ac.currentTime, seq = [329.63, 392, 440, 392, 329.63, 293.66, 329.63];

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Chisel</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font:12px "JetBrains Mono",Menlo,monospace;color:#fff}
+  canvas{display:block;touch-action:none;
+    cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='rotate(-40 16 16)'%3E%3Crect x='13' y='2' width='6' height='15' rx='1' fill='%238a5a2b' stroke='%23000' stroke-width='1'/%3E%3Cpath d='M12.5 17h7l-1 9-2.5 4-2.5-4z' fill='%23c9ced4' stroke='%23000' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E") 6 27, crosshair}
+  #msg{position:fixed;left:12px;top:10px;color:#8c968b}
+  #hud{position:fixed;inset:0;pointer-events:none;mix-blend-mode:difference}
+  #title{position:absolute;left:14px;top:12px;opacity:.75;letter-spacing:.04em}
+  #hint{position:absolute;left:0;right:0;top:12px;text-align:center;opacity:0;transition:opacity .4s}
+  #tally{position:absolute;left:14px;bottom:14px;display:flex;gap:3px}
+  #tally i{display:block;width:4px;height:14px;background:#fff;opacity:.25}
+  #tally i.on{opacity:.9}
+  #mute{position:absolute;right:12px;bottom:10px;pointer-events:auto;background:none;border:0;color:#fff;font:inherit;opacity:.6;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  #game{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,0);color:#fff;opacity:0;transition:opacity 1.2s, background 1.2s;text-align:center;padding:16px}
+  #game[hidden]{display:none}
+  #game:not(.on){pointer-events:none}
+  #game.on{opacity:1;background:rgba(0,0,0,.55)}
+  #game b{font:700 clamp(20px,5vw,34px)/1.1 "JetBrains Mono",Menlo,monospace;letter-spacing:.04em}
+  #game span{opacity:.7;max-width:36ch}
+  #game button{font:inherit;font-size:13px;color:#000;background:#fff;border:0;border-radius:999px;padding:8px 16px;cursor:pointer}
+  #game .games{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  #game .games a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:7px 14px}
+  #game .games a:hover{background:rgba(255,255,255,.12)}
+  body.bare #hud,body.bare #game{display:none}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="msg">carving the block…</div>
+<div id="hud">
+  <div id="title"></div>
+  <div id="hint"></div>
+  <div id="tally"></div>
+  <button id="mute" type="button">sound on</button>
+</div>
+<div id="game" hidden>
+  <b>▶ the game starts here</b>
+  <span>The head is on the floor. Pick a game:</span>
+  <nav class="games"><a href="game/roll.html">Gallery Run</a><a href="game/golf.html">Head Golf</a><a href="game/bowl.html">Bust Bowling</a><a href="game/slope.html">Out the Window</a><a href="game/skip.html">Stone Skip</a><a href="game/keepy.html">Keepy-Uppy</a><a href="game/hoops.html">Head Hoops</a><a href="game/whack.html">Whack-a-Head</a><a href="game/stack.html">Plinth Stack</a><a href="game/plinko.html">Head Plinko</a><a href="game/pinball.html">PINHEAD</a><a href="game/fling.html">Fling It</a><a href="game/sisyphus.html">Sisyphus</a></nav>
+  <button id="again" type="button">carve again</button>
+</div>
+<script>if (new URLSearchParams(location.search).has('bare')) document.body.classList.add('bare');</script>
+<script type="module" src="chisel.js"></script>
+</body>
+</html>

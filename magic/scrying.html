@@ -2511,18 +2511,25 @@ function answerActivate(s) {
 
 /* ================================================================ sound (muted until asked) */
 const sfx = {
-  on: false, ac: null, master: null, droneG: null, last: 0, ks: null,
+  on: false, ac: null, master: null, droneG: null, last: -1, ks: null,
   enable() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
-    if (!this.ac) { this.ac = new AC(); this.master = this.ac.createGain(); this.master.gain.value = 0; this.master.connect(this.ac.destination); }
+    if (!this.ac) {
+      this.ac = new AC();
+      this.master = this.ac.createGain(); this.master.gain.value = 0;
+      const hp = this.ac.createBiquadFilter(), comp = this.ac.createDynamicsCompressor();
+      hp.type = 'highpass'; hp.frequency.value = 32;
+      comp.threshold.value = -17; comp.ratio.value = 4;
+      this.master.connect(hp).connect(comp).connect(this.ac.destination);
+    }
     if (this.ac.state === 'suspended') this.ac.resume();
     this.on = true;
-    this.master.gain.setTargetAtTime(0.7, this.ac.currentTime, 0.4);
+    this.master.gain.setTargetAtTime(.71, this.ac.currentTime, .08);
     this.startDrone();
     return true;
   },
-  disable() { this.on = false; if (this.ac) this.master.gain.setTargetAtTime(0, this.ac.currentTime, 0.15); },
+  disable() { this.on = false; if (this.ac) this.master.gain.setTargetAtTime(0, this.ac.currentTime, .014); },
   startDrone() {
     if (this.droneG) return;
     const c = this.ac, g = c.createGain(), f = c.createBiquadFilter(), lfo = c.createOscillator(), lg = c.createGain();
@@ -2535,37 +2542,70 @@ const sfx = {
     f.connect(g); g.connect(this.master); this.droneG = g;
   },
   drone() { if (!this.on || !this.droneG) return; const t = this.ac.currentTime; this.droneG.gain.cancelScheduledValues(t); this.droneG.gain.setTargetAtTime(0.09, t, 0.3); this.droneG.gain.setTargetAtTime(0.045, t + 1.4, 1.2); },
-  plink(vol, freq) {
+  plink(vol, freq, delay = null) {
     if (!this.on) return;
-    const c = this.ac, t = c.currentTime;
-    if (t - this.last < 0.035) return; this.last = t;
-    const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null;
-    o.type = 'sine'; o.frequency.setValueAtTime(freq * 1.5, t); o.frequency.exponentialRampToValueAtTime(freq, t + 0.06);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16 * vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.55);
-    o.connect(g); if (p) { p.pan.value = Math.random() * 1.2 - 0.6; g.connect(p); p.connect(this.master); } else g.connect(this.master);
-    o.start(t); o.stop(t + 0.6);
+    const c = this.ac, t = c.currentTime + (delay || 0);
+    if (delay === null) {
+      if (t - this.last < .035) return;
+      this.last = t;
+    }
+    const pan = c.createStereoPanner?.();
+    if (pan) { pan.pan.value = Math.random()*.94 - .47; pan.connect(this.master); }
+    // Water attack followed by a sustained glassy partial.
+    const voice = (f, start, glide, length, gain) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.frequency.setValueAtTime(f*glide, start);
+      o.frequency.exponentialRampToValueAtTime(f, start+.055);
+      g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(gain*vol, start+.006);
+      g.gain.exponentialRampToValueAtTime(.0001, start+length);
+      o.connect(g).connect(pan || this.master); o.start(start); o.stop(start+length);
+    };
+    voice(freq, t, delay === null ? 1.34 : 1.006, .82, .164);
+    voice(freq*2.007, t+.004, 1.02, .37, .057);
+    voice(freq*.5, t+.033, .99, 1.1, .065);
   },
   drop() { this.plink(0.5, pick([392, 440, 523, 587, 659, 784])); },
-  chime() { [659, 784, 988, 1319].forEach((f, i) => setTimeout(() => this.plink(0.45, f), i * 140)); },
+  chime() { [659, 784, 988, 1319].forEach((f, i) => this.plink(.45, f, i*.14)); },
   strum() {
     if (!this.on) return;
     const c = this.ac;
     if (!this.ks) this.ks = [82.4, 110, 146.8, 196, 246.9, 329.6].map(f => {
-      const sr = c.sampleRate, n = Math.floor(sr * 2.2), b = c.createBuffer(1, n, sr), d = b.getChannelData(0), p = Math.round(sr / f);
-      for (let i = 0; i < p; i++) d[i] = Math.random() * 2 - 1;
+      const sr = c.sampleRate, n = Math.floor(sr * 2.2), b = c.createBuffer(1, n, sr), d = b.getChannelData(0), p = Math.round(sr / f + .5);
+      for (let i = 0; i < p; i++) d[i] = (i ? d[i-1]*.51 : 0) + (Math.random()*2 - 1)*.49;
       for (let i = p; i < n; i++) d[i] = (d[i - p] + d[i - p + 1]) * 0.4985;
       return b;
     });
-    this.ks.forEach((b, i) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 0.22; s.connect(g); g.connect(this.master); s.start(c.currentTime + i * 0.035); });
+    this.ks.forEach((b, i) => {
+      const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + i*.039;
+      s.buffer = b;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.235, t+.003);
+      g.gain.setValueAtTime(.235, t+1.72); g.gain.linearRampToValueAtTime(0, t+2.18);
+      s.connect(g).connect(this.master); s.start(t);
+    });
   },
   rain(sec) {
-    if (!this.on) return;
-    const c = this.ac, n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
-    s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.5;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12, t + 1); g.gain.setValueAtTime(0.12, t + sec - 1.5); g.gain.linearRampToValueAtTime(0, t + sec);
-    s.connect(f); f.connect(g); g.connect(this.master); s.start(t); s.stop(t + sec + 0.1);
+    if (!this.on || sec <= 0) return;
+    const c = this.ac, t = c.currentTime;
+    if (!this.rainBuffer) {
+      this.rainBuffer = c.createBuffer(1, c.sampleRate*5, c.sampleRate);
+      const data = this.rainBuffer.getChannelData(0);
+      for (let i=0; i<data.length; i++) data[i] = Math.random()*2 - 1;
+    }
+    for (const [freq, vol, position] of [[790, .116, -.39], [2880, .061, .43]]) {
+      const s = c.createBufferSource(), filter = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = this.rainBuffer; s.loop = true;
+      filter.type = 'bandpass'; filter.Q.value = .69;
+      filter.frequency.setValueAtTime(freq, t);
+      filter.frequency.linearRampToValueAtTime(freq*1.37, t+sec*.46);
+      filter.frequency.linearRampToValueAtTime(freq*.83, t+sec);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t+Math.min(1,sec*.3));
+      g.gain.setValueAtTime(vol, t+sec-Math.min(1.5,sec*.39)); g.gain.linearRampToValueAtTime(0, t+sec);
+      s.connect(filter).connect(g);
+      const pan = c.createStereoPanner?.();
+      if (pan) { pan.pan.value = position; g.connect(pan).connect(this.master); }
+      else g.connect(this.master);
+      s.start(t, Math.random()*4); s.stop(t+sec+.015);
+    }
   }
 };
 const sndBtn = $('#sndBtn');
