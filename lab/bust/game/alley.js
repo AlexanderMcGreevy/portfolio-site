@@ -73,26 +73,28 @@ export function buildAlley(scene, lane, side, back, deck, edgeMat, topMat) {
   }
 
   const width = 10, ceiling = 2.98, fascia = deck - 0.85;
+  const roomFront = 6, roomBack = back - 0.1;
+  const depth = roomFront - roomBack, roomZ = (roomFront + roomBack) / 2;
   const pitch = width / 5;
   const railLen = lane.z0 - deck, railZ = (deck + lane.z0) / 2;
   const carpet = paint(128, 128, g => {
     g.fillStyle = '#202235'; g.fillRect(0, 0, 128, 128);
     g.fillStyle = '#312e42'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
   });
-  carpet.wrapS = carpet.wrapT = THREE.RepeatWrapping; carpet.repeat.set(14, 20);
-  box(new THREE.MeshStandardMaterial({ map: carpet }), width, 0.05, 16, 0, -0.025, -2);
-  box(dark, width, 0.1, 16, 0, ceiling + 0.05, -2);
+  carpet.wrapS = carpet.wrapT = THREE.RepeatWrapping; carpet.repeat.set(14, depth / 0.8);
+  box(new THREE.MeshStandardMaterial({ map: carpet }), width, 0.05, depth, 0, -0.025, roomZ);
+  box(dark, width, 0.1, depth, 0, ceiling + 0.05, roomZ);
   for (const s of [-1, 1]) {
     const x = s * width / 2;
-    box(dark, 0.1, ceiling, 16, x, ceiling / 2, -2);
-    box(enamel, 0.12, 0.84, 16, x, 1.28, -2);
-    for (const y of [0.84, 1.75, ceiling - 0.1]) box(amber, 0.15, 0.025, 16, x, y, -2);
-    for (let i = -8; i < 6; i += 2) {
+    box(dark, 0.1, ceiling, depth, x, ceiling / 2, roomZ);
+    box(enamel, 0.12, 0.84, depth, x, 1.28, roomZ);
+    for (const y of [0.84, 1.75, ceiling - 0.1]) box(amber, 0.15, 0.025, depth, x, y, roomZ);
+    for (let i = roomFront - 2; i > fascia; i -= 2) {
       box(dark, 0.21, 2.9, 0.28, x, 1.45, i);
       box(milk, 0.23, 0.69, 0.08, x, 1.5, i);
     }
   }
-  for (let z = -8; z < 5; z += 2.5) {
+  for (let z = roomFront - 1.5; z > fascia; z -= 2.5) {
     box(enamel, width, 0.075, 0.14, 0, ceiling - 0.04, z);
     for (let i = -2; i <= 2; i++) {
       box(dark, 0.46, 0.12, 1.7, i * pitch, ceiling - 0.08, z + 1.25);
