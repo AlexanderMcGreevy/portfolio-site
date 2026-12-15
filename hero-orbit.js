@@ -1,10 +1,13 @@
 /* hero-orbit.js: the homepage's interactive experiences, each a small diorama, orbiting each other.
-   Plain WebGL, no library, in the same language as the range: forest-to-mint facets lit from one side, glowing grid
-   lines drawn in the shader, cut sides with two strata lines, and a monospace pin label per world.
+   Plain WebGL, no library. Each world wears its own experience's style (a palette, grid-line colour, lighting, pin
+   label and accent per world); the older green worlds keep the range's language: forest-to-mint facets lit from one
+   side, glowing grid lines drawn in the shader, cut sides with two strata lines, and a monospace pin label.
 
    HeroOrbit.mount(canvas, { experiences, onPick }) -> controller, or null when WebGL isn't available (the caller
    falls back to Terrain3D). Each experience picks its model by id or `model` (MODELS below); add a model there to
    add a world.
+   - the ring is tipped back a little, so the worlds behind ride higher and stay in view; the front one sits left of
+     centre, larger and brighter
    - each world turns on its own; the ring holds one in front for a few seconds, then glides to the next
    - drag spins the ring (it settles on the nearest world); click the front world to enter it, a back one to bring
      it round; Enter opens the front one, arrow keys turn the ring
@@ -46,7 +49,8 @@
     }
     quad(a, b, c, d, col, l, n) { this.tri(a, b, c, col, l, [[0, 0], [1, 0], [1, 1]], n); this.tri(a, c, d, col, l, [[0, 0], [1, 1], [0, 1]], n); }
     /* emissive tube along a 3D polyline: square section, radius r */
-    tube(pts, r, col, closed) {
+    tube(pts, r, col, closed, l) {
+      l = l == null ? -1 : l;
       const n = pts.length, P = closed ? pts.concat([pts[0], pts[1]]) : pts;
       const frames = [];
       for (let i = 0; i < P.length; i++) {
@@ -60,7 +64,7 @@
       const m = closed ? n + 1 : n;
       for (let i = 0; i < m - 1; i++) for (let k = 0; k < 4; k++) {
         const a = frames[i](k), b = frames[i](k + 1), c = frames[i + 1](k + 1), d = frames[i + 1](k);
-        this.quad(a, b, c, d, col, -1, [0, 1, 0]);
+        this.quad(a, b, c, d, col, l, [0, 1, 0]);
       }
     }
     /* extruded polygon (top + sides + bottom), flat shaded */
@@ -96,17 +100,27 @@
   const flat = (g, c, s, y, rot) => g.map(([x, z]) => { const cr = Math.cos(rot || 0), sr = Math.sin(rot || 0); return [c[0] + (x * cr - z * sr) * s, y, c[1] + (x * sr + z * cr) * s]; });
   /* ---------- worlds, all in the homepage's own language: forest-to-mint facets, green grid lines,
      cut diorama sides with two strata lines, and a monospace pin label ---------- */
-  const RAMP = [[13, 46, 26], [28, 92, 52], [64, 160, 92], [150, 236, 172], [214, 255, 224]].map(c => c.map(v => v / 255));
-  const ramp = h => { const f = Math.min(.999, Math.max(0, h)) * 4, i = Math.floor(f), u = f - i, A = RAMP[i], B = RAMP[i + 1]; return [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u]; };
-  const SIDE = [.075, .17, .1], ACC = hex('#7cf29a'), YB = -.16;
+  /* the palette is per world: usePal() sets it before a world is built (the builders run one at a time), and the shared
+     helpers below (ramp, cutSide, heightTile, plinth) read it. HOME is the range's forest-to-mint. steps > 0 quantises
+     the ramp into flat bands; lw, sideLine and floorLine scale the grid lines on tops, cut sides and plinths. */
+  const HOME = { ramp: ['#0d2e1a', '#1c5c34', '#40a05c', '#96ecac', '#d6ffe0'], side: '#132b1a', lw: 1, steps: 0, sideLine: 1, floorLine: 1 };
+  let PAL = null, RAMP = null, SIDE = null;
+  function usePal(p) { PAL = Object.assign({}, HOME, p); RAMP = PAL.ramp.map(hex); SIDE = hex(PAL.side); }
+  usePal({});
+  const ramp = h => {
+    h = Math.min(.999, Math.max(0, h));
+    if (PAL.steps) { const k = Math.min(PAL.steps - 1, Math.floor(h * PAL.steps)); return RAMP[Math.round(k / (PAL.steps - 1) * (RAMP.length - 1))]; }
+    const f = h * (RAMP.length - 1), i = Math.floor(f), u = f - i, A = RAMP[i], B = RAMP[i + 1] || A; return [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u]; };
+  const ACC = hex('#7cf29a'), YB = -.16;
   /* a cut side under a run of top-edge points: one outline round the whole side, strata at a third and two thirds */
   function cutSide(g, pts, yb) {
     const n = pts.length - 1;
     for (let m = 0; m < n; m++) {
       const a = pts[m], b = pts[m + 1], u0 = m / n, u1 = (m + 1) / n;
       const ex = b[0] - a[0], ez = b[2] - a[2], el = Math.hypot(ex, ez) || 1, nn = [ez / el, 0, -ex / el];
-      g.tri([a[0], a[1], a[2]], [b[0], b[1], b[2]], [b[0], yb, b[2]], SIDE, 4.35, [[u0, 1], [u1, 1], [u1, 0]], nn);
-      g.tri([a[0], a[1], a[2]], [b[0], yb, b[2]], [a[0], yb, a[2]], SIDE, 4.35, [[u0, 1], [u1, 0], [u0, 0]], nn);
+      const sl = 4 + .35 * PAL.sideLine;
+      g.tri([a[0], a[1], a[2]], [b[0], b[1], b[2]], [b[0], yb, b[2]], SIDE, sl, [[u0, 1], [u1, 1], [u1, 0]], nn);
+      g.tri([a[0], a[1], a[2]], [b[0], yb, b[2]], [a[0], yb, a[2]], SIDE, sl, [[u0, 1], [u1, 0], [u0, 0]], nn);
     }
   }
   /* a heightfield tile: tops shaded by the ramp with per-cell grid lines, then the four cut sides */
@@ -115,7 +129,7 @@
     const Hn = (i, j) => P(i, j)[1] / YS;
     for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) {
       const h = (Hn(i, j) + Hn(i + 1, j) + Hn(i, j + 1) + Hn(i + 1, j + 1)) / 4;
-      g.quad(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), ramp(h), .1 + .32 * h);
+      g.quad(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), ramp(h), (.1 + .32 * h) * PAL.lw);
     }
     const e0 = [], e1 = [], e2 = [], e3 = [];
     for (let i = 0; i < NX; i++) { e0.push(P(NX - 1 - i, 0)); e1.push(P(i, NZ - 1)); }
@@ -128,7 +142,7 @@
     const step = 2 * half / cells;
     for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
       const x0 = -half + i * step, z0 = -half + j * step;
-      g.quad([x0, y1, z0], [x0, y1, z0 + step], [x0 + step, y1, z0 + step], [x0 + step, y1, z0], ramp(.12), .28);
+      g.quad([x0, y1, z0], [x0, y1, z0 + step], [x0 + step, y1, z0 + step], [x0 + step, y1, z0], ramp(.12), .28 * PAL.floorLine);
     }
     const c = [[-half, y1, -half], [half, y1, -half], [half, y1, half], [-half, y1, half]];
     const yb = y1 - .12; cutSide(g, [c[1], c[0]], yb); cutSide(g, [c[2], c[1]], yb); cutSide(g, [c[3], c[2]], yb); cutSide(g, [c[0], c[3]], yb);
@@ -157,25 +171,30 @@
   }
   /* E: a circuit board whose traces are the glyph: a ring bus, a pentagram, right-angled leads to the edge, and a chip
      at the heart with the Sigil's triangle on its lid */
-  function circuitWorld() {
-    const g = new Geo(), ink = new Geo(), Y = -.1, gc = ACC, dim = gc.map(v => v * .55);
+  function circuitBoard(o) {
+    o = o || {};
+    const g = new Geo(), ink = new Geo(), Y = -.1, gc = o.trace || ACC, dim = o.lead || gc.map(v => v * .55);
     plinth(g, .88, Y, 10);
     const lift = Y + .004;
     ink.tube(ring(.78, 90, lift), .007, gc, true);
-    ink.tube(flat(GLYPH.star(), [0, 0], .66, lift, -Math.PI / 2), .006, gc, false);
+    ink.tube(flat(GLYPH.star(), [0, 0], .66, lift, -Math.PI / 2), .006, o.star || gc, false);
     /* leads: out from the star's points at right angles, to pads near the edge */
     GLYPH.star().slice(0, 5).forEach(([x, z], k) => {
       const a = -Math.PI / 2, px = (x * Math.cos(a) - z * Math.sin(a)) * .66, pz = (x * Math.sin(a) + z * Math.cos(a)) * .66;
       const ex = Math.sign(px || 1) * .8, ez = pz * 1.2;
       const lead = [[px, lift, pz], [px + (ex - px) * .5, lift, pz], [px + (ex - px) * .5, lift, Math.max(-.8, Math.min(.8, ez))], [ex, lift, Math.max(-.8, Math.min(.8, ez))]];
-      ink.tube(lead, .004, dim, false);
-      const e = lead[3]; box(g, e[0] - .035, Y, e[2] - .035, e[0] + .035, Y + .025, e[2] + .035, ramp(.8), .4);
+      ink.tube(lead, .004, o.leads ? o.leads[k % o.leads.length] : dim, false);
+      const e = lead[3]; box(g, e[0] - .035, Y, e[2] - .035, e[0] + .035, Y + .025, e[2] + .035, o.pads ? o.pads[k % o.pads.length] : ramp(.8), .4);
     });
     /* the chip, with pins down two sides */
     box(g, -.2, Y, -.2, .2, Y + .09, .2, ramp(.18), .38);
-    for (let k = 0; k < 6; k++) { const z = -.16 + k * .064; box(g, -.26, Y, z - .012, -.2, Y + .03, z + .012, ramp(.75), .3); box(g, .2, Y, z - .012, .26, Y + .03, z + .012, ramp(.75), .3); }
-    ink.tube(flat(GLYPH.triangle(), [0, 0], .12, Y + .094, Math.PI), .006, gc, false);
-    ink.tube(ring(.15, 36, Y + .094), .004, dim, true);
+    for (let k = 0; k < 6; k++) { const z = -.16 + k * .064; box(g, -.26, Y, z - .012, -.2, Y + .03, z + .012, o.pin || ramp(.75), .3); box(g, .2, Y, z - .012, .26, Y + .03, z + .012, o.pin || ramp(.75), .3); }
+    ink.tube(flat(GLYPH.triangle(), [0, 0], .12, Y + .094, Math.PI), .006, o.chip || gc, false);
+    ink.tube(ring(.15, 36, Y + .094), .004, o.chipRing || dim, true);
+    return { g, ink, Y };
+  }
+  function circuitWorld() {
+    const { g, ink, Y } = circuitBoard();
     return { id: 'sigil', title: 'Sigil', sub: 'Draw glyphs in the dark to summon my story', href: 'magic/sigil.html', accent: '#7cf29a', scale: .76, y: -.02,
       mark: [0, Y + .12, 0], pin: 'sigil.html · 6 glyphs', parts: [{ solid: g, glow: ink, spin: t => M4.RY(-t * .14) }], motes: { n: 26, r: .8, y0: -.08, h: .5, cols: [ACC] } };
   }
@@ -184,12 +203,12 @@
 uniform mat4 uM;uniform mat4 uVP;varying vec3 vN;varying vec2 vU;varying vec3 vC;varying float vL;
 void main(){vec4 w=uM*vec4(aP,1.);gl_Position=uVP*w;vN=mat3(uM)*aN;vU=aU;vC=aC;vL=aL;}`;
   const FS = `#extension GL_OES_standard_derivatives : enable
-precision mediump float;uniform vec3 uG;uniform float uDim;uniform float uDpr;uniform vec3 uL;
+precision mediump float;uniform vec3 uG;uniform float uDim;uniform float uDpr;uniform vec3 uL;uniform vec2 uK;
 varying vec3 vN;varying vec2 vU;varying vec3 vC;varying float vL;
 float cov(float d,float hw){return clamp(hw+.5-d,0.,1.);}
 void main(){
  if(vL<0.){vec3 e=vC*uDim;gl_FragColor=vec4(e,max(e.r,max(e.g,e.b)));return;}
- float lit=max(0.,dot(normalize(vN),uL));vec3 c=clamp(vC*(.36+.8*lit),0.,1.);
+ float lit=max(0.,dot(normalize(vN),uL));vec3 c=clamp(vC*(uK.x+uK.y*lit),0.,1.);
  vec2 fw=max(fwidth(vU),vec2(1e-5));float e,a;
  if(vL>=4.){vec2 d2=vec2(min(vU.x,1.-vU.x)/fw.x,min(vU.y,1.-vU.y)/fw.y);float o=min(d2.x,d2.y);float st=min(abs(vU.y-.33),abs(vU.y-.66))/fw.y;c=mix(c,uG,.09*cov(st,.5*uDpr));c=mix(c,uG,(vL-4.)*cov(o,.5*uDpr));gl_FragColor=vec4(c*uDim,1.);return;}
  if(vL>=2.){float w=1.-vU.x-vU.y;vec3 b=vec3(vU,w);vec3 f=max(fwidth(b),vec3(1e-5));vec3 d=b/f;e=min(d.x,min(d.y,d.z));a=(vL-2.)*cov(e,.45*uDpr);}
@@ -323,7 +342,110 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     const tap = t => { const u = (t * 1.4) % 1; return u < .12 ? -u / .12 * .03 : u < .3 ? -.03 + (u - .12) / .18 * .03 : 0; };
     return HEADW('head-chisel', { mark: [0, T + .66, 0], pin: 'Carrara · in progress', parts: [{ solid: g, glow: ink, spin: t => M4.RY(t * .16) }, { solid: ch, spin: t => M4.chain(M4.RY(t * .16), M4.T(.24, T + .52 + .13, .34), M4.RZ(.75), M4.RX(-.55), M4.T(0, tap(t) * 3, 0)) }], motes: { n: 26, r: .3, y0: T + .4, h: .45, cols: [ramp(.95), ACC] } });
   }
-  const MODELS = { terrain: terrainWorld, circuit: circuitWorld, 'head-block': headBlock, 'head-carve': headCarve, 'head-bust': headBust, 'head-drop': headDrop, 'head-cabinet': headCabinet, 'head-shatter': headShatter, 'head-relief': headRelief, 'head-chisel': headChisel };
+  /* ---------- each world in its own experience's style (the homepage's models) ---------- */
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  function loadTerrain() {
+    const T = window.HERO_TERRAIN, b = atob(T.h), NX = T.nx, NZ = T.nz, H = new Float32Array(NX * NZ);
+    for (let k = 0; k < H.length; k++) H[k] = b.charCodeAt(k) / 255;
+    const at = (fi, fj) => { fi = Math.max(0, Math.min(NX - 1.001, fi)); fj = Math.max(0, Math.min(NZ - 1.001, fj)); const i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j, h = (a, c) => H[c * NX + a];
+      return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
+    return { T, NX, NZ, H, at, AR: T.d / T.w };
+  }
+
+  /* The Climb, in climb.html's travel-poster look: flat stepped bands (pine, meadow, sage, lavender rock, snow), navy
+     outlines, earth-cut sides, a scatter of pines on the lower slopes, flat poster lighting, a cream postcard pin */
+  const POSTER = { cream: '#f4efe2', navy: '#2b2a4a', red: '#c8432f', gold: '#f2c14e', lav: '#8d7fc6', pine: '#1f3d2b', pine2: '#2c5236', earth: '#5a3d28' };
+  /* a two-tier pine: two six-sided cones, outward normals so they light like the range */
+  function pine(g, x, y, z, s, col) {
+    const tier = (y0, r, h) => { for (let k = 0; k < 6; k++) {
+      const a0 = k / 6 * TAU, a1 = (k + 1) / 6 * TAU, am = (a0 + a1) / 2, nl = Math.hypot(h, r), n = [Math.cos(am) * h / nl, r / nl, Math.sin(am) * h / nl];
+      g.tri([x + Math.cos(a1) * r, y0, z + Math.sin(a1) * r], [x + Math.cos(a0) * r, y0, z + Math.sin(a0) * r], [x, y0 + h, z], col, 0, null, n); } };
+    tier(y, s * .55, s * 1.1); tier(y + s * .55, s * .38, s * .9);
+  }
+  function climbPoster() {
+    usePal({ ramp: ['#3f7040', '#5f8f45', '#8fae5c', '#b9c27a', POSTER.lav, POSTER.cream], steps: 6, side: POSTER.earth, lw: .45 });
+    const D = loadTerrain(), g = new Geo(), YS = .46, P = heightTile(g, D.NX, D.NZ, D.AR, (x, z, i, j) => D.H[j * D.NX + i], YS);
+    seed = 11;
+    for (let n = 0, tries = 0; n < 110 && tries < 4000; tries++) {
+      const fi = 1 + rnd() * (D.NX - 3), fj = 1 + rnd() * (D.NZ - 3), h = D.at(fi, fj);
+      if (h < .04 || h > .4) continue;
+      const x = (fi / (D.NX - 1) - .5) * 2, z = (fj / (D.NZ - 1) - .5) * 2 * D.AR;
+      pine(g, x, h * YS - .004, z, .028 + rnd() * .022, hex(rnd() < .5 ? POSTER.pine : POSTER.pine2)); n++;
+    }
+    return { id: 'climb', title: 'The Climb', sub: 'Hike Mt. Washington through my story', href: 'climb.html', scale: .84, y: -.1,
+      accent: POSTER.gold, line: POSTER.navy, light: [.66, .46], glow: 'rgba(242,193,78,.13)', pin: 'Mt. Washington · 6,288 ft',
+      pinStyle: { dot: POSTER.red, bg: POSTER.cream, ink: POSTER.navy, line: POSTER.navy, font: '600 11px/1 "IBM Plex Mono",ui-monospace,monospace' },
+      mark: P(D.T.peak[0], D.T.peak[1]), parts: [{ solid: g, spin: t => M4.RY(t * .16) }], motes: null };
+  }
+
+  /* Sigil, in sigil.html's void and ink: the circuit board in indigo-black, cyan traces, a gold pentagram and chip
+     glyph, each lead and pad in one glyph's colour, a gold Cinzel pin */
+  const VOID = { ink: '#7fe9ff', gold: '#f3cf86', lav: '#c49bff' };
+  const GLYPH_COLS = ['#ffd27a', '#7fe9ff', '#c49bff', '#7dffc4', '#ffa474', '#ff9ad5'];
+  function sigilVoid() {
+    usePal({ ramp: ['#07061a', '#120e2e', '#1d1746', '#3a2f6e', '#7a68c4', '#c49bff'], side: '#0a0818', lw: .8 });
+    const cols = GLYPH_COLS.map(hex);
+    const { g, ink, Y } = circuitBoard({ trace: hex(VOID.ink), star: hex(VOID.gold), chip: hex(VOID.gold), chipRing: hex(VOID.lav).map(v => v * .7), leads: cols.map(c => c.map(v => v * .7)), pads: cols, pin: hex('#2a2152') });
+    return { id: 'sigil', title: 'Sigil', sub: 'Draw glyphs in the dark to summon my story', href: 'magic/sigil.html', scale: .76, y: -.02,
+      accent: VOID.ink, line: '#5b4bb0', light: [.4, .75], glow: 'rgba(127,233,255,.12)', pin: 'Sigil · six glyphs',
+      pinStyle: { dot: VOID.ink, bg: 'rgba(5,4,13,.88)', ink: VOID.gold, line: 'rgba(127,233,255,.45)', font: '600 11px/1 Cinzel,"Iowan Old Style",Georgia,serif', ls: '.12em' },
+      mark: [0, Y + .12, 0], parts: [{ solid: g, glow: ink, spin: t => M4.RY(-t * .14) }], motes: { n: 30, r: .8, y0: -.08, h: .5, cols } };
+  }
+
+  /* BlockHead, in bust.html's gallery: the block with my face pushing out of it, in white Carrara with grey veins, on a
+     black slab and fluted bronze column, in a dark room, with an ivory italic serif pin */
+  const GAL = { ink: '#efe8dc', gold: '#d8b46a', bronze: '#b08a4e', bronze2: '#7a5c32', slab: '#141313' };
+  /* a surface of revolution round (cx, cz): prof is [[r, y], ...] bottom to top, colOf(k) colours band k */
+  function lathe(g, prof, n, colOf, cx, cz) {
+    cx = cx || 0; cz = cz || 0;
+    for (let k = 0; k < prof.length - 1; k++) {
+      const [r0, y0] = prof[k], [r1, y1] = prof[k + 1], col = colOf(k), dr = r0 - r1, dy = y1 - y0, L = Math.hypot(dr, dy) || 1;
+      for (let i = 0; i < n; i++) {
+        const a0 = i / n * TAU, a1 = (i + 1) / n * TAU, am = (a0 + a1) / 2, nn = [Math.cos(am) * dy / L, dr / L, Math.sin(am) * dy / L], c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        g.quad([cx + c0 * r0, y0, cz + s0 * r0], [cx + c1 * r0, y0, cz + s1 * r0], [cx + c1 * r1, y1, cz + s1 * r1], [cx + c0 * r1, y1, cz + s0 * r1], col, 0, nn);
+      }
+    }
+  }
+  /* bust.html's stand: a black slab, a fluted bronze column (24 flutes), a black slab on top */
+  function bronzeStand(g, Y, top, w, d) {
+    box(g, -w - .03, Y, -d - .03, w + .03, Y + .05, d + .03, hex(GAL.slab), .15);
+    const flutes = Array.from({ length: 48 }, (_, i) => { const a = i / 48 * TAU, r = (i % 2 ? .155 : .178); return [Math.cos(a) * r, Math.sin(a) * r]; });
+    g.prism(flutes, Y + .05, top - .05, hex(GAL.bronze), hex(GAL.bronze), 0, 0);
+    lathe(g, [[.2, Y + .05], [.2, Y + .08], [.178, Y + .09]], 32, () => hex(GAL.bronze2));
+    lathe(g, [[.178, top - .07], [.2, top - .06], [.2, top - .05]], 32, () => hex(GAL.bronze2));
+    box(g, -w, top - .05, -d, w, top, d, hex(GAL.slab), .15);
+  }
+  /* grey veins wandering across a face: o is a corner, u and v span the face, nrm lifts them off it */
+  function veins(g, o, u, v, nrm, n, seed0) {
+    let sd = seed0; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < n; k++) {
+      let a = r(), b = r(), ang = -.6 + r() * .5 + (r() < .5 ? 0 : Math.PI); const pts = [];
+      for (let m = 0; m < 9; m++) {
+        pts.push([o[0] + u[0] * a + v[0] * b + nrm[0], o[1] + u[1] * a + v[1] * b + nrm[1], o[2] + u[2] * a + v[2] * b + nrm[2]]);
+        ang += (r() - .5) * .9; a += Math.cos(ang) * .09; b += Math.sin(ang) * .09; if (a < 0 || a > 1 || b < 0 || b > 1) break;
+      }
+      if (pts.length > 1) g.tube(pts, .0032 + r() * .002, hex(r() < .5 ? '#8c8a87' : '#a9a6a1'), false, 0);
+    }
+  }
+  function headGallery() {
+    usePal({ ramp: ['#0b0b0b', '#161514', '#2b2927', '#8f8a83', '#e6e2da', '#f8f6f1'], side: '#0d0c0c', lw: .55, sideLine: .3, floorLine: .3 });
+    const g = new Geo(), vg = new Geo(), Y = -.1, T = Y + .36, s = .95; plinth(g, .88, Y, 10);
+    bronzeStand(g, Y, T, .3, .26);
+    roughBlock(g, -.32, T, -.28, .32, T + .62, .2, ramp(.93), 4, .02, 9);
+    const { neck } = HEAD_LP;
+    addHead(g, p => [p[0] * s, T + .02 + (p[1] - neck) * s, p[2] * s + .06], cy => cy > neck + .02, 2.08);
+    veins(vg, [-.32, T + .62, .2], [.64, 0, 0], [0, 0, -.48], [0, .012, 0], 5, 3);
+    veins(vg, [.32, T, .2], [0, 0, -.48], [0, .62, 0], [.012, 0, 0], 6, 7);
+    veins(vg, [-.32, T, -.28], [0, 0, .48], [0, .62, 0], [-.012, 0, 0], 6, 17);
+    veins(vg, [-.32, T + .3, .2], [.12, 0, 0], [0, .32, 0], [0, 0, .014], 2, 29);
+    veins(vg, [.2, T + .3, .2], [.12, 0, 0], [0, .32, 0], [0, 0, .014], 2, 31);
+    const spin = t => M4.RY(Math.sin(t * .4) * .7);
+    return HEADW('head-gallery', { accent: GAL.gold, line: '#6e6a64', light: [.5, .62], glow: 'rgba(239,232,220,.09)', pin: 'BlockHead · Self-Portrait, 2026',
+      pinStyle: { dot: GAL.gold, bg: 'rgba(7,7,7,.86)', ink: GAL.ink, line: 'rgba(216,180,106,.55)', font: 'italic 400 15px/1 "Instrument Serif",Georgia,serif' },
+      mark: [0, T + .68, 0], parts: [{ solid: g, spin }, { solid: vg, spin }], motes: { n: 16, r: .45, y0: T, h: .55, cols: [hex('#f8f6f1'), hex(GAL.gold)] } });
+  }
+  const MODELS = { terrain: terrainWorld, circuit: circuitWorld, 'head-block': headBlock, 'head-carve': headCarve, 'head-bust': headBust, 'head-drop': headDrop, 'head-cabinet': headCabinet, 'head-shatter': headShatter, 'head-relief': headRelief, 'head-chisel': headChisel,
+    'climb-poster': climbPoster, 'sigil-void': sigilVoid, 'head-gallery': headGallery };
   const modelFor = x => MODELS[x.model] || (x.id === 'climb' ? MODELS.terrain : x.id === 'sigil' ? MODELS.circuit : null);
 
   let cssDone = false;
@@ -332,18 +454,18 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     const st = document.createElement('style');
     st.textContent = '.ho-pin{position:absolute;left:0;top:0;pointer-events:none;will-change:transform,opacity;transition:opacity .35s}' +
       '.ho-pin i{position:absolute;display:block}' +
-      '.ho-pin .d{left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#7cf29a}' +
-      '.ho-pin .r{left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:1px solid #7cf29a;animation:hop 1.6s linear infinite}' +
+      '.ho-pin .d{left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--pd,#7cf29a)}' +
+      '.ho-pin .r{left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:1px solid var(--pd,#7cf29a);animation:hop 1.6s linear infinite}' +
       '.ho-pin .s{left:-.5px;top:-34px;width:1px;height:34px;background:rgba(232,236,231,.7)}' +
-      '.ho-pin span{position:absolute;bottom:33px;left:0;transform:translateX(-50%);white-space:nowrap;padding:4px 7px;font:500 11px/1 "JetBrains Mono",ui-monospace,monospace;color:#e8ece7;background:rgba(10,11,10,.85);border:1px solid rgba(124,242,154,.4)}' +
+      '.ho-pin span{position:absolute;bottom:33px;left:0;transform:translateX(-50%);white-space:nowrap;padding:4px 7px;font:var(--pf,500 11px/1 "JetBrains Mono",ui-monospace,monospace);letter-spacing:var(--pls,0);color:var(--pt,#e8ece7);background:var(--pb,rgba(10,11,10,.85));border:1px solid var(--pl,rgba(124,242,154,.4))}' +
       '@keyframes hop{from{transform:scale(.18);opacity:1}to{transform:scale(1);opacity:0}}' +
       '.ho-cap{position:absolute;left:0;right:0;bottom:1%;text-align:center;font:500 12px/1.45 "JetBrains Mono",ui-monospace,monospace;color:#8c968b;pointer-events:none}' +
-      '.ho-cap .t{display:block;font-weight:600;font-size:14px;color:#e8ece7}.ho-cap .t b{font-weight:500;color:#7cf29a;margin-left:8px}' +
+      '.ho-cap .t{display:block;font-weight:600;font-size:14px;color:#e8ece7}.ho-cap .t b{font-weight:500;color:var(--ca,#7cf29a);margin-left:8px;transition:color .3s}' +
       '.ho-dots{display:flex;gap:4px;justify-content:center;margin-top:4px;pointer-events:auto}' +
       '.ho-dots button{width:22px;height:18px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}' +
       '@media (pointer:coarse){.ho-dots button{width:36px;height:32px}}' +
       '.ho-dots button::before{content:"";width:8px;height:8px;border-radius:50%;border:1px solid #8c968b;transition:background .25s,border-color .25s}' +
-      '.ho-dots button[aria-current=true]::before{background:#7cf29a;border-color:#7cf29a;box-shadow:0 0 8px #7cf29a}' +
+      '.ho-dots button[aria-current=true]::before{background:var(--ca,#7cf29a);border-color:var(--ca,#7cf29a);box-shadow:0 0 8px var(--ca,#7cf29a)}' +
       '@media (prefers-reduced-motion:reduce){.ho-pin .r{display:none}}';
     document.head.appendChild(st);
   }
@@ -362,15 +484,15 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       const prog = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link'); return p; };
       P = prog(VS, FS); PP = prog(PVS, PFS);
       const loc = (p, n) => gl.getUniformLocation(p, n), att = (p, n) => gl.getAttribLocation(p, n);
-      L = { M: loc(P, 'uM'), VP: loc(P, 'uVP'), G: loc(P, 'uG'), Dim: loc(P, 'uDim'), Dpr: loc(P, 'uDpr'), Li: loc(P, 'uL') };
+      L = { M: loc(P, 'uM'), VP: loc(P, 'uVP'), G: loc(P, 'uG'), Dim: loc(P, 'uDim'), Dpr: loc(P, 'uDpr'), Li: loc(P, 'uL'), K: loc(P, 'uK') };
       LP = { M: loc(PP, 'uM'), VP: loc(PP, 'uVP'), T: loc(PP, 'uT'), H: loc(PP, 'uH'), Px: loc(PP, 'uPx'), Dim: loc(PP, 'uDim') };
       A = { P: att(P, 'aP'), N: att(P, 'aN'), U: att(P, 'aU'), C: att(P, 'aC'), L: att(P, 'aL') }; AP = { P: att(PP, 'aP'), C: att(PP, 'aC'), S: att(PP, 'aS') };
       worlds = list.map(x => {
-        const w = modelFor(x)();
+        usePal({}); const w = modelFor(x)();
         const parts = w.parts.map(p => ({ spin: p.spin, markFixed: p.markFixed, solid: p.solid && p.solid.build(gl), glow: p.glow && p.glow.build(gl) }));
         let motes = null;
         if (w.motes && !reduced) { const m = w.motes, a = []; let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < m.n; i++) { const an = rnd() * TAU, r = Math.sqrt(rnd()) * m.r, c = m.cols[i % m.cols.length]; a.push(Math.cos(an) * r, m.y0, Math.sin(an) * r, c[0], c[1], c[2], rnd()); } const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); motes = { buf: b, n: m.n, h: m.h }; }
-        return Object.assign({}, w, { title: x.title, href: x.href, sub: x.sub || w.sub, pin: x.pin || w.pin, parts, motes, g: hex(w.accent) });
+        return Object.assign({}, w, { title: x.title, href: x.href, sub: x.sub || w.sub, pin: x.pin || w.pin, parts, motes, g: hex(w.line || w.accent) });
       });
     }
     try { build(); } catch (e) { console.warn('hero-orbit:', e.message); return null; }
@@ -380,7 +502,9 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     /* the DOM around it: one pin per world, and a caption with dots */
     css();
     const host = canvas.parentNode, n = worlds.length, step = TAU / n;
-    const pins = worlds.map(w => { const el = document.createElement('div'); el.className = 'ho-pin'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i class="r"></i><i class="s"></i><i class="d"></i><span></span>'; el.querySelector('span').textContent = w.pin; host.appendChild(el); return el; });
+    const pins = worlds.map(w => { const el = document.createElement('div'); el.className = 'ho-pin'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i class="r"></i><i class="s"></i><i class="d"></i><span></span>'; el.querySelector('span').textContent = w.pin;
+      const ps = w.pinStyle; if (ps) { el.style.setProperty('--pd', ps.dot); el.style.setProperty('--pb', ps.bg); el.style.setProperty('--pt', ps.ink); el.style.setProperty('--pl', ps.line); el.style.setProperty('--pf', ps.font); if (ps.ls) el.style.setProperty('--pls', ps.ls); }
+      host.appendChild(el); return el; });
     const cap = document.createElement('div'); cap.className = 'ho-cap';
     cap.innerHTML = '<span class="t"></span><span class="s"></span>' + (n > 1 ? '<div class="ho-dots" role="group" aria-label="Experiences"></div>' : '');
     host.appendChild(cap);
@@ -398,7 +522,11 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     }
     /* the front world sits a little left of centre so the one behind stays visible, back right */
     const OFF = n > 1 ? .42 : 0;
-    const place = (i, t) => { const a = i * step + th - OFF, bob = reduced ? 0 : Math.sin(t * .8 + i * 2) * .025; return { x: Math.sin(a) * camVP.Ro, y: bob + lift, z: Math.cos(a) * camVP.Ro, front: n > 1 ? (Math.cos(a + OFF) + 1) / 2 : 1 }; };
+    /* the ring is tipped back by TILT: a world's height drops with its depth, so the ones behind ride higher; the whole
+       ring sits a little lower (sink) to keep them inside the frame; less on phones, where the caption sits close below */
+    const TILT = .15, sink = () => n > 1 ? (W < 560 ? .06 : .2) : 0;
+    const place = (i, t) => { const a = i * step + th - OFF, bob = reduced ? 0 : Math.sin(t * .8 + i * 2) * .025, z0 = Math.cos(a) * camVP.Ro;
+      return { x: Math.sin(a) * camVP.Ro, y: bob + lift - sink() - z0 * TILT, z: z0 * Math.cos(TILT), front: n > 1 ? (Math.cos(a + OFF) + 1) / 2 : 1 }; };
     const proj = (x, y, z) => { const p = M4.apply(camVP.VP, x, y, z); return [(p[0] / p[3] * .5 + .5) * W, (1 - (p[1] / p[3] * .5 + .5)) * H, p[3]]; };
     const LI = (() => { const v = [-.5, .75, .45], l = Math.hypot(...v); return v.map(c => c / l); })();
     function bind(b) {
@@ -415,7 +543,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       gl.useProgram(P); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
       for (const k of [A.P, A.N, A.U, A.C, A.L]) gl.enableVertexAttribArray(k);
       gl.uniformMatrix4fv(L.VP, false, camVP.VP); gl.uniform1f(L.Dpr, dpr); gl.uniform3f(L.Li, LI[0], LI[1], LI[2]);
-      for (const m of mats) { gl.uniform3fv(L.G, m.w.g); gl.uniform1f(L.Dim, m.dim * (hover === m.i ? 1.12 : 1)); for (const part of m.w.parts) if (part.solid) { gl.uniformMatrix4fv(L.M, false, M4.mul(m.base, part.spin(t))); bind(part.solid); gl.drawArrays(gl.TRIANGLES, 0, part.solid.count); } }
+      for (const m of mats) { gl.uniform3fv(L.G, m.w.g); gl.uniform2fv(L.K, m.w.light || [.36, .8]); gl.uniform1f(L.Dim, m.dim * (hover === m.i ? 1.12 : 1)); for (const part of m.w.parts) if (part.solid) { gl.uniformMatrix4fv(L.M, false, M4.mul(m.base, part.spin(t))); bind(part.solid); gl.drawArrays(gl.TRIANGLES, 0, part.solid.count); } }
       /* glowing strokes: additive, depth-tested, not written */
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
       for (const m of mats) { gl.uniform1f(L.Dim, m.dim * (hover === m.i ? 1.15 : 1)); for (const part of m.w.parts) if (part.glow) { gl.uniformMatrix4fv(L.M, false, M4.mul(m.base, part.spin(t))); bind(part.glow); gl.drawArrays(gl.TRIANGLES, 0, part.glow.count); } }
@@ -438,7 +566,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       const f = mats[mats.length - 1].i;
       if (f !== frontI) {
         frontI = f; const w = worlds[f];
-        capT.innerHTML = ''; capT.append(w.title); const b = document.createElement('b'); b.textContent = 'enter →'; capT.appendChild(b); capS.textContent = w.sub;
+        capT.innerHTML = ''; capT.append(w.title); const b = document.createElement('b'); b.textContent = 'enter →'; capT.appendChild(b); capS.textContent = w.sub; cap.style.setProperty('--ca', w.accent); opt.onFront && opt.onFront(w);
         if (dots) [...dots.children].forEach((d, k) => d.setAttribute('aria-current', k === f ? 'true' : 'false'));
         canvas.setAttribute('aria-label', 'My interactive experiences, in 3D. Showing ' + w.title + ': ' + w.sub + '. Press Enter to open it, arrow keys to turn to another, or drag to spin.');
       }
