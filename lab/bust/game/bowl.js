@@ -2,6 +2,7 @@
 import { THREE, CANNON, createApp, createWorld, loadBust, loadMiniBust, makeHead, makePedestal, stoneMat, staticBox,
   headBody, dropIn, Particles, sfx, toast, card, $, rnd, talker, OW, mixer } from './kit.js';
 import { createMusic } from './music.js';
+import * as Board from './leaderboard.js';
 const music = createMusic(mixer); music.mode('alley'); // a lounge-y alley groove once there's sound
 
 const app = createApp({ exposure: 0.8, env: 0.3, fov: 42, bg: ['#2b2420', '#0b0908'] });
@@ -222,8 +223,9 @@ function settle() {
 function finish() {
   G.phase = 'done'; music.sting('gameover');
   const s = score();
-  card(`<h2>${s}</h2><p>${G.frames.map(marks).join(' &nbsp;|&nbsp; ')}</p><p>${s >= 100 ? 'A perfect bust. Er. Best.' : s >= 50 ? 'Not bad for a head with no arms.' : 'The tiny busts are unionising.'}</p>`,
-    [['bowl again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]);
+  Board.endCard('bowl', s, card, { head: `<h2>${s}</h2><p>${G.frames.map(marks).join(' &nbsp;|&nbsp; ')}</p>`,
+    note: `<p>${s >= 100 ? 'A perfect bust. Er. Best.' : s >= 50 ? 'Not bad for a head with no arms.' : 'The tiny busts are unionising.'}</p>`,
+    buttons: [['bowl again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]] });
 }
 
 // ---------- loop ----------
