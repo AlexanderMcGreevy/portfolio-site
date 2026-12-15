@@ -1,6 +1,7 @@
 // Bust Bowling: you are the ball. The pins are ten bowling pins with your head on top. Five frames.
 import { THREE, CANNON, createApp, createWorld, loadBust, loadMiniBust, makeHead, makePedestal, PLINTH, stoneMat, staticBox,
   headBody, Particles, sfx, toast, card, $, rnd, talker, OW, mixer } from './kit.js';
+import { buildAlley } from './alley.js';
 import { createMusic } from './music.js';
 import { createReel } from './reel.js';
 import * as Board from './leaderboard.js';
@@ -19,20 +20,15 @@ const phys = createWorld();
   Object.assign(cm(M.pin, M.pin), { restitution: 0.55, friction: 0.12 }); Object.assign(cm(M.pin, M.floor), { restitution: 0.25, friction: 0.22 }); Object.assign(cm(M.pin, M.head), { restitution: 0.45, friction: 0.08 }); }
 const LANE = { hw: 0.525, top: 0.06, z0: 1.2, z1: -9.6, gutter: 0.25 };
 const HEADPIN = -8.4;
-const WALLX = LANE.hw + LANE.gutter + 0.04;
+const SIDE = LANE.hw + LANE.gutter, BACK = LANE.z1 - 0.3;
 
 // ---------- the lane ----------
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 20), stoneMat('tiles', { space: 'world' }));
-floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -4); floor.receiveShadow = true; scene.add(floor);
+const neonMat = (r, g, b) => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), toneMapped: false }); m.userData.base = m.color.clone(); return m; };
+const edgeMat = neonMat(0.08, 1.5, 1.5), topMat = neonMat(2.4, 0.34, 0.12);
+const alley = buildAlley(scene, LANE, SIDE, BACK, HEADPIN + 0.6, edgeMat, topMat);
 const len = LANE.z0 - LANE.z1, zc = (LANE.z0 + LANE.z1) / 2;
-const laneMat = stoneMat('lane', { space: 'world' }); laneMat.roughness = 0.14; laneMat.envMapIntensity = 1.6; // freshly oiled: a sheen you can see the room in
-staticBox(phys, scene, { x: LANE.hw, y: LANE.top / 2, z: len / 2 }, { x: 0, y: LANE.top / 2, z: zc }, laneMat, { material: phys.M.floor, cast: false });
-// the boards: 39 of them, so 38 faint seams, plus a slightly darker approach before the foul line
-{ const seams = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.0016, len).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a2118, transparent: true, opacity: 0.3, depthWrite: false }), 38), o = new THREE.Object3D();
-  for (let i = 0; i < 38; i++) { o.position.set(-LANE.hw + (i + 1) * (2 * LANE.hw / 39), LANE.top + 0.0006, zc); o.updateMatrix(); seams.setMatrixAt(i, o.matrix); } scene.add(seams);
-  const appr = new THREE.Mesh(new THREE.PlaneGeometry(LANE.hw * 2, LANE.z0 - 0.18), new THREE.MeshBasicMaterial({ color: 0x8a6a40, transparent: true, opacity: 0.08, depthWrite: false })); appr.rotation.x = -Math.PI / 2; appr.position.set(0, LANE.top + 0.0007, (LANE.z0 + 0.18) / 2); scene.add(appr); }
-const nero = stoneMat('nero', { space: 'world' }), carrara = stoneMat('carrara', { space: 'world' }), velvet = stoneMat('velvet');
-// the aiming arrows, inlaid in nero (they glow under the black light)
+staticBox(phys, scene, { x: LANE.hw, y: LANE.top / 2, z: len / 2 }, { x: 0, y: LANE.top / 2, z: zc }, alley.floor, { material: phys.M.floor, cast: false });
+// the aiming arrows, inlaid in the maple (they glow under the black light)
 const arrowMat = new THREE.MeshStandardMaterial({ color: 0x0b0a0b, roughness: 0.25, emissive: 0xff3fa4, emissiveIntensity: 0 });
 {
   const tri = new THREE.Shape(); tri.moveTo(-0.022, 0); tri.lineTo(0.022, 0); tri.lineTo(0, -0.12);
@@ -40,41 +36,33 @@ const arrowMat = new THREE.MeshStandardMaterial({ color: 0x0b0a0b, roughness: 0.
   for (let i = -3; i <= 3; i++) { const m = new THREE.Mesh(ag, arrowMat); m.rotation.x = -Math.PI / 2; m.position.set(i * 0.13, LANE.top + 0.001, -4.5 - Math.abs(i) * 0.09); scene.add(m); }
 }
 // the foul line and the approach dots
-{ const foul = new THREE.Mesh(new THREE.PlaneGeometry(LANE.hw * 2, 0.022), new THREE.MeshStandardMaterial({ color: 0x8a1420, roughness: 0.4 })); foul.rotation.x = -Math.PI / 2; foul.position.set(0, LANE.top + 0.0012, 0.18); scene.add(foul);
+{ const foul = new THREE.Mesh(new THREE.PlaneGeometry(LANE.hw * 2, 0.022), new THREE.MeshStandardMaterial({ color: 0x492123, roughness: 0.4 })); foul.rotation.x = -Math.PI / 2; foul.position.set(0, LANE.top + 0.0012, 0.18); scene.add(foul);
   const dg = new THREE.CircleGeometry(0.012, 12), dm = new THREE.MeshStandardMaterial({ color: 0x0b0a0b, roughness: 0.3 });
   for (const z of [0.7, 1.0]) for (let i = -2; i <= 2; i++) { const d = new THREE.Mesh(dg, dm); d.rotation.x = -Math.PI / 2; d.position.set(i * 0.13, LANE.top + 0.0012, z); scene.add(d); } }
 // the aim line: dashes along the path the head will take (with the hook), shown while you line up
 const AIM = { n: 26, mesh: null, o: new THREE.Object3D() };
-AIM.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.03, 0.11).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.7, 0.7), transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false }), AIM.n);
+AIM.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.03, 0.11).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.085, 0.15), transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false }), AIM.n);
 AIM.mesh.frustumCulled = false; AIM.mesh.visible = false; scene.add(AIM.mesh);
-// gutters are the floor; kickback walls outside them
-for (const s of [-1, 1]) {
-  const gx = s * (LANE.hw + LANE.gutter / 2);
-  // the gutter: a proper rounded channel in nero (the physics floor under it stays flat)
-  const gg = new THREE.CylinderGeometry(LANE.gutter / 2, LANE.gutter / 2, len, 24, 1, true, -Math.PI / 2, Math.PI); gg.rotateX(Math.PI / 2); gg.scale(1, LANE.top / (LANE.gutter / 2), 1);
-  const gut = new THREE.Mesh(gg, nero); gut.position.set(gx, LANE.top, zc); gut.receiveShadow = true; gut.material.side = THREE.DoubleSide; scene.add(gut);
-  staticBox(phys, scene, { x: 0.04, y: 0.15, z: len / 2 }, { x: s * WALLX, y: 0.15, z: zc }, carrara);
-  // kickbacks: taller side walls round the pin deck, so the head and pins stay in the pit
-  staticBox(phys, scene, { x: 0.04, y: 0.36, z: 1.5 }, { x: s * WALLX, y: 0.36, z: HEADPIN - 0.9 }, nero);
+// Continuous inward-facing surfaces meet at both pit corners. Even a pin crossing
+// a wall in one time step still contacts the plane on the next step.
+function boundary(x, z, yaw) {
+  const wall = new CANNON.Body({ mass: 0, material: phys.M.wall, shape: new CANNON.Plane() });
+  wall.position.set(x, 0, z);
+  wall.quaternion.setFromEuler(0, yaw, 0);
+  return wall;
 }
-// the pit: a velvet curtain and a back wall
-staticBox(phys, scene, { x: LANE.hw + LANE.gutter + 0.08, y: 0.6, z: 0.05 }, { x: 0, y: 0.6, z: LANE.z1 - 0.35 }, velvet);
-// invisible backstops so a fast head can't tunnel out of the pit or hop the side walls: thick, tall, physics only
-staticBox(phys, scene, { x: 1.4, y: 1.2, z: 0.4 }, { x: 0, y: 1.2, z: LANE.z1 - 0.79 }, null);
-{ const za = -0.5, zb = LANE.z1 - 1.2; for (const s of [-1, 1]) staticBox(phys, scene, { x: 0.25, y: 1.2, z: (za - zb) / 2 }, { x: s * (WALLX + 0.04 + 0.25), y: 1.2, z: (za + zb) / 2 }, null); } // clear of the approach and the ball return
-staticBox(phys, scene, { x: LANE.hw + LANE.gutter + 0.08, y: 0.03, z: 0.18 }, { x: 0, y: -0.02, z: LANE.z1 - 0.15 }, null, { material: phys.M.floor });
+const walls = [boundary(-SIDE, 0, Math.PI / 2), boundary(SIDE, 0, -Math.PI / 2), boundary(0, BACK, 0)];
 
 // ---------- neon: strips along the lane, bulbs round the sign, a black-light starfield. all of it brightens with your streak ----------
 const NEON = { c: 0, goal: 0, until: 0 };
-const neonMat = (r, g, b) => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), toneMapped: false }); m.userData.base = new THREE.Color(r, g, b); return m; };
-const edgeMat = neonMat(0.25, 0.9, 1.1), topMat = neonMat(1.1, 0.25, 0.65);
-for (const s of [-1, 1]) {
-  const e = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.004, len), edgeMat); e.position.set(s * (LANE.hw + 0.004), LANE.top + 0.001, zc); scene.add(e);
-  const t = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.008, len), topMat); t.position.set(s * WALLX, 0.304, zc); scene.add(t);
+const BULBS = [];
+{
+  const { w, h, y, z } = alley.marquee;
+  for (const side of [-1, 1]) {
+    for (let i = -12; i <= 12; i++) BULBS.push([i * (w + 0.08) / 24, y + side * (h + 0.08) / 2, z]);
+    for (let i = -4; i <= 4; i++) BULBS.push([side * (w + 0.08) / 2, y + i * (h + 0.08) / 10, z]);
+  }
 }
-const BULBS = []; // [x, y, z]
-{ const y0 = 1.45, zS = LANE.z1 - 0.27; for (let i = 0; i < 18; i++) { const x = -0.8 + i * 1.6 / 17; BULBS.push([x, y0 + 0.16, zS], [x, y0 - 0.16, zS]); }
-  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) BULBS.push([s * (WALLX + 0.02), 0.78 + i * 0.1, LANE.z1 - 0.27]); }
 const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.017, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), BULBS.length);
 { const o = new THREE.Object3D(); BULBS.forEach(([x, y, z], i) => { o.position.set(x, y, z); o.updateMatrix(); bulbs.setMatrixAt(i, o.matrix); bulbs.setColorAt(i, new THREE.Color(1, 0.8, 0.5)); }); scene.add(bulbs); }
 const BULB = { mode: 'idle', t: 0, last: 0 };
@@ -96,9 +84,17 @@ const st = new THREE.CanvasTexture(sign); st.colorSpace = THREE.SRGBColorSpace;
 const SIGN = { mode: null, t: 0, last: 0 };
 function drawSign(mode, t) {
   const g = sign.getContext('2d'), W = 1024, H = 160;
-  if (!mode) { g.fillStyle = '#1b1510'; g.fillRect(0, 0, W, H); g.strokeStyle = '#c9a25a'; g.lineWidth = 6; g.strokeRect(10, 10, W - 20, H - 20);
-    g.fillStyle = '#e9c46a'; g.font = '600 64px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('THE McGREEVY COLLECTION', W / 2, 70);
-    g.font = 'italic 30px Georgia, serif'; g.fillStyle = '#b9ad97'; g.fillText('please do not bowl the exhibits', W / 2, 122); st.needsUpdate = true; return; }
+  if (!mode) {
+    g.fillStyle = '#0a1b2a'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#fff4cc'; g.font = 'bold italic 110px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('LANE 03', W / 2, 86);
+    for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const x = W / 2 + side * (300 + i * 67);
+      g.strokeStyle = ['#ffe18e', '#ff7735', '#ed4030'][i]; g.lineWidth = 24;
+      g.beginPath(); g.moveTo(x, 31); g.lineTo(x - side * 38, 80); g.lineTo(x, 129); g.stroke();
+    }
+    st.needsUpdate = true; return;
+  }
   const col = { STRIKE: ['#ffd23f', '#ff3fa4'], SPARE: ['#7cf2c8', '#3fe0ff'], GUTTER: ['#9a8f86', '#5a5048'], TURKEY: ['#ffb02e', '#ff5a2e'], SPLIT: ['#ff8a2e', '#8b5cff'] }[mode] || ['#fff', '#888'];
   g.fillStyle = '#0d0a14'; g.fillRect(0, 0, W, H);
   for (let i = 0; i < 46; i++) { const on = (i + Math.floor(t * 14)) % 3 === 0; g.fillStyle = on ? col[0] : '#3a2e20'; const x = 16 + i * 21.9; g.beginPath(); g.arc(x, 12, 5, 0, 7); g.fill(); g.beginPath(); g.arc(x, H - 12, 5, 0, 7); g.fill(); }
@@ -108,23 +104,51 @@ function drawSign(mode, t) {
   g.fillStyle = Math.floor(t * 8) % 2 ? '#fff8e0' : col[0]; g.fillText(word, 0, 0); g.restore(); st.needsUpdate = true;
 }
 drawSign(null);
-const signM = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.234), new THREE.MeshStandardMaterial({ map: st, roughness: 0.6, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0 })); signM.position.set(0, 1.45, LANE.z1 - 0.29); scene.add(signM);
+const signM = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.234), new THREE.MeshStandardMaterial({ map: st, roughness: 0.6, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0 })); signM.position.set(0, 0.9, alley.signZ); scene.add(signM);
 
 // ---------- the pinsetter's sweep bar, and the ball return by the approach ----------
 const sweepBar = new THREE.Group();
-{ const bar = new THREE.Mesh(new THREE.BoxGeometry(2 * WALLX - 0.1, 0.12, 0.04), nero); bar.castShadow = true; sweepBar.add(bar);
-  const trim = new THREE.Mesh(new THREE.BoxGeometry(2 * WALLX - 0.1, 0.012, 0.042), neonMat(1.6, 1.1, 0.35)); trim.position.y = -0.045; sweepBar.add(trim); }
+{ const bar = new THREE.Mesh(new THREE.BoxGeometry(2 * SIDE - 0.02, 0.12, 0.04), alley.dark); bar.castShadow = true; sweepBar.add(bar);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(2 * SIDE - 0.02, 0.012, 0.042), neonMat(1.6, 1.1, 0.35)); trim.position.y = -0.045; sweepBar.add(trim); }
 sweepBar.visible = false; scene.add(sweepBar);
 const RET = { x: 1.08, z: -0.25 };
-{ const base = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.52), carrara); base.position.set(RET.x, 0.1, RET.z); base.castShadow = base.receiveShadow = true; scene.add(base);
-  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.13, 32), new THREE.MeshBasicMaterial({ color: 0x050405 })); hole.rotation.x = -Math.PI / 2; hole.position.set(RET.x, 0.201, RET.z); scene.add(hole);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.012, 8, 40), neonMat(1.4, 0.95, 0.35)); ring.rotation.x = -Math.PI / 2; ring.position.set(RET.x, 0.203, RET.z); scene.add(ring); }
+{
+  // A flared enamel hood and a recessed throat for the returning head.
+  const profile = [[0.18, 0], [0.18, 0.145], [0.175, 0.175], [0.16, 0.195], [0.14, 0.2], [0.13, 0.19], [0.13, 0.12]];
+  const hood = new THREE.Mesh(new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 40), alley.enamel);
+  hood.position.set(RET.x, 0, RET.z); hood.castShadow = hood.receiveShadow = true; scene.add(hood);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.13, 40), new THREE.MeshBasicMaterial({ color: 0x050405 }));
+  hole.rotation.x = -Math.PI / 2; hole.position.y = 0.12; hood.add(hole);
+  for (const [r, y, mat] of [[0.143, 0.2, alley.metal], [0.18, 0.135, topMat], [0.18, 0.11, alley.metal]]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.008, 8, 40), mat);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = y; hood.add(ring);
+  }
+}
 
 // ---------- pins ----------
 const PIN = { r: 0.058, h: 0.37 };
 const pins = [];
-const stripe = new THREE.MeshStandardMaterial({ color: 0xc0182a, roughness: 0.35, side: THREE.DoubleSide });
 const REST_Y = LANE.top + PIN.h / 2 + 0.002;
+// Cannon resolves contacts at the start of the next step. Limit travel into the
+// wall between steps, leaving 1 mm of contact for the solver to rebound from.
+// Use the rotated collider's actual bounds, especially for a tumbling pin.
+function limitPenetration(b) {
+  if (!b.world || b.sleepState === CANNON.Body.SLEEPING) return;
+  const r = b.boundingRadius;
+  if (Math.abs(b.position.x) + r < SIDE && b.position.z - r > BACK) return;
+  b.updateAABB();
+  const { lowerBound: lo, upperBound: hi } = b.aabb, margin = 0.001;
+  const dx = Math.max(0, -SIDE - margin - lo.x) - Math.max(0, hi.x - SIDE - margin);
+  const dz = Math.max(0, BACK - margin - lo.z);
+  if (dx || dz) {
+    b.position.x += dx; b.position.z += dz; b.aabbNeedsUpdate = true;
+  }
+}
+phys.world.addEventListener('postStep', () => {
+  if (!walls[0].world) return;
+  limitPenetration(body);
+  for (const p of pins) limitPenetration(p.body);
+});
 function pinSpots() {
   const s = []; for (let k = 0; k < 4; k++) for (let i = 0; i <= k; i++) s.push([(i - k / 2) * 0.305, HEADPIN - k * 0.264]); return s;
 }
@@ -160,27 +184,50 @@ function pinShell(neckR) { // the lathe profile, flaring from the pin's narrowes
   // ends exactly as wide as the head's neck, capped inside it, so the two surfaces cross with no step
   const pts = PIN_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), r1 = Math.max(0.02, neckR);
   pts.push(new THREE.Vector2((0.026 + r1) / 2, 0.264), new THREE.Vector2(r1, JOIN), new THREE.Vector2(0, JOIN));
-  return new THREE.LatheGeometry(pts, 40);
+  const shell = new THREE.LatheGeometry(pts, 40);
+  const { position, uv } = shell.attributes;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, position.getY(i) / JOIN);
+  return shell;
 }
-const stripe1 = new THREE.CylinderGeometry(0.0362, 0.0402, 0.014, 32, 1, true), stripe2 = new THREE.CylinderGeometry(0.0272, 0.0305, 0.012, 32, 1, true);
-function pinBody(shell) { // the pin below the head, base at y = 0
-  const grp = new THREE.Group();
-  const b = new THREE.Mesh(shell, lacquer), s1 = new THREE.Mesh(stripe1, stripe), s2 = new THREE.Mesh(stripe2, stripe);
-  s1.position.y = 0.225; s2.position.y = 0.25;
-  for (const m of [b, s1, s2]) { m.castShadow = m.receiveShadow = true; grp.add(m); }
-  return grp;
+// Paint the rings directly onto the curved neck so they can't intersect the shell.
+const striped = lacquer.clone();
+{
+  const c = document.createElement('canvas'); c.width = 8; c.height = 270;
+  const g = c.getContext('2d'); g.fillStyle = 'white'; g.fillRect(0, 0, 8, 270);
+  g.fillStyle = '#bc0c21'; g.fillRect(0, 17, 8, 13); g.fillRect(0, 38, 8, 15);
+  striped.map = new THREE.CanvasTexture(c); striped.map.colorSpace = THREE.SRGBColorSpace;
 }
 let HEAD = null;
-// where each pin stands: a little dark spot on the deck
-function pinSpotMarks() { const m = new THREE.InstancedMesh(new THREE.CircleGeometry(0.03, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3a2a22, transparent: true, opacity: 0.35, depthWrite: false }), 10), o = new THREE.Object3D();
-  pinSpots().forEach(([x, z], i) => { o.position.set(x, LANE.top + 0.0008, z); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); scene.add(m); }
-pinSpotMarks();
+// Small contact shadows stay under the pins even when the moving key light
+// is following the head down the other end of the lane.
+const contact = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), shade = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  shade.addColorStop(0, '#220b04cb'); shade.addColorStop(0.32, '#220b0488'); shade.addColorStop(1, '#220b0400');
+  g.fillStyle = shade; g.fillRect(0, 0, 64, 64);
+  const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
+  const marks = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat, 11);
+  marks.frustumCulled = false; scene.add(marks);
+  const o = new THREE.Object3D(), up = new THREE.Vector3();
+  return (m, i) => {
+    const { x, y, z } = m.position;
+    const size = i === 0 ? 0.36 : 0.2;
+    const visible = m.visible && Math.abs(x) < LANE.hw && z > LANE.z1 && z < LANE.z0;
+    const scale = visible ? THREE.MathUtils.clamp(1.6 - y * 2.4, 0, 1) : 0;
+    up.set(0, 1, 0).applyQuaternion(m.quaternion);
+    o.position.set(x, LANE.top + 0.0008, z);
+    o.rotation.y = Math.atan2(up.x, up.z);
+    o.scale.set(size * scale, 1, (size + (i ? 0.28 * (1 - Math.abs(up.y)) : 0)) * scale);
+    o.updateMatrix(); marks.setMatrixAt(i, o.matrix);
+    if (!i) marks.instanceMatrix.needsUpdate = true;
+  };
+})();
 async function makePins() {
   const mini = await loadMiniBust(0.27); HEAD = pinHead(mini); HEAD.shell = pinShell(HEAD.neckR);
   const y0 = -PIN.h / 2;
   for (const [x, z] of pinSpots()) {
     const grp = new THREE.Group();
-    const pb = pinBody(HEAD.shell); pb.position.y = y0; grp.add(pb);
+    const pb = new THREE.Mesh(HEAD.shell, striped); pb.castShadow = pb.receiveShadow = true; pb.position.y = y0; grp.add(pb);
     const h = new THREE.Mesh(HEAD.g, lacquer); h.position.y = y0 + JOIN - SINK; h.rotation.y = (rnd() - 0.5) * 0.7; h.castShadow = h.receiveShadow = true; grp.add(h);
     scene.add(grp);
     const body = new CANNON.Body({ mass: 1.35, material: phys.M.pin, shape: new CANNON.Cylinder(0.05, PIN.r, PIN.h, 12), sleepSpeedLimit: 0.12, sleepTimeLimit: 0.4 });
@@ -223,7 +270,7 @@ function resetPins(all) {
     if (!inWorld(p.body)) phys.world.addBody(p.body);
     // a real pinsetter never spots them perfectly: a few millimetres either way, so no two racks fall quite the same
     p.body.position.set(p.home[0] + (Math.random() - 0.5) * 0.008, REST_Y, p.home[1] + (Math.random() - 0.5) * 0.008); p.body.quaternion.set(0, 0, 0, 1);
-    p.body.velocity.setZero(); p.body.angularVelocity.setZero(); p.body.sleep();
+    p.body.aabbNeedsUpdate = true; p.body.velocity.setZero(); p.body.angularVelocity.setZero(); p.body.sleep();
   }
   drawRack();
 }
@@ -294,10 +341,12 @@ function throwBall(speed, ang, spin = 0) {
   else if (speed < 3.2) chat.say(['gentle...', 'is this... bowling?', 'I am rolling. slowly. with dignity'], 1500, true);
 }
 function readyBall() {
+  // The opening statue stands outside the lane, so enable the planes after the intro.
+  for (const wall of walls) if (!inWorld(wall)) phys.world.addBody(wall);
   G.phase = 'ready'; G.x = 0; AIM.mesh.visible = true; G.ts = 1; G.idle = 0; BULB.mode = 'idle';
   if (!inWorld(body)) phys.world.addBody(body);
   body.velocity.setZero(); body.angularVelocity.setZero();
-  body.position.set(0, LANE.top + R + 0.01, 0.55); body.quaternion.setFromEuler(0, Math.PI, 0);
+  body.position.set(0, LANE.top + R + 0.01, 0.55); body.quaternion.setFromEuler(0, Math.PI, 0); body.aabbNeedsUpdate = true;
   $('aim')?.classList.remove('speed');
   drawBoard(); drawRack();
 }
@@ -362,7 +411,7 @@ function drawAim() {
   x += vx * 1.1; z += vz * 1.1; // start past the head, where you can see it
   for (let i = 0; i < AIM.n; i++) { const step = 0.32; if (z < -3.2) vx += G.spin * 0.045; x += vx * step; z += vz * step; x = Math.max(-LANE.hw, Math.min(LANE.hw, x));
     AIM.o.position.set(x, LANE.top + 0.003, z); AIM.o.rotation.y = -Math.atan2(vx, -vz); AIM.o.scale.setScalar(1 - i / AIM.n * 0.5); AIM.o.updateMatrix(); AIM.mesh.setMatrixAt(i, AIM.o.matrix); }
-  AIM.mesh.instanceMatrix.needsUpdate = true; AIM.mesh.material.opacity = 0.55 + 0.25 * Math.sin(app.t * 4);
+  AIM.mesh.instanceMatrix.needsUpdate = true; AIM.mesh.material.opacity = 0.83 + 0.14 * Math.sin(app.t * 4);
   const a = $('aim'); if (a) a.textContent = `aim ${G.ang >= 0 ? '+' : ''}${Math.round(G.ang * 180 / Math.PI)}° · hook ${G.spin === 0 ? 'none' : (G.spin > 0 ? '→ ' : '← ') + Math.round(Math.abs(G.spin) * 100) + '%'}`;
 }
 
@@ -459,7 +508,7 @@ function endCard(s) {
 }
 
 // ---------- the pinsetter: bar down, deadwood swept into the pit, standing pins lifted and set back (or a fresh rack lowered) ----------
-const SW = { T: 1.45, barZ0: HEADPIN + 0.5, barZ1: LANE.z1 - 0.05 };
+const SW = { T: 1.45, barZ0: HEADPIN + 0.5, barZ1: BACK + 0.3 };
 function startSweep(full) {
   G.phase = 'sweep'; G.ts = 1;
   G.sw = { t: 0, full, keep: full ? [] : pins.filter(p => !p.down), swept: pins.filter(p => p.grp.visible && (full || p.down)) };
@@ -560,6 +609,8 @@ app.onFrame((dt, t) => {
   if (G.phase === 'sweep') stepSweep(dt); else if (G.phase === 'return') stepReturn(dt);
   if (G.phase === 'replay') stepReplay(dt); else phys.step(sdt);
   if (G.phase === 'rolling') record();
+  contact(head, 0);
+  pins.forEach((p, i) => contact(p.grp, i + 1));
   if (G.phase === 'rolling') {
     const p = body.position;
     // the hook bites on the dry back end, only while the head is on the lane (not in the gutter), and only so much
@@ -573,19 +624,22 @@ app.onFrame((dt, t) => {
     }
     if (p.z < HEADPIN + 0.5 && !G.hitPins) { G.hitPins = true; G.hitT = G.simT; }
     // failsafe: if the head ever escapes anyway, count what fell and let the ball return go and fetch it
-    if (Math.abs(p.x) > WALLX + 0.6 || p.y < -0.6 || p.z < LANE.z1 - 1.4 || p.y > 3) { body.velocity.setZero(); body.angularVelocity.setZero(); body.position.set(0, LANE.top + R, LANE.z1 + 0.1); if (!G.hitPins) { G.hitPins = true; G.hitT = G.simT; } }
+    if (Math.abs(p.x) > SIDE + 0.64 || p.y < -0.6 || p.z < LANE.z1 - 1.4 || p.y > 3) { body.velocity.setZero(); body.angularVelocity.setZero(); body.position.set(0, LANE.top + R, LANE.z1 + 0.1); if (!G.hitPins) { G.hitPins = true; G.hitT = G.simT; } }
     if ((G.hitPins && G.simT - G.hitT > 2.4) || G.simT > 7 || (body.velocity.length() < 0.15 && G.simT > 1.2)) settle();
   }
-  // the sign flashes after a strike / spare / gutter, then goes back to being a museum sign
+  // the sign flashes after a strike / spare / gutter, then shows the lane number
   if (SIGN.mode) { SIGN.t += dt; if (SIGN.t - SIGN.last > 0.06) { SIGN.last = SIGN.t; drawSign(SIGN.mode, SIGN.t); } signM.material.emissiveIntensity = 0.9; if (SIGN.t > 2.6) { SIGN.mode = null; SIGN.last = 0; drawSign(null); signM.material.emissiveIntensity = 0; } }
   confetti.update(dt); reel.update(dt); drawTrail(dt);
   // the alley goes cosmic after a strike, and stays that way while the streak lasts
   NEON.goal = G.strikes >= 2 || app.t < NEON.until ? 1 : 0; NEON.c += (NEON.goal - NEON.c) * Math.min(1, dt * 2.2); const nc = NEON.c;
   app.key.intensity = LIT.key * (1 - 0.62 * nc); if (hemi) hemi.intensity = LIT.hemi * (1 - 0.6 * nc); if (fillL) fillL.intensity = LIT.fill * (1 - 0.5 * nc); scene.environmentIntensity = LIT.env * (1 - 0.6 * nc);
-  pitL[0].intensity = pitL[1].intensity = nc * 2.4 * (1 + 0.3 * Math.sin(t * 6));
-  for (const m of [edgeMat, topMat]) m.color.copy(m.userData.base).multiplyScalar(0.35 + nc * 2.6);
+  pitL[0].intensity = pitL[1].intensity = nc * 0.48 * (1 + 0.3 * Math.sin(t * 6));
+  alley.setCosmic(nc);
+  AIM.mesh.material.color.setRGB(0.012 + nc * 0.9, 0.085 + nc, 0.15 + nc);
+  edgeMat.color.copy(edgeMat.userData.base).multiplyScalar(0.85 + nc * 1.4);
+  topMat.color.copy(topMat.userData.base).lerp(pink, nc).multiplyScalar(0.85 + nc * 1.5);
   arrowMat.emissiveIntensity = nc * 2.2; stars.visible = nc > 0.01; stars.material.opacity = nc;
-  app.bloom.strength = 0.55 + nc * 0.45;
+  app.bloom.strength = 0.28 + nc * 0.08;
   // the bulbs: a lazy chase, a quick one while the head rolls, a party for strikes, a sad blink for gutters
   BULB.t += dt; if (BULB.t - BULB.last > 0.05) { BULB.last = BULB.t; const n = BULBS.length, m = BULB.mode;
     for (let i = 0; i < n; i++) { let on, col;
@@ -599,11 +653,17 @@ app.onFrame((dt, t) => {
   if (G.phase === 'rolling' && app.t < G.slowUntil + 0.3) { camGoal.set(0.7, 0.32, HEADPIN + 1.1); lookGoal.set(0, 0.16, HEADPIN - 0.3); } // the slow-mo angle
   else if (G.phase === 'rolling' && p.z < -5.8) { camGoal.set(0.25, 0.75, HEADPIN + 2.3); lookGoal.set(0, 0.15, HEADPIN - 0.4); }
   else if (G.phase === 'rolling' || G.phase === 'counting') { camGoal.set(p.x * 0.6, 0.5, Math.max(p.z, -5.8) + 1.25); lookGoal.set(p.x * 0.3, 0.12, p.z - 3); }
-  else if (G.phase === 'replay') { const a = -1.0 + G.rp.t * 0.55; camGoal.set(Math.sin(a) * 1.25, 0.3 + G.rp.t * 0.08, HEADPIN - 0.35 + Math.cos(a) * 1.25); lookGoal.set(0, 0.14, HEADPIN - 0.35); }
+  else if (G.phase === 'replay') { const a = (G.rp.t - 1) * 0.55; camGoal.set(Math.sin(a) * 1.25, 0.3 + G.rp.t * 0.08, HEADPIN - 0.35 + Math.cos(a) * 1.25); lookGoal.set(0, 0.14, HEADPIN - 0.35); }
   else if (G.phase === 'sweep') { camGoal.set(0.3, 0.62, HEADPIN + 2.1); lookGoal.set(0, 0.2, HEADPIN - 0.3); }
   else if (G.phase === 'return') { camGoal.set(0.35, 0.62, 1.85); lookGoal.set(0.35, 0.1, -2.5); }
   else if (G.phase === 'intro') { camGoal.set(-0.2, 0.9, 2.4); lookGoal.copy(p); }
-  else { const port = camera.aspect < 0.8 ? 1 : 0; camGoal.set(p.x * 0.5, 0.5 + port * 0.24, 1.6 + port * 0.75); lookGoal.set(0, 0.1 - port * 0.02, -5.5); } // a phone gets a step back, so the head doesn't fill it
+  else { const port = camera.aspect < 0.8 ? 1 : 0; camGoal.set(p.x * 0.5, 0.55 + port * 0.16, 2.11 + port * 0.46); lookGoal.set(0, -0.05 + port * 0.1, -5.5); } // a phone gets a step back, so the head doesn't fill it
+  // Pull back enough to include the corner pins on narrow screens, keeping
+  // the replay orbit between the two side walls.
+  if (camGoal.z < -5 && camera.aspect < 1) {
+    const distance = 0.61 / (camera.aspect * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    camGoal.z = Math.max(camGoal.z, HEADPIN - 0.35 + distance);
+  }
   if (G.cam) { camGoal.set(...G.cam[0]); lookGoal.set(...G.cam[1]); } // a held camera, for looking at things
   const fast = G.phase === 'sweep' || (G.phase === 'counting' && p.z < -5.8) ? 2.2 : 3.5;
   camera.position.lerp(camGoal, 1 - Math.exp(-dt * fast));

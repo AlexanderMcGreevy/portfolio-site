@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2400" height="480" viewBox="0 0 2400 480">
+  <title>Bust Bowling lane mural</title>
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#0b2334"/><stop offset=".48" stop-color="#135965"/><stop offset="1" stop-color="#153245"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#0a031d" stop-opacity=".64"/><stop offset=".14" stop-color="#0c0e1a" stop-opacity="0"/>
+      <stop offset=".84" stop-color="#240a24" stop-opacity="0"/><stop offset="1" stop-color="#0b0512" stop-opacity=".62"/>
+    </linearGradient>
+    <pattern id="panels" width="60" height="480" patternUnits="userSpaceOnUse">
+      <path d="M0 0V480" stroke="#160a26" stroke-width="5" opacity=".38"/>
+      <path d="M3 0V480" stroke="white" stroke-opacity=".16" stroke-width="2"/>
+    </pattern>
+    <path id="star" d="M0-62Q3-7 11-5L40 0 11 5Q3 7 0 62Q-3 7-11 5L-40 0-11-5Q-3-7 0-62"/>
+    <g id="wing">
+      <path id="swoop" d="M-10 333H200C444 333 351 88 592 88S755 333 998 333H1204" fill="none"/>
+      <use xlink:href="#swoop" stroke="#112437" stroke-width="162"/>
+      <g fill="none" stroke-width="34">
+        <use xlink:href="#swoop" stroke="#80e1c3" y="-54"/>
+        <use xlink:href="#swoop" stroke="#fff0b8" y="-18"/>
+        <use xlink:href="#swoop" stroke="#ffae3e" y="18"/>
+        <use xlink:href="#swoop" stroke="#e64a25" y="54"/>
+      </g>
+      <g fill="#ffdfa0">
+        <use xlink:href="#star" x="245" y="148"/><use xlink:href="#star" transform="translate(176 91) scale(.46)"/>
+        <use xlink:href="#star" transform="translate(895 158) scale(.74)"/><use xlink:href="#star" transform="translate(967 106) scale(.4)"/>
+        <use xlink:href="#star" transform="translate(690 331) scale(.57)"/>
+        <circle cx="304" cy="114" r="8"/><circle cx="954" cy="207" r="8"/><circle cx="469" cy="384" r="8"/>
+      </g>
+      <circle fill="#ef6b31" cx="589" cy="301" r="58"/>
+      <path d="M589 195V407M489 301H689M528 240L650 362M528 362L650 240" stroke="#ffeab4" stroke-width="6"/>
+      <circle fill="#fff3c8" cx="589" cy="301" r="19"/>
+      <circle fill="#ffeab4" cx="589" cy="195" r="10"/><circle fill="#ffeab4" cx="589" cy="407" r="10"/>
+    </g>
+  </defs>
+  <rect width="2400" height="480" fill="url(#wall)"/>
+  <use xlink:href="#wing"/><use xlink:href="#wing" transform="translate(2400 0) scale(-1 1)"/>
+  <rect width="2400" height="480" fill="url(#panels)"/><rect width="2400" height="480" fill="url(#shade)"/>
+</svg>

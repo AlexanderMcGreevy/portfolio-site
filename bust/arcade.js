@@ -120,9 +120,30 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     });
     box(0.64, 0.032, 0.03, body, 0, 0.854, 0.734, grp);
     const slots = coinDoor(grp, 0, 0.365, 0.827);
-    const laneTex = tex(128, 512, (c, w, h) => { c.fillStyle = '#d9a35a'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(120,70,20,.35)'; for (let x = 0; x < w; x += 12) c.fillRect(x, 0, 2, h); c.fillStyle = '#6b2a10'; for (let i = 0; i < 7; i++) { c.beginPath(); const ax = 14 + i * 17, ay = h * 0.55; c.moveTo(ax, ay - 14); c.lineTo(ax + 7, ay + 6); c.lineTo(ax - 7, ay + 6); c.fill(); } });
-    const lane = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.04, 1.6), std({ map: laneTex, roughness: 0.3 })); lane.position.set(0, 0.92, -0.35); lane.rotation.x = 0.17; grp.add(lane);
-    for (const s of [-1, 1]) { const rail = box(0.05, 0.14, 1.6, chrome, s * 0.31, 0.98, -0.35, grp); rail.rotation.x = 0.17; }
+    const laneTex = tex(256, 512, (c, w, h) => {
+      c.fillStyle = '#b57033'; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 19; i++) {
+        const x = i * w / 19;
+        for (let y = (i * 57) % 130 - 130; y < h; y += 130) {
+          c.fillStyle = ['#ffcb83', '#ecab5d', '#efbd75'][(i + Math.floor(y / 130) + 3) % 3];
+          c.fillRect(x, y, w / 19 - 0.8, 129);
+        }
+      }
+      c.fillStyle = '#54232a'; c.fillRect(0, 407, w, 5);
+      for (let i = -3; i <= 3; i++) {
+        const x = w / 2 + i * 32, y = 250 + Math.abs(i) * 9;
+        c.beginPath(); c.moveTo(x, y - 14); c.lineTo(x + 10, y + 6); c.lineTo(x - 10, y + 6); c.fill();
+        c.beginPath(); c.arc(x, 355, 3, 0, Math.PI * 2); c.fill();
+      }
+    });
+    const slope = 0.17, deckY = z => 0.92 + 0.02 / Math.cos(slope) - Math.tan(slope) * (z + 0.35);
+    const enamel = std({ color: 0x006372, roughness: 0.3 });
+    const light = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 1.22, 0.28), toneMapped: false });
+    box(0.56, 0.04, 1.6, std({ map: laneTex, roughness: 0.3 }), 0, 0.92, -0.35, grp).rotation.x = slope;
+    for (const s of [-1, 1]) {
+      box(0.06, 0.14, 1.6, enamel, s * 0.31, 0.98, -0.35, grp).rotation.x = slope;
+      box(0.025, 0.008, 1.6, light, s * 0.31, 1.054, -0.35, grp).rotation.x = slope;
+    }
     box(0.74, 0.55, 0.1, artwork('alley-back'), 0, 1.355, -1.16, grp);
     // A single turned profile and striped glaze, shared by the ten moving pins.
     const pinGeo = new THREE.LatheGeometry([
@@ -135,8 +156,8 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     }) });
     const pins = [];
     for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) {
-      const p = new THREE.Mesh(pinGeo, pinM);
-      p.home = new THREE.Vector3((i - r / 2) * 0.07, 1.095 + r * 0.009, -0.92 - r * 0.055); p.position.copy(p.home); grp.add(p); pins.push(p);
+      const p = new THREE.Mesh(pinGeo, pinM), z = -0.895 - r * 0.055;
+      p.home = new THREE.Vector3((i - r / 2) * 0.07, deckY(z) + 0.053, z); p.position.copy(p.home); grp.add(p); pins.push(p);
     }
     const roller = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 10), ballM); roller.visible = false; grp.add(roller);
     let lastScore = '';
@@ -149,12 +170,34 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     const hit = box(0.91, 2, 2.04, new THREE.MeshBasicMaterial(), 0, 1, -0.18, grp);
     // attract cycle: roll (1.1 s), pins fly, settle, then sweep back
     const A = { t: 2.5 * rnd(), phase: 'wait', fly: pins.map(() => ({ v: new THREE.Vector3(), w: new THREE.Vector3() })) };
-    const along = u => new THREE.Vector3(0, 0.92 + 0.02 + 0.035 - Math.sin(0.17) * (u - 0.5) * 1.6, -0.35 + Math.cos(0.17) * (u - 0.5) * 1.6);
+    const along = u => {
+      const z = -0.35 + Math.cos(slope) * (u - 0.5) * 1.6;
+      return new THREE.Vector3(0, deckY(z) + 0.035, z);
+    };
+    const axis = new THREE.Vector3();
+    const reach = v => 0.053 * Math.abs(v) + 0.023 * Math.sqrt(Math.max(0, 1 - v * v));
     function anim(dt, t, hot) {
       A.t += dt * (hot ? 1.6 : 1);
       if (A.phase === 'wait' && A.t > 3) { A.phase = 'roll'; A.t = 0; roller.visible = true; lastScore = ''; sound('roll', 0.35); }
       else if (A.phase === 'roll') { const u = 1 - Math.min(1, A.t / 1.1) * 0.82; roller.position.copy(along(u)); roller.rotation.x -= dt * 22; if (A.t >= 1.1) { A.phase = 'fly'; A.t = 0; roller.visible = false; sound('pins', 0.6); lastScore = rnd() < 0.7 ? 'STRIKE!' : `${6 + Math.floor(rnd() * 4)} PINS`; pins.forEach((p, i) => { const f = A.fly[i]; f.v.set(p.home.x * 6 + (rnd() - 0.5) * 0.8, 0.6 + rnd() * 0.9, -0.4 - rnd() * 0.6); f.w.set((rnd() - 0.5) * 18, (rnd() - 0.5) * 8, (rnd() - 0.5) * 18); }); } }
-      else if (A.phase === 'fly') { pins.forEach((p, i) => { const f = A.fly[i]; f.v.y -= 6 * dt; p.position.addScaledVector(f.v, dt); if (p.position.y < 1.06) { p.position.y = 1.06; f.v.multiplyScalar(0.3); f.w.multiplyScalar(0.5); } p.rotation.x += f.w.x * dt; p.rotation.z += f.w.z * dt; p.position.x = Math.max(-0.26, Math.min(0.26, p.position.x)); p.position.z = Math.max(-1.12, p.position.z); }); if (A.t > 1.6) { A.phase = 'reset'; A.t = 0; } }
+      else if (A.phase === 'fly') {
+        pins.forEach((p, i) => {
+          const { v, w } = A.fly[i], pos = p.position;
+          v.y -= 6 * dt; pos.addScaledVector(v, dt);
+          p.rotation.x += w.x * dt; p.rotation.z += w.z * dt;
+          // Rebound at the inside faces of the model's rails and backboard.
+          axis.set(0, 1, 0).applyQuaternion(p.quaternion);
+          const wall = 0.28 - reach(axis.x), back = -1.11 + reach(axis.z);
+          if (Math.abs(pos.x) > wall) {
+            const side = Math.sign(pos.x);
+            pos.x = side * wall; v.x = -side * Math.abs(v.x) * 0.48;
+          }
+          if (pos.z < back) { pos.z = back; v.z = Math.abs(v.z) * 0.4; }
+          const floor = deckY(pos.z) + reach(axis.y);
+          if (pos.y < floor) { pos.y = floor; v.multiplyScalar(0.32); v.y = Math.abs(v.y); w.multiplyScalar(0.5); }
+        });
+        if (A.t > 1.6) { A.phase = 'reset'; A.t = 0; }
+      }
       else if (A.phase === 'reset') { const k = Math.min(1, A.t / 0.6); pins.forEach(p => { p.position.lerp(p.home, k); p.rotation.x *= 1 - k; p.rotation.z *= 1 - k; }); if (k >= 1) { A.phase = 'wait'; A.t = 0; } }
     }
     return { col, mq, hit, blb, slots, anim, tm, title: 'Bust Bowling', blurb: 'Roll your own head at ten pins.' };
