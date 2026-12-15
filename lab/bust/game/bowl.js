@@ -1,6 +1,6 @@
 // Bust Bowling: you are the ball. The pins are ten bowling pins with your head on top. Five frames.
-import { THREE, CANNON, createApp, createWorld, loadBust, loadMiniBust, makeHead, makePedestal, stoneMat, staticBox,
-  headBody, dropIn, Particles, sfx, toast, card, $, rnd, talker, OW, mixer } from './kit.js';
+import { THREE, CANNON, createApp, createWorld, loadMiniBust, stoneMat, staticBox,
+  headBody, Particles, sfx, toast, card, $, rnd, talker, OW, mixer } from './kit.js';
 import { createMusic } from './music.js';
 import { createReel } from './reel.js';
 const music = createMusic(mixer); music.mode('alley'); // a lounge-y alley groove once there's sound
@@ -120,34 +120,51 @@ const REST_Y = LANE.top + PIN.h / 2 + 0.002;
 function pinSpots() {
   const s = []; for (let k = 0; k < 4; k++) for (let i = 0; i <= k; i++) s.push([(i - k / 2) * 0.305, HEADPIN - k * 0.264]); return s;
 }
-// a real pin's silhouette (turned on a lathe), lacquered white with two red neck stripes; the knob on top is the bust's head
+// a real pin's silhouette (turned on a lathe), lacquered white with two red neck stripes; the knob on top is your head,
+// a touch oversized, its neck sunk into the pin's neck so there's no seam. The ball is the same head, scaled up
 const lacquer = new THREE.MeshPhysicalMaterial({ color: 0xf6f2ea, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.18 });
-const PIN_PROFILE = [[0, 0], [0.027, 0], [0.036, 0.012], [0.048, 0.045], [0.057, 0.09], [0.0605, 0.13], [0.058, 0.165], [0.049, 0.2], [0.036, 0.232], [0.026, 0.256], [0.0235, 0.272], [0.025, 0.285], [0.029, 0.296]];
-function pinHead(mini) { // just the head of the little scan, sized to sit on the neck like a pin's crown
+const PIN_PROFILE = [[0, 0], [0.027, 0], [0.036, 0.012], [0.048, 0.045], [0.057, 0.09], [0.0605, 0.13], [0.058, 0.165], [0.049, 0.2], [0.036, 0.232], [0.026, 0.256]];
+const JOIN = 0.27, SINK = 0.014; // where the pin's neck meets the head, and how far the head's neck sits inside it
+const HEAD_W = 0.084;
+function pinHead(mini) { // just the head of the little scan, base at y = 0, HEAD_W wide
   const P = mini.attributes.position.array, I = mini.index.array, keep = [];
   let top = -1e9; for (let i = 1; i < P.length; i += 3) top = Math.max(top, P[i]);
-  const cut = top * 0.55, c = i => P[i * 3];
-  // above the shoulders, and near the middle (the shoulders' edges reach up past the chin)
-  for (let t = 0; t < I.length; t += 3) { const [a1, b1, c1] = [I[t], I[t + 1], I[t + 2]];
-    if ((P[a1 * 3 + 1] + P[b1 * 3 + 1] + P[c1 * 3 + 1]) / 3 > cut && Math.abs((c(a1) + c(b1) + c(c1)) / 3) < top * 0.22) keep.push(a1, b1, c1); }
+  // the head, plus a short tube of neck below the chin (cut out of the shoulders) for the pin's neck to swallow
+  const cut = top * 0.42, chin = top * 0.52, NZ = -0.01 * top, NR = top * 0.13, m3 = (a1, b1, c1, o) => (P[a1 * 3 + o] + P[b1 * 3 + o] + P[c1 * 3 + o]) / 3;
+  for (let t = 0; t < I.length; t += 3) { const [a1, b1, c1] = [I[t], I[t + 1], I[t + 2]], y = m3(a1, b1, c1, 1), x = m3(a1, b1, c1, 0), z = m3(a1, b1, c1, 2);
+    if (y > cut && (y > chin ? Math.abs(x) < top * 0.22 : Math.hypot(x, z - NZ) < NR)) keep.push(a1, b1, c1); }
   const box = new THREE.Box3(); for (const i of keep) box.expandByPoint(new THREE.Vector3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]));
   const g = mini.clone(); g.setIndex(keep);
-  const sz = box.getSize(new THREE.Vector3()), k = 0.072 / Math.max(sz.x, sz.z);
-  g.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2); g.scale(k, k, k); g.computeVertexNormals();
-  g.computeBoundingBox(); return g;
+  const sz = box.getSize(new THREE.Vector3()), k = HEAD_W / Math.max(sz.x, sz.z);
+  g.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2); g.scale(k, k, k); g.computeVertexNormals(); g.computeBoundingBox();
+  // the neck: how wide the head is just above the cut, and where its centre of mass is (for the ball)
+  const Q = g.attributes.position.array, used = new Set(keep), H = g.boundingBox.max.y, com = new THREE.Vector3(); let nr = 0, nmax = 0, nn = 0;
+  for (const i of used) { const x = Q[i * 3], y = Q[i * 3 + 1], z = Q[i * 3 + 2]; com.x += x; com.y += y; com.z += z; if (y < H * 0.08) { const r = Math.hypot(x, z); nr += r; nmax = Math.max(nmax, r); nn++; } }
+  com.divideScalar(used.size);
+  return { g, H, neckR: nn ? nr / nn : 0.02, neckMax: nmax || 0.025, com, used };
 }
+function pinShell(neckR) { // the lathe profile, flaring from the pin's narrowest point out to meet the head's neck
+  // ends exactly as wide as the head's neck, capped inside it, so the two surfaces cross with no step
+  const pts = PIN_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), r1 = Math.max(0.02, neckR);
+  pts.push(new THREE.Vector2((0.026 + r1) / 2, 0.264), new THREE.Vector2(r1, JOIN), new THREE.Vector2(0, JOIN));
+  return new THREE.LatheGeometry(pts, 40);
+}
+const stripe1 = new THREE.CylinderGeometry(0.0362, 0.0402, 0.014, 32, 1, true), stripe2 = new THREE.CylinderGeometry(0.0272, 0.0305, 0.012, 32, 1, true);
+function pinBody(shell) { // the pin below the head, base at y = 0
+  const grp = new THREE.Group();
+  const b = new THREE.Mesh(shell, lacquer), s1 = new THREE.Mesh(stripe1, stripe), s2 = new THREE.Mesh(stripe2, stripe);
+  s1.position.y = 0.225; s2.position.y = 0.25;
+  for (const m of [b, s1, s2]) { m.castShadow = m.receiveShadow = true; grp.add(m); }
+  return grp;
+}
+let HEAD = null;
 async function makePins() {
-  const mini = await loadMiniBust(0.27), hg = pinHead(mini);
-  const shell = new THREE.LatheGeometry(PIN_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), 40), y0 = -PIN.h / 2;
-  const neckY = y0 + 0.282, headY = y0 + PIN.h - hg.boundingBox.max.y; // head top meets the pin's full height
-  const stripe1 = new THREE.CylinderGeometry(0.0362, 0.0402, 0.014, 32, 1, true), stripe2 = new THREE.CylinderGeometry(0.0272, 0.0305, 0.012, 32, 1, true);
+  const mini = await loadMiniBust(0.27); HEAD = pinHead(mini); HEAD.shell = pinShell(HEAD.neckR);
+  const y0 = -PIN.h / 2;
   for (const [x, z] of pinSpots()) {
     const grp = new THREE.Group();
-    const b = new THREE.Mesh(shell, lacquer); b.position.y = y0;
-    const s1 = new THREE.Mesh(stripe1, stripe); s1.position.y = y0 + 0.225;
-    const s2 = new THREE.Mesh(stripe2, stripe); s2.position.y = y0 + 0.25;
-    const h = new THREE.Mesh(hg, lacquer); h.position.y = Math.max(neckY - 0.02, headY); h.rotation.y = (rnd() - 0.5) * 0.7;
-    [b, s1, s2, h].forEach(m => { m.castShadow = true; m.receiveShadow = true; grp.add(m); });
+    const pb = pinBody(HEAD.shell); pb.position.y = y0; grp.add(pb);
+    const h = new THREE.Mesh(HEAD.g, lacquer); h.position.y = y0 + JOIN - SINK; h.rotation.y = (rnd() - 0.5) * 0.7; h.castShadow = h.receiveShadow = true; grp.add(h);
     scene.add(grp);
     const body = new CANNON.Body({ mass: 1.35, material: phys.M.pin, shape: new CANNON.Cylinder(0.05, PIN.r, PIN.h, 12), sleepSpeedLimit: 0.12, sleepTimeLimit: 0.4 });
     phys.world.addBody(body); phys.link(grp, body);
@@ -156,6 +173,16 @@ async function makePins() {
     pins.push({ grp, body, home: [x, z], down: false });
   }
   resetPins(true);
+}
+// the ball: the same head, scaled up to bowling-ball size, centred on its centre of mass, with the neck capped
+const BALL_R = 0.1158; // the collision radius the lane was tuned with
+function makeBall() {
+  const P = HEAD.g.attributes.position.array, d = []; for (const i of HEAD.used) d.push(Math.hypot(P[i * 3] - HEAD.com.x, P[i * 3 + 1] - HEAD.com.y, P[i * 3 + 2] - HEAD.com.z)); d.sort((a, b) => a - b);
+  const k = BALL_R / 0.92 / d[Math.floor(d.length * 0.55)];
+  const g = HEAD.g.clone(); g.translate(-HEAD.com.x, -HEAD.com.y, -HEAD.com.z); g.scale(k, k, k);
+  const m = new THREE.Mesh(g, lacquer); m.castShadow = m.receiveShadow = true;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(HEAD.neckMax * k * 1.02, HEAD.neckMax * k * 1.02, 0.004, 28), lacquer); cap.position.y = -HEAD.com.y * k + 0.003; m.add(cap);
+  return { mesh: m, k };
 }
 const inWorld = b => phys.world.bodies.includes(b);
 function resetPins(all) {
@@ -336,11 +363,11 @@ function advance() { // after the sweep: move the frame / roll along
   else G.roll++;
 }
 function finish() {
-  G.phase = 'done'; music.sting('gameover'); drawBoard();
+  G.phase = 'done'; music.sting('gameover'); drawBoard(); const a = $('aim'); if (a) a.textContent = '';
   const s = score();
   reel.play('over', { score: s });
   setTimeout(() => card(`<h2>${s}</h2><p>${G.frames.map(f => marks(f).join(' ')).join(' &nbsp;|&nbsp; ')}</p><p>${s >= 120 ? 'A perfect bust. Er. Best.' : s >= 70 ? 'Not bad for a head with no arms.' : s >= 35 ? 'The tiny busts respect you. Slightly.' : 'The tiny busts are unionising.'}</p>`,
-    [['bowl again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]), 3600);
+    [['bowl again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]), 4300); // after the curtain call
 }
 
 // ---------- the pinsetter: bar down, deadwood swept into the pit, standing pins lifted and set back (or a fresh rack lowered) ----------
@@ -381,9 +408,10 @@ function startReturn() {
 function stepReturn(dt) {
   const r = G.rt; r.t += dt; const t = r.t;
   if (t < 0.35) { const k = t / 0.35; body.position.set(RET.x, -0.15 + k * (0.2 + R + 0.13), RET.z); body.quaternion.setFromEuler(0, Math.PI + Math.sin(t * 30) * 0.2, 0); if (!r.pop) { r.pop = true; sfx('plunk', 0.8, 0.6); } }
-  else if (t < 0.95) { const k = (t - 0.35) / 0.6, x = RET.x * (1 - k), z = RET.z + (0.55 - RET.z) * k, y = (0.2 + R) * (1 - k) + (LANE.top + R + 0.01) * k + Math.sin(k * Math.PI) * 0.35;
+  else if (t < 0.95) { const k = (t - 0.35) / 0.6, f = r.from || { x: RET.x, y: 0.2 + R, z: RET.z }, x = f.x * (1 - k), z = f.z + (0.55 - f.z) * k, y = f.y * (1 - k) + (LANE.top + R + 0.01) * k + Math.sin(k * Math.PI) * (0.35 + Math.abs(f.x) * 0.15);
     body.position.set(x, y, z); body.quaternion.setFromEuler(k * Math.PI * 2, Math.PI, 0);
-    if (!r.said && rnd() < 0.35) { r.said = true; chat.say(['again?', 'who keeps doing this', 'I\'m dizzy', 'round two', 'back in the machine. lovely.'], 1200, true); } r.said = true; }
+    if (r.from) { if (!r.hop) { r.hop = true; sfx('whoosh', 0.3); } }
+    else if (!r.said && rnd() < 0.35) { r.said = true; chat.say(['again?', 'who keeps doing this', 'I\'m dizzy', 'round two', 'back in the machine. lovely.'], 1200, true); } r.said = true; }
   else { sfx('thud', 0.4); dust.puff(new THREE.Vector3(0, LANE.top, 0.55), 18, '#efe9df', { spread: 0.4 }); G.rt = null; readyBall(); }
 }
 
@@ -417,6 +445,12 @@ const camGoal = new THREE.Vector3(), look = new THREE.Vector3(0, 0.15, -6), look
 const tmpV = new THREE.Vector3(), tmpC = new THREE.Color(), cyan = new THREE.Color(0.4, 1.6, 2.2), pink = new THREE.Color(2.2, 0.5, 1.4);
 app.onFrame((dt, t) => {
   if (!body) return;
+  if (G.phase === 'intro' && G.introT != null) { // sitting on the giant pin, wobbling, then off it goes
+    G.introT += dt; const t2 = G.introT;
+    if (t2 < GIANT.hold) { const w = Math.max(0, t2 - 0.6) * 0.18 * Math.sin(t2 * 14); body.position.set(GIANT.x, GIANT.top, GIANT.z); body.velocity.setZero(); body.angularVelocity.setZero(); body.quaternion.setFromEuler(w, 0.5, w * 0.6);
+      if (t2 > 0.6 && !G.wob) { G.wob = true; sfx('creak', 0.5, -0.5); } }
+    else if (!G.fell) { G.fell = true; body.velocity.set(0.75, 0.5, 0.05); body.angularVelocity.set(1, 0.5, -4); body.angularDamping = 0.6; setTimeout(() => { body.angularDamping = 0.05; }, 2500); sfx('whoosh', 0.4, -0.4); }
+  }
   if (G.phase === 'ready') {
     if (keys.has('ArrowLeft') || keys.has('KeyA')) G.x = Math.max(-0.4, G.x - dt * 0.6);
     if (keys.has('ArrowRight') || keys.has('KeyD')) G.x = Math.min(0.4, G.x + dt * 0.6);
@@ -483,12 +517,17 @@ app.onFrame((dt, t) => {
 });
 
 // ---------- go ----------
-Promise.all([loadBust(), makePins()]).then(([b]) => {
-  R = b.radius * 0.92;
-  const ped = makePedestal(b); ped.position.set(-1.25, 0, 1.4); ped.rotation.y = 0.4; scene.add(ped);
-  head = makeHead(b); scene.add(head);
+// the opening: a giant pin by the approach, wearing the ball as its head. it wobbles, and the head rolls off
+const GIANT = { x: -1.32, z: 1.35, hold: 1.6 };
+makePins().then(() => {
+  R = BALL_R;
+  const ball = makeBall(); head = ball.mesh; scene.add(head);
+  const gp = pinBody(HEAD.shell); gp.scale.setScalar(ball.k); gp.position.set(GIANT.x, 0, GIANT.z); gp.rotation.y = 0.5; scene.add(gp);
+  const gpb = new CANNON.Body({ mass: 0, material: phys.M.wall, shape: new CANNON.Cylinder(0.03 * ball.k, 0.05 * ball.k, JOIN * ball.k, 16) });
+  gpb.position.set(GIANT.x, JOIN * ball.k / 2, GIANT.z); phys.world.addBody(gpb);
+  GIANT.top = (JOIN - SINK + HEAD.com.y) * ball.k; GIANT.k = ball.k;
   try { reel.setHead(headSprite()); } catch (e) { console.warn('no cut-out head for the cartoons', e); }
-  body = phys.link(head, headBody(phys, R, { x: -1, y: 0.6, z: 1.5 }));
+  body = phys.link(head, headBody(phys, R, { x: GIANT.x, y: GIANT.top, z: GIANT.z }));
   body.linearDamping = 0.04; body.angularDamping = 0.05; body.mass = 6.5; body.updateMassProperties();
   body.addEventListener('collide', e => {
     const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
@@ -501,11 +540,19 @@ Promise.all([loadBust(), makePins()]).then(([b]) => {
     else if (e.body.material === phys.M.wall && v > 1.2) { sfx('knock', v / 3); chat.say(OW); }
   });
   chat = talker(app, () => head.position);
-  dropIn(body, { x: -0.95, z: 1.2 }, v => {
+  G.introT = 0;
+  const land = e => { // the first proper bump on the floor
+    const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
+    if (G.introT < GIANT.hold || v < 0.5 || e.body === gpb) return;
+    body.removeEventListener('collide', land);
     sfx('thud', v / 3); dust.puff(head.position.clone().setY(0.02), 60, '#efe9df');
     setTimeout(() => chat.say('wait. am I the ball?', 1600, true), 500);
-    setTimeout(() => { toast('Bust Bowling', 1300); readyBall(); }, 2200);
-  });
+    setTimeout(() => { // hop over onto the approach
+      toast('Bust Bowling', 1300); if (inWorld(body)) phys.world.removeBody(body);
+      G.phase = 'return'; G.rt = { t: 0.35, from: { x: body.position.x, y: body.position.y, z: body.position.z } };
+    }, 1900);
+  };
+  body.addEventListener('collide', land);
   $('msg')?.remove();
   app.start();
   drawBoard(); drawRack();
