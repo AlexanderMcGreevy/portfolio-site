@@ -303,9 +303,10 @@ const el = app.renderer.domElement;
 const MIN_SPEED = 2.5, MAX_SPEED = 9, SPEED_RANGE = MAX_SPEED - MIN_SPEED;
 const aim = $('aim');
 let swipe = null, handledControl = null;
-// Track the whole page, including swipes that start on Sound or Back.
+// Only the start must be below the top quarter. Follow the swipe through to release.
 document.addEventListener('pointerdown', e => {
   handledControl = null;
+  if (e.clientY < innerHeight / 4) return;
   // A swipe can start as the ball lands, provided it's ready by release.
   const landing = G.phase === 'return' && G.rt.t >= 0.8 && !reel.fullscreen;
   if ((G.phase !== 'ready' && !landing) || G.charging || swipe || e.button !== 0) return;
@@ -315,7 +316,7 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('pointermove', e => {
   if (swipe) {
     if (swipe.id === e.pointerId) swipe.pts.push([e.clientX, e.clientY, e.timeStamp]);
-  } else if (e.target === el && G.phase === 'ready') G.x = Math.max(-0.4, Math.min(0.4, (e.clientX / innerWidth - 0.5) * 1.1));
+  } else if (!e.buttons && e.target === el && G.phase === 'ready') G.x = Math.max(-0.4, Math.min(0.4, (e.clientX / innerWidth - 0.5) * 1.1));
 });
 function cancelSwipe(e) { if (e.pointerId === swipe?.id) swipe = null; }
 document.addEventListener('pointercancel', cancelSwipe);
