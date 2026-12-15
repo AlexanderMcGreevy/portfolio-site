@@ -15,9 +15,11 @@ const { scene, camera } = app;
 const CARTOON = new Set(['slide', 'slidedown', 'boing', 'gobble', 'harp', 'honk', 'tada', 'ufo', 'wind', 'crickets', 'pop', 'splat', 'laugh', 'ding', 'splash', 'conga', 'applause']);
 const reel = createReel({ cue: k => CARTOON.has(k) ? music.sting(k) : sfx(k, 0.7) });
 const phys = createWorld();
-// livelier pin action: pins bounce off each other and slide more, so a pocket hit can take the whole rack
+// Keep the pins sliding, but damp the rebounds that clear distant pins.
 { const W = phys.world, M = phys.M, cm = (a, b) => W.getContactMaterial(a, b);
-  Object.assign(cm(M.pin, M.pin), { restitution: 0.55, friction: 0.12 }); Object.assign(cm(M.pin, M.floor), { restitution: 0.25, friction: 0.22 }); Object.assign(cm(M.pin, M.head), { restitution: 0.45, friction: 0.08 }); }
+  Object.assign(cm(M.pin, M.pin), { restitution: 0.32, friction: 0.12 });
+  Object.assign(cm(M.pin, M.floor), { restitution: 0.16, friction: 0.22 });
+  Object.assign(cm(M.pin, M.head), { restitution: 0.36, friction: 0.08 }); }
 // Scale the roll from release to the front pin, keeping the approach and pin deck fixed in size.
 const RELEASE_Z = 0.55, LANE_SCALE = 1.3;
 const ROLL_DISTANCE = 8.95 * LANE_SCALE;
@@ -43,9 +45,9 @@ const arrowMat = new THREE.MeshStandardMaterial({ color: 0x0b0a0b, roughness: 0.
 { const foul = new THREE.Mesh(new THREE.PlaneGeometry(LANE.hw * 2, 0.022), new THREE.MeshStandardMaterial({ color: 0x492123, roughness: 0.4 })); foul.rotation.x = -Math.PI / 2; foul.position.set(0, LANE.top + 0.0012, 0.18); scene.add(foul);
   const dg = new THREE.CircleGeometry(0.012, 12), dm = new THREE.MeshStandardMaterial({ color: 0x0b0a0b, roughness: 0.3 });
   for (const z of [0.7, 1.0]) for (let i = -2; i <= 2; i++) { const d = new THREE.Mesh(dg, dm); d.rotation.x = -Math.PI / 2; d.position.set(i * 0.13, LANE.top + 0.0012, z); scene.add(d); } }
-// the aim line: dashes along the path the head will take (with the hook), shown while you line up
-const AIM_LEAD = 1.1, AIM_STEP = 0.32;
-const AIM = { n: Math.ceil((ROLL_DISTANCE - AIM_LEAD) / AIM_STEP), mesh: null, o: new THREE.Object3D() };
+// The guide ends halfway down the lane, before the hook starts.
+const AIM_LEAD = 1.1, AIM_LENGTH = ROLL_DISTANCE / 2 - AIM_LEAD;
+const AIM = { n: Math.ceil(AIM_LENGTH / 0.32), mesh: null, o: new THREE.Object3D() };
 AIM.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.03, 0.11).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.085, 0.15), transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false }), AIM.n);
 AIM.mesh.frustumCulled = false; AIM.mesh.visible = false; scene.add(AIM.mesh);
 // Continuous inward-facing surfaces meet at both pit corners. Even a pin crossing
@@ -298,19 +300,50 @@ const LAST = 4; // the fifth frame gets the bonus balls
 let head, body, R, chat;
 const dust = new Particles(app, 1200, false), confetti = new Particles(app, 700, false), glow = new Particles(app, 900, true);
 const el = app.renderer.domElement;
+const MIN_SPEED = 2.5, MAX_SPEED = 9, SPEED_RANGE = MAX_SPEED - MIN_SPEED;
+const SWEET_START = 0.70, SWEET_END = 0.85;
+const powerFor = speed => (speed - MIN_SPEED) / SPEED_RANGE;
+const powerZone = power => power > SWEET_END ? 'over' : power >= SWEET_START ? 'sweet' : 'low';
+const powerLabels = { low: 'Aim for green', sweet: 'Sweet spot', over: 'Too fast' };
+const meter = $('meter'), aim = $('aim');
+meter.style.setProperty('--start', SWEET_START * 100 + '%');
+meter.style.setProperty('--end', SWEET_END * 100 + '%');
+function showPower(power) {
+  const zone = powerZone(power);
+  meter.classList.add('on');
+  meter.firstElementChild.style.width = power * 100 + '%';
+  aim.dataset.zone = zone;
+  aim.textContent = `Power ${Math.round(power * 100)}% · ${powerLabels[zone]}`;
+}
 let swipe = null;
-el.addEventListener('pointermove', e => {
-  if (G.phase === 'ready' && !swipe) G.x = Math.max(-0.4, Math.min(0.4, (e.clientX / innerWidth - 0.5) * 1.1));
+function swipeSpeed(dy) {
+  const ms = Math.max(60, performance.now() - swipe.t);
+  return THREE.MathUtils.clamp(dy / ms * MAX_SPEED, MIN_SPEED, MAX_SPEED);
+}
+function cancelSwipe() {
+  swipe = null;
+  meter.classList.remove('on');
+  delete aim.dataset.zone;
+}
+el.addEventListener('pointerdown', e => {
+  if (G.phase !== 'ready' || G.charging || swipe) return;
+  swipe = { id: e.pointerId, y: e.clientY, t: performance.now(), pts: [[e.clientX, e.clientY]] };
+  el.setPointerCapture(e.pointerId);
 });
-el.addEventListener('pointerdown', e => { if (G.phase === 'ready') { swipe = { x: e.clientX, y: e.clientY, t: performance.now(), pts: [[e.clientX, e.clientY]] }; el.setPointerCapture(e.pointerId); } });
-el.addEventListener('pointermove', e => { if (swipe) swipe.pts.push([e.clientX, e.clientY]); });
+el.addEventListener('pointermove', e => {
+  if (swipe) {
+    if (swipe.id === e.pointerId) swipe.pts.push([e.clientX, e.clientY]);
+  } else if (G.phase === 'ready') G.x = Math.max(-0.4, Math.min(0.4, (e.clientX / innerWidth - 0.5) * 1.1));
+});
+el.addEventListener('lostpointercapture', e => { if (e.pointerId === swipe?.id) cancelSwipe(); });
 el.addEventListener('pointerup', e => {
-  if (!swipe || G.phase !== 'ready') { swipe = null; return; }
-  const P = swipe.pts.concat([[e.clientX, e.clientY]]), dy = swipe.y - e.clientY, dt = Math.max(60, performance.now() - swipe.t); swipe = null;
-  if (dy < 30) return; // a tap just lines up
+  if (swipe?.id !== e.pointerId) return;
+  const P = swipe.pts.concat([[e.clientX, e.clientY]]), dy = swipe.y - e.clientY, speed = swipeSpeed(dy);
+  cancelSwipe();
+  if (G.phase !== 'ready' || dy < 30) return; // a tap just lines up
   // the direction of the first half of the swipe is the aim; a bend in the second half is spin (a hook)
   const m = P[Math.floor(P.length / 2)], e1 = P[P.length - 1], a1 = Math.atan2(m[0] - P[0][0], P[0][1] - m[1] || 1), a2 = Math.atan2(e1[0] - m[0], m[1] - e1[1] || 1);
-  const speed = Math.max(2.5, Math.min(9, dy / dt * 9)), spin = Math.max(-1, Math.min(1, (a2 - a1) * 1.6));
+  const spin = Math.max(-1, Math.min(1, (a2 - a1) * 1.6));
   throwBall(speed, Math.max(-0.1, Math.min(0.1, a1 * 0.3)), spin);
 });
 // the swipe leaves a glowing streak on the glass (it fades once you let go); its bend shows the hook you're putting on
@@ -325,22 +358,41 @@ function drawTrail(dt) {
   g.globalAlpha = 1;
 }
 const keys = new Set();
-addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (G.phase === 'ready' && !G.charging) { G.charging = true; G.power = 0; } } });
+addEventListener('keydown', e => {
+  keys.add(e.code);
+  if (e.code !== 'Space' || e.target.tagName === 'BUTTON') return;
+  e.preventDefault();
+  if (G.phase === 'ready' && !G.charging && !swipe && !e.repeat) {
+    G.charging = true; G.chargeStart = app.t; G.power = 0;
+  }
+});
 addEventListener('keyup', e => {
   keys.delete(e.code);
-  if (e.code === 'Space' && G.charging) { G.charging = false; $('meter').classList.remove('on'); if (G.phase === 'ready') throwBall(2.5 + G.power * 6.5, G.ang, G.spin); }
+  if (e.code === 'Space' && G.charging) {
+    G.charging = false;
+    meter.classList.remove('on');
+    if (G.phase === 'ready') throwBall(MIN_SPEED + G.power * SPEED_RANGE, G.ang, G.spin);
+  }
 });
+addEventListener('blur', () => { keys.clear(); G.charging = false; cancelSwipe(); });
 
 function throwBall(speed, ang, spin = 0) {
   G.phase = 'rolling'; G.t0 = app.t; G.simT = 0; REC.length = 0; G.hitT = null; G.hooked = 0; G.hitPins = false; G.firstHit = false; G.spinV = spin; AIM.mesh.visible = false; G.idle = 0;
   G.standing = pins.filter(p => !p.down).length; G.mph = speed * 2.237;
-  ang += (Math.random() - 0.5) * 0.006; // and no release is perfect either
+  // At full power the release can drift about 34 cm at the rack.
+  const power = powerFor(speed), zone = powerZone(power);
+  const excess = Math.max(0, (power - SWEET_END) / (1 - SWEET_END));
+  const spread = zone === 'sweet' ? 0.001 : 0.003 + 0.026 * excess;
+  ang += (Math.random() * 2 - 1) * spread;
   const vx = Math.sin(ang) * speed, vz = -Math.cos(ang) * speed;
   body.velocity.set(vx, 0, vz); body.angularVelocity.set(vz / R, 0, -vx / R);
   sfx('whoosh', .32 + speed * .06, body.position.x);
   pins.forEach(p => p.body.wakeUp());
   BULB.mode = 'roll';
-  const a = $('aim'); if (a) { a.classList.add('speed'); a.textContent = `${G.mph.toFixed(1)} mph${Math.abs(spin) > 0.15 ? ` · ${spin > 0 ? '→' : '←'} hook` : ''}`; }
+  aim.classList.add('speed');
+  aim.dataset.zone = zone;
+  const hook = Math.abs(spin) > 0.15 ? ` · ${spin > 0 ? '→' : '←'} hook` : '';
+  aim.textContent = `${G.mph.toFixed(1)} mph${hook}${zone === 'low' ? '' : ' · ' + powerLabels[zone]}`;
   if (Math.abs(spin) > 0.6) setTimeout(() => chat.say(['watch the hook', 'I am curving. on purpose.', 'spin doctor'], 1200, true), 500);
   else if (speed > 8.5) chat.say(['FULL SEND', 'I can see my house', 'too fast too fast'], 1200, true);
   else if (speed < 3.2) chat.say(['gentle...', 'is this... bowling?', 'I am rolling. slowly. with dignity'], 1500, true);
@@ -352,7 +404,8 @@ function readyBall() {
   if (!inWorld(body)) phys.world.addBody(body);
   body.velocity.setZero(); body.angularVelocity.setZero();
   body.position.set(0, LANE.top + R + 0.01, RELEASE_Z); body.quaternion.setFromEuler(0, Math.PI, 0); body.aabbNeedsUpdate = true;
-  $('aim')?.classList.remove('speed');
+  aim.classList.remove('speed');
+  delete aim.dataset.zone;
   drawBoard(); drawRack();
 }
 
@@ -410,16 +463,24 @@ function bumpScore() { const s = $('score'); s.textContent = score(); s.classLis
 function confettiAt(z, n = 160) { const c = new THREE.Color(); for (let i = 0; i < n; i++) { c.setHSL(Math.random(), 0.9, 0.6); confetti.emit(new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.3, z), new THREE.Vector3((Math.random() - 0.5) * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 2), c.clone().multiplyScalar(1.6), 0.025, 2.4, { grav: 4, drag: 0.8, alpha: 1 }); } }
 function sparks(p, n = 60) { const c = new THREE.Color(), v = new THREE.Vector3(); for (let i = 0; i < n; i++) { c.setRGB(4, 2.6 + Math.random() * 0.8, 0.9 + Math.random() * 1.2); v.set((Math.random() - 0.5) * 4, Math.random() * 3, (Math.random() - 0.5) * 4 - 1); glow.emit(p, v, c, 0.012 + Math.random() * 0.012, 0.35 + Math.random() * 0.4, { grav: 7, drag: 1.5 }); } }
 const SHAKE = v => { G.shake = Math.max(G.shake, v); };
-// where the head will go, with the hook on the dry back end of the lane
 function drawAim() {
-  let x = body.position.x, z = RELEASE_Z, vx = Math.sin(G.ang), vz = -Math.cos(G.ang);
-  x += vx * AIM_LEAD; z += vz * AIM_LEAD; // start past the head, where you can see it
+  const vx = Math.sin(G.ang), vz = -Math.cos(G.ang);
   for (let i = 0; i < AIM.n; i++) {
-    if (z < HOOK_Z) vx += G.spin * 0.045;
-    x += vx * AIM_STEP; z += vz * AIM_STEP; x = Math.max(-LANE.hw, Math.min(LANE.hw, x));
-    AIM.o.position.set(x, LANE.top + 0.003, z); AIM.o.rotation.y = -Math.atan2(vx, -vz); AIM.o.scale.setScalar(1 - i / AIM.n * 0.5); AIM.o.updateMatrix(); AIM.mesh.setMatrixAt(i, AIM.o.matrix); }
+    const d = AIM_LEAD + (i + 1) * AIM_LENGTH / AIM.n;
+    const x = THREE.MathUtils.clamp(body.position.x + vx * d, -LANE.hw, LANE.hw);
+    AIM.o.position.set(x, LANE.top + 0.003, RELEASE_Z + vz * d);
+    AIM.o.rotation.y = -G.ang; AIM.o.scale.setScalar(1 - i / AIM.n * 0.5);
+    AIM.o.updateMatrix(); AIM.mesh.setMatrixAt(i, AIM.o.matrix);
+  }
   AIM.mesh.instanceMatrix.needsUpdate = true; AIM.mesh.material.opacity = 0.83 + 0.14 * Math.sin(app.t * 4);
-  const a = $('aim'); if (a) a.textContent = `aim ${G.ang >= 0 ? '+' : ''}${Math.round(G.ang * 180 / Math.PI)}° · hook ${G.spin === 0 ? 'none' : (G.spin > 0 ? '→ ' : '← ') + Math.round(Math.abs(G.spin) * 100) + '%'}`;
+  if (G.charging) return showPower(G.power);
+  if (swipe) {
+    const dy = swipe.y - swipe.pts[swipe.pts.length - 1][1];
+    if (dy >= 30) return showPower(powerFor(swipeSpeed(dy)));
+    meter.classList.remove('on');
+    delete aim.dataset.zone;
+  }
+  aim.textContent = `aim ${G.ang >= 0 ? '+' : ''}${Math.round(G.ang * 180 / Math.PI)}° · hook ${G.spin === 0 ? 'none' : (G.spin > 0 ? '→ ' : '← ') + Math.round(Math.abs(G.spin) * 100) + '%'}`;
 }
 
 function settle() {
@@ -609,9 +670,10 @@ app.onFrame((dt, t) => {
     if (keys.has('ArrowRight') || keys.has('KeyD')) G.x = Math.min(0.4, G.x + dt * 0.6);
     if (keys.has('KeyQ')) G.ang = Math.max(-0.09, G.ang - dt * 0.12); if (keys.has('KeyE')) G.ang = Math.min(0.09, G.ang + dt * 0.12);
     if (keys.has('KeyZ')) G.spin = Math.max(-1, G.spin - dt * 1.2); if (keys.has('KeyC')) G.spin = Math.min(1, G.spin + dt * 1.2);
-    body.position.x += (G.x - body.position.x) * Math.min(1, dt * 10); drawAim();
+    body.position.x += (G.x - body.position.x) * Math.min(1, dt * 10);
     body.velocity.setZero(); body.angularVelocity.setZero();
-    if (G.charging) { G.power = (Math.sin(t * 3.2 - Math.PI / 2) + 1) / 2; $('meter').classList.add('on'); $('meter').firstElementChild.style.width = (G.power * 100) + '%'; }
+    if (G.charging) G.power = (1 - Math.cos((t - G.chargeStart) * 3.2)) / 2;
+    drawAim();
     // dawdle on the line and something wanders across the screen
     G.idle += dt; if (G.idle > 12 && !reel.busy) { reel.play('idle'); G.idle = -8; }
   }
