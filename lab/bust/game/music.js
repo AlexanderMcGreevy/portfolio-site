@@ -15,10 +15,11 @@ const SONG = {
 };
 
 export function createMusic(mixer) {
-  let want = 'idle', cur = null, step = 0, next = 0, out = null, ctx = null;
+  let want = 'idle', cur = null, step = 0, next = 0, out = null, stingOut = null, ctx = null;
   function setup() {
     if (out || !mixer.ctx || !mixer.musicBus) return !!out;
     ctx = mixer.ctx; out = ctx.createGain(); out.gain.value = 0; out.connect(mixer.musicBus);
+    stingOut = ctx.createGain(); stingOut.gain.value = 1.6; stingOut.connect(mixer.musicBus); // stingers skip the duck
     return true;
   }
   // ---- voices ----
@@ -29,13 +30,13 @@ export function createMusic(mixer) {
     if (o.detune) osc.detune.value = o.detune;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + (o.a ?? 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     let node = osc; if (o.lp) { const f2 = ctx.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = o.lp; f2.Q.value = o.q ?? 0.7; node = osc.connect(f2); }
-    node.connect(g).connect(out); osc.start(t); osc.stop(t + dur + 0.05);
+    node.connect(g).connect(o.dest || out); osc.start(t); osc.stop(t + dur + 0.05);
   }
-  function noise(t, dur, type, f, vol, q = 0.8, sweep = 0) {
+  function noise(t, dur, type, f, vol, q = 0.8, sweep = 0, dest = out) {
     const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = mixer.noise;
     fl.type = type; fl.frequency.setValueAtTime(f, t); if (sweep) fl.frequency.exponentialRampToValueAtTime(sweep, t + dur); fl.Q.value = q;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(fl).connect(g).connect(out); src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05);
+    src.connect(fl).connect(g).connect(dest); src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05);
   }
   const kick = (t, v) => { tone(t, 150, 0.24, 'sine', 0.9 * v, { slide: 0.3 }); noise(t, 0.02, 'lowpass', 900, 0.25 * v); };
   const snare = (t, v) => { noise(t, 0.13, 'bandpass', 1900, 0.5 * v, 0.9); tone(t, 200, 0.08, 'triangle', 0.25 * v, { slide: 0.7 }); };
@@ -79,13 +80,13 @@ export function createMusic(mixer) {
   function sting(kind) {
     if (!setup() || ctx.state !== 'running') return;
     const t = ctx.currentTime + 0.02;
-    if (kind === 'fever') { duck(t, 1.3); [0, 4, 7, 12, 16, 19, 24, 28].forEach((n, i) => tone(t + i * 0.05, hz(62 + n), 0.5, 'square', 0.09, { lp: 5000 })); for (const n of [0, 4, 7, 12]) tone(t + 0.4, hz(62 + n), 1.2, 'sawtooth', 0.07, { lp: 3000, detune: n % 2 ? 9 : -9 }); noise(t + 0.4, 1.4, 'highpass', 5000, 0.25); kick(t + 0.4, 1); }
-    else if (kind === 'crown') { duck(t, 1.6); [[67, 0], [72, 0.12], [76, 0.24], [79, 0.36], [84, 0.5]].forEach(([m, d], i) => tone(t + d, hz(m), i === 4 ? 1.1 : 0.16, 'square', 0.1, { vib: i === 4, lp: 5000 })); for (const m of [60, 64, 67, 72]) tone(t + 0.5, hz(m), 1.1, 'sawtooth', 0.05, { lp: 2600 }); noise(t + 0.5, 1.2, 'highpass', 6000, 0.2); }
-    else if (kind === 'prize') { tone(t, hz(79), 0.12, 'square', 0.08, { lp: 5000 }); tone(t + 0.09, hz(84), 0.3, 'square', 0.08, { lp: 5000 }); }
-    else if (kind === 'reach') { duck(t, 0.9); tone(t, 600, 0.45, 'sawtooth', 0.06, { slide: 2, lp: 3000 }); tone(t + 0.45, 1200, 0.45, 'sawtooth', 0.06, { slide: 0.5, lp: 3000 }); }
-    else if (kind === 'miss') { tone(t, 330, 0.55, 'sawtooth', 0.07, { slide: 0.5, lp: 1400 }); }
-    else if (kind === 'feverEnd') { [24, 19, 16, 12, 7, 4, 0].forEach((n, i) => tone(t + i * 0.07, hz(62 + n), 0.3, 'square', 0.06, { lp: 3000 })); }
-    else if (kind === 'gameover') { duck(t, 2); [[72, 0], [67, 0.25], [64, 0.5], [60, 0.75]].forEach(([m, d]) => tone(t + d, hz(m), 0.5, 'triangle', 0.12)); }
+    if (kind === 'fever') { duck(t, 1.3); [0, 4, 7, 12, 16, 19, 24, 28].forEach((n, i) => tone(t + i * 0.05, hz(62 + n), 0.5, 'square', 0.09, { lp: 5000, dest: stingOut })); for (const n of [0, 4, 7, 12]) tone(t + 0.4, hz(62 + n), 1.2, 'sawtooth', 0.07, { lp: 3000, detune: n % 2 ? 9 : -9, dest: stingOut }); noise(t + 0.4, 1.4, 'highpass', 5000, 0.25, 0.8, 0, stingOut); tone(t + 0.4, 150, 0.3, 'sine', 0.9, { slide: 0.3, dest: stingOut }); }
+    else if (kind === 'crown') { duck(t, 1.6); [[67, 0], [72, 0.12], [76, 0.24], [79, 0.36], [84, 0.5]].forEach(([m, d], i) => tone(t + d, hz(m), i === 4 ? 1.1 : 0.16, 'square', 0.1, { vib: i === 4, lp: 5000, dest: stingOut })); for (const m of [60, 64, 67, 72]) tone(t + 0.5, hz(m), 1.1, 'sawtooth', 0.05, { lp: 2600, dest: stingOut }); noise(t + 0.5, 1.2, 'highpass', 6000, 0.2, 0.8, 0, stingOut); }
+    else if (kind === 'prize') { tone(t, hz(79), 0.12, 'square', 0.08, { lp: 5000, dest: stingOut }); tone(t + 0.09, hz(84), 0.3, 'square', 0.08, { lp: 5000, dest: stingOut }); }
+    else if (kind === 'reach') { duck(t, 0.9); tone(t, 600, 0.45, 'sawtooth', 0.06, { slide: 2, lp: 3000, dest: stingOut }); tone(t + 0.45, 1200, 0.45, 'sawtooth', 0.06, { slide: 0.5, lp: 3000, dest: stingOut }); }
+    else if (kind === 'miss') { tone(t, 330, 0.55, 'sawtooth', 0.07, { slide: 0.5, lp: 1400, dest: stingOut }); }
+    else if (kind === 'feverEnd') { [24, 19, 16, 12, 7, 4, 0].forEach((n, i) => tone(t + i * 0.07, hz(62 + n), 0.3, 'square', 0.06, { lp: 3000, dest: stingOut })); }
+    else if (kind === 'gameover') { duck(t, 2); [[72, 0], [67, 0.25], [64, 0.5], [60, 0.75]].forEach(([m, d]) => tone(t + d, hz(m), 0.5, 'triangle', 0.12, { dest: stingOut })); }
   }
   return { mode(m) { want = m; }, sting, get playing() { return cur; } };
 }
