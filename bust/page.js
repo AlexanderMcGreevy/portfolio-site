@@ -8,6 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { bronzePedestal } from './pedestal.js';
+import { shoulderCaps } from './shoulders.js';
 import { blend } from './blend.js';
 import { fractureBlock } from './fracture.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -134,7 +135,7 @@ const STONES = {
 
 let matSeq = 0;
 // space: 'object' (pattern rides with the mesh), 'world' (block: continuous with the bust at rest), 'voxel' (one colour per instance)
-function stoneMat(kind, { space = 'object', clip = null, map = null, satin = null, detail = 0, caps = false, flat = false, scale = 1 } = {}) {
+function stoneMat(kind, { space = 'object', clip = null, map = null, satin = null, detail = 0, caps = false, baseY = null, flat = false, scale = 1 } = {}) {
   const S = STONES[kind];
   const m = new THREE.MeshPhysicalMaterial({
     color: 0xffffff, roughness: S.rough ?? 0.4, metalness: S.metal ?? 0, clearcoat: S.coat ?? 0, clearcoatRoughness: 0.3,
@@ -187,6 +188,11 @@ function stoneMat(kind, { space = 'object', clip = null, map = null, satin = nul
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = gRough;`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        ${baseY == null ? '' : `
+        // Light reflected off the plinth, falling away in the contact crease.
+        float gap = vO.y - ${baseY.toFixed(5)};
+        reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.,.97,.93)
+          * (.17 + .31 * smoothstep(0., .036, gap));`}
         #ifdef CAPS
         if(!gl_FrontFacing){ // looking into a clipped mesh: shade it as a flat cut face
           reflectedLight.directDiffuse = diffuseColor.rgb*0.7; reflectedLight.indirectDiffuse = vec3(0.);
@@ -395,7 +401,7 @@ const PLINTH = {
 const BOX = { cx: 0, cz: 0, hx: 0.2, hz: 0.15, y0: CUT, y1: 1.85 };
 const BASE_H = 0.07;
 let landing, landKind = landingKind(Q);
-let quarry, block, uncut, foot, chips, dust, sparks, bust, shoulders, headG, headMesh, controls;
+let quarry, block, uncut, foot, shoulderFaces, chips, dust, sparks, bust, shoulders, headG, headMesh, controls;
 let state = 'loading', strikes = 0, shake = 0, comHead, bustCenter;
 const fall = {};
 const wall = {value:null};
@@ -425,6 +431,12 @@ function prepBlock() {
     foot.castShadow = foot.receiveShadow = true;
     block.add(foot);
   }
+  // The same stone faces stay on the torso when the head breaks away.
+  const faces = shoulderCaps(bust.geometry, bustPlanes.slice(1), bottom);
+  shoulderFaces = new THREE.Mesh(faces, stoneMat(VAR.head, { baseY: bottom }));
+  shoulderFaces.castShadow = shoulderFaces.receiveShadow = true;
+  bust.add(shoulderFaces);
+  shoulders.add(shoulderFaces.clone());
   // Before the first touch even subpixel joins between cells must be invisible.
   // Use six continuous faces for the idle block. The fracture mesh still picks
   // the exact piece underneath the cursor at the first impact.
@@ -676,7 +688,9 @@ function portraitPicker(geometry) {
 function pick(ndc) {
   ray.setFromCamera(ndc, camera);
   const stone = quarry.pick(ray);
-  const portrait = pickPortrait(ray.ray);
+  let portrait = pickPortrait(ray.ray);
+  const cap = ray.intersectObject(shoulderFaces, false)[0];
+  if (cap && (!portrait || cap.distance < portrait.distance)) portrait = { ...cap, bust: true };
   if (stone && (!portrait || stone.distance < portrait.distance)) return stone;
   if (portrait) return portrait;
   return foot && ray.intersectObject(foot, false)[0];
