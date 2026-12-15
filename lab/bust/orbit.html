@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Head? in the hero orbit · mockups</title>
+<title>BlockHead in the hero orbit · mockups</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0a0b0a;--ink:#e8ece7;--mute:#8c968b;--line:rgba(160,255,170,.1);--acc:#7cf29a;--mono:'JetBrains Mono',ui-monospace,monospace}
@@ -24,14 +24,18 @@ nav button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);box-shado
 </head>
 <body>
 <main>
-  <h1>Head? in the hero orbit</h1>
-  <p class="sub">Mockups of the model for the bust page in the homepage's orbit, next to The Climb and Sigil. Same renderer, same language: mint facets, grid lines, cut sides, a glow. Drag to spin; arrows turn the ring. Not on the live site.</p>
+  <h1>BlockHead in the hero orbit</h1>
+  <p class="sub">Mockups of the model for BlockHead (bust.html) in the homepage's orbit, next to The Climb and Sigil. Same renderer, same language: mint facets, grid lines, cut sides, a glow. Drag to spin; arrows turn the ring. Not on the live site.</p>
   <nav id="vs">
     <button data-v="head-block">A · the block</button>
     <button data-v="head-carve">B · half carved</button>
     <button data-v="head-bust">C · the bust</button>
     <button data-v="head-drop">D · the drop</button>
-    <button data-v="all">all four side by side</button>
+    <button data-v="head-cabinet">E · the cabinet</button>
+    <button data-v="head-shatter">F · shatter</button>
+    <button data-v="head-relief">G · blockhead</button>
+    <button data-v="head-chisel">H · the chisel</button>
+    <button data-v="all">all eight in one ring</button>
   </nav>
   <div class="note" id="note"></div>
   <div class="model"><canvas id="range" tabindex="0"></canvas></div>
@@ -45,15 +49,19 @@ const NOTES = {
   'head-carve': 'B: the top of the block carved away and my (actual, scanned) head coming out of it.',
   'head-bust': 'C: the finished bust on its pedestal, a hairline crack glowing round the neck.',
   'head-drop': 'D: a floor tile with a ragged hole, the head tumbling through it, cracks glowing out. Hints at the basement.',
-  all: 'All four in one ring, to compare.',
+  'head-cabinet': 'E: a little arcade cabinet, my head in pixels on its screen. Gives the arcade away, in a friendly way.',
+  'head-shatter': 'F: the block bursts into fragments round the bust and pulls itself back together, on a loop.',
+  'head-relief': 'G: BlockHead, literally: a block of marble with my face pushing out of its front. It rocks instead of spinning, so the face stays toward you.',
+  'head-chisel': 'H: a chisel taps away at the block, a fresh crack glowing where it bites, chips flying.',
+  all: 'All eight in one ring, to compare.',
 };
 const base = (window.CONTENT.experiences || []).map(x => ({ ...x, href: '../../' + x.href }));
-const head = v => ({ id: 'head-' + v, title: 'Head?', sub: 'A block of marble. Please touch.', href: '../../bust.html', model: v });
+const head = v => ({ id: 'head-' + v, title: 'BlockHead', sub: 'A block of marble. Please touch.', href: '../../bust.html', model: v });
 let orbit = null;
 function show(v) {
   orbit?.destroy();
   const cv = document.getElementById('range'), fresh = cv.cloneNode(true); cv.replaceWith(fresh); // a clean canvas (and GL context) each time
-  const xp = v === 'all' ? ['head-block', 'head-carve', 'head-bust', 'head-drop'].map(head) : [head(v), ...base];
+  const xp = v === 'all' ? ['head-block', 'head-carve', 'head-bust', 'head-drop', 'head-cabinet', 'head-shatter', 'head-relief', 'head-chisel'].map(head) : [head(v), ...base];
   orbit = HeroOrbit.mount(fresh, { experiences: xp, onPick: w => { location.href = w.href; } });
   if (orbit && v !== 'all') orbit.turnTo(0);
   document.getElementById('note').textContent = NOTES[v];

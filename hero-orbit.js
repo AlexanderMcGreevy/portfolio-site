@@ -236,7 +236,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
   const QMARK = () => { const arc = Array.from({ length: 14 }, (_, i) => { const a = Math.PI * 1.05 - i / 13 * Math.PI * 1.45; return [Math.cos(a) * .3, .28 + Math.sin(a) * .26]; }); return { line: arc.concat([[0, .02], [0, -.16]]), dot: [0, -.38] }; };
   const onFront = (pts, cx, cy, z, s) => pts.map(([x, y]) => [cx + x * s, cy + y * s, z]);
   function pedestal(g, Y, top) { box(g, -.3, Y, -.24, .3, Y + .07, .24, ramp(.86), .34); box(g, -.18, Y + .07, -.14, .18, top - .07, .14, ramp(.8), .3); box(g, -.32, top - .07, -.26, .32, top, .26, ramp(.88), .34); }
-  const HEADW = (model, extra) => Object.assign({ id: 'head', title: 'Head?', sub: 'A block of marble. Please touch.', href: 'bust.html', accent: '#7cf29a', scale: .78, y: -.04, model }, extra);
+  const HEADW = (model, extra) => Object.assign({ id: 'head', title: 'BlockHead', sub: 'A block of marble. Please touch.', href: 'bust.html', accent: '#7cf29a', scale: .78, y: -.04, model }, extra);
 
   /* A: the block. A rough block on its pedestal, a glowing question mark cut into its face, chips drifting up */
   function headBlock() {
@@ -274,7 +274,56 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     const s = .5, head = new Geo(); addHead(head, p => [p[0] * s, p[1] * s - (HEAD_LP.neck + .05) * s, p[2] * s], cy => cy > HEAD_LP.neck - .02);
     return HEADW('head-drop', { scale: .8, mark: [0, .4, 0], pin: 'mind the gap', parts: [{ solid: g, glow: ink, spin: t => M4.RY(t * .12) }, { solid: head, markFixed: true, spin: t => M4.chain(M4.T(0, .12 + Math.sin(t * 1.3) * .05, 0), M4.RY(t * .5), M4.RZ(Math.sin(t * .9) * .25), M4.RX(.2)) }], motes: { n: 20, r: .4, y0: Y - .1, h: .6, cols: [ACC, ramp(.95)] } });
   }
-  const MODELS = { terrain: terrainWorld, circuit: circuitWorld, 'head-block': headBlock, 'head-carve': headCarve, 'head-bust': headBust, 'head-drop': headDrop };
+  /* E: the cabinet. A little arcade cabinet with my head in pixels on its glowing screen */
+  function headCabinet() {
+    const g = new Geo(), ink = new Geo(), Y = -.1; plinth(g, .88, Y, 10);
+    const dk = ramp(.2), md = ramp(.34);
+    box(g, -.26, Y, -.22, .26, Y + .5, .2, dk, .3); box(g, -.26, Y + .5, -.22, .26, Y + 1.02, .06, dk, .3);       /* body, upper body */
+    box(g, -.28, Y + .48, -.04, .28, Y + .56, .3, md, .3);                                                          /* control panel */
+    box(g, -.27, Y + 1.02, -.22, .27, Y + 1.14, .1, md, .3);                                                        /* marquee box */
+    box(g, -.05, Y + .56, .12, -.03, Y + .64, .14, ramp(.6), .3); box(g, -.07, Y + .64, .1, -.01, Y + .68, .16, ramp(.9), .3); /* stick */
+    for (const x of [.06, .14]) box(g, x - .025, Y + .56, .13, x + .025, Y + .58, .18, ramp(.95), .3);             /* buttons */
+    const sz = .068, px = (x, y, c) => { const x0 = -.21 + x * .042, y0 = Y + .95 - y * .042; ink.quad([x0, y0, .065], [x0 + .036, y0, .065], [x0 + .036, y0 - .036, .065], [x0, y0 - .036, .065], c, -1, [0, 0, 1]); };
+    /* a pixel bust: rows of a little sprite (#: bright, o: dim) */
+    ['...####...', '..######..', '..#o##o#..', '..######..', '...#oo#...', '....##....', '..######..', '.########.'].forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') px(x, y, ch === '#' ? ACC : ACC.map(v => v * .45)); }));
+    ink.quad([-.25, Y + 1.12, .105], [.25, Y + 1.12, .105], [.25, Y + 1.04, .105], [-.25, Y + 1.04, .105], ACC.map(v => v * .8), -1, [0, 0, 1]);
+    return HEADW('head-cabinet', { mark: [0, Y + 1.16, 0], pin: 'insert head', parts: [{ solid: g, glow: ink, spin: t => M4.RY(t * .16 + .4) }], motes: null });
+  }
+  /* F: shatter. The block bursts into fragments round the bust and pulls itself back together, over and over */
+  function headShatter() {
+    const g = new Geo(), Y = -.1, T = Y + .5, s = .62; plinth(g, .88, Y, 10); pedestal(g, Y, T);
+    addHead(g, p => [p[0] * s, T + p[1] * s, p[2] * s]);
+    const parts = [{ solid: g, spin: t => M4.RY(t * .16) }];
+    const bx = [-.3, 0, .3], by = [T, T + .31, T + .62], bz = [-.24, 0, .24]; let k = 0;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let l = 0; l < 2; l++) {
+      const f = new Geo(); roughBlock(f, bx[i], by[j], bz[l], bx[i + 1], by[j + 1], bz[l + 1], ramp(.9), 2, .02, 3 + k);
+      const d = [(i - .5) * 2, j * .8 + .2, (l - .5) * 2], ph = k++ * .13;
+      parts.push({ solid: f, spin: t => { const u = Math.max(0, Math.sin(t * .7 + ph)), e = u * u * .34; return M4.chain(M4.RY(t * .16), M4.T(d[0] * e, d[1] * e * .8, d[2] * e), M4.RX(e * 2 * (j ? 1 : -1))); } });
+    }
+    return HEADW('head-shatter', { mark: [0, T + .7, 0], pin: 'Carrara · in pieces', parts, motes: { n: 20, r: .5, y0: T, h: .55, cols: [ACC, ramp(.95)] } });
+  }
+  /* G: blockhead. Literally a block of marble, with my face pushing out of its front */
+  function headRelief() {
+    const g = new Geo(), ink = new Geo(), Y = -.1, T = Y + .3, s = .95; plinth(g, .88, Y, 10);
+    box(g, -.22, Y, -.2, .22, T, .2, ramp(.82), .3);
+    roughBlock(g, -.32, T, -.28, .32, T + .62, .2, ramp(.9), 4, .022, 9);
+    const { neck } = HEAD_LP;
+    addHead(g, p => [p[0] * s, T + .02 + (p[1] - neck) * s, p[2] * s + .06], cy => cy > neck + .02, 2.12);
+    ink.tube([[-.32, T + .002, .205], [.32, T + .002, .205]], .004, ACC, false);
+    return HEADW('head-relief', { mark: [0, T + .66, 0], pin: 'BlockHead', parts: [{ solid: g, glow: ink, spin: t => M4.RY(Math.sin(t * .4) * .7) }], motes: { n: 14, r: .45, y0: T, h: .5, cols: [ramp(.95)] } });
+  }
+  /* H: the chisel. A chisel taps at the block; chips fly */
+  function headChisel() {
+    const g = new Geo(), ink = new Geo(), Y = -.1, T = Y + .5; plinth(g, .88, Y, 10); pedestal(g, Y, T);
+    roughBlock(g, -.3, T, -.24, .3, T + .62, .24, ramp(.9), 4, .028, 13);
+    const ch = new Geo(); box(ch, -.035, -.04, -.035, .035, .44, .035, ramp(.82), .3); box(ch, -.045, .44, -.045, .045, .66, .045, ramp(.5), .3);     /* blade shaft + handle */
+    ch.tri([-.035, -.04, -.035], [.035, -.04, -.035], [0, -.14, 0], ramp(.95), 2.2); ch.tri([.035, -.04, .035], [-.035, -.04, .035], [0, -.14, 0], ramp(.95), 2.2);
+    ch.tri([-.035, -.04, .035], [-.035, -.04, -.035], [0, -.14, 0], ramp(.9), 2.2); ch.tri([.035, -.04, -.035], [.035, -.04, .035], [0, -.14, 0], ramp(.9), 2.2);
+    ink.tube([[.18, T + .5, .245], [.26, T + .44, .245], [.22, T + .38, .245]], .005, ACC, false); /* a fresh crack where it bites */
+    const tap = t => { const u = (t * 1.4) % 1; return u < .12 ? -u / .12 * .03 : u < .3 ? -.03 + (u - .12) / .18 * .03 : 0; };
+    return HEADW('head-chisel', { mark: [0, T + .66, 0], pin: 'Carrara · in progress', parts: [{ solid: g, glow: ink, spin: t => M4.RY(t * .16) }, { solid: ch, spin: t => M4.chain(M4.RY(t * .16), M4.T(.24, T + .52 + .13, .34), M4.RZ(.75), M4.RX(-.55), M4.T(0, tap(t) * 3, 0)) }], motes: { n: 26, r: .3, y0: T + .4, h: .45, cols: [ramp(.95), ACC] } });
+  }
+  const MODELS = { terrain: terrainWorld, circuit: circuitWorld, 'head-block': headBlock, 'head-carve': headCarve, 'head-bust': headBust, 'head-drop': headDrop, 'head-cabinet': headCabinet, 'head-shatter': headShatter, 'head-relief': headRelief, 'head-chisel': headChisel };
   const modelFor = x => MODELS[x.model] || (x.id === 'climb' ? MODELS.terrain : x.id === 'sigil' ? MODELS.circuit : null);
 
   let cssDone = false;
