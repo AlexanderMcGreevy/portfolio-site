@@ -3,6 +3,7 @@ import { THREE, CANNON, createApp, createWorld, loadBust, loadMiniBust, makeHead
   headBody, Particles, sfx, toast, card, $, rnd, talker, OW, mixer } from './kit.js';
 import { createMusic } from './music.js';
 import { createReel } from './reel.js';
+import * as Board from './leaderboard.js';
 const music = createMusic(mixer); music.mode('alley'); // a lounge-y alley groove once there's sound
 
 const app = createApp({ exposure: 0.8, env: 0.3, fov: 42, bg: ['#2b2420', '#0b0908'], bloom: [0.45, 0.4, 2.4] }); // a high threshold: only the neon glows, not the marble
@@ -220,7 +221,8 @@ function resetPins(all) {
     if (!all && p.down) continue;
     p.down = false; p.grp.visible = true;
     if (!inWorld(p.body)) phys.world.addBody(p.body);
-    p.body.position.set(p.home[0], REST_Y, p.home[1]); p.body.quaternion.set(0, 0, 0, 1);
+    // a real pinsetter never spots them perfectly: a few millimetres either way, so no two racks fall quite the same
+    p.body.position.set(p.home[0] + (Math.random() - 0.5) * 0.008, REST_Y, p.home[1] + (Math.random() - 0.5) * 0.008); p.body.quaternion.set(0, 0, 0, 1);
     p.body.velocity.setZero(); p.body.angularVelocity.setZero(); p.body.sleep();
   }
   drawRack();
@@ -259,6 +261,17 @@ el.addEventListener('pointerup', e => {
   const speed = Math.max(2.5, Math.min(9, dy / dt * 9)), spin = Math.max(-1, Math.min(1, (a2 - a1) * 1.6));
   throwBall(speed, Math.max(-0.1, Math.min(0.1, a1 * 0.3)), spin);
 });
+// the swipe leaves a glowing streak on the glass (it fades once you let go); its bend shows the hook you're putting on
+const trail = (() => { const c = document.createElement('canvas'); Object.assign(c.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '0' }); el.after(c); return { c, g: c.getContext('2d'), pts: [], fade: 0 }; })();
+function drawTrail(dt) {
+  const T = trail, d = Math.min(1.5, devicePixelRatio || 1);
+  if (swipe) { T.pts = swipe.pts; T.fade = 1; } else if (T.fade > 0) T.fade = Math.max(0, T.fade - dt * 2.6); else { if (T.dirty) { T.g.clearRect(0, 0, T.c.width, T.c.height); T.dirty = false; } return; }
+  if (T.c.width !== Math.round(innerWidth * d)) { T.c.width = Math.round(innerWidth * d); T.c.height = Math.round(innerHeight * d); }
+  const g = T.g, P = T.pts; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); T.dirty = true; if (P.length < 2) return;
+  g.lineCap = g.lineJoin = 'round'; g.globalAlpha = T.fade;
+  for (const [w, col] of [[18, 'rgba(255,63,164,.22)'], [9, 'rgba(255,210,120,.55)'], [3, 'rgba(255,250,235,.95)']]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
+  g.globalAlpha = 1;
+}
 const keys = new Set();
 addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (G.phase === 'ready' && !G.charging) { G.charging = true; G.power = 0; } } });
 addEventListener('keyup', e => {
@@ -269,6 +282,7 @@ addEventListener('keyup', e => {
 function throwBall(speed, ang, spin = 0) {
   G.phase = 'rolling'; G.t0 = app.t; G.simT = 0; REC.length = 0; G.hitT = null; G.hooked = 0; G.hitPins = false; G.firstHit = false; G.spinV = spin; AIM.mesh.visible = false; G.idle = 0;
   G.standing = pins.filter(p => !p.down).length; G.mph = speed * 2.237;
+  ang += (Math.random() - 0.5) * 0.006; // and no release is perfect either
   const vx = Math.sin(ang) * speed, vz = -Math.cos(ang) * speed;
   body.velocity.set(vx, 0, vz); body.angularVelocity.set(vz / R, 0, -vx / R);
   sfx('whoosh', .32 + speed * .06, body.position.x);
@@ -431,8 +445,23 @@ function finish() {
   G.phase = 'done'; music.sting('gameover'); drawBoard(); const a = $('aim'); if (a) a.textContent = '';
   const s = score();
   reel.play('over', { score: s });
-  setTimeout(() => card(`<h2>${s}</h2><p>${G.frames.map(f => marks(f).join(' ')).join(' &nbsp;|&nbsp; ')}</p><p>${s >= 120 ? 'A perfect bust. Er. Best.' : s >= 70 ? 'Not bad for a head with no arms.' : s >= 35 ? 'The tiny busts respect you. Slightly.' : 'The tiny busts are unionising.'}</p>`,
-    [['bowl again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]), 4300); // after the curtain call
+  setTimeout(() => endCard(s), 4300); // after the curtain call
+}
+// the end: your line, a verdict, and the arcade's initials board (this browser, or the world if a scores API is set)
+async function endCard(s) {
+  let best = 0; try { best = +localStorage.getItem('bust-bowl-best') || 0; } catch { }
+  const nb = s > best; if (nb) try { localStorage.setItem('bust-bowl-best', s); } catch { }
+  const line = `<p class="line">${G.frames.map(f => marks(f).join(' ')).join(' &nbsp;|&nbsp; ')}</p>`;
+  const verdict = s >= 120 ? 'A perfect bust. Er. Best.' : s >= 70 ? 'Not bad for a head with no arms.' : s >= 35 ? 'The tiny busts respect you. Slightly.' : 'The tiny busts are unionising.';
+  const again = [['bowl again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]];
+  let ok = false; try { ok = await Board.qualifies('bowl', s); } catch { }
+  const list = async () => (await Board.top('bowl')).map((e, i) => `<li><b>${String(i + 1).padStart(2, ' ')}.</b> ${e.name} <span>${e.score}</span></li>`).join('') || '<li>no scores yet</li>';
+  const showBoard = async () => card(`<h2>${s}</h2>${line}<p>${nb ? 'new personal best!' : best ? `your best ${best}` : verdict}</p><ol class="board">${await list()}</ol><p style="opacity:.5">top 10 · ${Board.isGlobal() ? 'world' : 'this browser'}</p>`, again);
+  if (!ok) return showBoard();
+  music.sting('crown');
+  card(`<h2>${s}</h2>${line}<p>${verdict}<br>high score! sign the lane:</p><input id="ini" maxlength="3" autocomplete="off" value="${Board.lastInitials()}">`,
+    [['save', async () => { const v = $('ini').value; Board.rememberInitials(v); await Board.submit('bowl', v, s); showBoard(); }], ['skip', showBoard]]);
+  setTimeout(() => $('ini')?.focus(), 100);
 }
 
 // ---------- the pinsetter: bar down, deadwood swept into the pit, standing pins lifted and set back (or a fresh rack lowered) ----------
@@ -555,7 +584,7 @@ app.onFrame((dt, t) => {
   }
   // the sign flashes after a strike / spare / gutter, then goes back to being a museum sign
   if (SIGN.mode) { SIGN.t += dt; if (SIGN.t - SIGN.last > 0.06) { SIGN.last = SIGN.t; drawSign(SIGN.mode, SIGN.t); } signM.material.emissiveIntensity = 0.9; if (SIGN.t > 2.6) { SIGN.mode = null; SIGN.last = 0; drawSign(null); signM.material.emissiveIntensity = 0; } }
-  confetti.update(dt); reel.update(dt);
+  confetti.update(dt); reel.update(dt); drawTrail(dt);
   // the alley goes cosmic after a strike, and stays that way while the streak lasts
   NEON.goal = G.strikes >= 2 || app.t < NEON.until ? 1 : 0; NEON.c += (NEON.goal - NEON.c) * Math.min(1, dt * 2.2); const nc = NEON.c;
   app.key.intensity = LIT.key * (1 - 0.62 * nc); if (hemi) hemi.intensity = LIT.hemi * (1 - 0.6 * nc); if (fillL) fillL.intensity = LIT.fill * (1 - 0.5 * nc); scene.environmentIntensity = LIT.env * (1 - 0.6 * nc);

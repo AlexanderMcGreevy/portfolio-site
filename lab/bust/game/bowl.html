@@ -42,6 +42,9 @@ body::before{top:0}body::after{bottom:0}
 body.replay::before,body.replay::after{height:9vh}
 #vhs{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s;background:repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0 1px,transparent 1px 3px)}
 body.replay #vhs{opacity:1}
+ol.board{list-style:none;margin:10px auto;padding:0;max-width:240px;font:700 15px/1.7 "Courier New",monospace;color:#e9c46a;text-align:left}ol.board li{display:flex;gap:10px}ol.board li span{margin-left:auto}
+#card .line{font:700 13px "JetBrains Mono",monospace;letter-spacing:.04em;opacity:.9;color:#e9c46a}
+#ini{font:700 34px Impact,monospace;width:4.2em;text-align:center;text-transform:uppercase;letter-spacing:.2em;background:#111;color:#e9c46a;border:2px solid #e9c46a;border-radius:8px;padding:4px 0;margin:6px 0}
 #aim{position:fixed;left:50%;bottom:68px;transform:translateX(-50%);font:500 12px "JetBrains Mono",monospace;color:#e9c46a;opacity:.85;pointer-events:none;text-shadow:0 1px 3px #000}
 @media(max-width:680px){#board .fr{width:42px;height:40px}#board .fr.last{width:54px}#board{top:40px}#aim{bottom:110px}#rack{top:auto;bottom:150px;left:10px}}
 </style>
