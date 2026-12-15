@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Head? in the hero orbit · mockups</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0b0a;--ink:#e8ece7;--mute:#8c968b;--line:rgba(160,255,170,.1);--acc:#7cf29a;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 Inter,system-ui,sans-serif;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:28px 28px}
+main{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+h1{font:600 18px var(--mono);margin:0 0 4px}h1::before{content:'~/lab/bust/orbit ';color:var(--acc)}
+p.sub{color:var(--mute);margin:0 0 18px;font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+nav button{font:500 12px var(--mono);color:var(--ink);background:#0f110f;border:1px solid rgba(160,255,170,.18);border-radius:4px;padding:8px 12px;cursor:pointer}
+nav button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);box-shadow:0 0 12px -4px var(--acc)}
+.note{font:400 13px var(--mono);color:var(--mute);margin:0 0 10px;min-height:1.4em}
+.model{position:relative;aspect-ratio:4/3;width:100%;max-width:760px;margin:0 auto}
+.model canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y;border-radius:4px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Head? in the hero orbit</h1>
+  <p class="sub">Mockups of the model for the bust page in the homepage's orbit, next to The Climb and Sigil. Same renderer, same language: mint facets, grid lines, cut sides, a glow. Drag to spin; arrows turn the ring. Not on the live site.</p>
+  <nav id="vs">
+    <button data-v="head-block">A · the block</button>
+    <button data-v="head-carve">B · half carved</button>
+    <button data-v="head-bust">C · the bust</button>
+    <button data-v="head-drop">D · the drop</button>
+    <button data-v="all">all four side by side</button>
+  </nav>
+  <div class="note" id="note"></div>
+  <div class="model"><canvas id="range" tabindex="0"></canvas></div>
+</main>
+<script src="../../content.js"></script>
+<script src="../../data/hero-terrain.js"></script>
+<script src="../../hero-orbit.js"></script>
+<script>
+const NOTES = {
+  'head-block': 'A: a rough block on its pedestal with a glowing ? cut into its face. Gives nothing away, matches the page title.',
+  'head-carve': 'B: the top of the block carved away and my (actual, scanned) head coming out of it.',
+  'head-bust': 'C: the finished bust on its pedestal, a hairline crack glowing round the neck.',
+  'head-drop': 'D: a floor tile with a ragged hole, the head tumbling through it, cracks glowing out. Hints at the basement.',
+  all: 'All four in one ring, to compare.',
+};
+const base = (window.CONTENT.experiences || []).map(x => ({ ...x, href: '../../' + x.href }));
+const head = v => ({ id: 'head-' + v, title: 'Head?', sub: 'A block of marble. Please touch.', href: '../../bust.html', model: v });
+let orbit = null;
+function show(v) {
+  orbit?.destroy();
+  const cv = document.getElementById('range'), fresh = cv.cloneNode(true); cv.replaceWith(fresh); // a clean canvas (and GL context) each time
+  const xp = v === 'all' ? ['head-block', 'head-carve', 'head-bust', 'head-drop'].map(head) : [head(v), ...base];
+  orbit = HeroOrbit.mount(fresh, { experiences: xp, onPick: w => { location.href = w.href; } });
+  if (orbit && v !== 'all') orbit.turnTo(0);
+  document.getElementById('note').textContent = NOTES[v];
+  document.querySelectorAll('#vs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  history.replaceState(null, '', '?v=' + v);
+}
+document.querySelectorAll('#vs button').forEach(b => b.addEventListener('click', () => show(b.dataset.v)));
+show(new URLSearchParams(location.search).get('v') || 'head-block');
+</script>
+</body>
+</html>
