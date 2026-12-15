@@ -639,11 +639,15 @@ const Snd = {
   ensure() {
     if (!this.ac) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-      this.ac = new AC(); this.out = this.ac.createGain(); this.out.gain.value = .55; this.out.connect(this.ac.destination);
+      this.ac = new AC(); this.out = this.ac.createGain(); this.out.gain.value = 0;
+      const hp = this.ac.createBiquadFilter(), comp = this.ac.createDynamicsCompressor();
+      hp.type = 'highpass'; hp.frequency.value = 45;
+      comp.threshold.value = -17; comp.ratio.value = 4;
+      this.out.connect(hp).connect(comp).connect(this.ac.destination);
       const n = this.ac.sampleRate * 2, b = this.ac.createBuffer(1, n, this.ac.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       const src = this.ac.createBufferSource(); src.buffer = b; src.loop = true;
-      const bp = this.ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 5200; bp.Q.value = .7;
+      const bp = this.ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3250; bp.Q.value = .98;
       this.hissG = this.ac.createGain(); this.hissG.gain.value = 0;
       src.connect(bp); bp.connect(this.hissG); this.hissG.connect(this.out); src.start();
       this.noise = b;
@@ -651,30 +655,59 @@ const Snd = {
     if (this.ac.state === 'suspended') this.ac.resume();
     return true;
   },
-  set(on) { this.on = on && this.ensure(); if (!this.on && this.hissG) this.hissG.gain.value = 0; },
+  set(on) {
+    this.on = on && this.ensure();
+    if (!this.out) return;
+    this.out.gain.setTargetAtTime(this.on ? .62 : 0, this.ac.currentTime, .012);
+    if (!this.on) this.hissG.gain.setTargetAtTime(0, this.ac.currentTime, .012);
+  },
   tone(f, t, dur, vol, type) {
     const ac = this.ac, o = ac.createOscillator(), g = ac.createGain();
     o.type = type || 'sine'; o.frequency.value = f;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     o.connect(g); g.connect(this.out); o.start(t); o.stop(t + dur + .05);
   },
-  chime(f) { if (!this.on) return; const t = this.ac.currentTime; this.tone(f, t, 2.2, .09); this.tone(f * 2.005, t + .01, 1.3, .035); this.tone(f * 3.01, t + .02, .8, .015); this.tone(f * 1.5, t + .09, 1.6, .03); },
+  chime(f) {
+    if (!this.on) return;
+    const t = this.ac.currentTime;
+    this.tone(f, t, 2.6, .108);
+    this.tone(f * 2.008, t + .006, 1.35, .032);
+    this.tone(f * 3.032, t + .014, .58, .017);
+    this.tone(f * 1.5, t + .105, 2.1, .036);
+    this.tone(f * .5, t + .05, 2.4, .048);
+  },
   fizz() { if (!this.on) return; const ac = this.ac, t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
     s.buffer = this.noise; f.type = 'lowpass'; f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(200, t + .5);
-    g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .55); s.connect(f); f.connect(g); g.connect(this.out); s.start(t, Math.random()); s.stop(t + .6); },
-  clash() { if (!this.on) return; const t = this.ac.currentTime; [1870, 2730, 3910, 5120].forEach((f, i) => this.tone(f, t, .5 - i * .08, .05, 'triangle')); },
-  shatter() { if (!this.on) return; const t = this.ac.currentTime; for (let i = 0; i < 6; i++) this.tone(1200 + Math.random() * 2400, t + i * .035, .5, .025); },
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t+.013); g.gain.exponentialRampToValueAtTime(.0001, t + .55); s.connect(f); f.connect(g); g.connect(this.out); s.start(t, Math.random()); s.stop(t + .6); },
+  clash() {
+    if (!this.on) return;
+    const t = this.ac.currentTime;
+    [495, 1140, 1890, 2710].forEach((f, i) => this.tone(f, t + i*.002, .69 - i*.13, .083/(1+i*.5)));
+    this.fizz();
+  },
+  shatter() {
+    if (!this.on) return;
+    const t = this.ac.currentTime;
+    this.fizz();
+    for (let i = 0; i < 9; i++) {
+      this.tone(930 + Math.random()*2150, t + i*.036 + Math.random()*.022, .35 + Math.random()*.42, .047/(1+i*.24));
+    }
+  },
   hiss(level) { if (!this.on || !this.hissG) return; this.hissG.gain.setTargetAtTime(clamp(level, 0, 1) * .045, this.ac.currentTime, .05); },
   pluck(i, vel) {
     if (!this.on) return;
     const ac = this.ac, F = [82.41, 110, 146.83, 196, 246.94, 329.63];
     if (!this.ks[i]) { /* Karplus-Strong, rendered once per string */
-      const sr = ac.sampleRate, len = Math.floor(sr * 2.4), N = Math.round(sr / F[i]), b = ac.createBuffer(1, len, sr), d = b.getChannelData(0);
+      const sr = ac.sampleRate, len = Math.floor(sr * 2.4), N = Math.round(sr / F[i] - .5), b = ac.createBuffer(1, len, sr), d = b.getChannelData(0);
       let lp = 0; for (let k = 0; k < N; k++) { lp = lp * .55 + (Math.random() * 2 - 1) * .45; d[k] = lp; }
-      for (let k = N; k < len; k++) d[k] = .4985 * (d[k - N] + d[k - N - 1 < 0 ? 0 : k - N - 1]);
+      for (let k = N; k < len; k++) d[k] = .4985 * (d[k - N] + d[Math.max(0, k - N - 1)]);
       this.ks[i] = b;
     }
-    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = this.ks[i]; g.gain.value = .32 * clamp(vel, .3, 1);
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = this.ks[i];
+    const t = ac.currentTime, peak = .38 * clamp(vel, .3, 1);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t+.002);
+    g.gain.setValueAtTime(peak, t+1.8); g.gain.linearRampToValueAtTime(0, t+2.39);
+    this.tone(F[i], t, 1.18, peak*.16);
     s.connect(g); g.connect(this.out); s.start();
   }
 };

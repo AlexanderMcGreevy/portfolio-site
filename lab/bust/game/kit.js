@@ -1,3 +1,4 @@
+import { createSound } from '../../../bust/sound.js';
 // Shared kit for the bust game mockups: the Carrara head (fresh off the plinth), museum materials,
 // cannon-es physics helpers, dust, sound and a few HUD bits. Floor is y = 0, metres.
 import * as THREE from 'three';
@@ -15,7 +16,7 @@ export { THREE, CANNON };
 export const CUT = 1.30, NECK = 1.50;
 export const PLINTH = { w: 0.58, d: 0.44, h: 0.261 }; // same plinth as the chisel page; h = top surface
 const Q = new URLSearchParams(location.search);
-export const soundOn = { v: Q.get('sound') !== '0' };
+const mixer = createSound(Q);
 let rs = 4242; export const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
 
 // ---------- materials ----------
@@ -464,53 +465,14 @@ export class Particles {
 }
 
 // ---------- sound ----------
-let ac = null, noiseBuf = null;
-function audio() {
-  if (!soundOn.v) return null;
-  if (!ac) {
-    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { soundOn.v = false; return null; }
-    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  }
-  if (ac.state === 'suspended') ac.resume();
-  return ac;
+export function sfx(kind, power = 1, pan = 0, register = 1) {
+  mixer.play(kind,power,pan,0,register);
 }
-function noise(a, t, dur, type, freq, q, gain) {
-  const s = a.createBufferSource(); s.buffer = noiseBuf;
-  const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
-  const g = a.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(f).connect(g).connect(a.destination); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
-}
-function tone(a, t, dur, type, freq, gain, glide = 1) {
-  const o = a.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * glide, t + dur);
-  const g = a.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
-}
-export function sfx(kind, p = 1) {
-  const a = audio(); if (!a) return; const t = a.currentTime + 0.005, j = 0.9 + Math.random() * 0.2;
-  p = Math.min(1.5, p);
-  switch (kind) {
-    case 'thud': tone(a, t, 0.35, 'sine', 90 * j, 0.6 * p, 0.45); noise(a, t, 0.18, 'lowpass', 700, 0.7, 0.4 * p); break;
-    case 'knock': tone(a, t, 0.12, 'sine', 160 * j, 0.35 * p, 0.6); noise(a, t, 0.08, 'bandpass', 1800 * j, 1, 0.25 * p); break;
-    case 'clack': noise(a, t, 0.09, 'bandpass', 2600 * j, 2, 0.35 * p); tone(a, t, 0.1, 'triangle', 900 * j, 0.08 * p, 0.8); break;
-    case 'ping': tone(a, t, 0.35, 'sine', 1320 * j, 0.12, 1.01); tone(a, t + 0.06, 0.4, 'sine', 1980 * j, 0.08); break;
-    case 'whoosh': noise(a, t, 0.35, 'bandpass', 900, 0.8, 0.18 * p); break;
-    case 'sink': tone(a, t, 0.15, 'sine', 520, 0.2, 0.5); tone(a, t + 0.12, 0.6, 'sine', 784, 0.12); tone(a, t + 0.24, 0.8, 'sine', 1046, 0.1); break;
-    case 'win': [523, 659, 784, 1046].forEach((f, i) => tone(a, t + i * 0.11, 0.9, 'sine', f, 0.08)); break;
-    case 'roll': noise(a, t, 0.25, 'lowpass', 300, 0.5, 0.05 * p); break;
-    case 'glass': noise(a, t, 0.6, 'highpass', 3500, 0.6, 0.5); noise(a, t, 0.25, 'bandpass', 6000, 2, 0.3); [2637, 3520, 4186, 3136].forEach((f, i) => tone(a, t + 0.03 * i + Math.random() * 0.05, 0.3, 'sine', f * j, 0.05)); break;
-    case 'fail': tone(a, t, 0.7, 'triangle', 330, 0.12, 0.4); tone(a, t + 0.15, 0.7, 'triangle', 247, 0.1, 0.4); break;
-    case 'bong': tone(a, t, 2.2, 'sine', 131, 0.25); tone(a, t, 1.6, 'sine', 262, 0.12); tone(a, t, 1.2, 'triangle', 393, 0.05); break;
-    case 'bell': tone(a, t, 0.8, 'sine', 1568, 0.08); tone(a, t + 0.12, 0.9, 'sine', 2093, 0.06); break;
-    case 'cash': tone(a, t, 0.08, 'square', 1200, 0.05); tone(a, t + 0.08, 0.25, 'square', 1800, 0.05); break;
-    case 'plip': tone(a, t, 0.12, 'sine', 700 * p * j, 0.12, 1.8); noise(a, t, 0.12, 'bandpass', 2500, 1.2, 0.12); break;
-    case 'plunk': tone(a, t, 0.25, 'sine', 260 * j, 0.3, 0.5); noise(a, t, 0.5, 'lowpass', 1200, 0.6, 0.3); break;
-    case 'kick': tone(a, t, 0.09, 'sine', 140 * j, 0.45, 0.5); noise(a, t, 0.05, 'bandpass', 1500 * j, 1, 0.25); break;
-    case 'loon': tone(a, t, 0.5, 'sine', 620, 0.07, 1.5); tone(a, t + 0.45, 0.9, 'sine', 930, 0.07, 0.85); break;
-    case 'wind': noise(a, t, 1.4, 'bandpass', 500, 0.4, 0.12); break;
-    case 'land': tone(a, t, 0.2, 'sine', 120 * j, 0.35 * p, 0.6); noise(a, t, 0.1, 'lowpass', 900, 0.7, 0.2 * p); break;
-  }
-}
+const soundButton = document.createElement('button');
+soundButton.id = 'game-sound';
+soundButton.type = 'button';
+document.body.appendChild(soundButton);
+mixer.attach(soundButton);
 
 // ---------- HUD ----------
 export function $(id) { return document.getElementById(id); }
@@ -550,5 +512,12 @@ export const OW = ['ow', 'my nose!', 'OW.', 'that was marble', 'ow ow ow', 'not 
 
 // arriving from the basement arcade (bust.html): the back link (and "other games") return there instead of the lab index
 export const FROM_ARCADE = new URLSearchParams(location.search).get('from') === 'arcade';
-export const backHref = () => FROM_ARCADE ? `../../../bust.html#arcade-${location.pathname.split('/').pop().replace('.html', '')}` : './';
-if (FROM_ARCADE) { const a = document.getElementById('back'); if (a) { a.href = backHref(); a.textContent = '← the arcade'; } }
+export const backHref = () => FROM_ARCADE ? `../../../bust.html${mixer.enabled ? '' : '?sound=0'}#arcade-${location.pathname.split('/').pop().replace('.html', '')}` : './';
+if (FROM_ARCADE) {
+  const back = $('back');
+  if (back) {
+    back.href = backHref();
+    back.textContent = '← the arcade';
+    soundButton.addEventListener('click', () => { back.href = backHref(); });
+  }
+}

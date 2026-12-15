@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script>
-const requested = new URLSearchParams(location.search).get('intro');
+const requested = new URLSearchParams(location.search).get('intro') || 'close';
 const look = new Map([['still','split'],['ash','gallery'],['vault','gallery'],['umber','veil'],['darkroom','close']]).get(requested) || requested;
 if (['veil','split','gallery','close'].includes(look)) {
   document.documentElement.dataset.intro = look;
@@ -89,8 +89,7 @@ body.arcade #arc{opacity:1;pointer-events:auto}
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 }}
 </script>
 </head>
@@ -100,7 +99,7 @@ body.arcade #arc{opacity:1;pointer-events:auto}
 <section id="intro">
   <div class="eyebrow">Alexander McGreevy</div>
   <h1 id="title" aria-label="BlockHead"><span>Block</span><span>Head</span></h1>
-  <p class="label"><i>Self-portrait (unfinished)</i><br>Carrara marble, 2026<br>Please touch.</p>
+  <p class="label">Self-Portrait, 2026<br>Please touch.</p>
   <div id="hint"></div>
 </section>
 <div id="arc">
@@ -117,7 +116,7 @@ body.arcade #arc{opacity:1;pointer-events:auto}
 (() => {
   if (document.documentElement.dataset.intro) {
     const intro = document.getElementById('intro');
-    intro.querySelector('.label').textContent = 'Self-portrait in Carrara marble, 2026';
+    intro.querySelector('.label').textContent = 'Self-Portrait, 2026';
     const touch = document.createElement('span');
     touch.id = 'touch';
     touch.textContent = 'Please touch.';

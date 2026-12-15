@@ -1,0 +1,521 @@
+// Convex marble fragments. Cut the actual polyhedra on release and contact,
+// keeping their vertices in world space until they become moving bodies.
+import * as THREE from 'three';
+const V = THREE.Vector3, Q = THREE.Quaternion;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const delta=(a,b)=>new V().subVectors(a,b);
+const density=2700;
+const gravity=9.81;
+const step=1/120;
+
+export function measure(faces) {
+  const base=faces[0].points[0], a=new V(), b=new V(), c=new V();
+  let v=0;
+  for(const {points} of faces) {
+    a.subVectors(points[0],base);
+    for(let j=2;j<points.length;j++) {
+      b.subVectors(points[j-1],base);
+      c.subVectors(points[j],base);
+      v+=a.dot(b.cross(c));
+    }
+  }
+  return Math.abs(v)/6;
+}
+
+// Rasterise upward-facing stone faces into short columns once. Each entry
+// refers to the original cell, so carving away a ledge also removes its collider.
+function contacts(pieces,surface,bounds,plinth,bottom,floor) {
+  const pitch=.013, N=86, cells=Array.from({length:N*N},()=>[]);
+  const scan=new Float32Array(N*N);
+  const pile=new Float32Array(128*128);
+  const ix=x=>Math.floor(x/pitch)+N/2;
+  const mid=i=>(i+.5-N/2)*pitch;
+  const grid=(x,z)=>ix(x)+N*ix(z);
+  const pileAt=(x,z)=>64+Math.floor(x/.018)+128*(64+Math.floor(z/.018));
+  const {cx,cz,hx,hz}=bounds;
+  const hw=plinth.w*.5, hd=plinth.d*.5;
+  for(const v of surface) {
+    const key=grid(v.x,v.z);
+    scan[key]=Math.max(scan[key],v.y);
+  }
+  for(const p of pieces) for(const face of p.faces) {
+    const pts=face.points;
+    const n=delta(pts[1],pts[0]).cross(delta(pts[2],pts[0]));
+    if(n.y<1e-9) continue;
+    const left=ix(Math.min(...pts.map(v=>v.x))), right=ix(Math.max(...pts.map(v=>v.x)));
+    const near=ix(Math.min(...pts.map(v=>v.z))), far=ix(Math.max(...pts.map(v=>v.z)));
+    for(let i=left;i<=right;i++) for(let j=near;j<=far;j++) {
+      const x=mid(i), z=mid(j);
+      let prev=pts.at(-1), inside=true;
+      for(const v of pts) {
+        if((v.z-prev.z)*(x-prev.x)-(v.x-prev.x)*(z-prev.z)<-1e-9) {inside=false;break;}
+        prev=v;
+      }
+      if(inside) cells[i+j*N].push({owner:p, y:(n.dot(pts[0])-n.x*x-n.z*z)/n.y});
+    }
+  }
+  for(const column of cells) column.sort((a,b)=>b.y-a.y);
+  const result={};
+  function below(at, ceiling) {
+    const {x,z}=at;
+    result.owner=null;
+    if(Math.abs(x-cx)<hx && Math.abs(z-cz)<hz) {
+      const k=grid(x,z);
+      let high=scan[k]<=ceiling ? Math.max(bottom,scan[k]) : bottom;
+      let kind=high>bottom+.003?'portrait':'base';
+      for(const entry of cells[k]) {
+        if(entry.y<high) break;
+        if(!entry.owner.broken && entry.y<=ceiling) {
+          high=entry.y; result.owner=entry.owner; kind='stone'; break;
+        }
+      }
+      if(high<=ceiling) {result.y=high;result.kind=kind;return result;}
+    }
+    if(Math.abs(x)<hw && Math.abs(z)<hd && plinth.top<=ceiling) {
+      result.y=plinth.top;result.kind='ledge';return result;
+    }
+    if(Math.abs(x)<hw*.682 && Math.abs(z)<hd*.765 && floor+.07<=ceiling) {
+      result.y=floor+.07;result.kind='step';return result;
+    }
+    const height=pile[pileAt(x,z)]||0;
+    result.kind=height>.003?'rubble':'floor';
+    result.y=Math.max(floor,Math.min(ceiling,floor+height));
+    return result;
+  }
+  // A low resolution bed supports later chips on settled rubble. Once
+  // deposited, a fragment never costs another physics step.
+  function deposit(p) {
+    const {x,y,z}=p.at, k=pileAt(x,z);
+    const reach=Math.ceil(p.size*.42/.018);
+    // Compact the bed as finer chips fill gaps between the wedges.
+    const top=Math.min(.064,y-floor+p.size*.14);
+    for(let i=-reach;i<=reach;i++) for(let j=-reach;j<=reach;j++) {
+      const h=top-Math.hypot(i,j)*.016;
+      const index=k+i+j*128;
+      if(h>pile[index] && Math.hypot(i,j)*.018<p.size*.51) pile[index]=h;
+    }
+  }
+  return {below,deposit,reset:()=>pile.fill(0)};
+}
+
+// Draw moving pieces in one batch, and append settled stone to a second
+// batch. Upload only the vertices and triangles that have changed.
+function batch(parent,material,initial) {
+  const mesh=new THREE.Mesh(new THREE.BufferGeometry(),material);
+  mesh.frustumCulled=false;
+  mesh.castShadow=mesh.receiveShadow=true;
+  parent.add(mesh);
+  let used=0, indices=0, sent=0, sentIndices=0, xyz, index;
+  function reserve(count) {
+    const before=mesh.geometry, geometry=new THREE.BufferGeometry();
+    const positions=new Float32Array(count*3), tri=new Uint32Array(count*6);
+    if(xyz) {positions.set(xyz.array);tri.set(index.array);}
+    xyz=new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage);
+    index=new THREE.BufferAttribute(tri,1).setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute('position',xyz);
+    geometry.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(count*3),3,true));
+    geometry.setIndex(index);
+    geometry.setDrawRange(0,0);
+    mesh.geometry=geometry;
+    before.dispose();
+    sent=sentIndices=0;
+  }
+  reserve(initial);
+  function clear() {used=indices=sent=sentIndices=0;mesh.geometry.setDrawRange(0,0);}
+  const point=new V();
+  function append(part) {
+    if(used+part.vertices.length>xyz.count) reserve(2*xyz.count);
+    const start=used;
+    for(const offset of part.vertices) {
+      point.copy(offset).applyQuaternion(part.q).add(part.at);
+      xyz.setXYZ(used++,point.x,point.y,point.z);
+    }
+    for(const i of part.triangles) index.array[indices++]=start+i;
+  }
+  function flush() {
+    if(used===sent) return;
+    xyz.addUpdateRange(3*sent,3*(used-sent));
+    index.addUpdateRange(sentIndices,indices-sentIndices);
+    xyz.needsUpdate=index.needsUpdate=true;
+    mesh.geometry.setDrawRange(0,indices);
+    sent=used; sentIndices=indices;
+  }
+  return {clear,append,flush};
+}
+
+function roughStone(floor) {
+  const mat=new THREE.MeshStandardMaterial({color:0xf4f2ec,roughness:.86,flatShading:true,envMapIntensity:.62});
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.floorY={value:floor};
+    shader.vertexShader='varying vec3 rock;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nrock = position;');
+    shader.fragmentShader='varying vec3 rock;uniform float floorY;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float h=rock.y-floorY;
+      float grain = fract(52.982*fract(dot(floor(rock*1060.),vec3(.06711,.005838,.0459))));
+      float glow=.035+.13*smoothstep(.01,.115,h)+.835*smoothstep(.135,.34,h);
+      outgoingLight *= (.88+.15*grain)*glow;
+      #include <opaque_fragment>`);
+  };
+  return mat;
+}
+
+function body(faces,volume) {
+  const vertices=[],triangles=[],polygons=[],at=new V();
+  for(const face of faces) {
+    const poly=[];
+    for(const v of face.points) {
+      let i=vertices.findIndex(w=>w.distanceToSquared(v)<1e-15);
+      if(i<0) { i=vertices.length; vertices.push(v); at.add(v); }
+      poly.push(i);
+    }
+    for(let j=2;j<poly.length;j++) triangles.push(poly[0],poly[j-1],poly[j]);
+    polygons.push(poly);
+  }
+  at.divideScalar(vertices.length);
+  const local=vertices.map(v=>delta(v,at));
+  const extent=Math.sqrt(Math.max(...local.map(v=>v.lengthSq())));
+  return {at,vertices:local,triangles,polygons,volume,size:Math.cbrt(volume),mass:density*volume,
+    extent,q:new Q(),v:new V(),omega:new V(),low:new V(),rest:0,age:0,depth:0,contact:null};
+}
+
+function polygonsAt(p) {
+  const points=p.vertices.map(v=>v.clone().applyQuaternion(p.q).add(p.at));
+  return p.polygons.map(poly=>({points:poly.map(i=>points[i])}));
+}
+
+const scratch=new V(), turn=new Q();
+function support(p) {
+  p.low.y=Infinity;
+  for(const v of p.vertices) {
+    scratch.copy(v).applyQuaternion(p.q);
+    if(scratch.y<p.low.y) p.low.copy(scratch);
+  }
+  return p.at.y+p.low.y;
+}
+
+export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,trim,onLand,onCrumble}) {
+  const supports=contacts(pieces,surface,bounds,plinth,bottom,floor);
+  const surfaceMat=roughStone(floor);
+  const live=batch(mesh,surfaceMat,8192), bed=batch(mesh,surfaceMat,32768);
+  const moving=new Set(), lodged=new Set();
+  let cfg, seed, elapsed, residual, finishing, lastLand, lastDust, loudest, stats;
+  const random=()=> (seed=seed*16807%2147483647)/2147483647;
+  const jitter=()=>2*random()-1;
+  const randomAxis=()=>new V(jitter(),jitter(),jitter()).normalize();
+  function reset(profile) {
+    cfg=profile;seed=2753;elapsed=residual=0;finishing=false;lastLand=lastDust=-1;loudest=null;
+    moving.clear();lodged.clear();bed.clear();live.clear();supports.reset();
+    stats={released:0,collisions:0,broken:{},settled:0,settledVolume:0,fine:0,coarse:0,stuck:0,peak:0};
+  }
+
+  // Shear the largest remaining region along irregular planes. Thin planes
+  // parallel to the free face produce flakes. Impact cuts pass near a corner.
+  function split(faces,volume,count,bias,impact) {
+    const parts=[{faces,volume}];
+    while(parts.length<count) {
+      let largest=parts[0], score=0;
+      for(const part of parts) {
+        const weight=part.volume*(.65+random());
+        if(weight>score) {score=weight;largest=part;}
+      }
+      if(largest.volume<.000002) break;
+      let n=randomAxis();
+      const layered=!impact && random()<cfg.flake;
+      if(layered) n.copy(bias).addScaledVector(randomAxis(),.42).normalize();
+      // A hard landing tends to cleave a long slab across its length.
+      // Secondary cuts shear corners off rather than repeating that plane.
+      if(impact || (!layered && random()<.64)) {
+        const box=new THREE.Box3();
+        for(const face of largest.faces) for(const v of face.points) box.expandByPoint(v);
+        const dims=box.getSize(new V());
+        const axis=dims.x>dims.z ? (dims.y>dims.x ? 1 : 0) : (dims.y>dims.z ? 1 : 2);
+        n.setComponent(axis,n.getComponent(axis)+(n.getComponent(axis)>0?1:-1)*1.13);
+        if(impact) n.y=-Math.abs(n.y)-.075;
+        n.normalize();
+      }
+      let min=Infinity,max=-Infinity;
+      for(const f of largest.faces) for(const v of f.points) {
+        const d=v.dot(n);min=Math.min(min,d);max=Math.max(max,d);
+      }
+      let ratio=impact ? (random()<.38 ? .66+random()*.13 : .37+random()*.24) : .235+random()*.53;
+      if(layered && random()<.53) ratio=.68+random()*.15;
+      const plane=min+(max-min)*ratio;
+      const a=trim(largest.faces,n,plane,-1), b=trim(largest.faces,n.negate(),-plane,-1);
+      if(a.length<4 || b.length<4) break;
+      const av=measure(a),bv=measure(b);
+      if(Math.min(av,bv)<.00000026) break;
+      largest.faces=a;largest.volume=av;
+      parts.push({faces:b,volume:bv});
+    }
+    return parts;
+  }
+
+  function outward(at) {
+    const dx=plinth.w*.5-Math.abs(at.x),dz=plinth.d*.5-Math.abs(at.z);
+    const normal=dx<dz?new V(Math.sign(at.x)||1,0,0):new V(0,0,Math.sign(at.z)||1);
+    return normal.addScaledVector(new V(at.x,0,at.z).normalize(),.43).normalize();
+  }
+
+  function unjam(p) {
+    const dir=outward(p.at);
+    p.v.copy(dir).multiplyScalar(.72+random()*.36);
+    p.v.y=.26+random()*.36;
+    p.omega.copy(randomAxis()).multiplyScalar(4+random()*4);
+    p.contact=null;p.rest=0;p.age=0;
+    moving.add(p);
+  }
+
+  function finish() {
+    finishing=true;
+    for(const p of lodged) unjam(p);
+    lodged.clear();
+  }
+
+  function release(cell,hit) {
+    const size=Math.cbrt(cell.volume);
+    const broad=random()<.075;
+    const sizeScale=Math.exp(jitter()*cfg.scatter*.55)*(broad ? (cfg.wedgeScale ?? 1.28) : 1);
+    const count=clamp(Math.round((size/(cfg.size*sizeScale))**2.45),1,cfg.maxParts ?? 9);
+    const dir=outward(cell.center);
+    const parts=split(cell.faces,cell.volume,count,dir,false);
+    // Chips along the cutting edge fill the gap between dust and large
+    // fragments. Take them out of the parent rather than adding more mass.
+    if(cell.center.distanceToSquared(hit)<.019 || random()<.31) {
+      const index=parts.reduce((best,p,i)=>p.volume>parts[best].volume?i:best,0);
+      const core=parts[index];
+      if(core.volume>.000022) {
+        const n=randomAxis();
+        let max=-Infinity;
+        for(const f of core.faces) for(const v of f.points) max=Math.max(max,n.dot(v));
+        const d=max-.007-.012*random();
+        const main=trim(core.faces,n,d,-1), flake=trim(core.faces,n.negate(),-d,-1);
+        if(main.length>=4 && flake.length>=4) {
+          const vol=measure(flake);
+          if(vol>.00000018 && vol<core.volume*.28) {
+            parts[index]={faces:main,volume:measure(main)};
+            parts.push({faces:flake,volume:vol});
+          }
+        }
+      }
+    }
+    for(const part of parts) {
+      const p=body(part.faces,part.volume);
+      // Mass scales cubically. Thin, small chips get more angular velocity for
+      // the same edge speed. The heavier core has very little lateral travel.
+      const light=clamp(.039/p.size,.5,2);
+      const dv=delta(p.at,cell.center);
+      const away=delta(p.at,hit);away.y=0;
+      p.v.copy(dir).multiplyScalar(cfg.tip*light*(.46+random()*.66));
+      p.v.addScaledVector(away.normalize(),.046).addScaledVector(dv,1.82);
+      p.v.y=-.018-random()*.083;
+      const tilt=new V(dir.z,0,-dir.x).addScaledVector(randomAxis(),.78).normalize();
+      const spin=cfg.coreSpin && p.size>.038 ? cfg.coreSpin : cfg.spin;
+      p.omega.copy(tilt).multiplyScalar((1.4+random()*2.7)*light*spin);
+      p.airDrag=clamp(.003/p.size,.035,.68);
+      support(p);
+      moving.add(p);
+      stats.released++;
+      if(p.size<.024)stats.fine++;
+      if(p.size>.056)stats.coarse++;
+    }
+  }
+
+  function strikeSurface(p,kind,speed) {
+    const ground=kind==='floor'||kind==='rubble';
+    const incident=0.5*p.mass*speed*speed;
+    // Available energy vs. area of new fracture. Large fast pieces can
+    // break repeatedly on their way down, grains settle without a cascade.
+    const work=incident/(p.size*p.size*1700*cfg.strength);
+    const loss=kind==='rubble'?.84:1;
+    const expected=cfg.split*loss*Math.sqrt(work)*(.36+.64*random());
+    const extra=ground && p.size>.042 ? 1 : 0;
+    const count=1+Math.min(ground?7:4,extra+Math.floor(expected+random()));
+    if(count<2 || p.depth>2 || p.size<.019 || work<.025) return false;
+    const parts=split(polygonsAt(p),p.volume,count,null,true);
+    if(parts.length<2) return false;
+    stats.broken[kind]=(stats.broken[kind]||0)+1;
+    const dir=outward(p.at);
+    for(const part of parts) {
+      const chip=body(part.faces,part.volume);
+      const fraction=part.volume/p.volume;
+      const side=delta(chip.at,p.at);side.y=0;
+      side.normalize();
+      const energy=Math.min(1,speed/3.25);
+      const scatter=(1-fraction)*energy*(.27+random()*.47);
+      chip.v.copy(p.v).multiplyScalar(ground?.57:.71);
+      chip.v.addScaledVector(side,scatter);
+      chip.v.addScaledVector(dir,energy*(ground?.17:.22));
+      chip.v.y=cfg.bounce*speed*(1.3-fraction)*(.32+random()*.65);
+      chip.omega.copy(p.omega).multiplyScalar(.34)
+        .addScaledVector(randomAxis(),cfg.spin*energy*(1-fraction)*10);
+      if(kind==='fragment') {
+        // Keep moving down with the parent. Only a solid support can
+        // reverse the fall of the newly separated chips.
+        chip.v.copy(p.v).addScaledVector(side,scatter*.46);
+        chip.lock=.085;
+      }
+      chip.depth=p.depth+1;
+      chip.contact=kind;
+      chip.airDrag=clamp(.003/chip.size,.03,.68);
+      chip.age=ground?0:p.age;
+      support(chip);
+      moving.add(chip);
+    }
+    moving.delete(p);
+    return true;
+  }
+
+  function contact(p,at,speed,kind) {
+    const power=clamp(Math.sqrt(p.mass)*speed/1.32,.035,1.3);
+    if(!loudest || power>loudest.power) loudest={at:at.clone(),power,size:p.size,kind};
+    if(elapsed-lastDust>.028 && speed>.76) {
+      lastDust=elapsed;
+      onCrumble(at,speed,p.size);
+    }
+    return strikeSurface(p,kind,speed);
+  }
+
+  function advance(p,dt) {
+    p.age+=dt;
+    const before=p.at.y+p.low.y;
+    const v=p.v;
+    v.y-=gravity*dt;
+    v.multiplyScalar(1/(1+dt*p.airDrag));
+    p.at.addScaledVector(v,dt);
+    const spin=p.omega.length();
+    if(spin>.0001) {
+      turn.setFromAxisAngle(scratch.copy(p.omega).divideScalar(spin),spin*dt);
+      p.q.premultiply(turn).normalize();
+    }
+    const low=support(p);
+    const hit=supports.below(p.at,before+.002);
+    if(low>hit.y+.00015) {
+      if(low>hit.y+.006) {p.rest=0;p.contact=null;}
+      return;
+    }
+    const speed=Math.max(0,-v.y);
+    p.at.y+=hit.y-low+.00004;
+    const ground=hit.kind==='floor'||hit.kind==='rubble';
+    if(speed>.48 && hit.kind!==p.contact) {
+      const at=scratch.copy(p.at).add(p.low);
+      if(contact(p,at,speed,hit.kind)) return;
+    }
+    p.contact=hit.kind;
+    const arm=p.low;
+    const energy=speed/(p.extent*p.extent+.00001);
+    const torque=Math.min(8,energy*p.extent*.26);
+    p.omega.x-=arm.z/p.extent*torque;
+    p.omega.z+=arm.x/p.extent*torque;
+    const loss=hit.kind==='rubble'?.32:1;
+    v.y=speed>.48 ? speed*cfg.bounce*loss : 0;
+    if(ground) {
+      // Dry friction takes the horizontal energy out quickly. A falling
+      // stone tips onto a face before it becomes part of the rubble bed.
+      // Larger wedges skid a short distance, chips scatter between them.
+      const friction=Math.exp(-dt*cfg.brake*(hit.kind==='rubble'?10:8.7));
+      v.x*=friction;v.z*=friction;
+      p.omega.multiplyScalar(Math.exp(-dt*cfg.brake*14));
+      p.rest+=dt;
+      if((p.rest>.10 && v.lengthSq()<.004 && p.omega.lengthSq()<.48) || p.rest>.5 || p.age>3.6) {
+        moving.delete(p); bed.append(p); supports.deposit(p);
+        stats.settled++;stats.settledVolume+=p.volume;
+      }
+    } else {
+      // A lip shears speed out of the drop. The residual motion carries
+      // fragments over the edge. A few with deep support can lodge in place.
+      const dir=outward(p.at);
+      p.rest+=dt;
+      if(!finishing && p.rest>.035 && lodged.size<10 && p.size>.026 &&
+          p.age<.95 && v.lengthSq()<.055 && random()<.055) {
+        p.owner=hit.owner;
+        moving.delete(p);lodged.add(p);stats.stuck++;
+        return;
+      }
+      const slope=finishing?3.9:2.65;
+      v.x+=dir.x*slope*dt;v.z+=dir.z*slope*dt;
+      const pace=Math.hypot(v.x,v.z), max=finishing?.76:.56;
+      if(pace>max) {v.x*=max/pace;v.z*=max/pace;}
+      const roll=Math.min(11,pace/p.extent*.70);
+      p.omega.lerp(scratch.set(dir.z*roll,0,-dir.x*roll),.18);
+    }
+  }
+
+  // Catch a wedge overtaking another moving piece. The small collision
+  // cores avoid impulses between interlocked siblings on the release frame.
+  // The speed threshold excludes neighbouring pieces in common free fall.
+  const buckets=new Map(), axis=new V(), relative=new V();
+  function collide(dt) {
+    buckets.clear();
+    const unit=.075;
+    for(const p of moving) {
+      p.lock=Math.max(0,(p.lock||0)-dt);
+      if(p.size<.015 || p.lock || p.v.y<-.96) continue;
+      const i=Math.floor(p.at.x/unit),j=Math.floor(p.at.y/unit),k=Math.floor(p.at.z/unit);
+      const key=i+64*j+4096*k;
+      p.next=buckets.get(key);
+      buckets.set(key,p);
+    }
+    if(!buckets.size) return;
+    for(const a of moving) {
+      if(a.size<.019 || a.lock || a.v.y>-1.18) continue;
+      const x=a.at.x/unit,y=a.at.y/unit,z=a.at.z/unit;
+      const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z);
+      const reach=.39*a.size+.037;
+      const left=x-i<reach/unit?-1:0, right=i+1-x<reach/unit?1:0;
+      const front=z-k<reach/unit?-1:0, back=k+1-z<reach/unit?1:0;
+      cells:for(let iz=front;iz<=back;iz++) for(let iy=-1;iy<=0;iy++) for(let ix=left;ix<=right;ix++) {
+        let b=buckets.get(i+ix+64*(j+iy)+4096*(k+iz));
+        for(;b;b=b.next) {
+          if(b.lock || b.at.y>=a.at.y) continue;
+          const dist=axis.subVectors(a.at,b.at).length();
+          if(dist<.0001 || dist>.39*(a.size+b.size)) continue;
+          axis.divideScalar(dist);
+          const approach=relative.subVectors(b.v,a.v).dot(axis);
+          if(approach<1.02) continue;
+          const sum=a.mass+b.mass;
+          const jolt=(1+cfg.bounce)*approach;
+          a.v.addScaledVector(axis, jolt*b.mass/sum);
+          b.v.addScaledVector(axis,-jolt*a.mass/sum);
+          // Bleed excess shear into spin and heat at the contact.
+          for(const p of [a,b]) {
+            p.lock=.075;
+            const lateral=Math.hypot(p.v.x,p.v.z);
+            if(lateral>.62){p.v.x*=.62/lateral;p.v.z*=.62/lateral;}
+            p.v.y=Math.min(p.v.y,.18);
+            p.omega.addScaledVector(randomAxis(),Math.min(4,approach));
+          }
+          stats.collisions++;
+          // Use the relative energy in the frame of the two centres of mass.
+          contact(a,a.at,approach*Math.sqrt(b.mass/sum),'fragment');
+          break cells;
+        }
+      }
+    }
+    for(const p of moving) p.next=null;
+  }
+
+  function update(dt) {
+    if(!moving.size && !lodged.size) return;
+    for(const p of lodged) if(p.owner?.broken) {
+      lodged.delete(p);p.rest=0;p.contact=null;
+      p.v.copy(outward(p.at)).multiplyScalar(.13); moving.add(p);
+    }
+    stats.peak=Math.max(stats.peak,moving.size);
+    residual+=dt;
+    while(residual>=step) {
+      residual-=step;elapsed+=step;
+      // Advance each parent or its children once per substep, never both.
+      if(moving.size>1) collide(step);
+      for(const part of Array.from(moving)) advance(part,step);
+    }
+    if(loudest && elapsed-lastLand>(cfg.landInterval ?? .079)) {
+      onLand(loudest.at,loudest.power,loudest.size,loudest.kind);
+      lastLand=elapsed;loudest=null;
+    }
+    live.clear();
+    for(const p of moving) live.append(p);
+    for(const p of lodged) live.append(p);
+    live.flush();bed.flush();
+  }
+  return {reset,release,finish,update,stats:()=>({...stats,moving:moving.size,lodged:lodged.size})};
+}

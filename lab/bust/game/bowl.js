@@ -55,7 +55,7 @@ async function makePins() {
     scene.add(grp);
     const body = new CANNON.Body({ mass: 1.6, material: phys.M.pin, shape: new CANNON.Cylinder(0.05, PIN.r, PIN.h, 12), sleepSpeedLimit: 0.12, sleepTimeLimit: 0.4 });
     phys.world.addBody(body); phys.link(grp, body);
-    body.addEventListener('collide', e => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 0.7 && rnd() < 0.5) sfx('clack', v / 3); });
+    body.addEventListener('collide', e => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 0.7 && rnd() < 0.5) sfx('pin', v / 3, body.position.x); });
     pins.push({ grp, body, home: [x, z], down: false });
   }
   resetPins(true);
@@ -102,7 +102,7 @@ function throwBall(speed, ang) {
   G.phase = 'rolling'; G.t0 = app.t; G.hitPins = false;
   const vx = Math.sin(ang) * speed, vz = -Math.cos(ang) * speed;
   body.velocity.set(vx, 0, vz); body.angularVelocity.set(vz / R, 0, -vx / R);
-  sfx('whoosh', 0.8);
+  sfx('whoosh', .32 + speed*.06, body.position.x);
   pins.forEach(p => p.body.wakeUp());
   if (speed > 8.5) chat.say(['FULL SEND', 'I can see my house', 'too fast too fast'], 1200, true);
   else if (speed < 3.2) chat.say(['gentle...', 'is this... bowling?', 'I am rolling. slowly. with dignity'], 1500, true);
@@ -146,6 +146,8 @@ function settle() {
   if (big) toast(big, 1500);
   setTimeout(() => chat.say(say, 1700, true), big ? 400 : 0);
   if (big === 'STRIKE') sfx('win');
+  else if (big === 'SPARE') sfx('bell');
+  else if (big === 'GUTTER') sfx('fail',.61);
   // remove the ones that went down
   setTimeout(() => {
     for (const p of pins) if (p.down) { phys.world.removeBody(p.body); p.grp.visible = false; }
@@ -180,6 +182,10 @@ app.onFrame((dt, t) => {
   phys.step(dt);
   if (G.phase === 'rolling') {
     const p = body.position;
+    const speed = body.velocity.length();
+    if (speed > .4 && p.y < LANE.top + R + .035 && p.z > LANE.z1) {
+      sfx('lane', Math.min(.71,speed*.09), p.x, .81 + speed*.047);
+    }
     if (p.z < HEADPIN + 0.5 && !G.hitPins) { G.hitPins = true; G.hitT = app.t; }
     if ((G.hitPins && app.t - G.hitT > 2.4) || app.t - G.t0 > 7 || (body.velocity.length() < 0.15 && app.t - G.t0 > 1.2)) settle();
   }
@@ -203,7 +209,7 @@ Promise.all([loadBust(), makePins()]).then(([b]) => {
   body.linearDamping = 0.04; body.angularDamping = 0.05;
   body.addEventListener('collide', e => {
     const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
-    if (e.body.material === phys.M.pin && v > 1) sfx('clack', v / 2);
+    if (e.body.material === phys.M.pin && v > 1) sfx('clack', v / 2, body.position.x);
     else if (e.body.material === phys.M.wall && v > 1.2) { sfx('knock', v / 3); chat.say(OW); }
   });
   chat = talker(app, () => head.position);

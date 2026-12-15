@@ -26,3 +26,8 @@ canvas{display:block;touch-action:none}
 .bubble{position:fixed;left:0;top:0;transform:translate(-50%,-100%) scale(.8);background:#fffdf7;color:#1b1510;font:600 13px/1.2 "JetBrains Mono",Menlo,monospace;padding:6px 10px;border-radius:12px;opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.35)}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fffdf7}
 .bubble.on{opacity:1;transform:translate(-50%,-100%) scale(1)}
+
+#game-sound{position:fixed;bottom:1px;left:2px;padding:10px;border:0;background:none;color:inherit;font:inherit;font-size:12px;opacity:.7;cursor:pointer;text-shadow:0 1px 3px #000}
+#game-sound:hover,#game-sound:focus-visible{opacity:1}
+#help{padding-inline:110px}
+@media(max-width:680px){#help{bottom:36px;padding:4px 12px;font-size:11px;opacity:1;color:#f3eee4;background:#100f10ab}.meter{bottom:86px}}

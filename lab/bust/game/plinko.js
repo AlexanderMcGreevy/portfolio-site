@@ -339,7 +339,17 @@ function step(h) {
     const dx = B.x - px, dy = B.y - py; if (dx * dx + dy * dy > 0.04) continue;
     const d = Math.hypot(dx, dy), min = BR + 0.03; if (d >= min) continue;
     const nx = dx / d, ny = dy / d; B.x = px + nx * min; B.y = py + ny * min;
-    const vn = B.vx * nx + B.vy * ny; if (vn < 0) { B.vx -= (1 + E) * vn * nx; B.vy -= (1 + E) * vn * ny; B.vx += (Math.random() - 0.5) * 0.25; if (-vn > 0.7) { sfx('clack', -vn / 6); add(1); B.hits++; if (B.hits % 9 === 0) chat.say(['ow', 'pins!', 'ping ping ping', ...OW], 600); } }
+    const vn = B.vx * nx + B.vy * ny;
+    if (vn < 0) {
+      B.vx -= (1 + E) * vn * nx; B.vy -= (1 + E) * vn * ny;
+      B.vx += (Math.random() - 0.5) * 0.25;
+      if (-vn > 0.7) {
+        const note = [1,1.125,1.25,1.5,1.667,2][Math.round(5*Math.max(0,Math.min(1,py/FH)))];
+        sfx('peg', .18 - vn / 7, px/(FW/2), note);
+        add(1); B.hits++;
+        if (B.hits % 9 === 0) chat.say(['ow', 'pins!', 'ping ping ping', ...OW], 600);
+      }
+    }
   }
   for (const m of MILLS) for (let k = 0; k < 4; k++) {
     const a = m.a + k * Math.PI / 2, tx = m.x + Math.cos(a) * m.len, ty = m.y + Math.sin(a) * m.len;
@@ -406,7 +416,7 @@ function land() {
 function launch() {
   if (B.phase !== 'ready') return;
   B.vy = 7.0 + B.power * 3.2; /* even the gentlest launch reaches the rail */ B.vx = 0; B.phase = 'play'; B.t = 0; S.heads--; $('drops').textContent = S.heads;
-  sfx('whoosh', 0.7); if (B.power > 0.95) chat.say(['FULL POWER', 'WHEEE'], 800);
+  sfx('spring', .38 + B.power*.52, -.57); if (B.power > 0.95) chat.say(['FULL POWER', 'WHEEE'], 800);
 }
 function finish() {
   B.phase = 'done';
@@ -446,7 +456,7 @@ app.onFrame((dt, t) => {
   btn.material.color.setRGB(B.phase === 'ready' ? 2 + Math.sin(t * 8) : 0.6, 0.1, 0.2);
   BUMPERS.forEach((b, i) => { b.flash = Math.max(0, b.flash - dt * 4); bumpMeshes[i].m.material.emissive.setRGB(b.flash * 0.6, b.flash * 1.6, b.flash * 2); bumpMeshes[i].ring.material.color.setScalar(1 + b.flash * 3); });
   TULIPS.forEach((tu, i) => { tu.open = Math.max(0, tu.open - dt * 1.5); const w = tulipWings[i]; w.l.rotation.z = 0.5 + tu.open * 0.9; w.r.rotation.z = -0.5 - tu.open * 0.9; w.mat.color.setRGB(1 + tu.open * 2, 0.48, 0.75 + tu.open); });
-  REELS.forEach(r => { if (r.done) return; if (app.t < r.stopAt) r.pos += r.v * dt; else { const goal = Math.ceil(r.pos / SYMS.length) * SYMS.length + r.target; r.pos += Math.min(goal - r.pos, Math.max(0.5, (goal - r.pos) * 8) * dt); if (goal - r.pos < 0.01) { r.pos = goal; r.done = true; sfx('clack', 0.6); if (REELS.every(x => x.done)) reelsDone(); } } });
+  REELS.forEach(r => { if (r.done) return; if (app.t < r.stopAt) r.pos += r.v * dt; else { const goal = Math.ceil(r.pos / SYMS.length) * SYMS.length + r.target; r.pos += Math.min(goal - r.pos, Math.max(0.5, (goal - r.pos) * 8) * dt); if (goal - r.pos < 0.01) { r.pos = goal; r.done = true; sfx('flipper', .54, (REELS.indexOf(r)-1)*.38, .82); if (REELS.every(x => x.done)) reelsDone(); } } });
   if (R2.fever > 0) { R2.fever -= dt; if (R2.fever <= 0) { R2.msg = 'insert head'; chat.say('the fever has broken', 1200, true); } if (Math.random() < dt * 2) confettiCannon(); }
   LIGHT.flash = Math.max(0, LIGHT.flash - dt * 3);
   drawScreen(t); lights(t);

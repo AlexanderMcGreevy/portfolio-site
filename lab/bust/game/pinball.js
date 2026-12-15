@@ -443,7 +443,7 @@ function flipper(side, px = side < 0 ? FL.lx : FL.rx, py = FL.y, len = FL.len) {
 // the two main flippers, plus two staggered upper ones like a real machine: one under the orbit exit (left button),
 // one by the shooter-lane gate that catches heads coming off the top (right button)
 const flips = [flipper(-1), flipper(1), flipper(-1, -0.88, 1.62, 0.34), flipper(1, 0.8, 3.42, 0.3)];
-const setFlip = (side, on) => { if (G.tilted) on = false; let any = false; for (const f of flips) if (f.side === side && f.on !== on) { f.on = on; any = true; if (on) f.glow = 1; } if (on && any) sfx('kick', 0.25); };
+const setFlip = (side, on) => { if (G.tilted) on = false; let any = false; for (const f of flips) if (f.side === side && f.on !== on) { f.on = on; any = true; if (on) f.glow = 1; } if (any) sfx('flipper', on ? .72 : .29, side*.61, on ? 1 : .78); };
 const flipDir = (f, a) => f.side < 0 ? [Math.cos(a), Math.sin(a)] : [-Math.cos(a), Math.sin(a)];
 const plunger = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.25, 12), chrome); plunger.rotation.x = Math.PI / 2; scene.add(plunger);
 // out front: the plunger rod, its spring and a red knob; flipper buttons on the cabinet sides
@@ -598,7 +598,7 @@ function stepBall(b, h) {
     if (d < BR + bp.r) {
       const nx = dx / d, ny = dy / d; b.x = bp.x + nx * (BR + bp.r); b.y = bp.y + ny * (BR + bp.r);
       const vn = b.vx * nx + b.vy * ny; b.vx -= 2 * vn * nx; b.vy -= 2 * vn * ny; b.vx += nx * 2.4; b.vy += ny * 2.4;
-      bp.flash = 1; bp.spin = 22; litBumper(bp); add(app.t < G.frenzy ? 1000 : 100); if (app.t < G.frenzy) zapTo(bp, b); sfx('clack', 1); SHAKE.v = Math.max(SHAKE.v, 0.018); burst(bp.x + nx * bp.r, bp.y + ny * bp.r, 10, bp.col);
+      bp.flash = 1; bp.spin = 22; litBumper(bp); add(app.t < G.frenzy ? 1000 : 100); if (app.t < G.frenzy) zapTo(bp, b); sfx('bumper', 1, bp.x); SHAKE.v = Math.max(SHAKE.v, 0.018); burst(bp.x + nx * bp.r, bp.y + ny * bp.r, 10, bp.col);
       if (++G.bumpCount % 12 === 0) award('BUMPERS');
       if (Math.random() < 0.3) chat.say(['ow', 'hey that\'s me', 'sorry, small me', 'BONK', ...OW], 600);
     }
@@ -730,7 +730,7 @@ function drained(b) {
 function launch() {
   const b = G.plunger; if (!b) return;
   b.vy = 5.4 + G.power * 4.3; b.vx = 0; G.plunger = null; G.phase = 'play'; G.skillUntil = app.t + 4; if (!G.saveUsed) G.saveUntil = Math.max(G.saveUntil, app.t + 3); G.saveArmed = false;
-  sfx('whoosh', 0.8); chat.say(['LAUNCH', 'wheee', 'here we go again'], 800);
+  sfx('spring', .86, .62); chat.say(['LAUNCH', 'wheee', 'here we go again'], 800);
 }
 
 // ======================= LEADERBOARD (arcade initials) =======================

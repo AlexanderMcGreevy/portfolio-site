@@ -1,3 +1,4 @@
+import { createSound } from '../../bust/sound.js';
 // Chisel: the scan of me is hidden in a block of stone. Each click carves some away; at the end the head breaks off.
 // URL: ?v=<variant>&n=<strikes>&end=last|click&base=0|1&sound=0|1&neck=<m>&res=<grid>&auto=<strikes>&model=<glb>&bare
 import * as THREE from 'three';
@@ -19,7 +20,7 @@ const NECK = +(Q.get('neck') ?? 1.50);  // where the head breaks off
 const RES = +(Q.get('res') ?? 88);      // carving grid resolution (cells per side)
 const STRIKES = Math.max(3, +(Q.get('n') ?? 14));
 const END = Q.get('end') === 'click' ? 'click' : 'last';
-let soundOn = Q.get('sound') !== '0';
+const mixer = createSound(Q);
 const $ = id => document.getElementById(id);
 const msg = $('msg');
 let rs = 9137; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
@@ -372,44 +373,8 @@ function chipGeo() {
   return g;
 }
 
-// ---------- sound (tiny WebAudio synth) ----------
-let ac = null, noiseBuf = null;
-function audio() {
-  if (!soundOn) return null;
-  if (!ac) {
-    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { soundOn = false; return null; }
-    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  }
-  if (ac.state === 'suspended') ac.resume();
-  return ac;
-}
-function noise(a, t, dur, type, freq, q, gain) {
-  const s = a.createBufferSource(); s.buffer = noiseBuf;
-  const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
-  const g = a.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(f).connect(g).connect(a.destination); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
-}
-function tone(a, t, dur, type, freq, gain, glide = 1) {
-  const o = a.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * glide, t + dur);
-  const g = a.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
-}
-function sfx(kind, power = 1) {
-  const a = audio(); if (!a) return; const t = a.currentTime + 0.005, j = 0.9 + Math.random() * 0.2;
-  const P = power;
-  switch (kind) {
-    case 'stone': noise(a, t, 0.12, 'bandpass', 2600 * j, 1.1, 0.5 * P); tone(a, t, 0.16, 'triangle', 1850 * j, 0.12 * P, 0.97); tone(a, t, 0.08, 'sine', 140, 0.35 * P, 0.6); break;
-    case 'sand': noise(a, t, 0.35, 'lowpass', 900 * j, 0.7, 0.45 * P); noise(a, t + 0.05, 0.5, 'bandpass', 3000, 0.6, 0.06 * P); break;
-    case 'plaster': noise(a, t, 0.1, 'bandpass', 1300 * j, 0.9, 0.55 * P); tone(a, t, 0.07, 'sine', 180, 0.3 * P, 0.6); noise(a, t + 0.02, 0.4, 'lowpass', 600, 0.5, 0.12 * P); break;
-    case 'ice': noise(a, t, 0.09, 'highpass', 4200 * j, 0.7, 0.35 * P); tone(a, t, 0.35, 'sine', 3150 * j, 0.08 * P, 1.01); tone(a, t + 0.02, 0.28, 'sine', 4720 * j, 0.05 * P); break;
-    case 'magic': noise(a, t, 0.1, 'bandpass', 2400 * j, 1, 0.3 * P); tone(a, t, 0.8, 'sine', 660 * j, 0.08 * P, 1.5); tone(a, t + 0.03, 0.9, 'sine', 990 * j, 0.05 * P, 1.5); break;
-    case 'blip': tone(a, t, 0.07, 'square', 520 * j, 0.06 * P, 1.6); tone(a, t + 0.05, 0.06, 'square', 780 * j, 0.04 * P, 1.4); break;
-    case 'crack': noise(a, t, 0.5, 'highpass', 1800, 0.5, 0.5); noise(a, t, 0.25, 'bandpass', 700, 1.2, 0.5); tone(a, t, 0.2, 'sine', 95, 0.5, 0.5); break;
-    case 'thud': tone(a, t, 0.35, 'sine', 90 * j, 0.6 * P, 0.45); noise(a, t, 0.18, 'lowpass', 700, 0.7, 0.4 * P); break;
-    case 'reveal': tone(a, t, 1.6, 'sine', 523, 0.06, 1); tone(a, t + 0.08, 1.6, 'sine', 659, 0.05, 1); tone(a, t + 0.16, 1.8, 'sine', 784, 0.05, 1); break;
-  }
-}
+// ---------- sound ----------
+const sfx = mixer.play;
 
 // ---------- globals filled in setup ----------
 let FLOOR = CUT - 0.257;
@@ -910,8 +875,7 @@ function bindInput() {
     clickAt(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   });
   $('again')?.addEventListener('click', () => location.reload());
-  $('mute')?.addEventListener('click', () => { soundOn = !soundOn; $('mute').textContent = soundOn ? 'sound on' : 'sound off'; });
-  if ($('mute')) $('mute').textContent = soundOn ? 'sound on' : 'sound off';
+  mixer.attach($('mute'));
 }
 function clickAt(x, y) {
   ndc.set(x, y);
