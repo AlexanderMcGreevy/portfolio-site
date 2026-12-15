@@ -24,7 +24,12 @@ const WALLX = LANE.hw + LANE.gutter + 0.04;
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 20), stoneMat('tiles', { space: 'world' }));
 floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -4); floor.receiveShadow = true; scene.add(floor);
 const len = LANE.z0 - LANE.z1, zc = (LANE.z0 + LANE.z1) / 2;
-staticBox(phys, scene, { x: LANE.hw, y: LANE.top / 2, z: len / 2 }, { x: 0, y: LANE.top / 2, z: zc }, stoneMat('lane', { space: 'world' }), { material: phys.M.floor, cast: false });
+const laneMat = stoneMat('lane', { space: 'world' }); laneMat.roughness = 0.14; laneMat.envMapIntensity = 1.6; // freshly oiled: a sheen you can see the room in
+staticBox(phys, scene, { x: LANE.hw, y: LANE.top / 2, z: len / 2 }, { x: 0, y: LANE.top / 2, z: zc }, laneMat, { material: phys.M.floor, cast: false });
+// the boards: 39 of them, so 38 faint seams, plus a slightly darker approach before the foul line
+{ const seams = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.0016, len).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a2118, transparent: true, opacity: 0.3, depthWrite: false }), 38), o = new THREE.Object3D();
+  for (let i = 0; i < 38; i++) { o.position.set(-LANE.hw + (i + 1) * (2 * LANE.hw / 39), LANE.top + 0.0006, zc); o.updateMatrix(); seams.setMatrixAt(i, o.matrix); } scene.add(seams);
+  const appr = new THREE.Mesh(new THREE.PlaneGeometry(LANE.hw * 2, LANE.z0 - 0.18), new THREE.MeshBasicMaterial({ color: 0x8a6a40, transparent: true, opacity: 0.08, depthWrite: false })); appr.rotation.x = -Math.PI / 2; appr.position.set(0, LANE.top + 0.0007, (LANE.z0 + 0.18) / 2); scene.add(appr); }
 const nero = stoneMat('nero', { space: 'world' }), carrara = stoneMat('carrara', { space: 'world' }), velvet = stoneMat('velvet');
 // the aiming arrows, inlaid in nero (they glow under the black light)
 const arrowMat = new THREE.MeshStandardMaterial({ color: 0x0b0a0b, roughness: 0.25, emissive: 0xff3fa4, emissiveIntensity: 0 });
@@ -44,7 +49,9 @@ AIM.mesh.frustumCulled = false; AIM.mesh.visible = false; scene.add(AIM.mesh);
 // gutters are the floor; kickback walls outside them
 for (const s of [-1, 1]) {
   const gx = s * (LANE.hw + LANE.gutter / 2);
-  const gut = new THREE.Mesh(new THREE.PlaneGeometry(LANE.gutter, len), nero); gut.rotation.x = -Math.PI / 2; gut.position.set(gx, 0.001, zc); gut.receiveShadow = true; scene.add(gut);
+  // the gutter: a proper rounded channel in nero (the physics floor under it stays flat)
+  const gg = new THREE.CylinderGeometry(LANE.gutter / 2, LANE.gutter / 2, len, 24, 1, true, -Math.PI / 2, Math.PI); gg.rotateX(Math.PI / 2); gg.scale(1, LANE.top / (LANE.gutter / 2), 1);
+  const gut = new THREE.Mesh(gg, nero); gut.position.set(gx, LANE.top, zc); gut.receiveShadow = true; gut.material.side = THREE.DoubleSide; scene.add(gut);
   staticBox(phys, scene, { x: 0.04, y: 0.15, z: len / 2 }, { x: s * WALLX, y: 0.15, z: zc }, carrara);
   // kickbacks: taller side walls round the pin deck, so the head and pins stay in the pit
   staticBox(phys, scene, { x: 0.04, y: 0.36, z: 1.5 }, { x: s * WALLX, y: 0.36, z: HEADPIN - 0.9 }, nero);
@@ -134,15 +141,19 @@ function pinHead(mini) { // just the head of the little scan, base at y = 0, HEA
   for (let t = 0; t < I.length; t += 3) { const [a1, b1, c1] = [I[t], I[t + 1], I[t + 2]], y = m3(a1, b1, c1, 1), x = m3(a1, b1, c1, 0), z = m3(a1, b1, c1, 2);
     if (y > cut && (y > chin ? Math.abs(x) < top * 0.22 : Math.hypot(x, z - NZ) < NR)) keep.push(a1, b1, c1); }
   const box = new THREE.Box3(); for (const i of keep) box.expandByPoint(new THREE.Vector3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]));
-  const g = mini.clone(); g.setIndex(keep);
-  const sz = box.getSize(new THREE.Vector3()), k = HEAD_W / Math.max(sz.x, sz.z);
-  g.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2); g.scale(k, k, k); g.computeVertexNormals(); g.computeBoundingBox();
+  // normals come from the whole scan before it's split, so the head and the torso shade as one surface where they meet
+  const sz = box.getSize(new THREE.Vector3()), k = HEAD_W / Math.max(sz.x, sz.z), kept = new Set(), rest = [];
+  for (let t = 0; t < keep.length; t += 3) kept.add(keep[t] + ',' + keep[t + 1] + ',' + keep[t + 2]);
+  for (let t = 0; t < I.length; t += 3) if (!kept.has(I[t] + ',' + I[t + 1] + ',' + I[t + 2])) rest.push(I[t], I[t + 1], I[t + 2]);
+  const full = mini.clone(); full.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2); full.scale(k, k, k); full.computeVertexNormals();
+  const g = full.clone(); g.setIndex(keep); g.computeBoundingBox();
+  const torso = full.clone(); torso.setIndex(rest);
   // the neck: how wide the head is just above the cut, and where its centre of mass is (for the ball)
   const Q = g.attributes.position.array, used = new Set(keep), H = g.boundingBox.max.y, com = new THREE.Vector3(); let nr = 0, nmax = 0, nn = 0;
   for (const i of used) { const x = Q[i * 3], y = Q[i * 3 + 1], z = Q[i * 3 + 2]; com.x += x; com.y += y; com.z += z; if (y < H * 0.08) { const r = Math.hypot(x, z); nr += r; nmax = Math.max(nmax, r); nn++; } }
   com.divideScalar(used.size);
   const neckC = new THREE.Vector3(); let nc = 0; for (const i of used) if (Q[i * 3 + 1] < H * 0.08) { neckC.x += Q[i * 3]; neckC.z += Q[i * 3 + 2]; nc++; } if (nc) neckC.divideScalar(nc);
-  return { g, H, neckR: nn ? nr / nn : 0.02, neckMax: nmax || 0.025, com, used, neckC };
+  return { g, torso, H, neckR: nn ? nr / nn : 0.02, neckMax: nmax || 0.025, com, used, neckC };
 }
 function pinShell(neckR) { // the lathe profile, flaring from the pin's narrowest point out to meet the head's neck
   // ends exactly as wide as the head's neck, capped inside it, so the two surfaces cross with no step
@@ -159,6 +170,10 @@ function pinBody(shell) { // the pin below the head, base at y = 0
   return grp;
 }
 let HEAD = null;
+// where each pin stands: a little dark spot on the deck
+function pinSpotMarks() { const m = new THREE.InstancedMesh(new THREE.CircleGeometry(0.03, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3a2a22, transparent: true, opacity: 0.35, depthWrite: false }), 10), o = new THREE.Object3D();
+  pinSpots().forEach(([x, z], i) => { o.position.set(x, LANE.top + 0.0008, z); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); scene.add(m); }
+pinSpotMarks();
 async function makePins() {
   const mini = await loadMiniBust(0.27); HEAD = pinHead(mini); HEAD.shell = pinShell(HEAD.neckR);
   const y0 = -PIN.h / 2;
@@ -182,7 +197,10 @@ function makeBall() {
   const k = BALL_R / 0.92 / d[Math.floor(d.length * 0.55)];
   const g = HEAD.g.clone(); g.translate(-HEAD.com.x, -HEAD.com.y, -HEAD.com.z); g.scale(k, k, k);
   const m = new THREE.Mesh(g, ballMarble); m.castShadow = m.receiveShadow = true;
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(HEAD.neckMax * k * 1.02, HEAD.neckMax * k * 1.02, 0.004, 28), ballMarble); cap.position.y = -HEAD.com.y * k + 0.003; m.add(cap);
+  // the rest of the statue, in the ball's own frame: put it where the ball starts and the two line up exactly
+  const tg = HEAD.torso.clone(); tg.translate(-HEAD.com.x, -HEAD.com.y, -HEAD.com.z); tg.scale(k, k, k);
+  { const A = tg.attributes.position.array, bb = new THREE.Box3(); for (const i of tg.index.array) bb.expandByPoint(tmpV.set(A[i * 3], A[i * 3 + 1], A[i * 3 + 2])); tg.boundingBox = bb; } // only what's drawn
+  const torso = new THREE.Mesh(tg, ballMarble); torso.castShadow = torso.receiveShadow = true;
   // three finger holes, drilled into the back of the head
   m.updateMatrixWorld(true); const ray = new THREE.Raycaster(), hole = new THREE.MeshBasicMaterial({ color: 0x050308 }), lip = new THREE.MeshStandardMaterial({ color: 0x2a2030, roughness: 0.4 });
   for (const [x, y, r] of [[-0.2, 0.28, 0.0135], [0.2, 0.28, 0.0135], [0, -0.22, 0.016]]) {
@@ -192,10 +210,10 @@ function makeBall() {
     for (const [geo, mat, off] of [[new THREE.RingGeometry(r, r * 1.3, 24), lip, 0.0025], [new THREE.CircleGeometry(r, 24), hole, 0.003]]) {
       const c = new THREE.Mesh(geo, mat); c.position.copy(hit.point).addScaledVector(n, off); c.lookAt(c.position.clone().add(n)); m.add(c); }
   }
-  return { mesh: m, k };
+  return { mesh: m, k, torso };
 }
 // the ball stays marble, like the statue it came off
-const ballMarble = stoneMat('carrara');
+const ballMarble = stoneMat('carrara', { caps: true }); ballMarble.roughness = 0.5; // shared by the ball and the torso it comes off; the back faces draw as the broken neck
 const inWorld = b => phys.world.bodies.includes(b);
 function resetPins(all) {
   for (const p of pins) {
@@ -300,14 +318,18 @@ function score() { // what you'd have if the bonuses you're owed came up empty
   }
   return s;
 }
+let boardWas = [];
 function drawBoard() {
   const b = $('board'); if (!b) return;
-  const tot = totals(); let html = '';
+  const tot = totals(); let html = ''; const now = [];
   for (let f = 0; f <= LAST; f++) {
     const m = marks(G.frames[f] || []), n = f === LAST ? 3 : 2;
-    html += `<div class="fr${f === LAST ? ' last' : ''}${f === G.frame && G.phase !== 'done' ? ' cur' : ''}"><i>${f + 1}</i>${Array.from({ length: n }, (_, i) => `<b>${m[i] ?? ''}</b>`).join('')}<u>${tot[f] ?? ''}</u></div>`;
+    const key = m.join() + '|' + (tot[f] ?? ''); now.push(key);
+    // a cell that just changed pops (a strike or spare pops harder)
+    const pop = boardWas.length && boardWas[f] !== key ? (m.includes('X') || m.includes('/') ? ' pop big' : ' pop') : '';
+    html += `<div class="fr${f === LAST ? ' last' : ''}${f === G.frame && G.phase !== 'done' ? ' cur' : ''}${pop}"><i>${f + 1}</i>${Array.from({ length: n }, (_, i) => `<b>${m[i] ?? ''}</b>`).join('')}<u>${tot[f] ?? ''}</u></div>`;
   }
-  b.innerHTML = html;
+  b.innerHTML = html; boardWas = now;
 }
 // the little rack diagram, like the one over every real lane
 function drawRack() {
@@ -488,12 +510,15 @@ function headSprite(src = head, opt = {}) {
 
 // ---------- loop ----------
 const camGoal = new THREE.Vector3(), look = new THREE.Vector3(0, 0.15, -6), lookGoal = new THREE.Vector3();
-const tmpV = new THREE.Vector3(), tmpC = new THREE.Color(), cyan = new THREE.Color(0.4, 1.6, 2.2), pink = new THREE.Color(2.2, 0.5, 1.4);
+const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpQ0 = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpC = new THREE.Color(), cyan = new THREE.Color(0.4, 1.6, 2.2), pink = new THREE.Color(2.2, 0.5, 1.4);
 app.onFrame((dt, t) => {
   if (!body) return;
   if (G.phase === 'intro' && G.introT != null) { // still on the statue's shoulders, wobbling, then off it goes
     G.introT += dt; const t2 = G.introT;
-    if (t2 < TORSO.hold) { const w = Math.max(0, t2 - 0.6) * 0.14 * Math.sin(t2 * 14); body.position.copy(TORSO.at); body.velocity.setZero(); body.angularVelocity.setZero(); body.quaternion.setFromEuler(w, TORSO.rot, w * 0.6);
+    if (t2 < TORSO.hold) { const w = Math.max(0, t2 - 0.6) * 0.14 * Math.sin(t2 * 14); body.velocity.setZero(); body.angularVelocity.setZero();
+      // rock about the bottom of the neck, so it cracks open at the join rather than sliding about
+      const q = tmpQ.setFromEuler(tmpE.set(w, TORSO.rot, w * 0.6)), q0 = tmpQ0.setFromEuler(tmpE.set(0, TORSO.rot, 0)), pv = tmpV.copy(TORSO.pivot).applyQuaternion(q0).add(TORSO.at), off = tmpV2.copy(TORSO.pivot).applyQuaternion(q);
+      body.position.set(pv.x - off.x, pv.y - off.y, pv.z - off.z); body.quaternion.set(q.x, q.y, q.z, q.w);
       if (t2 > 0.6 && !G.wob) { G.wob = true; sfx('creak', 0.5, -0.5); } }
     else if (!G.fell) { G.fell = true; body.velocity.set(0.6, 0.45, 0.05); body.angularVelocity.set(1, 0.5, -4); body.angularDamping = 0.6; setTimeout(() => { body.angularDamping = 0.05; }, 2500); sfx('whoosh', 0.4, -0.4); }
   }
@@ -567,20 +592,28 @@ app.onFrame((dt, t) => {
 // ---------- go ----------
 // the opening: the statue on its plinth by the approach, head still on its shoulders. it wobbles, and the head falls off
 const TORSO = { x: -1.25, z: 1.4, rot: 0.4, hold: 1.7, at: new CANNON.Vec3(), bodies: [] };
-Promise.all([loadBust(), makePins()]).then(([b]) => {
+makePins().then(() => {
   R = BALL_R;
   const ball = makeBall(); head = ball.mesh; scene.add(head);
-  const ped = makePedestal(b); ped.position.set(TORSO.x, 0, TORSO.z); ped.rotation.y = TORSO.rot; scene.add(ped); ped.updateMatrixWorld(true);
+  // the plinth (without the detailed scan's shoulders: the torso is cut from the same low-poly scan as the head)
+  const ped = makePedestal({ shoulders: new THREE.BufferGeometry() }); ped.remove(ped.children[ped.children.length - 1]);
+  ped.position.set(TORSO.x, 0, TORSO.z); ped.rotation.y = TORSO.rot; scene.add(ped);
+  const tb = ball.torso.geometry.boundingBox, seatY = PLINTH.h - 0.002 - tb.min.y;
+  const ps = Math.max(1, (tb.max.x - tb.min.x) * 1.12 / PLINTH.w, (tb.max.z - tb.min.z) * 1.12 / PLINTH.d); ped.scale.set(ps, 1, ps); // a plinth wide enough for the shoulders
+  // centre the statue on its plinth (the scan's middle isn't the ball's centre of mass)
+  const off = new THREE.Vector3(-(tb.min.x + tb.max.x) / 2, 0, -(tb.min.z + tb.max.z) / 2).applyAxisAngle(new THREE.Vector3(0, 1, 0), TORSO.rot);
+  ball.torso.position.set(TORSO.x + off.x, seatY, TORSO.z + off.z); ball.torso.rotation.y = TORSO.rot; scene.add(ball.torso);
+  TORSO.at.set(TORSO.x + off.x, seatY, TORSO.z + off.z);
+  // the pivot for the wobble: the bottom of the neck, in the ball's frame
+  TORSO.pivot = new THREE.Vector3((HEAD.neckC.x - HEAD.com.x) * ball.k, -HEAD.com.y * ball.k, (HEAD.neckC.z - HEAD.com.z) * ball.k);
   // the plinth and the shoulders are solid, so the head tumbles off them rather than through them
-  TORSO.bodies.push(staticBox(phys, scene, { x: PLINTH.w / 2, y: PLINTH.h / 2, z: PLINTH.d / 2 }, { x: TORSO.x, y: PLINTH.h / 2, z: TORSO.z }, null, { rotY: TORSO.rot }),
-    staticBox(phys, scene, { x: 0.19, y: 0.08, z: 0.09 }, { x: TORSO.x, y: PLINTH.h + 0.08, z: TORSO.z }, null, { rotY: TORSO.rot }));
-  // seat the ball's neck on the statue's neck: the neck point in the plinth's frame, less the ball's own neck offset
-  const k = ball.k, nOff = new THREE.Vector3((HEAD.neckC.x - HEAD.com.x) * k, -HEAD.com.y * k, (HEAD.neckC.z - HEAD.com.z) * k);
-  // where the statue's neck actually is: the middle of the shoulders' topmost ring of vertices
-  const SP = b.shoulders.attributes.position.array, used = new Set(b.shoulders.index.array); let top = -1e9; for (const i of used) top = Math.max(top, SP[i * 3 + 1]);
-  const neck = new THREE.Vector3(); let nn = 0; for (const i of used) if (SP[i * 3 + 1] > top - 0.012) { neck.x += SP[i * 3]; neck.z += SP[i * 3 + 2]; nn++; } neck.divideScalar(Math.max(1, nn)); neck.y = top - 0.016;
-  const seat = ped.localToWorld(neck.sub(nOff)); TORSO.at.set(seat.x, seat.y, seat.z);
-  try { reel.setHead(headSprite(makeHead(b))); } catch (e) { console.warn('no cut-out head for the cartoons', e); }
+  const neckY = seatY + TORSO.pivot.y, sh = { x: (tb.max.x - tb.min.x) / 2 * 0.9, y: (neckY - 0.03 - (seatY + tb.min.y)) / 2, z: (tb.max.z - tb.min.z) / 2 * 0.7 };
+  TORSO.bodies.push(staticBox(phys, scene, { x: PLINTH.w / 2 * ps, y: PLINTH.h / 2, z: PLINTH.d / 2 * ps }, { x: TORSO.x, y: PLINTH.h / 2, z: TORSO.z }, null, { rotY: TORSO.rot }),
+    staticBox(phys, scene, sh, { x: TORSO.x, y: seatY + tb.min.y + sh.y, z: TORSO.z }, null, { rotY: TORSO.rot }));
+  const seat = TORSO.at;
+  try { reel.setHead(headSprite()); } catch (e) { console.warn('no cut-out head for the cartoons', e); }
+  // the cartoons look better with the detailed marble bust: fetch it quietly once the game's going, and swap the cut-out
+  setTimeout(() => loadBust().then(b => { try { reel.setHead(headSprite(makeHead(b))); } catch (e) { console.warn(e); } }).catch(() => {}), 2500);
   body = phys.link(head, headBody(phys, R, { x: seat.x, y: seat.y, z: seat.z }));
   body.linearDamping = 0.04; body.angularDamping = 0.05; body.mass = 6.5; body.updateMassProperties();
   body.addEventListener('collide', e => {
