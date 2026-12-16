@@ -2,7 +2,7 @@
    Data: CONTENT.hackathons (content.js) for the pins, data/hack-map.js (made by scripts/hack-map.js) for the land.
    No map library: the land is one path of round dots, the pins are the same Mercator formula d3 would use.
 
-   HackMap.mount(el, { items, projectIds }) fills el with the map on the left and a list on the right.
+   HackMap.mount(el, { items, projects }) fills el with the map on the left and a list on the right.
    - click a pin or a row to see what I built; the pin and the row stay in step
    - a hackathon with a card in Projects links to it (and clears the project filter first, so the card is showing)
    - the arrow keys move along the list; every pin is also a real button for keyboard and screen readers */
@@ -57,30 +57,41 @@
       '<span><b>' + esc(h.title) + '</b><small>' + esc(h.event) + ' · ' + esc(h.when) + '</small></span>' +
       (h.award ? '<span class="hm-res ' + esc(h.place) + '">' + esc(h.award) + '</span>' : '') + '</button>';
 
-    el.innerHTML = '<div class="hm-map">' + svg + '</div><div class="hm-side"><div class="hm-list">' + items.slice().map((h, i) => [h, i]).reverse().map(([h, i]) => row(h, i)).join('') +
-      '</div><div class="hm-det" aria-live="polite"></div></div>';
+    const projects = new Map(opts.projects.map(p => [p.id, p]));
+    const preview = (h, project) => {
+      const shots = project?.shots || (project?.shot ? [project.shot] : []);
+      const images = shots.filter(s => s.kind !== 'logo' && window.PROJECT_THUMBS?.[s.src]);
+      const selected = images[0]?.kind === 'phone' ? images.filter(s => s.kind === 'phone').slice(0, 2) : images.slice(0, 1);
+      if (!selected.length) return '<img alt="" src="' + esc(h.logo) + '">';
+      return selected.map(s => '<img loading="lazy" decoding="async" src="' + esc(window.PROJECT_THUMBS[s.src]) + '" alt="' + esc(s.alt) + '">').join('');
+    };
+    el.innerHTML = '<div class="hm-main"><div class="hm-map">' + svg + '</div><div class="hm-det" aria-live="polite"></div></div>' +
+      '<div class="hm-list">' + items.map((h, i) => row(h, i)).reverse().join('') + '</div>';
 
     const det = el.querySelector('.hm-det'), rows = [...el.querySelectorAll('.hm-row')], pinEls = [...el.querySelectorAll('.hm-pin')];
     let cur = -1;
-    function select(i, focus) {
+    function select(i, reveal) {
       cur = i; const h = items[i];
       rows.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === i)));
       pinEls.forEach(g => g.classList.toggle('sel', +g.dataset.i === i));
-      const hasCard = h.proj && opts.projectIds && opts.projectIds.indexOf(h.proj) >= 0;
-      det.innerHTML = '<h3>' + esc(h.title) + '</h3><div class="hm-m">' + esc(h.event) + ' · ' + esc(h.city) + ', ' + esc(h.st) + ' · ' + esc(h.when) + '</div>' +
+      const project = projects.get(h.proj);
+      det.innerHTML = '<div class="hm-shot">' + preview(h, project) + '</div><div><h3>' + esc(h.title) + '</h3><div class="hm-m">' + esc(h.event) + ' · ' + esc(h.city) + ', ' + esc(h.st) + ' · ' + esc(h.when) + '</div>' +
         (h.award ? '<div class="hm-aw">★ ' + esc(h.award) + (h.track ? ' · ' + esc(h.track) : '') + '</div>' : '') +
         '<p>' + esc(h.one) + '</p>' + ((h.stack || []).length ? '<div class="chips">' + h.stack.map(s => '<span>' + esc(s) + '</span>').join('') + '</div>' : '') +
-        (hasCard ? '<div class="lk"><a href="#p-' + esc(h.proj) + '" data-proj="' + esc(h.proj) + '">See the project →</a></div>' : '');
-      if (focus) rows.find(b => +b.dataset.i === i).focus();
+        (project ? '<div class="lk"><a href="#p-' + esc(h.proj) + '" data-proj="' + esc(h.proj) + '">See the project →</a></div>' : '') + '</div>';
+      if (reveal) {
+        const bounds = det.getBoundingClientRect();
+        if (bounds.top < 75 || bounds.bottom > innerHeight) det.scrollIntoView({block: 'center'});
+      }
     }
     el.addEventListener('click', e => {
       const a = e.target.closest('[data-proj]');
       if (a) { const all = document.querySelector('[data-f="all"]'); if (all && all.getAttribute('aria-pressed') !== 'true') all.click(); return; }
-      const t = e.target.closest('[data-i]'); if (t) select(+t.dataset.i);
+      const t = e.target.closest('[data-i]'); if (t) select(+t.dataset.i, true);
     });
     el.addEventListener('keydown', e => {
       const g = e.target.closest('.hm-pin');
-      if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(+g.dataset.i); return; }
+      if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(+g.dataset.i, true); return; }
       const r = e.target.closest('.hm-row');
       if (r && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
         e.preventDefault(); const at = rows.indexOf(r), nx = rows[at + (e.key === 'ArrowDown' ? 1 : -1)]; if (nx) { select(+nx.dataset.i); nx.focus(); }
