@@ -24,6 +24,7 @@ window.CONTENT = {
     why: '',
     based: 'Boston, MA & Doylestown, PA',
     workAuth: 'Authorized to work in the USA, UK and Brazil',
+    languages: 'English, Spanish (intermediate), Portuguese (basic)',
     hackathons: '11 attended · 3 wins'
   },
 
@@ -40,13 +41,13 @@ window.CONTENT = {
      without one, the card shows the place's initials. */
   journey: [
     { id: 'mowglis', hike: false, logo: 'img/logos/mowglis.png', place: 'Mowglis: School of the Open', role: 'Lead Fencing Instructor & Senior Counselor', dates: 'Summers 2021 – 2024', where: 'Hebron, NH',
-      line: 'Ran the fencing program and led a cabin of campers.' },
+      line: 'Ran the fencing program, teaching boys aged 7 to 14, and led a cabin of campers.' },
     { id: 'psu', logo: 'img/logos/psu.png', place: 'Penn State', role: 'Computer science · IT Consultant (Altoona, Aug 2024 – May 2025)', dates: 'Aug 2023 – May 2025', where: 'State College, PA',
-      line: 'Where I started computer science, and my first tech job, on the IT help desk.' },
+      line: 'Where I started computer science, and my first tech job, on the IT help desk (50+ tickets closed).' },
     { id: 'tch', logo: 'img/logos/tch.png', place: 'The Clearing House', role: 'Software Engineering Intern', dates: 'Jun – Aug 2025', where: 'New York, NY',
       line: 'First real engineering team, first production codebase.', trail: 'clearinghouse' },
     { id: 'neu', logo: 'img/logos/neu.png', place: 'Northeastern University', role: 'B.S. Computer Science, software concentration (Khoury) · GPA 3.5', dates: 'Aug 2025 – May 2028', where: 'Boston, MA',
-      line: 'Transferred in. Director of Growth for the Northeastern Claude Club (150+ members). NUHOC Lodge Committee trainee.' },
+      line: 'Transferred in. Director of Growth for the Northeastern Claude Club (150+ members): I run events, the club\'s social media and workshops on using AI well. NUHOC Lodge Committee trainee.' },
     { id: 'wsg', logo: 'img/logos/wsg.png', place: 'Waterside Group', role: 'Software Engineering Co-op', dates: 'Jul – Dec 2026', where: 'Boston, MA',
       line: 'At a hospitality and real estate group with a dozen brands, I helped redesign the websites for Flying Bridge Marina, South Peak Resort and Harbor Lights. I built the marina’s CMS, turned it into a reusable kit, launched South Peak on it and built AI and analytics tools for sales. 873 pull requests across 13 repositories.', trail: 'coop' }
   ],
@@ -71,13 +72,32 @@ window.CONTENT = {
   /* sewn onto the pack */
   softSkills: ['Teaching', 'Explaining tech to non-engineers', 'Shipping fast', 'Owning a codebase end to end'],
 
+  /* certificates, shown under Experience */
+  certificates: [
+    { name: 'Wilderness First Aid (WFA)', note: 'wilderness and remote-location first aid' },
+    { name: 'CPR and AED' },
+    { name: 'Programming with Python', by: 'OpenEDG Python Institute', note: 'professional certificate' }
+  ],
+
+  /* coursework, a collapsible list under Experience. Penn State courses transferred to Northeastern. */
+  coursework: [
+    { school: 'Northeastern University', when: 'Fall 2025 – Spring 2026', groups: [
+      ['Computer science', ['CS 3000 Algorithms & Data', 'CS 3100 Program Design & Implementation 2', 'CS 2800 Logic & Computation', 'CY 2550 Foundations of Cybersecurity', 'EECE 2310 Digital Design & Computer Architecture (with lab)']],
+      ['Math', ['MATH 1365 Introduction to Mathematical Reasoning']],
+      ['Writing & more', ['ENGW 3302 Advanced Writing in the Technical Professions', 'PHIL 1145 Technology & Human Values', 'CS 1210 Professional Development for Co-op']] ] },
+    { school: 'Penn State', when: 'Fall 2023 – Spring 2025', groups: [
+      ['Computer science', ['CMPSC 131 Programming & Computation I', 'CMPSC 132 Programming & Computation II', 'CMPSC 221 Object-Oriented Programming with Web Applications', 'CMPSC 360 Discrete Mathematics for Computer Science', 'CMPEN 270 Digital Design']],
+      ['Math & physics', ['MATH 140 Calculus I', 'MATH 141 Calculus II', 'MATH 230 Calculus & Vector Analysis', 'MATH 220 Matrices', 'PHYS 211 Mechanics', 'PHYS 212 Electricity & Magnetism']],
+      ['Writing & more', ['ENGL 202C Technical Writing', 'CAS 100A Effective Speech', 'SPAN 2 Elementary Spanish II']] ] }
+  ],
+
   /* ④ TRAIL: the only place builds are described. branch: wins | coop | projects
      public:false = describe only, no screenshots or links. link:'' = add once confirmed live.
      date: 'YYYY-MM' of the most recent work (classic page: newest first; trail: oldest first up the hill). type: work | hackathon | side. shots: [{ src, kind: 'phone' | 'browser' | 'logo', alt }, ...] = images in a device frame, first one shown first (files in img/projects/). A single `shot` also works. */
   projects: [
     { id: 'obscurafy', type: 'hackathon', date: '2025-11', branch: 'wins', title: 'Obscurafy', award: 'Winner · HackUMass 2025', when: 'Nov 2025', dist: '0.9 mi',
       one: 'Finds and censors IDs, cards and documents hiding in your photo library before you share them.',
-      what: 'An iOS app that uses a local ML model to scan your whole photo library on-device, flag sensitive photos, and lets you swipe to keep, redact or delete them. Optional Gemini explains why each one was flagged.',
+      what: 'An iOS app that uses a local ML model to scan your whole photo library on-device, flag sensitive photos, and lets you swipe to keep, redact or delete them, in under half a second per photo. Optional Gemini explains why each one was flagged. We first tried blurring automatically, but the detected text positions weren\'t reliable enough to trust, so you confirm each redaction in the swipe review instead.',
       stack: ['Swift', 'SwiftUI', 'Core ML (YOLO)', 'Vision OCR', 'Gemini', 'Background Tasks'], role: 'Hackathon team',
       links: [['GitHub', 'https://github.com/AlexanderMcGreevy/Obscurafy'], ['Devpost', 'https://devpost.com/software/vaulteye']], public: true,
       shots: [
@@ -88,8 +108,8 @@ window.CONTENT = {
         { src: 'img/projects/obscurafy-stats.jpg', kind: 'phone', alt: 'Statistics: photos scanned, deleted and kept' } ] },
     { id: 'ecoprompt', type: 'hackathon', date: '2025-10', branch: 'wins', title: 'EcoPrompt', award: '3rd · HackMIT 2025 (Infosys Carbon-Conscious AI)', when: 'Sep – Oct 2025', dist: '0.4 mi',
       one: 'Shows and decreases the CO₂ cost of every AI prompt you type.',
-      what: 'A browser extension that estimates the energy and CO₂ of each AI prompt in real time, turns watt-hours into everyday comparisons, and trims prompts to reduce wasted tokens without sacrificing response quality.',
-      stack: ['React', 'TypeScript', 'Plasmo', 'Chrome extension'], role: 'Hackathon team',
+      what: 'A browser extension that estimates the energy and CO₂ of each AI prompt in real time, turns watt-hours into everyday comparisons, and trims prompts to reduce wasted tokens without sacrificing response quality. The trimmer cut token waste by about 15% in testing, and the hackathon build added a Supabase dashboard with leaderboards, streaks and tips.',
+      stack: ['React', 'TypeScript', 'Plasmo', 'Chrome extension', 'Tailwind', 'Supabase'], role: 'Hackathon team',
       links: [['GitHub', 'https://github.com/AlexanderMcGreevy/EcoPrompt-Extension'], ['Full hackathon build', 'https://github.com/davidaponce/EcoPrompt']], public: true,
       shots: [
         { src: 'img/projects/ecoprompt-logo.jpg', kind: 'logo', alt: 'EcoPrompt icon' },
@@ -150,7 +170,7 @@ window.CONTENT = {
 
     { id: 'clast', type: 'side', date: '2026-11', branch: 'projects', title: 'Clast', award: '', when: 'Aug 2025 – present', dist: '3.7 mi',
       one: 'Locks your distracting apps until you prove you did the work.',
-      what: 'A Screen Time app with no timers and no bypass: you unlock apps by submitting text or photo proof, Gemini checks it, and progress grows a collection of planets.',
+      what: 'A Screen Time app with no timers and no bypass: you unlock apps by submitting text or photo proof, and progress grows a collection of planets. The proof goes to a Cloud Run endpoint where Gemini scores it from 0 to 1 against your goal and the session so far, and returns JSON: 0.6 or higher earns a break, and better scores earn longer ones. The API key never ships in the app.',
       stack: ['Swift', 'SwiftUI', 'Screen Time API', 'Gemini', 'Cloud Run'], role: 'Solo',
       links: [['LinkedIn', 'https://www.linkedin.com/in/alexander-mcgreevy/details/projects/']], public: true,
       shots: [
@@ -209,10 +229,11 @@ window.CONTENT = {
         { src: 'img/projects/moovie-detail.jpg', kind: 'phone', alt: 'Movie detail with rating, overview and cast' },
         { src: 'img/projects/moovie.jpg', kind: 'phone', alt: 'Moovie movies tab with search, filters and a movie card' } ] },
     { id: 'petaid', type: 'hackathon', date: '2025-03', when: 'Mar 2025', branch: 'projects', title: 'PetAid', award: '', dist: 'side trail', small: true,
-      one: 'An AI vet assistant and vet finder for busy pet owners. Built as PetVitals at HackPSU Spring 2025.', role: 'Hackathon team · built at HackPSU Spring 2025', stack: ['Swift', 'Python', 'Gemini', 'Google Places'], links: [['GitHub', 'https://github.com/AlexanderMcGreevy/PetAid'], ['Devpost', 'https://devpost.com/software/petvitals']], public: true,
+      one: 'An AI vet assistant and vet finder for busy pet owners.',
+      what: 'Pet profiles, an AI symptom check (describe the symptoms, optionally add a photo, and Gemini says how serious it looks and whether to see a vet), nearby clinics from your location through Google Places, and a food tracker that counts servings down and sends a reminder before you run out. A Flask backend on Render keeps the API keys off the phone.', role: 'Hackathon team · built at HackPSU Spring 2025', stack: ['Swift', 'Python', 'Gemini', 'Google Places'], links: [['GitHub', 'https://github.com/AlexanderMcGreevy/PetAid'], ['Devpost', 'https://devpost.com/software/petvitals']], public: true,
       shots: [
-        { src: 'img/projects/petaid-logo.jpg', kind: 'logo', alt: 'PetVitals app icon' },
-        { src: 'img/projects/petaid.jpg', kind: 'phone', alt: 'PetVitals AI diagnosis result for a cockatoo' },
+        { src: 'img/projects/petaid-logo.jpg', kind: 'logo', alt: 'PetAid app icon' },
+        { src: 'img/projects/petaid.jpg', kind: 'phone', alt: 'PetAid AI diagnosis result for a cockatoo' },
         { src: 'img/projects/petaid-clinics.jpg', kind: 'phone', alt: 'Nearby vet clinics sorted by reviews' },
         { src: 'img/projects/petaid-profile.jpg', kind: 'phone', alt: 'A pet\'s profile' },
         { src: 'img/projects/petaid-food.jpg', kind: 'phone', alt: 'Assigning daily food servings to each pet' } ] },
@@ -226,13 +247,22 @@ window.CONTENT = {
         { src: 'img/projects/cardinal-edit.jpg', kind: 'phone', alt: 'Editing a card: identity, contact, social links and card material' },
         { src: 'img/projects/cardinal.svg', kind: 'browser', alt: 'Diagram of two phones swapping a business card nearby or by QR code' } ] },
     { id: 'gofundtree', type: 'hackathon', date: '2024-10', when: 'Fall 2024', branch: 'projects', title: 'GoFundTree', award: '', dist: 'side trail', small: true,
-      one: 'Place virtual trees on your own street in AR, then fund real planting. Built at HackPSU Fall 2024; I built the AR and frontend.', stack: ['Python', 'Flask', 'Google Cloud', 'Firebase', 'model-viewer'], links: [['GitHub', 'https://github.com/matt2jog/GoFundTree'], ['Devpost', 'https://devpost.com/software/gofundtree']], public: true,
+      one: 'Place virtual trees on your own street in AR, then fund real planting. Built at HackPSU Fall 2024 with a team of four; I mainly built the frontend.', stack: ['Python', 'Flask', 'Jinja', 'Google Cloud', 'Firebase', 'model-viewer', 'Blender'], links: [['GitHub', 'https://github.com/matt2jog/GoFundTree'], ['Devpost', 'https://devpost.com/software/gofundtree']], public: true,
       shot: { src: 'img/projects/gofundtree.jpg', kind: 'browser', alt: 'Three 3D tree models used in the GoFundTree AR view' } },
     { id: 'outfitmatcher', type: 'side', date: '2025-02', when: 'Feb 2025', branch: 'projects', title: 'Colorblind Outfit Matcher', award: '', dist: 'side trail', small: true,
-      one: 'Finds a garment\'s dominant color and suggests matching outfits for people who are colorblind.', stack: ['Python', 'OpenCV', 'rembg'], links: [['GitHub', 'https://github.com/AlexanderMcGreevy/Projects/tree/main/Colorblind%20Clothes%20Matcher']], public: true,
+      one: 'Finds a garment\'s dominant color and suggests matching outfits for people who are colorblind.',
+      what: 'Removes the background from a clothing photo, reads the strongest values from each color channel\'s histogram, names the color, and suggests complementary, analogous, triadic and split-complementary matches, saving each garment to a gallery.', stack: ['Python', 'OpenCV', 'rembg', 'NumPy', 'Pillow'], links: [['GitHub', 'https://github.com/AlexanderMcGreevy/Projects/tree/main/Colorblind%20Clothes%20Matcher']], public: true,
       shot: { src: 'img/projects/outfitmatcher.jpg', kind: 'browser', alt: 'A blue shirt photo before and after background removal' } },
     { id: 'hilabelsship', type: 'work', date: '2026-09', when: '2026', branch: 'projects', title: 'HiLabels shipping rules', award: '', dist: 'side trail', small: true,
-      one: 'Reworked the store\'s WooCommerce shipping code: weight-based method switching and handling fees.', stack: ['PHP', 'WooCommerce'], links: [], public: true }
+      one: 'Reworked the store\'s WooCommerce shipping code: weight-based method switching and handling fees.', stack: ['PHP', 'WooCommerce'], links: [], public: true },
+    { id: 'tetris', type: 'side', date: '2025-03', when: 'Spring 2025', branch: 'projects', title: 'Tetris', award: '', dist: 'side trail', small: true,
+      one: 'Tetris from scratch in Java Swing, with a saved leaderboard.',
+      what: 'All seven pieces, rotation with wall kicks, line clears scored by level, a drop speed that climbs every two lines, and a leaderboard saved between games. Finished scores can also go to a small socket server.',
+      stack: ['Java', 'Swing', 'Sockets', 'IntelliJ GUI Designer'], role: 'Solo', links: [['GitHub', 'https://github.com/AlexanderMcGreevy/Tetris']], public: true },
+    { id: 'library', type: 'side', date: '2024-09', when: 'Sep 2024', branch: 'projects', title: 'Library Organizer', award: '', dist: 'side trail', small: true,
+      one: 'A command-line library system with accounts, borrowing and returns.',
+      what: 'Books live in a hash table I wrote myself and are saved to plain files, with a check at startup that the files are intact. You log in or create an account, then donate, borrow and return books.',
+      stack: ['Python'], role: 'Solo', links: [['GitHub', 'https://github.com/AlexanderMcGreevy/Projects/tree/main/Library%20Organizer']], public: true }
   ],
   /* ②b HACKATHONS: the dot map on the main page. One entry per hackathon, oldest first. lat/lon place the pin (the map redraws itself
      from these: run node scripts/hack-map.js after adding one outside the Northeast). place: 'win' | 'podium' | '' (shipped).
@@ -241,12 +271,12 @@ window.CONTENT = {
     sub: 'Pick a pin to see a weekend of work.',
     items: [
       { id: 'makespp21', event: 'MakeSPP 2021', when: 'Spring 2021', date: '2021-04', city: 'Jersey City', st: 'NJ', lat: 40.7178, lon: -74.0431, place: '', title: 'Typing game',
-        one: 'My first hackathon and what inspired my career path. We aimed at a 3D environment simulation and scaled it down to a typing game with live accuracy, CPM and WPM.', stack: ['JavaScript'], logo: 'img/projects/makespp-typing.svg' },   /* TODO confirm the year (sophomore year) */
+        one: 'My first hackathon and what inspired my career path. Our team of four aimed at a 3D environment simulation and scaled it down to a typing game with live accuracy, CPM and WPM.', stack: ['JavaScript'], logo: 'img/projects/makespp-typing.svg' },   /* TODO confirm the year (sophomore year) */
       { id: 'makespp22', event: 'MakeSPP 2022', when: 'Apr 2022', date: '2022-04', city: 'Jersey City', st: 'NJ', lat: 40.7178, lon: -74.0431, place: 'win', award: '1st place', track: 'Education category', title: 'CS education site',
         one: 'An education site that helps students decide which field of CS to go into, whether CS is right for them, and how to prepare for college.', stack: [], logo: 'img/projects/makespp-edu.svg' },   /* TODO the site's real name and stack */
       { id: 'gofundtree', event: 'HackPSU Fall 2024', when: 'Oct 2024', date: '2024-10', city: 'State College', st: 'PA', lat: 40.7934, lon: -77.8600, place: '', title: 'GoFundTree',
         one: 'Place virtual trees on your own street in AR, then fund real planting.', stack: ['Python', 'Flask', 'Google Cloud', 'Firebase', 'model-viewer'], logo: 'img/projects/gofundtree.jpg', proj: 'gofundtree' },
-      { id: 'petaid', event: 'HackPSU Spring 2025', when: 'Mar 2025', date: '2025-03', city: 'State College', st: 'PA', lat: 40.7934, lon: -77.8600, place: '', title: 'PetVitals',
+      { id: 'petaid', event: 'HackPSU Spring 2025', when: 'Mar 2025', date: '2025-03', city: 'State College', st: 'PA', lat: 40.7934, lon: -77.8600, place: '', title: 'PetAid',
         one: 'An AI vet assistant and vet finder for busy pet owners.', stack: ['Swift', 'Python', 'Gemini', 'Google Places'], logo: 'img/projects/petaid-logo.jpg', proj: 'petaid' },
       { id: 'ecoprompt', event: 'HackMIT 2025', when: 'Sep 2025', date: '2025-09', city: 'Cambridge', st: 'MA', lat: 42.3601, lon: -71.0942, place: 'podium', award: '3rd place', track: 'Infosys · Carbon-Conscious AI', title: 'EcoPrompt',
         one: 'Shows and decreases the CO₂ cost of every AI prompt you type.', stack: ['React', 'TypeScript', 'Plasmo', 'Chrome extension'], logo: 'img/projects/ecoprompt-logo.jpg', proj: 'ecoprompt' },
@@ -272,6 +302,7 @@ window.CONTENT = {
     { title: 'Backpacking' },
     { title: 'Climbing' },
     { title: 'Mountaineering' },
+    { title: 'Skiing' },
     { id: 'firstaid', short: 'WFA + CPR/AED certified', object: 'First-aid kit', title: 'Wilderness First Aid',
       text: 'WFA and CPR/AED certified, because the nearest road is usually a long way down.' },
     { id: 'guitar', object: 'Guitar by the window', title: 'Guitar', text: 'Strum it.' },
