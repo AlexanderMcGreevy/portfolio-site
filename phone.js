@@ -397,7 +397,9 @@
     const rise = sstep(0, 0.12, q), close = sstep(0.12, 0.2, q), drop = sstep(0.92, 1, q);
     const cover = rise * (1 - drop);
     state.cover = cover;
-    document.documentElement.style.setProperty('--phone-cover', cover.toFixed(3));
+    /* a custom property on :root restyles the whole document, so write it only when it changes (it sits at 1 for most of
+       the timeline) */
+    const cv = cover.toFixed(3); if (cv !== state.coverS) { state.coverS = cv; document.documentElement.style.setProperty('--phone-cover', cv); }
     const sc = S * lerp(0.74, 1, close) * lerp(1, 0.8, drop);
     const ty0 = vh / 2 - 235 + PH * S * 0.74 / 2;                /* start: just the top of the phone peeks above the pocket */
     const ty = (1 - rise) * ty0 + drop * vh * 0.95;

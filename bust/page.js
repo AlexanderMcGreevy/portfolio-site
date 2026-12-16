@@ -666,7 +666,7 @@ function bakedGeo(root) {
     for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = get[k].call(a, i);
     geo.setAttribute(name, new THREE.BufferAttribute(f, a.itemSize));
   }
-  geo.setIndex(src.index ? Array.from(src.index.array) : null);
+  geo.setIndex(src.index ? new THREE.BufferAttribute(src.index.array.slice(), 1) : null);
   geo.applyMatrix4(mesh.matrixWorld);
   if (!geo.attributes.normal) geo.computeVertexNormals();
   return { geo, map: mesh.material.map };

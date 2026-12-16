@@ -801,6 +801,9 @@ skBtn.setAttribute('aria-pressed',String(sketchOn));document.body.classList.togg
 /* ---------------- frame ---------------- */
 const ui=$('#ui'),fogEl=$('#fog'),faceEl=$('#face');let faceTx='',time=0;
 function frame(dt){
+  /* the open card's box, read first while layout is still clean (read after the pins and the face text are written, it
+     forced a style and layout pass every frame). On the frame a card opens it lags by one frame, while it fades in */
+  const cr0=cardIdx>=0?card.getBoundingClientRect():null;
   time+=dt;stepPal(dt);anem.update(dt);bear.tick(dt);if(!RM){if(cur.storm>.4&&Math.random()<dt*.14)flash=1;flash*=Math.exp(-dt*5)}
   // free-turn offset: inertia / eased turns
   if(offAnim){const a=offAnim;a.t=Math.min(1,a.t+dt/a.dur);const q=a.t<.5?4*a.t**3:1-Math.pow(-2*a.t+2,3)/2;off=a.from+(a.to-a.from)*q;if(a.t>=1)offAnim=null}
@@ -847,7 +850,7 @@ function frame(dt){
   const o2=[0,0],pp=v3,proj=(p)=>{pp.copy(p).sub(camera.position);if(pp.dot(fw)<=0)return false;pp.copy(p).project(camera);o2[0]=(pp.x+1)/2*W;o2[1]=(1-pp.y)/2*Hh;return o2[0]>-40&&o2[0]<W+40&&o2[1]>-40&&o2[1]<Hh+40};
   const tb=titleRect,q3=new THREE.Vector3();
   PEAKS.forEach((p,i)=>{q3.set(p.x,GEO.elTri(p.x,p.z)+20,p.z);const ok=proj(q3),b=pins[i];b.classList.toggle('off',!ok);if(ok)b.style.transform=`translate3d(${o2[0].toFixed(1)}px,${o2[1].toFixed(1)}px,0)`});
-  const cr=cardIdx>=0?card.getBoundingClientRect():null;
+  const cr=cardIdx>=0?cr0:null;
   for(const T of R3.TAGS){const ok=proj(T.p)&&o2[0]>36&&o2[0]<W-36&&!(o2[0]<tb.right+8&&o2[1]<tb.bottom+14)&&!(cr&&o2[0]>cr.left-60&&o2[0]<cr.right+60&&o2[1]>cr.top-6&&o2[1]<cr.bottom+18)&&!avoid.some(b=>o2[0]>b.left-50&&o2[0]<b.right+50&&o2[1]>b.top-4&&o2[1]<b.bottom+18);T.s.style.display=ok?'':'none';if(ok)T.s.style.transform=`translate3d(${o2[0].toFixed(1)}px,${o2[1].toFixed(1)}px,0)`}
   const okA=proj(R3.anemPos);anem.el.style.opacity=okA?1:0;anem.el.style.pointerEvents=okA?'auto':'none';if(okA)anem.el.style.transform=`translate3d(${(o2[0]-29).toFixed(1)}px,${(o2[1]-28).toFixed(1)}px,0)`;
 }

@@ -79,15 +79,17 @@ if (matchMedia('(hover:none)').matches && 'IntersectionObserver' in window) {
 (() => {
   const cv = document.getElementById('sky'), cx = cv.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W, H, dpr, motes = [];
+  let W, H, dpr, motes = [], raf = 0;
   function size(){ dpr = Math.min(devicePixelRatio||1, 2); W = innerWidth; H = innerHeight; cv.width = W*dpr; cv.height = H*dpr; cx.setTransform(dpr,0,0,dpr,0,0);
     motes = Array.from({length: Math.round(W*H/9000)}, () => ({x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.4+.2, v:Math.random()*.25+.05, p:Math.random()*6.28})); }
-  function frame(t){ cx.clearRect(0,0,W,H);
+  function frame(t){ raf = 0; cx.clearRect(0,0,W,H);
     for (const m of motes){ if(!still){ m.y -= m.v; if(m.y < -4){ m.y = H+4; m.x = Math.random()*W; } }
       cx.globalAlpha = .25 + .35*Math.sin(t/1400 + m.p)**2; cx.fillStyle = '#d8b46a'; cx.beginPath(); cx.arc(m.x, m.y, m.r, 0, 6.28); cx.fill(); }
-    if (!document.hidden && !still) requestAnimationFrame(frame); }
-  size(); addEventListener('resize', size); requestAnimationFrame(frame);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !still) requestAnimationFrame(frame); });
+    if (!document.hidden && !still) raf = requestAnimationFrame(frame); }
+  size(); addEventListener('resize', size); raf = requestAnimationFrame(frame);
+  // a frame left pending while the tab was hidden still runs on return: only start one if none is queued, or each
+  // trip away from the tab would add another loop (and the motes would drift faster)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !still && !raf) raf = requestAnimationFrame(frame); });
 })();
 </script>
 </body>
