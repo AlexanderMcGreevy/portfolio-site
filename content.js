@@ -48,7 +48,7 @@ window.CONTENT = {
     { id: 'neu', logo: 'img/logos/neu.png', place: 'Northeastern University', role: 'B.S. Computer Science, software concentration (Khoury) · GPA 3.5', dates: 'Aug 2025 – May 2028', where: 'Boston, MA',
       line: 'Transferred in. Director of Growth for the Northeastern Claude Club (150+ members). NUHOC Lodge Committee trainee.' },
     { id: 'wsg', logo: 'img/logos/wsg.png', place: 'Waterside Group', role: 'Software Engineering Co-op', dates: 'Jul – Dec 2026', where: 'Boston, MA',
-      line: 'Hospitality and real-estate group with a dozen brands. Built Flying Bridge Marina\'s site and CMS, turned that CMS into a kit the company\'s new sites start from, launched South Peak on it, and built AI and analytics tools for sales. 873 pull requests across 13 repositories.', trail: 'coop' }
+      line: 'At a hospitality and real estate group with a dozen brands, I helped redesign the websites for Flying Bridge Marina, South Peak Resort and Harbor Lights. I built the marina’s CMS, turned it into a reusable kit, launched South Peak on it and built AI and analytics tools for sales. 873 pull requests across 13 repositories.', trail: 'coop' }
   ],
 
   /* ③ GEAR: each gear item is a skill group. level: 3 = every day, 2 = comfortable, 1 = have used. */
@@ -98,7 +98,7 @@ window.CONTENT = {
         { src: 'img/projects/ecoprompt-page.jpg', kind: 'browser', alt: 'The EcoPrompt panel sitting on the ChatGPT page, ready before you type' } ] },
 
     { id: 'fbm', type: 'work', date: '2026-12', branch: 'coop', at: 'wsg', when: 'Jul – Dec 2026', title: 'Flying Bridge Marina', award: 'Waterside co-op', dist: '1.6 mi',
-      one: 'A boat dealer\'s new website and the CMS behind it, built almost entirely by me.',
+      one: 'We redesigned the boat dealership’s website. I built nearly all of the site and its custom CMS.',
       what: 'A CMS built from scratch: drafts, version history, a live preview that streams unsaved edits as you type, scheduled publishing, and page trash and rename with automatic redirects. Plus a boat inventory finder with compare and saved-search email alerts; "Tucker", a Claude assistant that uses tool calls to search inventory, events and locations; the old WordPress blog moved over without breaking a single address; and the trade-in valuation pop-up, built on a teammate\'s AI pricing engine.',
       stack: ['Next.js 16', 'TypeScript', 'Supabase', 'Lexical', 'Claude API (tool use)', 'HubSpot', 'Vitest'], role: 'Main developer · 366 pull requests',
       links: [['Live site', 'https://flyingbridgemarina.com']], public: true,
@@ -108,7 +108,7 @@ window.CONTENT = {
         { src: 'img/projects/fbm-tucker.jpg', kind: 'browser', alt: 'Tucker, the site\'s Claude-powered assistant' },
         { src: 'img/projects/fbm-valuation.jpg', kind: 'browser', alt: 'Flying Bridge Marina boat valuation page with the sign-in prompt for a trade-in estimate' } ] },
     { id: 'southpeak', type: 'work', date: '2026-12', branch: 'coop', at: 'wsg', when: 'Jul – Dec 2026', title: 'South Peak Resort', award: 'Waterside co-op', dist: '1.9 mi',
-      one: 'Moved a ski resort\'s site off WordPress and launched it on my CMS kit in 11 days.',
+      one: 'We redesigned the ski resort’s website, moved it off WordPress and launched it on my CMS kit in 11 days.',
       what: 'A first rebuild on Payload CMS, then a second on cms-kit that went live on Dec 4, eleven days after its repo started: every old WordPress address redirected (176 of them, each checked live), consent-first tracking, interactive property and trail maps, a page-flip Articles reader, an Instagram feed, events from the company calendar, and the resort\'s RAG chatbot set up with a calendar tool. I led it with a teammate and owned the kit, data, CMS and infrastructure.',
       stack: ['Next.js 16', 'cms-kit', 'Supabase', 'TypeScript', 'Consent Mode v2', 'Payload CMS 3 (first build)'], role: 'Co-lead',
       links: [['Live site', 'https://www.southpeakresort.com']], public: true,
@@ -123,7 +123,7 @@ window.CONTENT = {
       stack: ['TypeScript', 'Next.js 16', 'React 19', 'Supabase', 'Lexical', 'Vitest', 'GitHub Packages'], role: 'Creator and main developer',
       links: [], public: false },
     { id: 'harborlights', type: 'work', date: '2026-11', branch: 'coop', at: 'wsg', when: 'Nov – Dec 2026', title: 'Harbor Lights', award: 'Waterside co-op · new build not live yet', dist: '2.3 mi',
-      one: 'An event venue\'s site rebuilt with its own CMS, then the first site moved onto cms-kit.',
+      one: 'We redesigned the event venue’s website. I rebuilt it with a custom CMS and made it the first site to use cms-kit.',
       what: 'A Next.js rebuild of the venue\'s site with a Supabase CMS ported from the marina\'s: section types, live preview, scheduled publishing, staff sign-in with their company accounts, and events synced from the company portal with a per-field three-way merge, so neither side\'s edits get overwritten.',
       stack: ['Next.js 16', 'React 19', 'Supabase', 'Tailwind v4', 'Lexical', 'MapLibre'], role: 'Main developer',
       links: [], public: true },
