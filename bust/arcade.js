@@ -402,7 +402,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     shift(dx, dz) { g.position.x += dx; g.position.z += dz; for (const v of [this.camPos, this.camLook, dir.position, dir.target.position]) { v.x += dx; v.z += dz; } },
     setShaft(x, z) { shaft.position.x = x - g.position.x; shaft.position.z = z - g.position.z; },
     setLevel(k) { level = k; hemi.intensity = 0.9 * k; dir.intensity = 1.1 * k; },
-    lightsOn() { hemi.visible = dir.visible = true; },
+    lightsOn(on = true) { hemi.visible = dir.visible = on; },
     // In the phone carousel each machine gets a narrow slice of the back wall.
     setPortrait(portrait) {
       sign.scale.setScalar(portrait ? 0.33 : 1);
