@@ -358,12 +358,6 @@
   });
 
   const backdrop = document.createElement('canvas');
-  backdrop.width = width * 2;
-  backdrop.height = height * 2;
-  const paint = backdrop.getContext('2d');
-  paint.scale(2, 2);
-  drawWall(paint);
-
   function line(ctx, points, color, size) {
     ctx.strokeStyle = color;
     ctx.lineWidth = size;
@@ -555,8 +549,9 @@
   }
 
   function draw() {
+    context.resetTransform();
+    context.drawImage(backdrop, 0, 0);
     context.setTransform(frameScale, 0, 0, frameScale, 0, 0);
-    context.drawImage(backdrop, 0, 0, width, height);
     const hover = aimed ? nearestHold(aimed) : null;
     for (const hold of reachable) {
       context.strokeStyle = hold === hover || hold.button === document.activeElement ? '#faffb7' : '#e0f68a';
@@ -679,9 +674,16 @@
   }
 
   function resize() {
-    frameScale = Math.min(2,Math.max(1,wall.clientWidth / width * devicePixelRatio));
+    const scale = Math.min(2, Math.max(1, wall.clientWidth / width * devicePixelRatio));
+    if (backdrop.width === Math.round(width * scale) && backdrop.height === Math.round(height * scale)) return;
+    frameScale = scale;
     scene.width = Math.round(width * frameScale);
     scene.height = Math.round(height * frameScale);
+    backdrop.width = scene.width;
+    backdrop.height = scene.height;
+    const paint = backdrop.getContext('2d');
+    paint.scale(frameScale, frameScale);
+    drawWall(paint);
     draw();
   }
 

@@ -625,13 +625,16 @@ for (const k in SECRET) { SECRET[k].pi = PAL.length; PAL.push(SECRET[k].rgb); }
 const PI_FLAME = PAL.length; PAL.push([255, 120, 50]);
 const CS = PAL.map(c => { const a = []; for (let i = 0; i <= 50; i++) a.push(`rgba(${c[0]},${c[1]},${c[2]},${(i / 50).toFixed(3)})`); return a; });
 const col = (pi, a) => CS[pi][a <= 0 ? 0 : a >= 1 ? 50 : (a * 50 + .5) | 0];
-const SPR = PAL.map((c, i) => {
+const sprites = [];
+function sprite(i) {
+  if (sprites[i]) return sprites[i];
+  const c = PAL[i];
   const cv = document.createElement('canvas'); cv.width = cv.height = 64;
   const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   if (i === PI_SMOKE) { gr.addColorStop(0, 'rgba(150,138,185,.5)'); gr.addColorStop(.5, 'rgba(150,138,185,.16)'); gr.addColorStop(1, 'rgba(150,138,185,0)'); }
   else { gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.18, `rgba(${c},.9)`); gr.addColorStop(.45, `rgba(${c},.22)`); gr.addColorStop(1, `rgba(${c},0)`); }
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return cv;
-});
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return sprites[i] = cv;
+}
 
 /* ---------- sound (on by default; browsers only let audio start inside a user gesture, so it wakes on the first tap or key) ---------- */
 const Snd = {
@@ -797,13 +800,13 @@ function drawParticles() {
     }
     const s = k === 2 ? psize[i] * (.3 + a * .7) : k === 4 ? psize[i] : psize[i] * (.35 + a * .65);
     ctx.globalAlpha = k === 4 ? a * (1 - a) * 2.4 : k === 2 ? a * .9 : a;
-    ctx.drawImage(SPR[pcol[i]], px[i] - s / 2, py[i] - s / 2, s, s);
+    ctx.drawImage(sprite(pcol[i]), px[i] - s / 2, py[i] - s / 2, s, s);
   }
   ctx.globalCompositeOperation = 'source-over';
   for (let i = 0; i < pn; i++) {
     if (pkind[i] !== 1) continue;
     const a = 1 - page[i] / plife[i], s = psize[i] * (1 + page[i] * 1.5);
-    ctx.globalAlpha = a * .3; ctx.drawImage(SPR[PI_SMOKE], px[i] - s / 2, py[i] - s / 2, s, s);
+    ctx.globalAlpha = a * .3; ctx.drawImage(sprite(PI_SMOKE), px[i] - s / 2, py[i] - s / 2, s, s);
   }
   ctx.globalAlpha = 1;
 }
@@ -832,7 +835,7 @@ function drawStars(t) {
     if (litT < 0) lit = .22; else if (waving) { const d = Math.hypot(x - litX, y - litY), u = clamp((wr - d) / 220, 0, 1); lit = .22 + .78 * u + (u > 0 && u < 1 ? 1.6 * Math.sin(u * Math.PI) : 0); }
     ctx.globalAlpha = Math.min(1, tw * (.35 + stD[i] * 1.6) * lit);
     const s = stS[i] * 4;
-    ctx.drawImage(SPR[stC[i]], x - s / 2, y - s / 2, s, s);
+    ctx.drawImage(sprite(stC[i]), x - s / 2, y - s / 2, s, s);
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
@@ -1107,7 +1110,7 @@ function stepThreadsAndDraw(t, draw) {
     }
     tracePts(TMP, 0, 9); thinStroke(th.app.pi, .9, 1);
     ctx.globalCompositeOperation = 'lighter';
-    ctx.drawImage(SPR[th.app.pi], TMP[18] - 10, TMP[19] - 10, 20, 20);
+    ctx.drawImage(sprite(th.app.pi), TMP[18] - 10, TMP[19] - 10, 20, 20);
     ctx.globalCompositeOperation = 'source-over';
   }
 }
@@ -1117,7 +1120,7 @@ function drawNibs(t) {
     const L = decoding[i]; if (L.state !== 1 || L.app.dying) continue;
     const p = easeOut(clamp((t - L.t0) / L.dur, 0, 1));
     const x = L.app.x + L.lx + L.w * p, y = L.app.y + L.ly + L.h * .55;
-    ctx.globalAlpha = .8 * (1 - p * .5); ctx.drawImage(SPR[L.app.pi], x - 9, y - 9, 18, 18);
+    ctx.globalAlpha = .8 * (1 - p * .5); ctx.drawImage(sprite(L.app.pi), x - 9, y - 9, 18, 18);
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
@@ -1319,7 +1322,7 @@ function drawMarks(app, a, R) {
   }
   ctx.strokeStyle = col(app.pi, .16 * a); ctx.lineWidth = 1; ctx.stroke();
   ctx.globalAlpha = a;
-  for (const m of app.marks) ctx.drawImage(SPR[app.pi], m[0] - 8, m[1] - 8, 16, 16);
+  for (const m of app.marks) ctx.drawImage(sprite(app.pi), m[0] - 8, m[1] - 8, 16, 16);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
 /* strings you can strum with any stroke (the guitar relic and the heart secret) */
@@ -1505,7 +1508,7 @@ function drawCrown(x, y, s, a) {
   setLocal(x, y, 0);
   ctx.beginPath(); ctx.moveTo(-s, s * .5); ctx.lineTo(-s, -s * .3); ctx.lineTo(-s * .5, s * .1); ctx.lineTo(0, -s * .6); ctx.lineTo(s * .5, s * .1); ctx.lineTo(s, -s * .3); ctx.lineTo(s, s * .5); ctx.closePath();
   thinStroke(PI_GOLD, a, 1.2);
-  ctx.globalAlpha = a * .7; ctx.drawImage(SPR[PI_GOLD], -s * 1.2, -s * 1.6, s * 2.4, s * 2.4); ctx.globalAlpha = 1;
+  ctx.globalAlpha = a * .7; ctx.drawImage(sprite(PI_GOLD), -s * 1.2, -s * 1.6, s * 2.4, s * 2.4); ctx.globalAlpha = 1;
 }
 
 /* ============ an opened work: a living seal with a scrying lens ============ */
@@ -1607,7 +1610,7 @@ function buildProject(p, x, y, parent) {
       const x = Math.cos(ang) * rr, y = Math.sin(ang) * rr;
       r.x = x; r.y = y;
       ctx.globalAlpha = a * (r.hot ? 1 : .75);
-      ctx.drawImage(SPR[this.pi], x - 13, y - 13, 26, 26);
+      ctx.drawImage(sprite(this.pi), x - 13, y - 13, 26, 26);
       ctx.fillStyle = r.hot ? '#fff' : this.color; ctx.fillText(r.ch, x, y + 1);
       if (sh && sh < .92) { ctx.font = 'italic 400 14px "EB Garamond"'; ctx.fillStyle = col(PI_WHITE, a * Math.sin(Math.PI * sh)); ctx.fillText(r.name, x, y + 20); ctx.font = '400 16px "Noto Sans Runic","Segoe UI Historic",sans-serif'; }
     }
@@ -1820,7 +1823,7 @@ function buildArts(x, y, s) {
         const mx = (x0 + anc[0]) / 2, my = (y0 + anc[1]) / 2 - 60;
         setLocal(0, 0, 0); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, anc[0], anc[1]);
         ctx.strokeStyle = col(this.pi, (hot ? .55 : .14) * a); ctx.lineWidth = hot ? 1.6 : 1; ctx.stroke();
-        if (!RM) { const u = (t * .3 + k * .23 + gi * .11) % 1, v = 1 - u, qx = v * v * x0 + 2 * v * u * mx + u * u * anc[0], qy = v * v * y0 + 2 * v * u * my + u * u * anc[1]; ctx.globalAlpha = a * (hot ? 1 : .55); ctx.drawImage(SPR[this.pi], qx - 7, qy - 7, 14, 14); ctx.globalAlpha = 1; }
+        if (!RM) { const u = (t * .3 + k * .23 + gi * .11) % 1, v = 1 - u, qx = v * v * x0 + 2 * v * u * mx + u * u * anc[0], qy = v * v * y0 + 2 * v * u * my + u * u * anc[1]; ctx.globalAlpha = a * (hot ? 1 : .55); ctx.drawImage(sprite(this.pi), qx - 7, qy - 7, 14, 14); ctx.globalAlpha = 1; }
       }
     });
     ctx.globalCompositeOperation = 'source-over';
@@ -1892,11 +1895,11 @@ function buildPath(x, y, s, rewind) {
     ctx.strokeStyle = col(this.pi, .1 * a); ctx.lineWidth = 9; ctx.stroke(sp2.path);
     ctx.strokeStyle = col(this.pi, .7 * a); ctx.lineWidth = 1.6; ctx.stroke(sp2.path);
     ctx.setLineDash([]);
-    if (!RM) { const k = Math.floor(((t * .08) % 1) * sp2.N); ctx.globalAlpha = a; ctx.drawImage(SPR[PI_WHITE], sp2.pts[k * 2] - 9, sp2.pts[k * 2 + 1] - 9, 18, 18); ctx.globalAlpha = 1; }
+    if (!RM) { const k = Math.floor(((t * .08) % 1) * sp2.N); ctx.globalAlpha = a; ctx.drawImage(sprite(PI_WHITE), sp2.pts[k * 2] - 9, sp2.pts[k * 2 + 1] - 9, 18, 18); ctx.globalAlpha = 1; }
     ctx.beginPath(); for (const l of this.leads) { ctx.moveTo(l[0], l[1]); ctx.quadraticCurveTo((l[0] + l[2]) / 2, l[1], l[2], l[3]); }
     ctx.strokeStyle = col(this.pi, .2 * a); ctx.lineWidth = 1; ctx.stroke();
-    ctx.globalAlpha = a; for (const l of this.leads) ctx.drawImage(SPR[this.pi], l[2] - 8, l[3] - 8, 16, 16);
-    for (const pk of this.peaks) ctx.drawImage(SPR[PI_GOLD], pk[0] - 9, pk[1] - 9, 18, 18);
+    ctx.globalAlpha = a; for (const l of this.leads) ctx.drawImage(sprite(this.pi), l[2] - 8, l[3] - 8, 16, 16);
+    for (const pk of this.peaks) ctx.drawImage(sprite(PI_GOLD), pk[0] - 9, pk[1] - 9, 18, 18);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     drawMarks(this, a, 0);
   };
@@ -1958,7 +1961,7 @@ function buildTrials(x, y, s) {
     setLocal(this.x, this.y, 0); ctx.globalCompositeOperation = 'lighter';
     ctx.strokeStyle = col(this.pi, .25 * a); ctx.lineWidth = 1; ctx.stroke(this.ring);
     ctx.globalAlpha = a;
-    for (const sl of this.seals) { const big = sl.i === this.sel; ctx.drawImage(SPR[sl.h.place ? PI_GOLD : this.pi], sl.x - this.sz * (big ? .95 : .75), sl.y - this.sz * (big ? .95 : .75), this.sz * (big ? 1.9 : 1.5), this.sz * (big ? 1.9 : 1.5)); }
+    for (const sl of this.seals) { const big = sl.i === this.sel; ctx.drawImage(sprite(sl.h.place ? PI_GOLD : this.pi), sl.x - this.sz * (big ? .95 : .75), sl.y - this.sz * (big ? .95 : .75), this.sz * (big ? 1.9 : 1.5), this.sz * (big ? 1.9 : 1.5)); }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   };
   return app;
@@ -2121,7 +2124,7 @@ function gather(sigils, cx, cy, R, opt) {
     ctx.beginPath(); for (const sg of this.sigils) { ctx.moveTo(this.x, this.y); ctx.lineTo(this.works.x + sg.x, this.works.y + sg.y); }
     ctx.strokeStyle = col(this.pi, .12 * a); ctx.lineWidth = 1; ctx.stroke();
     ctx.beginPath(); ctx.arc(this.x, this.y, this.ringR + 34 + (RM ? 0 : Math.sin(t * 1.4) * 3), 0, TAU); ctx.strokeStyle = col(this.pi, .3 * a); ctx.stroke();
-    ctx.globalAlpha = a; ctx.drawImage(SPR[this.pi], this.x - 24, this.y - 24, 48, 48); ctx.globalAlpha = 1;
+    ctx.globalAlpha = a; ctx.drawImage(sprite(this.pi), this.x - 24, this.y - 24, 48, 48); ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   };
   app.onDismiss = function () { for (const sg of this.sigils) { sg.gx = null; sg.gy = null; } if (gatherApp === this) gatherApp = null; wake(); };
@@ -2292,7 +2295,7 @@ function spawnGreat() {
     ctx.strokeStyle = col(PI_GOLD, .5 * a * (1 - b)); ctx.lineWidth = 1.4; ctx.stroke(this.hex);
     setLocal(0, 0, 0);
     const pulse = RM ? 1 : .8 + .2 * Math.sin(t * 2.2);
-    ctx.globalAlpha = a * pulse * (1 - b * .6); ctx.drawImage(SPR[PI_GOLD], this.x - R2 * .5, this.y - R2 * .5, R2, R2); ctx.globalAlpha = 1;
+    ctx.globalAlpha = a * pulse * (1 - b * .6); ctx.drawImage(sprite(PI_GOLD), this.x - R2 * .5, this.y - R2 * .5, R2, R2); ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     SECTIONS.forEach((s2, i) => {
       const an = -Math.PI / 2 + i * TAU / 6 + (RM ? 0 : t * .06), rr = R2 * (.56 + easeOut(b) * 2.2);
@@ -2354,7 +2357,7 @@ function buildFinale(x, y) {
     ctx.beginPath(); ctx.arc(0, 0, er2, 0, TAU); ctx.strokeStyle = col(PI_GOLD, .55 * a); ctx.lineWidth = 1.4; ctx.stroke();
     setLocal(0, 0, 0);
     const pulse = RM ? 1 : .85 + .15 * Math.sin(t * 2);
-    ctx.globalAlpha = a * pulse; ctx.drawImage(SPR[PI_GOLD], this.x - er2, this.y - er2, er2 * 2, er2 * 2); ctx.globalAlpha = 1;
+    ctx.globalAlpha = a * pulse; ctx.drawImage(sprite(PI_GOLD), this.x - er2, this.y - er2, er2 * 2, er2 * 2); ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     SECTIONS.forEach((s2, i) => { const an = -Math.PI / 2 + i * TAU / 6 - spin * .12; drawGlyphAt(s2.glyph, this.x + Math.cos(an) * er2 * .62, this.y + Math.sin(an) * er2 * .62, er2 * .14, s2.pi, a * .9); });
     if (!RM && Math.random() < .12 && ambientOK()) { const an = Math.random() * TAU; emit(this.x + Math.cos(an) * er2 * 1.2, this.y + Math.sin(an) * er2 * 1.2, Math.cos(an) * 20, Math.sin(an) * 20 - 10, 1.4, 10, PI_GOLD, 4, -6, .4); }
@@ -2420,10 +2423,10 @@ function drawFamiliar(t) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.globalCompositeOperation = 'lighter';
   const n = fam.tail.length;
-  for (let i = n - 1; i >= 0; i--) { const q = fam.tail[i], u = 1 - i / n, s2 = 4 + 16 * u; ctx.globalAlpha = born * (.15 + .55 * u); ctx.drawImage(SPR[i % 3 ? PI_INK : PI_INK2], q[0] - s2 / 2, q[1] + bob * u - s2 / 2, s2, s2); }
+  for (let i = n - 1; i >= 0; i--) { const q = fam.tail[i], u = 1 - i / n, s2 = 4 + 16 * u; ctx.globalAlpha = born * (.15 + .55 * u); ctx.drawImage(sprite(i % 3 ? PI_INK : PI_INK2), q[0] - s2 / 2, q[1] + bob * u - s2 / 2, s2, s2); }
   const glow = 40 + (fam.joy > 0 ? 18 * Math.sin(fam.joy * 12) : 0);
-  ctx.globalAlpha = born * .9; ctx.drawImage(SPR[PI_INK2], x - glow / 2, y - glow / 2, glow, glow);
-  ctx.globalAlpha = born; ctx.drawImage(SPR[PI_WHITE], x - 9, y - 9, 18, 18);
+  ctx.globalAlpha = born * .9; ctx.drawImage(sprite(PI_INK2), x - glow / 2, y - glow / 2, glow, glow);
+  ctx.globalAlpha = born; ctx.drawImage(sprite(PI_WHITE), x - 9, y - 9, 18, 18);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   /* eyes, looking where it's going, blinking now and then */
   const sp = Math.hypot(fam.vx, fam.vy), lx = sp > 20 ? fam.vx / sp : (fam.hasP ? clamp((fam.px - x) / 80, -1, 1) : 0), ly = sp > 20 ? fam.vy / sp : (fam.hasP ? clamp((fam.py - y) / 80, -1, 1) : 0);
@@ -2486,7 +2489,7 @@ function shatter(works, sg) {
     ctx.globalCompositeOperation = 'lighter';
     for (const pc of this.pieces) {
       const bob = RM ? 0 : Math.sin(u * 2 + pc.a * 3) * 3, x = Math.cos(pc.a) * this.rr * out, y = Math.sin(pc.a) * this.rr * out + bob;
-      ctx.globalAlpha = .9; ctx.drawImage(SPR[this.pi], x - 18, y - 18, 36, 36); ctx.fillStyle = '#fff'; ctx.fillText(pc.ch, x, y);
+      ctx.globalAlpha = .9; ctx.drawImage(sprite(this.pi), x - 18, y - 18, 36, 36); ctx.fillStyle = '#fff'; ctx.fillText(pc.ch, x, y);
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(x, y); ctx.strokeStyle = col(this.pi, .15); ctx.lineWidth = 1; ctx.stroke();
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -2527,7 +2530,7 @@ function starfall() {
       setLocal(0, 0, 0);
       ctx.beginPath(); ctx.moveTo(st.x, st.y); ctx.lineTo(st.x - st.vx * .32, st.y - st.vy * .32);
       ctx.lineCap = 'round'; ctx.strokeStyle = col(this.pi, .16); ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = col(PI_WHITE, .6); ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.drawImage(SPR[this.pi], st.x - 20, st.y - 20, 40, 40);
+      ctx.drawImage(sprite(this.pi), st.x - 20, st.y - 20, 40, 40);
       drawBaked(st.bake, st.x, st.y, t * 1.5, .9);
       ctx.globalCompositeOperation = 'lighter';
     }
@@ -2609,8 +2612,8 @@ function buildCaster(cx, cy, half, src) {
       ctx.strokeStyle = col(this.pi, .5 * sa); ctx.lineWidth = 2.2; ctx.stroke(this.seal); ctx.stroke(this.ring);
       ctx.strokeStyle = col(PI_WHITE, .22 * sa); ctx.lineWidth = 1; ctx.stroke(this.ring2);
       setLocal(this.x, this.y, 0);
-      ctx.globalAlpha = .5 * sa; ctx.drawImage(SPR[this.pi], -hgt * .36, foot - hgt * .09, hgt * .72, hgt * .18); ctx.globalAlpha = 1;
-    } else if (!this.ready) { setLocal(this.x, this.y + foot, 0); ctx.globalAlpha = sa; ctx.drawImage(SPR[this.pi], -40, -14, 80, 28); ctx.globalAlpha = 1; setLocal(this.x, this.y, 0); }
+      ctx.globalAlpha = .5 * sa; ctx.drawImage(sprite(this.pi), -hgt * .36, foot - hgt * .09, hgt * .72, hgt * .18); ctx.globalAlpha = 1;
+    } else if (!this.ready) { setLocal(this.x, this.y + foot, 0); ctx.globalAlpha = sa; ctx.drawImage(sprite(this.pi), -40, -14, 80, 28); ctx.globalAlpha = 1; setLocal(this.x, this.y, 0); }
     if (!this.ready) { ctx.globalCompositeOperation = 'source-over'; return; }
     /* turn slowly, starting three-quarters on */
     const th = -.6 + (RM ? 0 : u * .55), c = Math.cos(th), s = Math.sin(th);
@@ -2656,7 +2659,7 @@ function buildCaster(cx, cy, half, src) {
     const gs = hgt * .035;
     for (let i = 0; i < n; i += 4) {
       const b = OB[i]; if (b !== 5 && b !== 6) continue;
-      ctx.globalAlpha = b === 5 ? .1 : .09; ctx.drawImage(SPR[b === 5 ? PI_INK : PI_GOLD], OX[i] - gs, OY[i] - gs, gs * 2, gs * 2);
+      ctx.globalAlpha = b === 5 ? .1 : .09; ctx.drawImage(sprite(b === 5 ? PI_INK : PI_GOLD), OX[i] - gs, OY[i] - gs, gs * 2, gs * 2);
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   };
@@ -2888,7 +2891,7 @@ function drawEffects(t) {
       const mx = (e.x0 + e.x1) / 2, my = (e.y0 + e.y1) / 2 - Math.hypot(e.x1 - e.x0, e.y1 - e.y0) * .18;
       ctx.beginPath(); ctx.moveTo(e.x0, e.y0); ctx.quadraticCurveTo(mx, my, e.x1, e.y1); glowStroke(e.pb, a * .8, .8);
       const v = easeInOut(Math.min(1, e.t / .8)), w = 1 - v, qx = w * w * e.x0 + 2 * w * v * mx + v * v * e.x1, qy = w * w * e.y0 + 2 * w * v * my + v * v * e.y1;
-      ctx.globalAlpha = a; ctx.drawImage(SPR[e.pa], qx - 22, qy - 22, 44, 44); ctx.globalAlpha = 1;
+      ctx.globalAlpha = a; ctx.drawImage(sprite(e.pa), qx - 22, qy - 22, 44, 44); ctx.globalAlpha = 1;
     } else if (e.kind === 'slash') {
       const a = 1 - e.t; tracePts(e.pts, 0, e.pts.length / 2 - 1); glowStroke(PI_WHITE, a * a, 1.3 - e.t);
     } else if (e.kind === 'blade') {
@@ -3328,7 +3331,7 @@ function draw() {
     setLocal(0, 0, 0); ctx.globalCompositeOperation = 'lighter';
     tracePts(SBUF, 0, sbufN - 1); glowStroke(PI_INK2, .75, 1);
     if (sbufN > 8) { tracePts(SBUF, sbufN - 8, sbufN - 1); glowStroke(PI_INK, .7, 1.15); }
-    ctx.drawImage(SPR[PI_INK], SBUF[sbufN * 2 - 2] - 28, SBUF[sbufN * 2 - 1] - 28, 56, 56);
+    ctx.drawImage(sprite(PI_INK), SBUF[sbufN * 2 - 2] - 28, SBUF[sbufN * 2 - 1] - 28, 56, 56);
     ctx.globalCompositeOperation = 'source-over';
   }
   drawParticles();
@@ -3345,7 +3348,7 @@ function drawEtchings(t) {
   for (let k = 0; k < etch.length; k++) {
     const e = etch[k]; if (!inView(e.x - 60, e.y - 60, e.x + 60, e.y + 60)) continue;
     tracePts(e.pts, 0, M - 1); ctx.strokeStyle = col(PI_INK2, .09); ctx.lineWidth = 1.4; ctx.stroke();
-    if (!RM) { const u = ((t * .045 + k * .5) % 1), i = Math.floor(u * (M - 1)); ctx.globalAlpha = .45 * Math.sin(u * Math.PI); ctx.drawImage(SPR[PI_INK], e.pts[i * 2] - 8, e.pts[i * 2 + 1] - 8, 16, 16); ctx.globalAlpha = 1; }
+    if (!RM) { const u = ((t * .045 + k * .5) % 1), i = Math.floor(u * (M - 1)); ctx.globalAlpha = .45 * Math.sin(u * Math.PI); ctx.drawImage(sprite(PI_INK), e.pts[i * 2] - 8, e.pts[i * 2 + 1] - 8, 16, 16); ctx.globalAlpha = 1; }
   }
   ctx.globalCompositeOperation = 'source-over';
 }
@@ -3434,7 +3437,7 @@ const fontsReady = Promise.race([
 ]);
 fontsReady.then(() => {
   MCACHE.clear(); mFont = '';
-  warmMeasures();
+  requestAnimationFrame(() => setTimeout(warmMeasures, 0));
   const id = decodeURIComponent(location.hash.slice(1));
   if (BY_ID[id]) castKey(BY_ID[id]);
   else if (PROJ[id]) openProject(id);
@@ -3451,7 +3454,14 @@ function warmMeasures() {
   for (const h of C.hackathons.items) { add(h.event, 'cap', 11); add(h.title, 'body', 15); add(h.one, 'body', m.small); }
   add(C.person.oneLiner, 'body', m.lead); add(C.contact.line, 'body', m.body);
   let i = 0;
-  const step = d => { while (i < jobs.length && d.timeRemaining() > 2) { const [t, k, size] = jobs[i++]; for (const w of tk(t, k)) { mw(w.t, w.k, size); mw(' ', w.k, size); } } if (i < jobs.length) idle(step); };
+  const step = d => {
+    const end = performance.now() + 4;
+    while (i < jobs.length && d.timeRemaining() > 2 && performance.now() < end) {
+      const [t, k, size] = jobs[i++];
+      for (const w of tk(t, k)) { mw(w.t, w.k, size); mw(' ', w.k, size); }
+    }
+    if (i < jobs.length) idle(step);
+  };
   idle(step);
 }
 window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (BY_ID[id] && !live(id)) castKey(BY_ID[id]); });

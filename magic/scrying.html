@@ -1099,9 +1099,24 @@ function paintCell(name, w, h, fn) {
   return id;
 }
 const CELLS = {};
+// Request the artwork when its sprite first appears. The painted fallback
+// stays visible during decoding, and each atlas rebuild replaces pending jobs.
+const artwork = new Map();
+function artworkCell(key) {
+  const job = artwork.get(key);
+  if (job) {
+    artwork.delete(key);
+    img(job.src, job.paint);
+  }
+  return CELLS[key];
+}
 function buildAtlas() {
-  ATLAS.canvas = document.createElement('canvas'); ATLAS.canvas.width = ATLAS.canvas.height = AS;
-  ATLAS.ctx = ATLAS.canvas.getContext('2d');
+  artwork.clear();
+  if (!ATLAS.canvas) {
+    ATLAS.canvas = document.createElement('canvas');
+    ATLAS.canvas.width = ATLAS.canvas.height = AS;
+    ATLAS.ctx = ATLAS.canvas.getContext('2d');
+  } else ATLAS.ctx.clearRect(0, 0, AS, AS);
   CELLS.glow = paintCell('glow', 1, 1, (c, w) => {
     const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
     g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,.62)'); g.addColorStop(0.45, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -1198,7 +1213,7 @@ function buildAtlas() {
       g.addColorStop(0, '#9aa79c'); g.addColorStop(0.5, '#5b675f'); g.addColorStop(1, '#2a332e');
       c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 58, 46, k * 0.9, 0, TAU); c.fill();
       c.globalAlpha = 0.22; c.fillStyle = '#000'; c.beginPath(); c.ellipse(4, 6, 50, 38, k * 0.9, 0, TAU); c.fill(); c.globalAlpha = 1;
-      const im = j.logo ? img(j.logo) : null;
+      const im = j.logo ? IMGS[j.logo] : null;
       if (ready(im)) {
         c.save(); c.beginPath(); c.arc(0, 0, 25, 0, TAU); c.clip();
         c.globalAlpha = 0.85; c.filter = 'grayscale(0.4)'; c.drawImage(im, -25, -25, 50, 50); c.restore();
@@ -1208,14 +1223,14 @@ function buildAtlas() {
       }
     });
     CELLS['step' + k] = paint();
-    if (j.logo) img(j.logo, paint);
+    if (j.logo && !ready(IMGS[j.logo])) artwork.set('step' + k, { src: j.logo, paint });
   });
   /* emblems: each project's logo, or a carved initial */
   PROJECTS.forEach(p => {
     const src = logoOf(p);
     const paint = () => paintCell('emb' + p.id, 1, 1, (c, w) => {
       c.translate(w / 2, w / 2);
-      const im = src ? img(src) : null;
+      const im = src ? IMGS[src] : null;
       if (ready(im)) {
         c.save(); c.beginPath(); c.arc(0, 0, 50, 0, TAU); c.clip(); c.drawImage(im, -50, -50, 100, 100); c.restore();
         c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 50, 0, TAU); c.stroke();
@@ -1227,7 +1242,7 @@ function buildAtlas() {
       }
     });
     CELLS['emb' + p.id] = paint();
-    if (src) img(src, paint);
+    if (src && !ready(IMGS[src])) artwork.set('emb' + p.id, { src: src, paint });
   });
   /* life outside code: pale line drawings of the objects, and words for the rest */
   const ICON = {
@@ -1900,7 +1915,7 @@ function buildSprites(t) {
     spr(L_UNDER, k.x, k.y, 90 * sc, 90 * sc, 0, CELLS.glow, col[0], col[1], col[2], (0.42 + 0.3 * hv) * al, 1);
     spr(L_UNDER, k.x, k.y, 50 * sc, 50 * sc, k.hdv || k.hd, CELLS.koi, col[0], col[1], col[2], 0.8 * al, 1);
     const es = (TOUCH ? 26 : 24) * sc;
-    spr(L_UNDER, k.x, k.y, es, es, 0, CELLS['emb' + k.p.id], 1, 1, 1, 0.82 * al, 0);
+    spr(L_UNDER, k.x, k.y, es, es, 0, artworkCell('emb' + k.p.id), 1, 1, 1, 0.82 * al, 0);
     if (hv > 0.05 || (S.focus && S.focus.o === k)) spr(L_UNDER, k.x, k.y, 52 * sc, 52 * sc, 0, CELLS.ring, col[0], col[1], col[2], 0.9 * Math.max(hv, S.focus && S.focus.o === k ? 1 : 0) * al, 1);
     if (INV.k === k) { const pu = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(ts * 2.6); spr(L_UNDER, k.x, k.y, 56 + 18 * pu, 56 + 18 * pu, 0, CELLS.ring, col[0], col[1], col[2], 0.35 + 0.45 * pu, 1); }
   }
@@ -1951,7 +1966,7 @@ function buildSprites(t) {
     }
     spr(L_UNDER, st.x, st.y + 4, s * 2.6, s * 2.6, 0, CELLS.glow, 0.45, 0.97, 0.84, (0.08 + 0.5 * st.lit) * ch, 1);
     spr(L_SURF, st.x + 3, st.y + 6, s * 1.2, s * 0.95, 0, CELLS.shadow, 0, 0, 0, 0.55 * ch * rise, 0);
-    spr(L_SURF, st.x, y, s, s, 0, CELLS['step' + k], 1 + 0.25 * st.lit, 1 + 0.35 * st.lit, 1 + 0.3 * st.lit, ch * rise, 0);
+    spr(L_SURF, st.x, y, s, s, 0, artworkCell('step' + k), 1 + 0.25 * st.lit, 1 + 0.35 * st.lit, 1 + 0.3 * st.lit, ch * rise, 0);
     if (st.lit > 0.02) spr(L_SURF, st.x, y, s * 1.5, s * 1.5, 0, CELLS.glow, 0.45, 0.97, 0.84, 0.3 * st.lit * ch, 1);
     if (hv) spr(L_SURF, st.x, y, s * 1.45, s * 1.45, 0, CELLS.ring, 0.6, 1, 0.9, 0.9 * ch, 1);
   }
@@ -2378,7 +2393,7 @@ function showItem(kind, id) {
   releaseKoi();
   S.item = { kind, id };
   let spec = null;
-  if (kind === 'project') { const k = KOI.find(k => k.p.id === id); if (k) catchKoi(k); spec = specProject(P(id)); viewShots(P(id)).forEach(s => img(s.src)); }
+  if (kind === 'project') { const k = KOI.find(k => k.p.id === id); if (k) catchKoi(k); spec = specProject(P(id)); }
   else if (kind === 'journey') { const st = STEPS.find(s => s.j.id === id); if (st) { st.on = true; st.press = 1; } spec = specJourney(placeOf(id)); }
   else if (kind === 'skill') spec = specSkill(SKILLS.find(g => g.id === id));
   else if (kind === 'hack') spec = specHack(HACKS.find(h => h.id === id));
@@ -2480,7 +2495,7 @@ function showAnswers(items) {
     const s = Object.assign({ i, x, y, a: 0, col: [0.55, 0.97, 0.85], tint: false, add: 0 }, it);
     if (it.kind === 'project') { const k = KOI.find(k => k.p.id === it.id); if (k) { s.koi = k; k.state = 'answer'; k.tx = x; k.ty = y; } }
     if (!s.koi) {
-      if (it.kind === 'journey') { const k = JOURNEY.findIndex(j => j.id === it.id); s.cell = CELLS['step' + k]; s.w = s.h = 40; }
+      if (it.kind === 'journey') { const k = JOURNEY.findIndex(j => j.id === it.id); s.cell = artworkCell('step' + k); s.w = s.h = 40; }
       else if (it.kind === 'hack') { const h = HACKS.find(h => h.id === it.id); s.cell = CELLS.lantern; s.tint = true; s.col = hackCol(h); s.w = s.h = 40; }
       else if (it.kind === 'skill') { s.cell = CELLS.peb; s.w = s.h = 26; }
       else if (it.kind === 'hut') { const k = +it.id; s.cell = CELLS['hut' + k]; s.add = 1; s.w = DRIFT[k].wide ? 96 : 44; s.h = DRIFT[k].wide ? 32 : 44; s.col = [0.6, 0.85, 1]; }
