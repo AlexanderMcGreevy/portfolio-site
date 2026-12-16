@@ -2,3 +2,12 @@
 .implement img { position:absolute; width:64px; height:64px; max-width:none; filter:drop-shadow(0 0 .8px #ffe9be) drop-shadow(1px 2px 1.5px #110a06ad) }
 .implement.pair img { filter:drop-shadow(0 0 .65px #ffe9be) drop-shadow(1px 2px 1px #110a0699) }
 .implement[hidden] { display:none }
+body:not(.release,.arcade) canvas.has-tool { cursor:none }
+body.release canvas { cursor:default }
+.tool-pointer { position:fixed; left:0; top:0; pointer-events:none; z-index:4 }
+.tool-pointer::before {
+  content:''; position:absolute; left:-2.5px; top:-2.5px; width:5px; height:5px;
+  border-radius:50%; background:#ffd581; box-shadow:0 0 0 1px #110b06,0 0 0 2px #fff6;
+}
+.tool-pointer .pair, .swing.pair { scale:.86 }
+.implement.swing { position:fixed; z-index:4 }

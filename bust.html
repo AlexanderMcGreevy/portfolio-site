@@ -25,7 +25,7 @@ if (['veil','split','gallery','close'].includes(look)) {
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#070707 radial-gradient(60% 75% at 71% 45%,#171717,#070707 75%) no-repeat;overflow:hidden;color:var(--ink);font:400 14px/1.5 var(--mono);-webkit-font-smoothing:antialiased}
 canvas{display:block;position:fixed;inset:0;touch-action:none;
-  cursor:url("bust/art/chisel.svg") 5 35,crosshair}
+  cursor:crosshair}
 body.arcade canvas{cursor:default}
 canvas{opacity:0;transition:opacity 1.1s ease}
 body.ready canvas{opacity:1}
@@ -89,6 +89,7 @@ body.arcade #arc{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.eyebrow,h1,#intro p{opacity:1}}
 </style>
 <link rel="stylesheet" href="bust/intro.css">
+<link rel="stylesheet" href="bust/tools/tools.css">
 <script>window.BUST_SCORES_URL = '/api/scores'; /* the arcade high-score board; with no backend it answers 503 and stays local */</script>
 <script type="importmap">
 {"imports":{

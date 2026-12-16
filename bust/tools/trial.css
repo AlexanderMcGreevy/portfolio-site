@@ -1,13 +1,4 @@
-@import url("./tools.css");
-body:not(.release,.arcade) canvas.has-tool { cursor:none }
-body.release canvas { cursor:default }
-.tool-pointer { position:fixed; left:0; top:0; pointer-events:none; z-index:4 }
-.tool-pointer::before {
-  content:''; position:absolute; left:-2.5px; top:-2.5px; width:5px; height:5px;
-  border-radius:50%; background:#ffd581; box-shadow:0 0 0 1px #110b06,0 0 0 2px #fff6;
-}
-.tool-pointer .pair { scale:.86 }
-body:is(.release,.arcade) :is(.tool-pointer,.tool-tray) { display:none }
+body:is(.release,.arcade) .tool-tray { display:none }
 .tool-tray {
   position:fixed; bottom:4vh; left:5vw; z-index:5; display:flex; align-items:end;
   background:linear-gradient(transparent,#090705a8); color:#c4b69e;

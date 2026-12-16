@@ -1,4 +1,5 @@
 // Chisel: the scan of me is hidden in a block of stone. Each click carves some away; at the end the head breaks off.
+import { mountPointer } from './tools/pointer.js';
 import { createSound } from './sound.js';
 import { framingFor, lightGallery, backdrop } from './intro.js';
 import * as THREE from 'three';
@@ -926,6 +927,7 @@ function updateDropIn(dt) {
 }
 function knock() {
   if (state === 'falling' || state === 'down') return;
+  pointer?.dispose(); pointer = null;
   state = 'falling'; hint('');
   document.body.classList.add('release');
   sfx('crack'); shake = 0.02;
@@ -1231,23 +1233,20 @@ function hint(t) { const h = $('hint'); if (h) { h.textContent = t; h.style.opac
 const ndc = new THREE.Vector2();
 function toNdc(e) { const r = renderer.domElement.getBoundingClientRect(); return ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); }
 let hovered = null, focusM = null; const MOUSE = { x: 0, y: 0 }, camGoalA = new THREE.Vector3(), lookGoalA = new THREE.Vector3(), tmpA = new THREE.Vector3();
+let pointer;
 function bindInput() {
   const el = renderer.domElement;
-  let down = null, swing = null;
-  if (Q.has('tools') && !START_IN_ARCADE) {
-    import('./tools/trial.js').then(({ mountTools }) => {
-      swing = mountTools(el, Q.get('tools'));
-    });
-  }
+  let down = null;
+  if (!START_IN_ARCADE) pointer = mountPointer(el, Q.get('tools'));
   // a click is a strike unless it was the end of a drag (turning the statue)
   el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
   el.addEventListener('click', e => {
     const moved = down ? Math.hypot(e.clientX - down.x, e.clientY - down.y) : 0; down = null;
     if (moved > 6) return;
     const { x, y } = toNdc(e);
-    if (swing && !reducedMotion && (state === 'carving' || state === 'revealed')) {
+    if (pointer && !reducedMotion && (state === 'carving' || state === 'revealed')) {
       const phase = state;
-      swing(e, () => { if (phase === state) clickAt(x, y); });
+      pointer.swing(e, () => { if (phase === state) clickAt(x, y); });
     } else clickAt(x, y);
   });
   el.addEventListener('pointermove', e => {
