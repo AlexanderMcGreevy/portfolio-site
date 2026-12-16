@@ -1,6 +1,8 @@
 // The Reel: absurd little cartoons that barge across the screen between rolls, like the ones on an old bowling
 // alley's TVs, but worse. Drawn live on a 2D canvas (no assets) with a paper cut-out of the head pasted in.
 //   const reel = createReel({ cue: kind => ... });  reel.setHead(canvas);  reel.play('strike');  reel.update(dt) each frame
+import { familySplit } from './family-split.js';
+import { hallwayMiss } from './hallway-miss.js';
 import { lastCall } from './last-call.js';
 
 const TAU = Math.PI * 2;
@@ -144,7 +146,12 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
   // each: d (seconds), wipe (a colour swipe on the way in), cues [[seconds, sound]], init(st) and draw(st, u, t)
   // ground line and a pin height that suit the screen
   const tall = () => W < H * 0.8, GL = () => H * (tall() ? 0.64 : 0.8), PH = () => clamp(Math.min(H * 0.2, W * (tall() ? 0.21 : 0.13)), 56, 150);
+  function short(scene) {
+    return { ...scene, draw(st, u, t) { scene.draw(g, W, H, t); } };
+  }
   const S = {
+    familySplit: short(familySplit),
+    hallwayMiss: short(hallwayMiss),
     // STRIKE: the head mows down a row of ten pins, which leave the screen in various directions
     mow: { d: 3.0, wipe: true, cues: [[0.25, 'whoosh'], [0.55, 'slide'], [1.0, 'boing']],
       init(st) { st.p = Array.from({ length: 10 }, (_, i) => ({ x: 0.2 + i * 0.075, hit: -1, vx: 0, vy: 0, w: 0 })); st.cols = RAINBOW.slice().sort(() => Math.random() - 0.5); },
@@ -467,7 +474,7 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
         if (u > 0.2 && u < 0.9) { bigText(g, 'THE END', W / 2, H * 0.26, Math.min(W * 0.12, 110), seg(u, 0.2, 0.8) * 1.3, t * 0.3, { font: 'Georgia, serif', weight: 700, cols: [C.gold, '#fff1c1'], track: 0.12 }); if (st.score !== '') caption(g, `final score: ${st.score}`, W / 2, H * 0.4, Math.min(24, W * 0.045), seg(u, 0.4, 0.5), { italic: false }); }
       } },
   };
-  const POOLS = { strike: ['mow', 'ascend', 'orbit', 'conga'], spare: ['lastCall', 'lastCall', 'tire', 'parachute', 'broom'], gutter: ['boat', 'snail', 'laugh'], split: ['banana', 'splits'], meh: ['news', 'tumble', 'melt'], idle: ['ufo', 'unicycle', 'eye', 'cubist'], turkey: ['turkey'], over: ['bow'] };
+  const POOLS = { strike: ['mow', 'ascend', 'orbit', 'conga'], spare: ['lastCall', 'lastCall', 'tire', 'parachute', 'broom'], gutter: ['boat', 'snail', 'laugh'], split: ['banana', 'splits', 'familySplit'], meh: ['news', 'tumble', 'melt'], idle: ['ufo', 'unicycle', 'eye', 'cubist'], turkey: ['turkey'], over: ['bow'] };
 
   // the colour swipe on the way in: three fat diagonal bands
   function wipe(e) {
