@@ -1110,7 +1110,7 @@ function updateCrack(dt) {
   // still-hidden shards. Moving pieces must stay in the simulation.
   const pending = CR.pending;
   if (CR.t >= 1.85 && pending && !pending.applyBed) {
-    pending.applyBed = quarry.prepareBed((x, z) => slabAt(x, z, pending));
+    pending.applyBed = quarry.prepareBed(camera, (x, z) => slabAt(x, z, pending));
   }
   const k = CR.t / 1.9;
   // The crack grows in discrete segments. Avoid a full texture upload for identical frames.

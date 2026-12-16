@@ -187,7 +187,7 @@ function batch(parent,material,initial,clock=null,settled=true) {
     }
     mesh.geometry.setDrawRange(first,used-first);
   }
-  function prepareCollapse(slabAt) {
+  function prepareCollapse(slabAt,frustum) {
     if(!used) return;
     // Assign loose chunks to their supporting slabs before the drop.
     flush();
@@ -216,18 +216,21 @@ function batch(parent,material,initial,clock=null,settled=true) {
       rubble.position.copy(slab.position).negate();
       slab.add(rubble);
     }
-    // Until the slabs enter the scene the original triangles stay visible.
-    return frustum => {
-      // The camera can move or rotate with the device during preparation.
-      // Cull only once the view at breakthrough is known.
+    function visibleIndex(view) {
       let kept=0;
       for(const span of stationary) {
-        if(!frustum.intersectsSphere(span)) continue;
+        if(!view.intersectsSphere(span)) continue;
         for(let i=span.start;i<span.end;i++) retained[kept++]=i;
       }
+      return new THREE.BufferAttribute(retained.subarray(0,kept),1);
+    }
+    const prepared=visibleIndex(frustum);
+    // Keep the original triangles visible until the slabs enter the scene.
+    return changedView => {
+      const index=changedView ? visibleIndex(changedView) : prepared;
       spans.length=0;
-      mesh.geometry.setIndex(new THREE.BufferAttribute(retained.subarray(0,kept),1));
-      mesh.geometry.setDrawRange(0,kept);
+      mesh.geometry.setIndex(index);
+      mesh.geometry.setDrawRange(0,index.count);
     };
   }
   return {clear,append,flush,prepareCollapse};
@@ -706,17 +709,22 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
     for(const plane of frustum.planes) plane.constant+=.15;
     return frustum;
   }
-  function prepareBed(slabAt) {
-    return bed.prepareCollapse(slabAt);
+  function prepareBed(camera,slabAt) {
+    const apply=bed.prepareCollapse(slabAt,dropFrustum(camera));
+    if(!apply) return;
+    // The frustum margin covers normal camera motion. Recheck after a resize.
+    const projection=camera.projectionMatrix.clone();
+    return frustum => apply(projection.equals(camera.projectionMatrix) ? null : frustum);
   }
   function collapse(camera,slabAt,applyBed) {
     for(const p of moving) bed.append(p);
     moving.clear();
     live.clear();
     const frustum=dropFrustum(camera);
-    (applyBed ?? prepareBed(slabAt))?.(frustum);
+    if(applyBed) applyBed(frustum);
+    else bed.prepareCollapse(slabAt,frustum)?.();
     // Fines continue fading until the last frame.
-    fines.prepareCollapse(slabAt)?.(frustum);
+    fines.prepareCollapse(slabAt,frustum)?.();
   }
   return {reset,release,finish,update,prepareBed,collapse,get moving(){return moving.size>0;},stats:()=>({...stats,moving:moving.size})};
 }
