@@ -329,15 +329,33 @@ noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var
 <script src="content.js"></script>
 <script src="lightbox.js"></script>
 <script src="data/hero-terrain.js"></script>
-<script src="data/hack-map.js"></script>
-<script src="hack-map.js"></script>
+<script src="data/project-thumbs.js"></script>
 <script src="terrain3d.js"></script>
 <script src="hero-orbit.js"></script>
 <script src="cloth-bg.js"></script>
-<script src="github-term.js"></script>
+
 <script>
 const C = window.CONTENT, $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const heroModels = window.HeroOrbit?.prepare(C.experiences || []);
+function loadNear(id, sources, mount) {
+  async function load() {
+    for (const src of sources) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src; script.onload = resolve; script.onerror = reject;
+        document.head.append(script);
+      });
+    }
+    mount();
+  }
+  const run = () => load().catch(() => { $(id).textContent = 'Unable to load this section. Please refresh.'; });
+  if (!('IntersectionObserver' in window)) return run();
+  const observer = new IntersectionObserver(entries => {
+    if (entries.some(e => e.isIntersecting)) { observer.disconnect(); run(); }
+  }, {rootMargin:'650px'});
+  observer.observe($(id));
+}
 const ICON = {
   github: '<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>',
   linkedin: '<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M0 1.15C0 .52.52 0 1.17 0h13.66C15.48 0 16 .52 16 1.15v13.7c0 .63-.52 1.15-1.17 1.15H1.17C.52 16 0 15.48 0 14.85V1.15zM4.94 13.4V6.17h-2.4v7.23h2.4zM3.74 5.18c.84 0 1.36-.55 1.36-1.25-.02-.71-.52-1.25-1.34-1.25-.82 0-1.36.54-1.36 1.25 0 .7.52 1.25 1.33 1.25h.01zm2.53 8.22h2.4V9.36c0-.22.02-.43.08-.59.17-.43.57-.88 1.24-.88.87 0 1.22.66 1.22 1.64v3.87h2.4V9.25c0-2.22-1.18-3.25-2.76-3.25-1.28 0-1.84.7-2.16 1.2v.03h-.01l.01-.03V6.17h-2.4c.03.68 0 7.23 0 7.23z"/></svg>',
@@ -390,7 +408,8 @@ const linkRow = A => (A || []).map(([t, u]) => '<a href="' + esc(u) + '" target=
 const shotsOf = p => (p.public === false ? [] : (p.shots || (p.shot ? [p.shot] : []))).filter(s => s && s.src);
 const kindOf = s => s.kind === 'browser' ? 'browser' : s.kind === 'logo' ? 'logo' : 'phone';
 const TYPE = { work: 'Work', hackathon: 'Hackathon', side: 'Side project' };
-const img = (s, p) => '<img src="' + esc(s.src) + '" alt="' + esc(s.alt || p.title) + '" loading="lazy" decoding="async">';
+const img = (s, p) => '<img src="' + esc(s.src) + '"' +
+  (window.PROJECT_THUMBS?.[s.src] ? ' srcset="' + esc(PROJECT_THUMBS[s.src]) + '"' : '') + ' alt="' + esc(s.alt || p.title) + '" loading="lazy" decoding="async">';
 const media = p => {
   const S = shotsOf(p);
   if (!S.length) return '<div class="noimg" aria-hidden="true"><b>' + esc(p.title.slice(0, 2)) + '</b><span>' + (p.public === false ? '// internal work, described only' : '// no screenshots yet') + '</span></div>';
@@ -470,7 +489,7 @@ document.addEventListener('click', e => {
   const H = C.hackathons;
   if (!H || !H.items || !H.items.length) { $('hackathons').hidden = true; return; }
   $('hmsub').textContent = [P.hackathons, H.sub].filter(Boolean).join('. ');
-  HackMap.mount($('hmap'), { items: H.items, projectIds: C.projects.map(p => p.id) });
+  loadNear('hmap', ['data/hack-map.js','hack-map.js'], () => HackMap.mount($('hmap'), { items: H.items, projectIds: C.projects.map(p => p.id) }));
 })();
 
 /* skills, next, outside of code, contact */
@@ -498,16 +517,18 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   /*
 
 /* the hero: each experience is a small world, and they orbit each other (hero-orbit.js). Clicking the one in front
    enters it. Without WebGL it falls back to the single range (terrain3d.js), which opens the experiences dialog */
-const orbit = window.HeroOrbit && HeroOrbit.mount($('range'), { experiences: XP, onPick: w => { location.href = w.href; },
-  onFront: w => { $('range').style.background = w.glow ? 'radial-gradient(circle at 50% 60%,' + w.glow + ',transparent 60%)' : ''; } });   /* a soft glow in the front world's colour */
-if (orbit) document.querySelector('.model .hint').remove();
-else {
-  Terrain3D.mount($('range'), { onPick: openXP });
-  if (matchMedia('(hover: none)').matches) document.querySelector('.model .hint').innerHTML = 'drag to spin · <b>tap to explore</b>';
-}
+Promise.resolve(heroModels).then(prepared => {
+  const orbit = window.HeroOrbit && HeroOrbit.mount($('range'), { prepared, experiences: XP, onPick: w => { location.href = w.href; },
+    onFront: w => { $('range').style.background = w.glow ? 'radial-gradient(circle at 50% 60%,' + w.glow + ',transparent 60%)' : ''; } });   /* a soft glow in the front world's colour */
+  if (orbit) document.querySelector('.model .hint').remove();
+  else {
+    Terrain3D.mount($('range'), { onPick: openXP });
+    if (matchMedia('(hover: none)').matches) document.querySelector('.model .hint').innerHTML = 'drag to spin · <b>tap to explore</b>';
+  }
+});
 
 /* GitHub: the terminal (github-term.js) */
-GitHubTerm.mount($('term'));
+loadNear('term', ['github-term.js'], () => GitHubTerm.mount($('term')));
 
 /* scrolling: the bar gets a shadow once the page moves, and the nav marks the section you're in */
 (function () {

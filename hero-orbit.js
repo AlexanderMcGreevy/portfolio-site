@@ -83,7 +83,7 @@
       const P = (i, j) => { const a = i / seg * TAU, b = j / side * TAU; return [(R + r * Math.cos(b)) * Math.cos(a), r * Math.sin(b), (R + r * Math.cos(b)) * Math.sin(a)]; };
       for (let i = 0; i < seg; i++) for (let j = 0; j < side; j++) this.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), col, l);
     }
-    build(gl) { const a = new Float32Array(this.v), b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); return { buf: b, count: a.length / 12 }; }
+    build(gl) { const a = this.v instanceof Float32Array ? this.v : new Float32Array(this.v), b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); return { buf: b, count: a.length / 12 }; }
   }
   /* glyph outlines (unit, on the x/z plane) */
   const ring = (r, n, y) => Array.from({ length: n }, (_, i) => [Math.cos(i / n * TAU) * r, y, Math.sin(i / n * TAU) * r]);
@@ -151,7 +151,7 @@
   const polyDist = (px, pz, pts) => { let d = 1e9; for (let i = 0; i < pts.length - 1; i++) d = Math.min(d, segDist(px, pz, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1])); return d; };
 
   function terrainWorld() {
-    const T = window.HERO_TERRAIN, b = atob(T.h), NX = T.nx, NZ = T.nz;
+    const T = self.HERO_TERRAIN, b = atob(T.h), NX = T.nx, NZ = T.nz;
     const H = new Float32Array(NX * NZ); for (let k = 0; k < H.length; k++) H[k] = b.charCodeAt(k) / 255;
     const g = new Geo(), P = heightTile(g, NX, NZ, T.d / T.w, (x, z, i, j) => H[j * NX + i], .46);
     return { id: 'climb', title: 'The Climb', sub: 'Hike Mt. Washington through my story', href: 'climb.html', accent: '#7cf29a', scale: .84, y: -.1,
@@ -345,7 +345,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
   /* ---------- each world in its own experience's style (the homepage's models) ---------- */
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   function loadTerrain() {
-    const T = window.HERO_TERRAIN, b = atob(T.h), NX = T.nx, NZ = T.nz, H = new Float32Array(NX * NZ);
+    const T = self.HERO_TERRAIN, b = atob(T.h), NX = T.nx, NZ = T.nz, H = new Float32Array(NX * NZ);
     for (let k = 0; k < H.length; k++) H[k] = b.charCodeAt(k) / 255;
     const at = (fi, fj) => { fi = Math.max(0, Math.min(NX - 1.001, fi)); fj = Math.max(0, Math.min(NZ - 1.001, fj)); const i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j, h = (a, c) => H[c * NX + a];
       return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
@@ -362,6 +362,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       g.tri([x + Math.cos(a1) * r, y0, z + Math.sin(a1) * r], [x + Math.cos(a0) * r, y0, z + Math.sin(a0) * r], [x, y0 + h, z], col, 0, null, n); } };
     tier(y, s * .55, s * 1.1); tier(y + s * .55, s * .38, s * .9);
   }
+  const spins = [t => M4.RY(t * .16), t => M4.RY(-t * .14), t => M4.RY(Math.sin(t * .4) * .7)];
   function climbPoster() {
     usePal({ ramp: ['#3f7040', '#5f8f45', '#8fae5c', '#b9c27a', POSTER.lav, POSTER.cream], steps: 6, side: POSTER.earth, lw: .45 });
     const D = loadTerrain(), g = new Geo(), YS = .46, P = heightTile(g, D.NX, D.NZ, D.AR, (x, z, i, j) => D.H[j * D.NX + i], YS);
@@ -375,7 +376,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     return { id: 'climb', title: 'The Climb', sub: 'Hike Mt. Washington through my story', href: 'climb.html', scale: .84, y: -.1,
       accent: POSTER.gold, line: POSTER.navy, light: [.66, .46], glow: 'rgba(242,193,78,.13)', pin: 'Mt. Washington · 6,288 ft',
       pinStyle: { dot: POSTER.red, bg: POSTER.cream, ink: POSTER.navy, line: POSTER.navy, font: '600 11px/1 "IBM Plex Mono",ui-monospace,monospace' },
-      mark: P(D.T.peak[0], D.T.peak[1]), parts: [{ solid: g, spin: t => M4.RY(t * .16) }], motes: null };
+      mark: P(D.T.peak[0], D.T.peak[1]), parts: [{ solid: g, spin: spins[0] }], motes: null };
   }
 
   /* Sigil, in sigil.html's void and ink: the circuit board in indigo-black, cyan traces, a gold pentagram and chip
@@ -389,7 +390,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     return { id: 'sigil', title: 'Sigil', sub: 'Draw glyphs in the dark to summon my story', href: 'magic/sigil.html', scale: .76, y: -.02,
       accent: VOID.ink, line: '#5b4bb0', light: [.4, .75], glow: 'rgba(127,233,255,.12)', pin: 'Sigil · six glyphs',
       pinStyle: { dot: VOID.ink, bg: 'rgba(5,4,13,.88)', ink: VOID.gold, line: 'rgba(127,233,255,.45)', font: '600 11px/1 Cinzel,"Iowan Old Style",Georgia,serif', ls: '.12em' },
-      mark: [0, Y + .12, 0], parts: [{ solid: g, glow: ink, spin: t => M4.RY(-t * .14) }], motes: { n: 30, r: .8, y0: -.08, h: .5, cols } };
+      mark: [0, Y + .12, 0], parts: [{ solid: g, glow: ink, spin: spins[1] }], motes: { n: 30, r: .8, y0: -.08, h: .5, cols } };
   }
 
   /* BlockHead, in bust.html's gallery: the block with my face pushing out of it, in white Carrara with grey veins, on a
@@ -439,7 +440,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     veins(vg, [-.32, T, -.28], [0, 0, .48], [0, .62, 0], [-.012, 0, 0], 6, 17);
     veins(vg, [-.32, T + .3, .2], [.12, 0, 0], [0, .32, 0], [0, 0, .014], 2, 29);
     veins(vg, [.2, T + .3, .2], [.12, 0, 0], [0, .32, 0], [0, 0, .014], 2, 31);
-    const spin = t => M4.RY(Math.sin(t * .4) * .7);
+    const spin = spins[2];
     return HEADW('head-gallery', { accent: GAL.gold, line: '#6e6a64', light: [.5, .62], glow: 'rgba(239,232,220,.09)', pin: 'BlockHead · Self-Portrait, 2026',
       pinStyle: { dot: GAL.gold, bg: 'rgba(7,7,7,.86)', ink: GAL.ink, line: 'rgba(216,180,106,.55)', font: 'italic 400 15px/1 "Instrument Serif",Georgia,serif' },
       mark: [0, T + .68, 0], parts: [{ solid: g, spin }, { solid: vg, spin }], motes: { n: 16, r: .45, y0: T, h: .55, cols: [hex('#f8f6f1'), hex(GAL.gold)] } });
@@ -447,6 +448,55 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
   const MODELS = { terrain: terrainWorld, circuit: circuitWorld, 'head-block': headBlock, 'head-carve': headCarve, 'head-bust': headBust, 'head-drop': headDrop, 'head-cabinet': headCabinet, 'head-shatter': headShatter, 'head-relief': headRelief, 'head-chisel': headChisel,
     'climb-poster': climbPoster, 'sigil-void': sigilVoid, 'head-gallery': headGallery };
   const modelFor = x => MODELS[x.model] || (x.id === 'climb' ? MODELS.terrain : x.id === 'sigil' ? MODELS.circuit : null);
+
+  // Precompute once off the UI thread, transferring the packed vertex arrays
+  // directly. Shipping expanded geometry would add 1.5 MB before compression.
+  if (typeof document === 'undefined') {
+    self.onmessage = ({data}) => {
+      self.HERO_TERRAIN = data.terrain;
+      const buffers = [], models = {};
+      for (const id of data.ids) {
+        if (!MODELS[id]) continue;
+        usePal({});
+        const world = MODELS[id]();
+        if (world.parts.some(p => !spins.includes(p.spin))) continue;
+        for (const part of world.parts) {
+          part.spin = spins.indexOf(part.spin);
+          for (const key of ['solid','glow']) if (part[key]) {
+            part[key] = new Float32Array(part[key].v);
+            buffers.push(part[key].buffer);
+          }
+        }
+        models[id] = world;
+      }
+      self.postMessage(models, buffers);
+    };
+    return;
+  }
+
+  function prepare(experiences) {
+    return new Promise(resolve => {
+      let worker, timeout;
+      function finish(models) {
+        clearTimeout(timeout);
+        worker?.terminate();
+        resolve(models);
+      }
+      try {
+        worker = new Worker('hero-orbit.js');
+        worker.onmessage = ({data}) => {
+          for (const world of Object.values(data)) for (const part of world.parts) {
+            part.spin = spins[part.spin];
+            for (const key of ['solid','glow']) if (part[key]) part[key] = Object.assign(new Geo(), {v:part[key]});
+          }
+          finish(data);
+        };
+        worker.onerror = () => finish(null);
+        timeout = setTimeout(() => finish(null), 1200);
+        worker.postMessage({ids: experiences.filter(x => !x.soon).map(x => x.model), terrain:self.HERO_TERRAIN});
+      } catch { finish(null); }
+    });
+  }
 
   let cssDone = false;
   function css() {
@@ -473,7 +523,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
   function mount(canvas, opt) {
     opt = opt || {};
     const list = (opt.experiences || []).filter(x => !x.soon && modelFor(x));
-    if (!list.length || !window.HERO_TERRAIN) return null;
+    if (!list.length || !self.HERO_TERRAIN) return null;
     let gl = null;
     try { gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' }); } catch (_) {}
     if (!gl || !gl.getExtension('OES_standard_derivatives')) return null;
@@ -488,7 +538,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       LP = { M: loc(PP, 'uM'), VP: loc(PP, 'uVP'), T: loc(PP, 'uT'), H: loc(PP, 'uH'), Px: loc(PP, 'uPx'), Dim: loc(PP, 'uDim') };
       A = { P: att(P, 'aP'), N: att(P, 'aN'), U: att(P, 'aU'), C: att(P, 'aC'), L: att(P, 'aL') }; AP = { P: att(PP, 'aP'), C: att(PP, 'aC'), S: att(PP, 'aS') };
       worlds = list.map(x => {
-        usePal({}); const w = modelFor(x)();
+        usePal({}); const w = opt.prepared?.[x.model] || modelFor(x)();
         const parts = w.parts.map(p => ({ spin: p.spin, markFixed: p.markFixed, solid: p.solid && p.solid.build(gl), glow: p.glow && p.glow.build(gl) }));
         let motes = null;
         if (w.motes && !reduced) { const m = w.motes, a = []; let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < m.n; i++) { const an = rnd() * TAU, r = Math.sqrt(rnd()) * m.r, c = m.cols[i % m.cols.length]; a.push(Math.cos(an) * r, m.y0, Math.sin(an) * r, c[0], c[1], c[2], rnd()); } const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); motes = { buf: b, n: m.n, h: m.h }; }
@@ -631,5 +681,5 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     canvas.dataset.renderer = 'webgl-orbit';
     return { worlds, turnTo, destroy() { alive = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', vis); cancelAnimationFrame(raf); pins.forEach(p => p.remove()); cap.remove(); } };
   }
-  window.HeroOrbit = { mount, models: MODELS };
+  window.HeroOrbit = { prepare, mount, models: MODELS };
 })();
