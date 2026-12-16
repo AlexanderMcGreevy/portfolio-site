@@ -5,6 +5,7 @@ window.PROJECT_THUMBS = {
   "img/projects/ecoprompt-logo.jpg": "assets/cache/thumbs/d5f0ea1fb6a7.webp",
   "img/projects/ecoprompt-estimate.jpg": "assets/cache/thumbs/38c514b3d11a.webp",
   "img/projects/fbm.jpg": "assets/cache/thumbs/0db90d89b50c.webp",
+  "img/projects/southpeak.jpg": "assets/cache/thumbs/694e1ceb4802.webp",
   "img/projects/clast-logo.jpg": "assets/cache/thumbs/ae5bed301a15.webp",
   "img/projects/clast-planets.jpg": "assets/cache/thumbs/2d30c02d8755.webp",
   "img/projects/clast-planet.jpg": "assets/cache/thumbs/c2a6f1eb8a32.webp",
