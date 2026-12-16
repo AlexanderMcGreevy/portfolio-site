@@ -294,6 +294,9 @@
     return closest;
   }
 
+  /* pointermove can fire faster than the screen refreshes: draw once per frame, and leave it to animate() when it's running */
+  let drawQ = 0;
+  const queueDraw = () => { if (!drawQ && !frameId) drawQ = requestAnimationFrame(() => { drawQ = 0; if (!frameId) draw(); }); };
   wall.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0 || won || fallen) return;
     pointer = event.pointerId;
@@ -304,7 +307,7 @@
   wall.addEventListener('pointermove', event => {
     if (pointer !== event.pointerId && event.pointerType !== 'mouse') return;
     aimed = wallPoint(event);
-    if (!won && !fallen) draw();
+    if (!won && !fallen) queueDraw();
   });
   wall.addEventListener('pointerup', event => {
     if (event.pointerId !== pointer) return;

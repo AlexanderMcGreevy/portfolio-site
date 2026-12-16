@@ -1119,9 +1119,11 @@ function proj(el,v,isLab){pv.copy(v).project(cam);const x=(pv.x*.5+.5)*W,y=(-pv.
   el.style.display=vis?'':'none';if(vis)el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)'+(isLab?' translate(-50%,-100%)':'');el._x=x;el._y=y;el._v=vis;return vis}
 /* keep map labels from piling up: route flags and the contact card win, then labels in the order they were added
    (Mt. Washington, the peaks, then places). Mt. Washington hops above a flag it would sit on; the rest just hide. */
-function declutter(){
-  const placed=[],box=(x,y,w,h)=>({l:x-w/2-3,r:x+w/2+3,t:y-h-3,b:y+2}),hit=a=>placed.find(b=>a.l<b.r&&a.r>b.l&&a.t<b.b&&a.b>b.t);
-  ['register','note','tools','attr'].forEach(id=>{const e=document.getElementById(id);if(!e||e.hidden||e.hasAttribute('data-off'))return;const r=e.getBoundingClientRect();if(r.width)placed.push({l:r.left-6,r:r.right+6,t:r.top-6,b:r.bottom+6})});
+/* the on-screen panels' boxes, read at the top of the frame while layout is still clean: read after proj() has moved
+   every label, getBoundingClientRect() would force a full style and layout pass in the middle of each frame */
+function uiRects(){const out=[];['register','note','tools','attr'].forEach(id=>{const e=document.getElementById(id);if(!e||e.hidden||e.hasAttribute('data-off'))return;const r=e.getBoundingClientRect();if(r.width)out.push({l:r.left-6,r:r.right+6,t:r.top-6,b:r.bottom+6})});return out}
+function declutter(ui){
+  const placed=ui,box=(x,y,w,h)=>({l:x-w/2-3,r:x+w/2+3,t:y-h-3,b:y+2}),hit=a=>placed.find(b=>a.l<b.r&&a.r>b.l&&a.t<b.b&&a.b>b.t);
   S.flags.forEach(f=>{const e=f.el;if(!e._v||f.k<.02)return;const k=.6+.4*f.k;placed.push(box(e._x,e._y,(e._w||(e._w=e.offsetWidth))*k,(e._h||(e._h=e.offsetHeight))*k))});
   S.labels.forEach(h=>{const e=h.el;if(!e._v)return;
     const w=e._w||(e._w=e.offsetWidth),hh=(e._h||(e._h=e.offsetHeight))+8;let a=box(e._x,e._y,w,hh),o=hit(a);
@@ -1142,11 +1144,12 @@ function frame(now){if(!running)return;raf=requestAnimationFrame(frame);
   const rdt=Math.min(.3,Math.max(0,(now-last)/1000));last=now;
   const dt=reduced?0:Math.min(rdt,.05);
   if(reduced&&dirty<=0&&!FC.on&&!S.busy())return;
+  const ui=uiRects();
   simT+=dt;S.update(dt,simT,rdt);
   let moving=false;if(FC.on)fcUpdate(rdt);else moving=camUpdate(rdt);
   S.hits.forEach(h=>proj(h.el,h.v,false));S.labels.forEach(h=>proj(h.el,h.v,true));
   S.flags.forEach(f=>{if(f.k<.02){f.el.style.display='none';return}if(proj(f.el,f.v,false))f.el.style.transform+=' translate(-50%,-100%) scale('+(.6+.4*f.k).toFixed(3)+')';f.el.style.opacity=f.k.toFixed(3)});
-  declutter();
+  declutter(ui);
   /* the 4096 shadow map is the priciest pass, and almost nothing that casts a shadow moves (the sun never does):
      redraw it every 4th frame for the train, smoke and hikers, every frame while seasons or flags change */
   if(S.busy()||shadowN++%(COARSE?8:4)===0)renderer.shadowMap.needsUpdate=true;

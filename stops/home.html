@@ -77,6 +77,8 @@ button{font:inherit;color:inherit}
 .bear .dark{fill:var(--bd);stroke:none} .bear .badge{fill:var(--bg);stroke-width:.6}
 .bear .arm{transform-box:view-box;transform-origin:34px 34px;animation:wave 4.4s ease-in-out infinite}
 @keyframes wave{0%,58%,100%{transform:rotate(0)}64%{transform:rotate(-38deg)}70%{transform:rotate(-8deg)}76%{transform:rotate(-38deg)}82%{transform:rotate(-8deg)}90%{transform:rotate(0)}}
+/* hidden behind another stop: hold the wave and the arrow (the arm is SVG, animated on the main thread) */
+html.paused .bear .arm,html.paused .sign.cue .arr{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.bear .arm,.sign.cue .arr{animation:none}.stage,.stage *,.stage *::after{transition-duration:.01s!important}}
 </style>
 </head>
@@ -441,7 +443,7 @@ if(window.ResizeObserver) new ResizeObserver(()=>{ if(Math.abs(st.clientWidth-S.
 else addEventListener('resize',()=>{ fit(); frame(0); });
 if(CL){
   CL.onProgress(p=>{ S.p=p; applyProgress(); S.dirty=true; schedule(); });
-  CL.onVisible(v=>{ S.visible=v; if(v) resume(); });
+  CL.onVisible(v=>{ S.visible=v; document.documentElement.classList.toggle('paused',!v); if(v) resume(); });
   /* leaving (the shell flips the postcard): fade the cue and freeze the frame; resume if the visitor scrolls back */
   CL.onTransition(({dir,t})=>{ if(dir==='out'){ cueOut=clamp(1-t*4,0,1); S.paused=t>.02; } else { cueOut=1; S.paused=false; } applyProgress(); if(!S.paused){ S.dirty=true; resume(); } });
 }

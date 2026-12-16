@@ -43,6 +43,8 @@ body::-webkit-scrollbar{display:none}
 .layer .load i{display:block;width:44px;height:2px;margin:12px auto 0;background:currentColor;animation:ld 1.1s ease-in-out infinite;transform-origin:left}
 @keyframes ld{0%{transform:scaleX(0)}60%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
 .layer.ready .load{opacity:0;pointer-events:none}
+/* once the fade is over, take the loader out entirely: its bar animates forever otherwise, in all eight layers */
+.layer.done .load{display:none}
 .crease{position:absolute;inset:0;pointer-events:none;opacity:0;will-change:opacity;   /* own layer: fading it never repaints the map */
  
   background:
@@ -345,7 +347,7 @@ function mount(s) {
 }
 function unmount(s) {
   if (!s.frame) return;
-  s.frame.remove(); s.frame = null; s.ready = false; s.built = false; s.el.classList.remove('ready');
+  s.frame.remove(); s.frame = null; s.ready = false; s.built = false; s.el.classList.remove('ready', 'done'); clearTimeout(s.doneT);
 }
 function send(s, m) { if (s.frame && s.ready) s.frame.contentWindow.postMessage(Object.assign({ climb: 1 }, m), '*'); }
 
@@ -364,7 +366,7 @@ window.addEventListener('message', e => {
   const m = e.data; if (!m || !m.climb) return;
   const s = STOPS.find(x => x.frame && x.frame.contentWindow === e.source); if (!s) return;
   switch (m.type) {
-    case 'ready': s.ready = true; s.el.classList.add('ready'); s.lastP = -1; s.lastVis = null; frame(true); if (!s.el.classList.contains('on')) prepaint(s); break;
+    case 'ready': s.ready = true; s.el.classList.add('ready'); clearTimeout(s.doneT); s.doneT = setTimeout(() => { if (s.ready) s.el.classList.add('done'); }, 600); s.lastP = -1; s.lastVis = null; frame(true); if (!s.el.classList.contains('on')) prepaint(s); break;
     case 'scroll': setMenu(false); if (STEPS) { m.touch ? stepTouchMove(m.dy) : stepWheel(m.dy); break; } nudge(m.dy, !!m.touch, m.time); break;
     case 'touchstart': if (STEPS) { stepTouchStart(); break; } startTouch(m.time); break;
     case 'touchend': if (STEPS) { stepTouchEnd(); break; } fling(m.time); break;
@@ -741,7 +743,7 @@ function frame(force) {
   const hz = trans != null && !RM ? HIDE[TRANS[trans].fx] : null;
   STOPS.forEach(s => {
     const on = active.includes(s), seen = on && !(hz && ((s === STOPS[trans] && tt >= hz[0]) || (s === STOPS[trans + 1] && tt < hz[1])));
-    s.el.classList.toggle('on', on); s.el.inert = !on;
+    s.el.classList.toggle('on', on); if (s.el.inert !== !on) s.el.inert = !on;
     if (!on || trans == null) resetLayer(s);
     const p = g < s.start ? 0 : g >= s.end ? 1 : (g - s.start) / s.len;
     if (s.ready && (force || Math.abs(p - s.lastP) > 1e-4)) { s.lastP = p; send(s, { type: 'progress', p }); }

@@ -6,6 +6,16 @@
 <title>BlockHead · Alexander McGreevy</title>
 <meta name="description" content="Carve BlockHead, a self-portrait in Carrara marble by Alexander McGreevy.">
 <meta name="theme-color" content="#070707">
+<!-- three.js and the scan load in parallel instead of one after another: the module imports are a chain of
+     round trips (page.js -> addons -> their own imports), and the model and its texture are only requested once
+     all of it has arrived. crossorigin matches how the loaders fetch them, so nothing is downloaded twice -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<script>
+/* the default scan only: ?model= points the page at another one */
+if (!new URLSearchParams(location.search).has('model')) for (const [href, as] of [['lab/bust/model/bust.glb', 'fetch'], ['lab/bust/model/carrara-satin.jpg', 'image']]) {
+  const l = document.createElement('link'); l.rel = 'preload'; l.href = href; l.as = as; l.crossOrigin = 'anonymous'; document.head.appendChild(l);
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -96,6 +106,23 @@ body.arcade #arc{opacity:1;pointer-events:auto}
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 }}
 </script>
+<!-- (after the import map: some browsers refuse an import map once any module has started loading) -->
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/Pass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/CopyShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/OutputShader.js">
 </head>
 <body>
 <div id="ph" aria-hidden="true"><div id="msg">quarrying the marble…</div></div>

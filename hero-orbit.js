@@ -511,11 +511,13 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     const capT = cap.querySelector('.t'), capS = cap.querySelector('.s'), dots = cap.querySelector('.ho-dots');
     if (dots) worlds.forEach((w, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Show ' + w.title); b.addEventListener('click', () => turnTo(i)); dots.appendChild(b); });
 
-    let lift = .34, W = 1, H = 1, dpr = 1, th = 0, vel = 0, drag = null, target = 0, dwell = 0, raf = 0, last = 0, clock = 0, frontI = -1, hover = -1, visible = true, alive = true, hits = [];
+    let lift = .34, W = 1, H = 1, dpr = 1, th = 0, vel = 0, drag = null, target = 0, dwell = 0, raf = 0, last = 0, clock = 0, frontI = -1, hover = -1, visible = true, onScreen = true, alive = true, hits = [], ox = 0, oy = 0;
     const camVP = { VP: null, Ro: n > 1 ? 1.22 : 0 };
     function resize() {
       dpr = Math.min(2, window.devicePixelRatio || 1); W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; lift = W < 560 ? .5 : .34;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      /* the canvas's offset in its box, for the pins: read here, not every frame (a forced layout read per frame) */
+      ox = canvas.offsetLeft; oy = canvas.offsetTop;
       const dist = 4.75, pit = .44, eye = [0, Math.sin(pit) * dist + .1, Math.cos(pit) * dist];
       camVP.VP = M4.mul(M4.persp(.62, W / H, .1, 50), M4.look(eye, [0, -.42, 0], [0, 1, 0]));
       if (!raf) draw();
@@ -555,7 +557,6 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       for (const k of [AP.P, AP.C, AP.S]) gl.disableVertexAttribArray(k);
       gl.depthMask(true);
       /* pins, caption, hit circles */
-      const ox = canvas.offsetLeft, oy = canvas.offsetTop;
       for (const m of mats) {
         const pin = pins[m.i], w = m.w;
         if (w.mark) { const M = w.parts[0].markFixed ? m.base : M4.mul(m.base, w.parts[0].spin(t)), q = M4.apply(M, w.mark[0], w.mark[1], w.mark[2]), c = proj(q[0], q[1], q[2]);
@@ -610,8 +611,9 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); opt.onPick && opt.onPick(worlds[frontI]); }
       else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && n > 1) { e.preventDefault(); turnTo(((frontI + (e.key === 'ArrowRight' ? 1 : -1)) % n + n) % n); }
     });
-    const io = new IntersectionObserver(es => { visible = es[0].isIntersecting && !document.hidden; if (visible) go(); }); io.observe(canvas);
-    const vis = () => { visible = !document.hidden; if (visible) go(); }; document.addEventListener('visibilitychange', vis);
+    /* on screen and the tab showing: coming back to the tab must not restart a loop that's scrolled out of view */
+    const io = new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; visible = onScreen && !document.hidden; if (visible) go(); }); io.observe(canvas);
+    const vis = () => { visible = onScreen && !document.hidden; if (visible) go(); }; document.addEventListener('visibilitychange', vis);
     const ro = new ResizeObserver(resize); ro.observe(canvas);
     resize(); go();
     canvas.dataset.renderer = 'webgl-orbit';

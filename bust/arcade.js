@@ -335,7 +335,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
   { const grp = new THREE.Group(); grp.position.set(-2.79, 0, -2.22); grp.rotation.y = 0.45; g.add(grp);
     footprint(grp, 1.34, 1.08, 0.08);
     box(0.72, 1.7, 0.6, artwork('orbit'), 0, 0.85, 0, grp);
-    const stat = screen(96, 72, (c, w, h, t) => { const id = c.createImageData(w, h); for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 120; id.data[i] = v * 0.8; id.data[i + 1] = v * 0.9; id.data[i + 2] = v; id.data[i + 3] = 255; } c.putImageData(id, 0, 0); if (Math.floor(t * 0.7) % 3 === 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(0, (t * 40) % h, w, 6); } });
+    let id = null; const stat = screen(96, 72, (c, w, h, t) => { if (!id || id.width !== w || id.height !== h) id = c.createImageData(w, h); for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 120; id.data[i] = v * 0.8; id.data[i + 1] = v * 0.9; id.data[i + 2] = v; id.data[i + 3] = 255; } c.putImageData(id, 0, 0); if (Math.floor(t * 0.7) % 3 === 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(0, (t * 40) % h, w, 6); } });
     box(0.58, 0.46, 0.03, body, 0, 1.2, 0.31, grp); // bezel
     plane(0.5, 0.38, new THREE.MeshBasicMaterial({ map: stat, toneMapped: false, color: new THREE.Color(0.8, 0.8, 0.8) }), 0, 1.2, 0.327, grp);
     box(0.74, 0.26, 0.08, body, 0, 1.82, 0.27, grp); // marquee box

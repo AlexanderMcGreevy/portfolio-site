@@ -263,9 +263,11 @@
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); opt.onPick && opt.onPick(); }
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); yaw += e.key === 'ArrowLeft' ? -.25 : .25; draw(); }
     });
-    const io = new IntersectionObserver(es => { visible = es[0].isIntersecting && !document.hidden; if (visible) go(); });
+    /* on screen and the tab showing: coming back to the tab must not restart a loop that's scrolled out of view */
+    let onScreen = true;
+    const io = new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; visible = onScreen && !document.hidden; if (visible) go(); });
     io.observe(canvas);
-    const vis = () => { visible = !document.hidden; if (visible) go(); };
+    const vis = () => { visible = onScreen && !document.hidden; if (visible) go(); };
     document.addEventListener('visibilitychange', vis);
     const ro = new ResizeObserver(resize); ro.observe(canvas);
     resize(); go();

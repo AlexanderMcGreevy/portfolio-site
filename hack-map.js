@@ -89,6 +89,8 @@
     /* start on the newest win, or the newest one */
     const win = items.map((h, i) => [h, i]).filter(([h]) => h.place === 'win').pop();
     select(win ? win[1] : items.length - 1);
+    /* the pins' pings are SVG animations, which run on the main thread: pause them while the map is off screen */
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => { el.classList.toggle('hm-off', !es[es.length - 1].isIntersecting); }).observe(el);
   }
 
   window.HackMap = { mount };
