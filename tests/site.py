@@ -92,6 +92,19 @@ def test_home(browser, width):
         document.querySelector('.work a[href="#p-fbm"]').click()""")
     page.wait_for_selector('#p-fbm:visible')
     assert page.locator('[data-f=all]').get_attribute('aria-pressed') == 'true'
+    page.locator('#hmap').scroll_into_view_if_needed()
+    row = page.locator('.hm-row', has_text='LookSmith')
+    row.click()
+    panel = page.locator('.hm-det')
+    assert panel.locator('h3').inner_text() == 'LookSmith'
+    assert panel.locator('a').get_attribute('href') == '#p-looksmith'
+    bounds = page.locator('.hm-map').bounding_box()
+    assert panel.bounding_box()['y'] >= bounds['y'] + bounds['height'] - 1
+    if width > 620:
+        panel.locator('.hm-shot img').first.evaluate('img => img.decode()')
+        assert page.locator('.hm-list').bounding_box()['x'] > panel.bounding_box()['x']
+    row.press('ArrowUp')
+    assert panel.locator('h3').inner_text() == 'Obscurafy'
     assert not errors, errors
     page.close()
 
