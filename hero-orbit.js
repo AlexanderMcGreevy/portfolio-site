@@ -557,14 +557,31 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       host.appendChild(el); return el; });
     const cap = document.createElement('div'); cap.className = 'ho-cap';
     cap.innerHTML = '<span class="t"></span><span class="s"></span>' + (n > 1 ? '<div class="ho-dots" role="group" aria-label="Experiences"></div>' : '');
+    const label = document.createElement('span');
+    if (host.classList.contains('model')) {
+      label.className = 'ho-label';
+      cap.prepend(label);
+    }
     host.appendChild(cap);
     const capT = cap.querySelector('.t'), capS = cap.querySelector('.s'), dots = cap.querySelector('.ho-dots');
     if (dots) worlds.forEach((w, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Show ' + w.title); b.addEventListener('click', () => turnTo(i)); dots.appendChild(b); });
 
     let W = 1, H = 1, dpr = 1, th = 0, vel = 0, drag = null, target = 0, dwell = 0, raf = 0, last = 0, clock = 0, frontI = -1, hover = -1, visible = true, onScreen = true, alive = true, hits = [], ox = 0, oy = 0;
     const camVP = { VP: null, Ro: n > 1 ? 1.22 : 0 };
+    let quality = 1, samples = 0, elapsed = 0;
+    // Two different thresholds keep the buffer stable around 50 fps.
+    function tune(dt) {
+      if (reduced || drag || !dt) return;
+      elapsed += dt; samples++;
+      if (elapsed < 2) return;
+      const fps = samples / elapsed;
+      elapsed = samples = 0;
+      const next = fps < 40 ? Math.max(.65,quality-.175) :
+        fps > 56 ? Math.min(1,quality+.0875) : quality;
+      if (next !== quality) { quality = next; resize(); }
+    }
     function resize() {
-      dpr = Math.min(2, window.devicePixelRatio || 1); W = canvas.clientWidth || 1; H = canvas.clientHeight || 1;
+      dpr = Math.min(2, window.devicePixelRatio || 1) * quality; W = canvas.clientWidth || 1; H = canvas.clientHeight || 1;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       /* the canvas's offset in its box, for the pins: read here, not every frame (a forced layout read per frame) */
       ox = canvas.offsetLeft; oy = canvas.offsetTop;
@@ -623,13 +640,15 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
         const pin = pins[m.i], w = m.w;
         if (w.mark) { const M = w.parts[0].markFixed ? m.base : M4.mul(m.base, w.parts[0].spin(t)), q = M4.apply(M, w.mark[0], w.mark[1], w.mark[2]), c = proj(q[0], q[1], q[2]);
           pin.style.transform = 'translate3d(' + (ox + c[0]).toFixed(1) + 'px,' + (oy + c[1]).toFixed(1) + 'px,0)'; }
-        const on = m.p.front > .6 ? '1' : '0'; if (pin.style.opacity !== on) pin.style.opacity = on;
+        const on = m === mats[mats.length - 1] ? '1' : '0'; if (pin.style.opacity !== on) pin.style.opacity = on;
       }
       hits = mats.map(m => { const c = proj(m.p.x, m.p.y + m.w.y, m.p.z); return { i: m.i, x: c[0], y: c[1], r: (H * .7) / c[2] * m.w.scale * 1.7 }; }).reverse();
       const f = mats[mats.length - 1].i;
       if (f !== frontI) {
         frontI = f; const w = worlds[f];
         canvas.dataset.destination = w.href;
+        label.textContent = w.pin || w.title;
+        label.style.setProperty('--pd', w.pinStyle?.dot || w.accent);
         capT.innerHTML = ''; capT.append(w.title); const b = document.createElement('b'); b.textContent = 'enter →'; capT.appendChild(b); capS.textContent = w.sub; cap.style.setProperty('--ca', w.accent); opt.onFront && opt.onFront(w);
         if (dots) [...dots.children].forEach((d, k) => d.setAttribute('aria-current', k === f ? 'true' : 'false'));
         canvas.setAttribute('aria-label', 'My interactive experiences, in 3D. Showing ' + w.title + ': ' + w.sub + '. Press Enter to open it, arrow keys to turn to another, or drag to spin.');
@@ -638,6 +657,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     function tick(now) {
       raf = 0; if (!alive || !visible) return;
       const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; clock += dt;
+      tune(dt);
       if (!drag) {
         if (n > 1 && !reduced && hover < 0) { dwell += dt; if (dwell > 6.5) { dwell = 0; target -= step; } }
         if (Math.abs(vel) > .05) { th += vel * dt; vel *= Math.exp(-dt * 3); if (Math.abs(vel) <= .05) target = Math.round(th / step) * step; }
@@ -675,12 +695,13 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && n > 1) { e.preventDefault(); turnTo(((frontI + (e.key === 'ArrowRight' ? 1 : -1)) % n + n) % n); }
     });
     /* on screen and the tab showing: coming back to the tab must not restart a loop that's scrolled out of view */
-    const io = new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; visible = onScreen && !document.hidden; if (visible) go(); }); io.observe(canvas);
-    const vis = () => { visible = onScreen && !document.hidden; if (visible) go(); }; document.addEventListener('visibilitychange', vis);
+    const io = new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; visible = onScreen && !document.hidden && !window.portfolioCovered; if (visible) go(); }); io.observe(canvas);
+    const vis = () => { visible = onScreen && !document.hidden && !window.portfolioCovered; if (visible) go(); }; document.addEventListener('visibilitychange', vis);
+    document.addEventListener('portfolio-cover', vis);
     const ro = new ResizeObserver(resize); ro.observe(canvas);
     canvas.dataset.renderer = 'webgl-orbit';
     resize(); go();
-    return { worlds, turnTo, destroy() { alive = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', vis); cancelAnimationFrame(raf); pins.forEach(p => p.remove()); cap.remove(); } };
+    return { worlds, turnTo, destroy() { alive = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', vis); document.removeEventListener('portfolio-cover', vis); cancelAnimationFrame(raf); pins.forEach(p => p.remove()); cap.remove(); } };
   }
   window.HeroOrbit = { prepare, mount, models: MODELS };
 })();

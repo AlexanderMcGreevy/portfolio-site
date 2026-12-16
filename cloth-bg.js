@@ -138,6 +138,7 @@
 
     function frame(t) {
       raf = 0;
+      if (window.portfolioCovered) { last = 0; return; }
       const dt = Math.min(.033, last ? (t - last) / 1000 : .016); last = t; now = t / 1000;
       const fm = Math.min(1, dt * 11);
       M.x += (M.tx - M.x) * fm; M.y += (M.ty - M.y) * fm; M.on += (M.ton - M.on) * Math.min(1, dt * 4);
@@ -146,7 +147,8 @@
       const moving = step(dt); slide(); draw(!moving);
       if (moving) raf = requestAnimationFrame(frame); else last = 0;   // flat and idle: stop until something happens
     }
-    function wake() { if (!raf) raf = requestAnimationFrame(frame); }
+    document.addEventListener('portfolio-cover', wake);
+    function wake() { if (!raf && !window.portfolioCovered) raf = requestAnimationFrame(frame); }
 
     addEventListener('pointermove', e => {
       if (e.pointerType !== 'mouse') return;

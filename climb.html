@@ -19,7 +19,6 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://alexmcgreevy.com/img/og.jpg">
 <meta name="theme-color" content="#231e18">
-<link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link href="assets/cache/fonts/type-7a51c97e286d.css" rel="stylesheet">
 <style>
 :root{
@@ -186,6 +185,7 @@ html.steps,.steps body{overscroll-behavior:none}
 </style>
 <link rel="stylesheet" href="experience.css">
 <script src="progress.js"></script>
+<script defer src="performance.js"></script>
 </head>
 <body>
 <a class="sr skip" href="index.html">Skip the hike: open the portfolio</a>
@@ -288,7 +288,7 @@ function warmAhead(idx) {
   }
   hint('stops/'+next.id+'.html');
   if (window.terrainFiles?.[next.id]) {
-    hint('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+    hint('assets/cache/vendor/three-r128.min.js');
     hint(terrainFiles[next.id]);
   }
 }

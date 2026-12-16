@@ -110,6 +110,7 @@
       const draw = () => { const i = ((Math.round(a / step) % n) + n) % n; if (i !== shown) { shown = i; el.textContent = F[i]; } };
       const tick = now => {
         raf = 0; if (!alive || !el.isConnected) return stop();
+        if (window.portfolioCovered) return;
         const dt = Math.min(.05, (now - last) / 1000); last = now;
         if (auto && !drag) a += 40 * dt;   /* a slow turntable: 9 s a turn */
         draw(); if (seen && (auto || drag)) raf = requestAnimationFrame(tick);
@@ -124,7 +125,8 @@
       el.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); a += e.key === 'ArrowRight' ? step : -step; pause(); draw(); });
       const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { seen = es.some(x => x.isIntersecting); if (seen) kick(); }) : null;
       if (io) io.observe(el);
-      function stop() { alive = false; clearTimeout(resumeT); removeEventListener('resize', fit); if (raf) cancelAnimationFrame(raf); raf = 0; if (io) io.disconnect(); if (stopSpin === stop) stopSpin = null; }
+      document.addEventListener('portfolio-cover', kick);
+      function stop() { document.removeEventListener('portfolio-cover', kick); alive = false; clearTimeout(resumeT); removeEventListener('resize', fit); if (raf) cancelAnimationFrame(raf); raf = 0; if (io) io.disconnect(); if (stopSpin === stop) stopSpin = null; }
       stopSpin = stop; draw(); kick();
     }
     chips.innerHTML = ORDER.map(k => '<button type="button" data-k="' + k + '">' + C[k].cmd.replace('gh stats ', '') + '</button>').join('') + '<button type="button" data-k="whoami">whoami</button><button type="button" data-k="clear">clear</button>';
