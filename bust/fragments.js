@@ -187,7 +187,7 @@ function batch(parent,material,initial,clock=null,settled=true) {
     }
     mesh.geometry.setDrawRange(first,used-first);
   }
-  function collapse(frustum,slabAt) {
+  function prepareCollapse(frustum,slabAt) {
     if(!used) return;
     // The camera is committed to the descent. Keep a margin for its shake
     // and follow-through, and carry each loose chunk on its supporting slab.
@@ -208,9 +208,7 @@ function batch(parent,material,initial,clock=null,settled=true) {
     }
     // Change only the indices. All slabs share the already uploaded stone
     // vertices and retire together with the gallery below the ceiling.
-    spans.length=0;
-    mesh.geometry.setIndex(new THREE.BufferAttribute(retained.subarray(0,kept),1));
-    mesh.geometry.setDrawRange(0,kept);
+    const index=new THREE.BufferAttribute(retained.subarray(0,kept),1);
     for(const [slab,indices] of falling) {
       const geo=new THREE.BufferGeometry();
       for(const [name,attr] of Object.entries(mesh.geometry.attributes)) geo.setAttribute(name,attr);
@@ -222,8 +220,14 @@ function batch(parent,material,initial,clock=null,settled=true) {
       rubble.position.copy(slab.position).negate();
       slab.add(rubble);
     }
+    // Until the slabs enter the scene the original triangles stay visible.
+    return () => {
+      spans.length=0;
+      mesh.geometry.setIndex(index);
+      mesh.geometry.setDrawRange(0,kept);
+    };
   }
-  return {clear,append,flush,collapse};
+  return {clear,append,flush,prepareCollapse};
 }
 
 function roughStone(floor,clock=null) {
@@ -692,16 +696,23 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
     for(const p of moving) live.append(p,alpha);
     live.flush();bed.flush();fines.flush();
   }
-  function collapse(camera,slabAt) {
+  function dropFrustum(camera) {
     camera.updateMatrixWorld();
     const projection=camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
     const frustum=new THREE.Frustum().setFromProjectionMatrix(projection);
     for(const plane of frustum.planes) plane.constant+=.15;
+    return frustum;
+  }
+  function prepareBed(camera,slabAt) {
+    return bed.prepareCollapse(dropFrustum(camera),slabAt);
+  }
+  function collapse(camera,slabAt,applyBed) {
     for(const p of moving) bed.append(p);
     moving.clear();
     live.clear();
-    bed.collapse(frustum,slabAt);
-    fines.collapse(frustum,slabAt);
+    (applyBed ?? prepareBed(camera,slabAt))?.();
+    // Fines continue fading until the last frame.
+    fines.prepareCollapse(dropFrustum(camera),slabAt)?.();
   }
-  return {reset,release,finish,update,collapse,get moving(){return moving.size>0;},stats:()=>({...stats,moving:moving.size})};
+  return {reset,release,finish,update,prepareBed,collapse,get moving(){return moving.size>0;},stats:()=>({...stats,moving:moving.size})};
 }

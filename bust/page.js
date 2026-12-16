@@ -417,7 +417,7 @@ const fall = {};
 const wall = {value:null};
 let BLOOM = null, beatT = 0, beatN = 0, floorMat, floorMesh, Y_ARC = -4, ARC = null; const GL = { list: [] };
 const LAY = { k: 1 }; // 1: statue beside (or under) the title, 0: centred
-const CR = { t: 0, c: null, lines: null, decal: null, ctx: null, tex: null, hole: null, shards: [] };
+const CR = { t: 0, c: null, lines: null, decal: null, prep: null, pending: null, tex: null, hole: null, shards: [] };
 
 // ---------- setup ----------
 function buildArc() { if (!ARC) ARC = buildArcade(THREE, scene, Y_ARC, { games: ['bowl', 'pinball', 'plinko'], sound: (k, p) => { if (mixer.time != null && (state === 'arcade' || state === 'going')) sfx(k, p); } }); }
@@ -498,7 +498,14 @@ function prepareDescent() {
   // after landing. The composer also changes the output to linear colour.
   const probe = camera.clone();
   probe.layers.set(1);
-  function prepare(landed) {
+  // Compilation alone doesn't upload vertex buffers or create draw bindings.
+  // Draw small batches into the existing linear target while carving.
+  const preview = camera.clone();
+  preview.layers.set(1);
+  preview.position.copy(ARC.camPos);
+  preview.lookAt(ARC.camLook);
+  preview.clearViewOffset();
+  function prepare(landed, batch = null) {
     jobs.push(() => {
       const target = renderer.getRenderTarget(), shadows = renderer.shadowMap;
       const { autoUpdate, needsUpdate } = shadows;
@@ -508,12 +515,28 @@ function prepareDescent() {
       scene.traverseVisible(o => { if (o.isLight) lights.push(o); });
       for (const light of lights) light.layers.enable(1);
       shadows.autoUpdate = shadows.needsUpdate = false;
-      renderer.setRenderTarget(composer.readBuffer);
+      const buffer = composer.readBuffer;
+      const viewport = buffer.viewport.clone();
+      if (batch) {
+        ARC.group.visible = true;
+        for (const mesh of batch) mesh.layers.enable(1);
+        buffer.viewport.set(0, 0, 8, 8);
+      }
+      renderer.setRenderTarget(buffer);
       try {
+        if (batch) {
+          renderer.render(scene, preview);
+          return;
+        }
         renderer.compile(landed ? ARC.group : scene, camera, scene);
         if (landed) renderer.compile(dust.points, camera, scene);
         renderer.render(scene, probe);
       } finally {
+        if (batch) {
+          buffer.viewport.copy(viewport);
+          for (const mesh of batch) mesh.layers.disable(1);
+          ARC.group.visible = false;
+        }
         renderer.setRenderTarget(target);
         shadows.autoUpdate = autoUpdate;
         shadows.needsUpdate = needsUpdate;
@@ -532,6 +555,9 @@ function prepareDescent() {
     try { composer.render(0); }
     finally { pass.enabled = composer.renderToScreen = true; }
   });
+  const meshes = [];
+  ARC.group.traverse(o => { if (o.isMesh || o.isSprite || o.isLine || o.isPoints) meshes.push(o); });
+  for (let i = 0; i < meshes.length; i += 64) prepare(false, meshes.slice(i, i + 64));
   function next() {
     if (!CR.hole) jobs.shift()();
     if (jobs.length && !CR.hole) return schedule();
@@ -1036,8 +1062,16 @@ function genCracks() {
   return lines;
 }
 const DECAL = 1.9;
-function drawCracks(k) {
-  const c = CR.ctx, W = 1024; c.clearRect(0, 0, W, W); c.lineCap = c.lineJoin = 'round';
+function crackTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1024;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  return texture;
+}
+function drawCracks(k, texture = CR.tex) {
+  const c = texture.image.getContext('2d'), W = texture.image.width; c.clearRect(0, 0, W, W); c.lineCap = c.lineJoin = 'round';
   const P = ([x, z]) => [(x / DECAL + 0.5) * W, (z / DECAL + 0.5) * W];
   for (const pass of [0, 1]) for (const L of CR.lines) {
     const u = Math.max(0, Math.min(1, (k - L.delay) / 0.75)); if (u <= 0) continue;
@@ -1046,60 +1080,102 @@ function drawCracks(k) {
     for (let i = 0; i < L.pts.length; i++) { const [px, py] = P(L.pts[i]); if (i) { const q = L.pts[i - 1]; d += Math.hypot(L.pts[i][0] - q[0], L.pts[i][1] - q[1]); } if (d > lim) break; i ? c.lineTo(px, py) : c.moveTo(px, py); }
     c.stroke();
   }
-  CR.tex.needsUpdate = true;
+  texture.needsUpdate = true;
 }
 function startCrack() {
   state = 'cracking'; CR.t = 0; CR.next = 0; document.body.classList.add('fallen');
   CR.c = new THREE.Vector3(headG.position.x, FLOOR, headG.position.z); CR.lines = genCracks();
-  const cv = document.createElement('canvas'); cv.width = cv.height = 1024; CR.ctx = cv.getContext('2d'); CR.tex = new THREE.CanvasTexture(cv);
-  CR.tex.generateMipmaps = false;
-  CR.tex.minFilter = THREE.LinearFilter;
+  CR.tex = crackTexture();
+  CR.prep = prepareBreak();
   CR.decal = new THREE.Mesh(new THREE.PlaneGeometry(DECAL, DECAL).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: CR.tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   CR.decal.position.set(CR.c.x, FLOOR + 0.001, CR.c.z); scene.add(CR.decal);
 }
 function updateCrack(dt) {
-  CR.t += dt; const k = CR.t / 1.9;
+  // One small job per frame, even on slow devices (dt is capped at 65 ms).
+  CR.t += dt;
+  while (CR.prep) {
+    const step = CR.prep.next();
+    if (step.done) { CR.pending = step.value; CR.prep = null; }
+    if (CR.t <= 2.1) break; // drain only if a simulation skips ahead
+  }
+  if (CR.t > 2.1) return breakFloor();
+  // Near the end of the camera move, partition settled rubble onto the
+  // still-hidden shards. Moving pieces must stay in the simulation.
+  const pending = CR.pending;
+  if (CR.t >= 1.85 && pending && !pending.applyBed) {
+    pending.applyBed = quarry.prepareBed(camera, (x, z) => slabAt(x, z, pending));
+  }
+  const k = CR.t / 1.9;
   // The crack grows in discrete segments. Avoid a full texture upload for identical frames.
   const step = Math.floor(k * 60);
   if (step !== CR.step) { CR.step = step; drawCracks(step / 60); }
   if (CR.t > CR.next) { CR.next = CR.t + 0.22 + rnd() * 0.25; sfx('creak', .45 + k*.48, CR.c); shake = Math.max(shake, 0.006 + k * 0.01); headG.position.y += 0.004; for (let i = 0; i < 10; i++) { const a = rnd() * 6.28, r = rnd() * 0.5 * k; tmp.set(CR.c.x + Math.cos(a) * r, FLOOR + 0.01, CR.c.z + Math.sin(a) * r); dust.emit(tmp, tmp2.set((rnd() - .5) * 0.2, 0.1 + rnd() * 0.2, (rnd() - .5) * 0.2), DUST, 0.01 + rnd() * 0.02, 1 + rnd(), { grav: 0.03, drag: 2.5, grow: 0.02, alpha: 0.4 }); } }
-  if (CR.t > 2.1) breakFloor();
 }
 function breakFloor() {
   state = 'dropping'; fall.phase = 'drop'; fall.v.set(0, 0.4, 0); fall.wv.set((rnd() - .5) * 3, (rnd() - .5) * 2, (rnd() - .5) * 3); fall.hits = 0;
   sfx('collapse', 1.12); shake = 0.035; ARC.lightsOn();
-  const n = 13, c = CR.c, hole = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (rnd() - .5) * 0.3, r = 0.34 + rnd() * 0.16; hole.push([c.x + Math.cos(a) * r, c.z + Math.sin(a) * r]); }
-  CR.hole = hole; openHole(hole, true);
-  quarry.collapse(camera, slabAt);
+  const c = CR.c;
+  const { hole, geometry, shards, texture, applyBed } = CR.pending;
+  CR.pending = null;
+  CR.hole = hole;
+  openHole(geometry);
+  CR.shards = shards;
+  for (const { m } of shards) scene.add(m);
+  CR.tex.dispose();
+  CR.decal.material.map = CR.tex = texture;
+  quarry.collapse(camera, slabAt, applyBed);
   chips.collapse();
-  drawCracks(9); { const g = CR.ctx, W = 1024; g.globalCompositeOperation = 'destination-out'; g.beginPath(); hole.forEach(([x, z], i) => { const px = ((x - c.x) / DECAL + 0.5) * W, py = ((z - c.z) / DECAL + 0.5) * W; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.closePath(); g.fill(); g.globalCompositeOperation = 'source-over'; CR.tex.needsUpdate = true; }
   ARC.shift(c.x - LAND.x, c.z - LAND.z); ARC.setShaft(c.x, c.z); // the arcade sits so the head lands in front of the pinball table
-  for (let i = 0; i < 180; i++) { const a = rnd() * 6.28, r = rnd() * 0.45; tmp.set(c.x + Math.cos(a) * r, FLOOR, c.z + Math.sin(a) * r); dust.emit(tmp, tmp2.set(Math.cos(a) * 0.4, -0.2 - rnd() * 0.5, Math.sin(a) * 0.4), DUST, 0.015 + rnd() * 0.03, 1.5 + rnd(), { grav: 0.6, drag: 1.5, grow: 0.03, alpha: 0.45 }); if (i % 3 === 0) chips.emit(tmp, tmp2.clone().multiplyScalar(1.5), 0.004 + rnd() * 0.01); }
+  for (let i = 0; i < 180; i++) { const a = rnd() * 6.28, r = rnd() * 0.45; tmp.set(c.x + Math.cos(a) * r, FLOOR, c.z + Math.sin(a) * r); dust.emit(tmp, tmp2.set(Math.cos(a) * 0.4, -0.2 - rnd() * 0.5, Math.sin(a) * 0.4), DUST, 0.015 + rnd() * 0.03, 1.5 + rnd(), { grav: 0.6, drag: 1.5, grow: 0.03, alpha: 0.45 }); if (i % 3 === 0) chips.emit(tmp, tmp2.multiplyScalar(1.5), 0.004 + rnd() * 0.01); }
 }
-// cut the hole: the floor gets a ragged gap, a rim and an underside; the pieces that were there fall as shards
-function openHole(hole, shards) {
-  floorMesh.geometry.dispose(); floorMesh.geometry = floorGeo(hole);
-  ARC.group.visible = true;
+// Keep the opening separate from the live collision surface until impact.
+function prepareOpening(hole) {
   const T = 0.2, pos = [];
   for (let i = 0; i < hole.length; i++) { const [ax, az] = hole[i], [bx, bz] = hole[(i + 1) % hole.length]; pos.push(ax, FLOOR, az, bx, FLOOR, bz, bx, FLOOR - T, bz, ax, FLOOR, az, bx, FLOOR - T, bz, ax, FLOOR - T, az); }
   CR.rim.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   CR.rim.geometry.computeVertexNormals();
-  CR.under.geometry = floorGeo(hole);
+  const geometry = floorGeo(hole);
   CR.under.position.y = FLOOR - T;
-  CR.rim.visible = CR.under.visible = true;
-  if (!shards) return;
-  const c = CR.c;
+  return geometry;
+}
+function openHole(geometry) {
+  floorMesh.geometry.dispose();
+  floorMesh.geometry = CR.under.geometry = geometry;
+  ARC.group.visible = CR.rim.visible = CR.under.visible = true;
+}
+function* prepareBreak() {
+  const n = 13, c = CR.c, hole = [];
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + (rnd() - .5) * 0.3, r = 0.34 + rnd() * 0.16;
+    hole.push([c.x + Math.cos(a) * r, c.z + Math.sin(a) * r]);
+  }
+  const geometry = prepareOpening(hole);
+  const shards = [];
+  yield;
+  const texture = crackTexture();
+  drawCracks(9, texture);
+  const g = texture.image.getContext('2d'), W = texture.image.width;
+  g.globalCompositeOperation = 'destination-out';
+  g.beginPath();
+  for (const [x, z] of hole) g.lineTo(((x - c.x) / DECAL + 0.5) * W, ((z - c.z) / DECAL + 0.5) * W);
+  g.closePath();
+  g.fill();
+  yield;
+  renderer.initTexture(texture);
+  yield;
   for (let i = 0; i < hole.length; i++) {
     const [ax, az] = hole[i], [bx, bz] = hole[(i + 1) % hole.length], mx = (c.x + ax + bx) / 3, mz = (c.z + az + bz) / 3;
     const shp = new THREE.Shape([[c.x, c.z], [ax, az], [bx, bz]].map(([x, z]) => new THREE.Vector2(x - mx, -(z - mz))));
     const geo = new THREE.ExtrudeGeometry(shp, { depth: 0.05, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -0.05, 0);
-    const m = new THREE.Mesh(geo, floorMat); m.position.set(mx, FLOOR, mz); m.castShadow = true; scene.add(m);
-    CR.shards.push({ m, v: new THREE.Vector3((mx - c.x) * 0.8, -0.2 - rnd() * 0.6, (mz - c.z) * 0.8), w: new THREE.Vector3((rnd() - .5) * 6, (rnd() - .5) * 3, (rnd() - .5) * 6) });
+    const m = new THREE.Mesh(geo, floorMat); m.position.set(mx, FLOOR, mz); m.castShadow = true;
+    shards.push({ m, v: new THREE.Vector3((mx - c.x) * 0.8, -0.2 - rnd() * 0.6, (mz - c.z) * 0.8), w: new THREE.Vector3((rnd() - .5) * 6, (rnd() - .5) * 3, (rnd() - .5) * 6) });
+    yield;
   }
+  return { hole, geometry, shards, texture };
 }
 // The hole is a fan of triangles in the XZ plane, in the same order as the slabs.
-function slabAt(x, z) {
-  const { c, hole, shards } = CR;
+function slabAt(x, z, opening = CR) {
+  const { hole, shards } = opening, c = CR.c;
   x -= c.x; z -= c.z;
   if (x*x + z*z > .25) return null;
   for (let i = 0; i < shards.length; i++) {
@@ -1148,7 +1224,7 @@ function updateShards(dt) {
   floorMesh.visible = CR.rim.visible = CR.under.visible = false;
   scene.remove(CR.decal);
   CR.decal.geometry.dispose(); CR.decal.material.dispose(); CR.tex.dispose();
-  CR.decal = CR.ctx = CR.tex = null;
+  CR.decal = CR.tex = null;
 }
 // Bring in the arcade beat only as the floor gives way.
 function hints() {
@@ -1209,7 +1285,7 @@ function instantArcade() {
   // coming back from a game: skip the carving, open the hole and drop straight into the room
   bust.visible = false; shoulders.visible = headG.visible = true; controls.enabled = false; LAY.k = 0; applyOffset();
   const c = new THREE.Vector3(LAND.x, FLOOR, LAND.z); CR.c = c; CR.lines = genCracks();
-  const hole = []; for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2, r = 0.34 + rnd() * 0.16; hole.push([c.x + Math.cos(a) * r, c.z + Math.sin(a) * r]); } openHole(hole, false); ARC.setShaft(c.x, c.z);
+  const hole = []; for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2, r = 0.34 + rnd() * 0.16; hole.push([c.x + Math.cos(a) * r, c.z + Math.sin(a) * r]); } openHole(prepareOpening(hole)); ARC.setShaft(c.x, c.z);
   headG.position.set(LAND.x, Y_ARC + RH, LAND.z); headG.quaternion.setFromEuler(new THREE.Euler(0.3, 0.8, 0.2)); headG.updateMatrixWorld(true); headPlane.copy(headBase).applyMatrix4(headMesh.matrixWorld);
   fall.phase = 'land'; enterArcade(); camera.position.copy(ARC.camPos); controls.target.copy(ARC.camLook);
   const back = ARC.machines.find(m => m.id === FROM_GAME);
