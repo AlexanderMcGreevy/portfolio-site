@@ -11,6 +11,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { bronzePedestal } from './pedestal.js';
 import { shoulderCaps } from './shoulders.js';
 import { blend } from './blend.js';
+import { fetchBlock, readBlock } from './block-data.js';
 import { fractureBlock } from './fracture.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -420,17 +421,44 @@ const LAY = { k: 1 }; // 1: statue beside (or under) the title, 0: centred
 const CR = { t: 0, c: null, lines: null, decal: null, prep: null, pending: null, tex: null, hole: null, shards: [] };
 
 // ---------- setup ----------
-function buildArc() { if (!ARC) ARC = buildArcade(THREE, scene, Y_ARC, { games: ['bowl', 'pinball', 'plinko'], sound: (k, p) => { if (mixer.time != null && (state === 'arcade' || state === 'going')) sfx(k, p); } }); }
-function prepBlock() {
-  const bottom = CUT + (BASE ? BASE_H : 0);
-  pickPortrait = portraitPicker(bust.geometry);
-  const surface = [], positions = bust.geometry.attributes.position;
+// Build one hidden section per idle turn after landing. A direct return
+// from a game and a skipped animation can finish the same iterator immediately.
+let arcadeSteps;
+function buildArc(immediate = false) {
+  if (ARC) return;
+  arcadeSteps ??= buildArcade(THREE, scene, Y_ARC, { games: ['bowl', 'pinball', 'plinko'], sound: (k, p) => { if (mixer.time != null && (state === 'arcade' || state === 'going')) sfx(k, p); } });
+  do {
+    const step = arcadeSteps.next();
+    if (step.done) {
+      ARC = step.value;
+      arcadeSteps = null;
+      ARC.setPortrait(isPortrait());
+      if (!immediate) prepareDescent();
+      return;
+    }
+  } while (immediate);
+  scheduleArc();
+}
+function scheduleArc() {
+  const next = () => buildArc();
+  if (window.requestIdleCallback) requestIdleCallback(next, { timeout: 100 });
+  else setTimeout(next, 32);
+}
+function sampleSurface(geometry) {
+  const surface = [], positions = geometry.attributes.position;
   for (let i = 0; i < positions.count; i += 12) {
     const p = new THREE.Vector3().fromBufferAttribute(positions, i);
     if (inBust(p.x, p.y, p.z)) surface.push(p);
   }
+  return surface;
+}
+function prepBlock(buffer) {
+  const bottom = CUT + (BASE ? BASE_H : 0);
+  pickPortrait = portraitPicker(bust.geometry);
+  const surface = sampleSurface(bust.geometry);
+  const baked = readBlock(buffer, BOX, bottom);
   quarry = fractureBlock({
-    bounds: BOX, bottom, plinth: PLINTH, floor: FLOOR, surface,
+    bounds: BOX, bottom, plinth: PLINTH, floor: FLOOR, surface, baked,
     material: blockMat(), onBreak: splinter, onLand: clatter, onCrumble: crumble,
   });
   block = new THREE.Group();
@@ -442,7 +470,7 @@ function prepBlock() {
     block.add(foot);
   }
   // The same stone faces stay on the torso when the head breaks away.
-  const faces = shoulderCaps(bust.geometry, bustPlanes.slice(1), bottom);
+  const faces = baked?.caps ?? shoulderCaps(bust.geometry, bustPlanes.slice(1), bottom);
   shoulderFaces = new THREE.Mesh(faces, stoneMat(VAR.head, { baseY: bottom }));
   shoulderFaces.castShadow = shoulderFaces.receiveShadow = true;
   bust.add(shoulderFaces);
@@ -460,13 +488,22 @@ function prepBlock() {
   quarry.mesh.visible = false;
   if (foot) foot.visible = false;
   scene.add(block);
-  buildArc();
-  ARC.group.visible = false;
   // Prepare the cut surfaces during the opening instead of on the first tap.
   renderer.compile(quarry.mesh,camera,scene);
   renderer.compile(bust,camera,scene);
-  dropBlock();
-  prepareDescent();
+  // Render the real solid, shadow and transparent rings before the canvas
+  // fades in. No physics time elapses while the GPU sees them for the first time.
+  for (const ring of landing.ready) {
+    ring.position.set(BOX.cx, FLOOR, BOX.cz);
+    scene.add(ring);
+  }
+  // Prime the instanced chip and dust programs with a single zero-size item.
+  chips.mesh.count = 1;
+  dust.points.geometry.setDrawRange(0, 1);
+  renderer.render(scene, camera);
+  chips.mesh.count = 0;
+  dust.points.geometry.setDrawRange(0, 0);
+  scene.remove(...landing.ready);
 }
 
 // Upload the cabinet art and prepare the three lighting combinations in
@@ -951,6 +988,7 @@ function updateDropIn(dt) {
     }
     else {
       DROP.on = false; DROP.v = 0; state = 'carving';
+      if (!ARC && !arcadeSteps) scheduleArc();
       const auto = Math.min(STRIKES, +(Q.get('auto') || 0));
       for (let i = 0; i < auto && state === 'carving'; i++) strike({ point: bustCenter.clone() });
       document.body.classList.add('loaded'); setTimeout(() => $('ph')?.remove(), 1000);
@@ -1119,6 +1157,7 @@ function updateCrack(dt) {
   if (CR.t > CR.next) { CR.next = CR.t + 0.22 + rnd() * 0.25; sfx('creak', .45 + k*.48, CR.c); shake = Math.max(shake, 0.006 + k * 0.01); headG.position.y += 0.004; for (let i = 0; i < 10; i++) { const a = rnd() * 6.28, r = rnd() * 0.5 * k; tmp.set(CR.c.x + Math.cos(a) * r, FLOOR + 0.01, CR.c.z + Math.sin(a) * r); dust.emit(tmp, tmp2.set((rnd() - .5) * 0.2, 0.1 + rnd() * 0.2, (rnd() - .5) * 0.2), DUST, 0.01 + rnd() * 0.02, 1 + rnd(), { grav: 0.03, drag: 2.5, grow: 0.02, alpha: 0.4 }); } }
 }
 function breakFloor() {
+  if (!ARC) buildArc(true);
   state = 'dropping'; fall.phase = 'drop'; fall.v.set(0, 0.4, 0); fall.wv.set((rnd() - .5) * 3, (rnd() - .5) * 2, (rnd() - .5) * 3); fall.hits = 0;
   sfx('collapse', 1.12); shake = 0.035; ARC.lightsOn();
   const c = CR.c;
@@ -1347,7 +1386,7 @@ function bindInput() {
   });
   let sw = null; el.addEventListener('pointerdown', e => { if (state === 'arcade') sw = { x: e.clientX, t: performance.now() }; });
   el.addEventListener('pointerup', e => { if (!sw || state !== 'arcade') return; const dx = e.clientX - sw.x; if (Math.abs(dx) > 50 && performance.now() - sw.t < 600) stepFocus(dx < 0 ? 1 : -1); sw = null; });
-  document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { const m = ARC.machines.find(m => m.id === b.dataset.game); if (m) goTo(m); }));
+  document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { const m = ARC?.machines.find(m => m.id === b.dataset.game); if (m) goTo(m); }));
 }
 function clickAt(x, y) {
   ndc.set(x, y);
@@ -1414,13 +1453,42 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-setup().then(() => {
+// A submitted draw can still be compiling on the GPU several frames later.
+// Poll without blocking the page, and bound the wait on slow or lost contexts.
+async function waitForOpening() {
+  const gl = renderer.getContext();
+  const fence = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!fence) return new Promise(requestAnimationFrame);
+  gl.flush();
+  const deadline = performance.now() + 1800;
+  do {
+    await new Promise(requestAnimationFrame);
+  } while (performance.now() < deadline && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED);
+  gl.deleteSync(fence);
+}
+
+async function start() {
+  const controller = new AbortController();
+  const data = BASE && !START_IN_ARCADE && !Q.has('model') ? fetchBlock(controller.signal) : null;
+  await setup();
+  if (START_IN_ARCADE) {
+    buildArc(true);
+    instantArcade();
+  } else {
+    // Never let an optional cache request stall the opening on a slow link.
+    const timeout = setTimeout(() => controller.abort(), 250);
+    const buffer = await data;
+    clearTimeout(timeout);
+    prepBlock(buffer);
+    await waitForOpening();
+    dropBlock();
+  }
+  clock.start();
   setTimeout(() => document.body.classList.add('ready'), 60); // the empty gallery fades in; the block follows // after the first frame has drawn
   hint('');
-  if (START_IN_ARCADE) { buildArc(); instantArcade(); }
   loop();
-  if (!START_IN_ARCADE) prepBlock();
   /* ?land=...: show the landing picker; each pick drops the uncarved block again */
   if (Q.has('land') && !START_IN_ARCADE) mountPicker(landKind, kind => { landKind = kind; if (uncut && (state === 'carving' || state === 'dropping-in')) dropBlock(); });
   window.CHISEL = { ready: true, get study(){return profile.id;}, stats:()=>quarry?.stats(), renderer, scene, get composer() { return composer; }, BLOOM, fall, headG, camera, controls, get ARC() { return ARC; }, CR, LAY, prep: () => DROP, sim(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { updateDropIn(dt); updateCarving(dt); if (!['carving', 'revealed', 'arcade', 'going', 'loading', 'dropping-in'].includes(state)) updateFall(dt); if (!['carving', 'revealed', 'loading', 'dropping-in'].includes(state) && LAY.k > 0) { LAY.k = Math.max(0, LAY.k - dt * 0.9); applyOffset(); } updateShards(dt); ARC?.update(dt, t); landing.update(dt); chips.update(dt); dust.update(dt); sparks.update(dt); } }, clickAt, knock, goTo, get state() { return state; }, get strikes() { return strikes; }, comHead, bustCenter, box: BOX };
-}).catch(e => { if (msg) msg.textContent = 'error: ' + e.message; console.error(e); });
+}
+start().catch(e => { if (msg) msg.textContent = 'error: ' + e.message; console.error(e); });

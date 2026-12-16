@@ -71,13 +71,16 @@ export function createLanding(world) {
   }
 
   // The thump travels out through the dust lying on the floor: one flat ring and a band of particles riding it.
-  let ringGeo = null;
+  const ringGeo = new THREE.RingGeometry(.9, 1, 72, 1).rotateX(-Math.PI / 2);
+  function makeRing() {
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+    return new THREE.Mesh(ringGeo, mat);
+  }
+  const ready = [makeRing(), makeRing()];
   function shockwave(pw) {
     const y = floor + .004, r0 = Math.hypot(plinth.w, plinth.d) / 2 + .01;
-    ringGeo ??= new THREE.RingGeometry(.9, 1, 72, 1).rotateX(-Math.PI / 2);
     for (const [delay, reach, opacity] of [[0, 1.05, .38], [.09, .78, .2]]) {
-      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
-      const mesh = new THREE.Mesh(ringGeo, mat);
+      const mesh = ready.pop() ?? makeRing();
       mesh.position.set(box.cx, y, box.cz); mesh.scale.setScalar(r0); mesh.renderOrder = 2;
       scene.add(mesh);
       rings.push({ mesh, t: -delay, life: .85, r0, reach: reach * pw, opacity });
@@ -141,7 +144,7 @@ export function createLanding(world) {
       }
     }
   }
-  return { fire, update };
+  return { fire, update, ready };
 }
 
 // A small dev strip, only shown when ?land is in the URL: pick a landing and replay the drop.

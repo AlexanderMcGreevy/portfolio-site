@@ -108,7 +108,7 @@ function chipped(p, lo, hi) {
   return out;
 }
 
-function buildGeometry(pieces, lo, hi) {
+function cutFaces(pieces, lo, hi) {
   const points = [], seams = [];
   for (const p of pieces) {
     p.start = points.length / 3;
@@ -135,10 +135,14 @@ function buildGeometry(pieces, lo, hi) {
     }
     p.end = points.length / 3;
   }
+  return { points: new Float32Array(points), seams: new Float32Array(seams) };
+}
+
+function buildGeometry(pieces, {points, seams}) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(points, 3).setUsage(THREE.DynamicDrawUsage));
-  geo.setAttribute('rest', new THREE.Float32BufferAttribute(points, 3));
-  geo.setAttribute('seam', new THREE.Float32BufferAttribute(seams, 2));
+  geo.setAttribute('rest', new THREE.BufferAttribute(points, 3));
+  geo.setAttribute('seam', new THREE.BufferAttribute(seams, 2));
   geo.setAttribute('opening', new THREE.BufferAttribute(new Float32Array(points.length / 3), 1));
   geo.computeVertexNormals();
   const positions=geo.attributes.position;
@@ -233,14 +237,22 @@ function supports(pieces, surface, low) {
 
 // The block is divided once at setup. Strike budgets are
 // measured in volume, so clipping a thin edge won't cost a whole large chunk.
-export function fractureBlock({ bounds, bottom, plinth, floor, surface, material, onBreak, onLand, onCrumble }) {
+export function cutBlock(bounds, bottom, surface) {
   let seed = 1703;
   const random = () => (seed = seed*16807 % 2147483647) / 2147483647;
   const {cx,cz,hx,hz,y1} = bounds;
   const lo = new V(cx-hx,bottom,cz-hz), hi = new V(cx+hx,y1,cz+hz);
   const pieces = partition(lo,hi,random);
   supports(pieces,surface,bottom);
-  const { geo, showCuts } = buildGeometry(pieces,lo,hi);
+  return { pieces, ...cutFaces(pieces,lo,hi) };
+}
+
+export function fractureBlock({ bounds, bottom, plinth, floor, surface, material, onBreak, onLand, onCrumble, baked }) {
+  const cutsData = baked ?? cutBlock(bounds, bottom, surface);
+  const { pieces } = cutsData;
+  const { geo, showCuts } = buildGeometry(pieces, cutsData);
+  let seed = 50539;
+  const random = () => (seed = seed*16807 % 2147483647) / 2147483647;
   const impact = { value:new THREE.Vector4(0,0,0,1) };
   const mesh = new THREE.Mesh(geo,prepareMaterial(material,impact));
   mesh.frustumCulled = false;
@@ -252,7 +264,7 @@ export function fractureBlock({ bounds, bottom, plinth, floor, surface, material
   const total = pieces.reduce((s,p)=>s+p.volume,0);
   let remaining=total, elapsed=0, lastBreak=-1, cuts=0;
   let nextSlip=profile.slip.first, slips=0, largestSlip=0;
-  seed=50539;
+
   debris.reset(profile);
 
   // At rest the block is in world space. Test only exposed triangles in
