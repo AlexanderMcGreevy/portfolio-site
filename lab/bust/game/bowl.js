@@ -303,13 +303,15 @@ const el = app.renderer.domElement;
 const MIN_SPEED = 2.5, MAX_SPEED = 9, SPEED_RANGE = MAX_SPEED - MIN_SPEED;
 const aim = $('aim');
 let swipe = null, handledControl = null;
+function landing() {
+  return G.phase === 'return' && G.rt.t >= 0.8 && !reel.fullscreen && !G.rt.roll;
+}
 // Only the start must be below the top quarter. Follow the swipe through to release.
 document.addEventListener('pointerdown', e => {
   handledControl = null;
   if (e.clientY < innerHeight / 4) return;
-  // A swipe can start as the ball lands, provided it's ready by release.
-  const landing = G.phase === 'return' && G.rt.t >= 0.8 && !reel.fullscreen;
-  if ((G.phase !== 'ready' && !landing) || G.charging || swipe || e.button !== 0) return;
+  if ((G.phase !== 'ready' && !landing()) || G.charging || swipe || e.button !== 0) return;
+  flick = null;
   swipe = { id: e.pointerId, control: e.target.closest('#game-sound, #back'), pts: [[e.clientX, e.clientY, e.timeStamp]] };
   e.target.setPointerCapture(e.pointerId);
 });
@@ -339,10 +341,39 @@ document.addEventListener('pointerup', e => {
       return;
     }
   }
-  if (G.phase !== 'ready') return;
-  const roll = readSwipe(points);
-  if (roll) throwBall(roll.speed, roll.angle, roll.spin);
+  releaseSwipe(points);
 });
+
+function releaseSwipe(points) {
+  const roll = readSwipe(points);
+  if (!roll) return;
+  if (G.phase === 'ready') throwBall(roll.speed, roll.angle, roll.spin);
+  else if (landing()) G.rt.roll = roll; // finish the last 150 ms of the hop first
+}
+
+// Two-finger trackpad flicks arrive as wheel events. Scroll direction depends
+// on OS settings, so accept either vertical direction, ignoring isolated ticks.
+let flick = null;
+document.addEventListener('wheel', e => {
+  if (e.ctrlKey || e.metaKey || e.deltaMode !== 0 || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.target !== el ||
+      G.charging || swipe || (G.phase !== 'ready' && !landing())) {
+    flick = null;
+    return;
+  }
+  const t = e.timeStamp;
+  if (!flick || t - flick.last > 100 || t - flick.start > 250 || flick.y * e.deltaY < 0) {
+    flick = { start: t, y: 0, count: 0, fine: false };
+  }
+  // A conventional mouse wheel often sends repeated 100 or 120 px steps.
+  if (Math.abs(e.deltaY) > 0 && Math.abs(e.deltaY) < 80) flick.fine = true;
+  flick.last = t;
+  flick.y += e.deltaY;
+  flick.count++;
+  if (flick.fine && flick.count >= 3 && Math.abs(flick.y) >= 100) {
+    releaseSwipe([[0, 0, flick.start], [0, -Math.abs(flick.y), t]]);
+    flick = null;
+  }
+}, { passive: true });
 
 // Suppress the follow-up pointer click, preserving keyboard and scripted clicks.
 document.addEventListener('click', e => {
@@ -398,6 +429,7 @@ addEventListener('keydown', e => {
   if (e.code !== 'Space' || e.target.tagName === 'BUTTON') return;
   e.preventDefault();
   if (G.phase === 'ready' && !G.charging && !swipe && !e.repeat) {
+    flick = null;
     G.charging = true; G.chargeStart = app.t; G.power = 0;
   }
 });
@@ -408,7 +440,7 @@ addEventListener('keyup', e => {
     if (G.phase === 'ready') throwBall(MIN_SPEED + G.power * SPEED_RANGE, G.ang, G.spin);
   }
 });
-addEventListener('blur', () => { keys.clear(); G.charging = false; swipe = null; });
+addEventListener('blur', () => { keys.clear(); G.charging = false; swipe = flick = null; if (G.rt) G.rt.roll = null; });
 
 function throwBall(speed, ang, spin = 0) {
   G.phase = 'rolling'; G.t0 = app.t; G.simT = 0; REC.length = 0; G.hitT = null; G.hooked = 0; G.hitPins = false; G.firstHit = false; G.spinV = spin; AIM.mesh.visible = false; G.idle = 0;
@@ -642,7 +674,11 @@ function stepReturn(dt) {
     if (r.from) { if (!r.hop) { r.hop = true; sfx('whoosh', 0.3); } }
     else if (!r.said && rnd() < 0.35) { r.said = true; chat.say(['again?', 'who keeps doing this', 'I\'m dizzy', 'round two', 'back in the machine. lovely.'], 1200, true); } r.said = true; }
   // At low frame rates the wall-clock sweep timer can outrun a full-screen cartoon.
-  else if (!reel.fullscreen) { sfx('thud', 0.4); dust.puff(new THREE.Vector3(0, LANE.top, RELEASE_Z), 18, '#efe9df', { spread: 0.4 }); G.rt = null; readyBall(); }
+  else if (!reel.fullscreen) {
+    sfx('thud', 0.4); dust.puff(new THREE.Vector3(0, LANE.top, RELEASE_Z), 18, '#efe9df', { spread: 0.4 });
+    G.rt = null; readyBall();
+    if (r.roll) throwBall(r.roll.speed, r.roll.angle, r.roll.spin);
+  }
 }
 
 // ---------- the head, as a cut-out photo for the cartoons ----------
