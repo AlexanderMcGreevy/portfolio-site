@@ -120,6 +120,7 @@ html.lbx-open{overflow:hidden}
     });
     stage.addEventListener('pointercancel',resetView);
     dlg.addEventListener('close', () => {
+      if (dlg.open) return; // A new gallery may already be open by the time close fires.
       request++; resetView();
       document.documentElement.classList.remove('lbx-open');
       if (opener && opener.focus) try { opener.focus({ preventScroll: true }); } catch (_) {}
