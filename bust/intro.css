@@ -90,3 +90,32 @@
   [data-intro] #intro .label, #intro .eyebrow { display:none }
   html:not([data-intro]) #intro .label i, html:not([data-intro]) #intro .label br:first-of-type { display:none }
 }
+
+/* Keep controls in the same corners throughout the fall. */
+html body #back,html body #mute,html[data-intro] body:not(.arcade) #mute,
+html[data-intro] body.arcade #back,html body #again {
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  min-height:44px;padding:0 16px;border:1px solid #deccb874;background:#100f0ded;
+  color:#fff2dc;border-radius:24px;font:500 12px/1.2 var(--mono);letter-spacing:.01em;
+  text-decoration:none;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 12px #0004;
+}
+html body #back,html body #mute,html[data-intro] body:not(.arcade) #mute,html[data-intro] body.arcade #back {
+  top:max(10px,env(safe-area-inset-top));bottom:auto;
+}
+html body #back,html[data-intro] body.arcade #back {left:max(12px,env(safe-area-inset-left))}
+html body #mute,html[data-intro] body:not(.arcade) #mute {right:max(12px,env(safe-area-inset-right))}
+html body.arcade :is(#again,#back,#mute) {background:#130f25eb;border-color:#9be7fc99;color:#bffaff}
+html body #arc {bottom:max(12px,env(safe-area-inset-bottom));gap:8px}
+html body .machines button {min-height:44px;touch-action:manipulation}
+html body #arc .machines {gap:6px}
+html body:not(.arcade) #arc {visibility:hidden}
+html body :is(#back,#again,#mute,.machines button):focus-visible {outline:3px solid #ffdc85;outline-offset:3px}
+html body :is(#back,#again,#mute,.machines button):hover {border-color:#fff;background:#342d42;color:#fff}
+@media(max-width:520px){
+  html body .machines button {padding:0 8px;font-size:10px;letter-spacing:0}
+  html body #arc {gap:5px}
+}
+@media(max-height:480px){
+  html body #arc {flex-direction:row;justify-content:center;flex-wrap:wrap}
+  html body #arc :is(.keys,#pick) {display:none}
+}

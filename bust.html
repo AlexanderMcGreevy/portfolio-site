@@ -122,10 +122,12 @@ body.arcade #arc{opacity:1;pointer-events:auto}
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/CopyShader.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/LuminosityHighPassShader.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/OutputShader.js">
+<link rel="stylesheet" href="experience.css">
+<script src="progress.js"></script>
 </head>
 <body>
-<div id="ph" aria-hidden="true"><div id="msg">quarrying the marble…</div></div>
-<a id="back" href="index.html">← back to the portfolio</a>
+<div id="ph" role="status"><div id="msg" class="experience-load">quarrying the marble…</div></div>
+<a id="back" href="index.html#play">← Portfolio</a>
 <section id="intro">
   <div class="eyebrow">Alexander McGreevy</div>
   <h1 id="title" aria-label="BlockHead"><span>Block</span><span>Head</span></h1>
@@ -135,7 +137,7 @@ body.arcade #arc{opacity:1;pointer-events:auto}
 <div id="arc">
   <div id="pick"><b></b><span></span></div>
   <nav class="machines" aria-label="Machines"><button data-game="bowl">Bust Bowling</button><button data-game="pinball">PINHEAD</button><button data-game="plinko">Head·inko</button></nav>
-  <button id="again" type="button">carve another one</button>
+  <button id="again" type="button">↻ Carve again</button>
   <div class="keys">← → to pick · enter to play</div>
 </div>
 <button id="mute" type="button">sound on</button>

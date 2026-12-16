@@ -518,7 +518,7 @@ if (FROM_ARCADE) {
   const back = $('back');
   if (back) {
     back.href = backHref();
-    back.textContent = '← the arcade';
+    back.textContent = '← Back to arcade';
     soundButton.addEventListener('click', () => { back.href = backHref(); });
   }
 }

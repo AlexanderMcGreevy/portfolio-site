@@ -1,0 +1,12 @@
+/* The same short loading indicator, with each experience's own colours. */
+.experience-load {
+  font:500 12px/1.45 ui-monospace,monospace; letter-spacing:.12em;
+  text-transform:uppercase; text-align:center; pointer-events:none;
+}
+.experience-load::after {
+  content:""; display:block; width:52px; height:2px; margin:10px auto;
+  background:currentColor; animation:loading-line 1.2s ease-in-out infinite;
+}
+@keyframes loading-line {0%,100%{transform:scaleX(.22);opacity:.4}50%{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.experience-load::after{animation:none}}
+#ink-load {position:fixed;z-index:25;top:14%;left:0;right:0;color:#f3cf86}
