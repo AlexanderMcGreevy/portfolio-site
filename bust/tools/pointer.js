@@ -24,11 +24,9 @@ export function mountPointer(canvas, trial) {
       pointer.hidden = false;
       canvas.classList.add('has-tool');
     }
+    // The cursor tool stays hidden while a swing plays, even if the mouse
+    // moves away; it returns when the latest swing finishes.
     pointer.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)';
-    if (latest && Math.hypot(latest.x - e.clientX, latest.y - e.clientY) > 12) {
-      current.root.hidden = false;
-      latest = null;
-    }
   }
   function hide() {
     pointer.hidden = true;
@@ -48,7 +46,7 @@ export function mountPointer(canvas, trial) {
     document.body.append(strike.root);
     // Hide overlapping swings without dropping rapid clicks.
     if (latest) latest.root.style.visibility = 'hidden';
-    const active = { x, y, root: strike.root };
+    const active = { root: strike.root };
     latest = active;
     current.root.hidden = true;
     strike.swing(contact, () => {
