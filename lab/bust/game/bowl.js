@@ -3,16 +3,17 @@ import { THREE, CANNON, createApp, createWorld, loadBust, loadMiniBust, makeHead
   headBody, Particles, sfx, toast, card, $, rnd, talker, OW, mixer } from './kit.js';
 import { buildAlley } from './alley.js';
 import { createMusic } from './music.js';
+import { cartoonSounds } from './cartoon-sounds.js';
 import { createReel } from './reel.js';
 import * as Board from './leaderboard.js';
-const music = createMusic(mixer); music.mode('alley'); // a lounge-y alley groove once there's sound
+const music = createMusic(mixer, {}, cartoonSounds); music.mode('alley'); // a lounge-y alley groove once there's sound
 
 const app = createApp({ exposure: 0.8, env: 0.3, fov: 42, bg: ['#2b2420', '#0b0908'], bloom: [0.45, 0.4, 2.4] }); // a high threshold: only the neon glows, not the marble
 // bloom at half resolution: it's a soft glow anyway, and it keeps the frame cheap
 { const bl = app.bloom, set = bl.setSize.bind(bl); bl.setSize = (w, h) => set(Math.max(1, w / 2), Math.max(1, h / 2)); bl.setSize(innerWidth * app.renderer.getPixelRatio(), innerHeight * app.renderer.getPixelRatio()); }
 const { scene, camera } = app;
 // the cartoons that barge across the screen between rolls (reel.js); their noises come from the music module or the kit
-const CARTOON = new Set(['slide', 'slidedown', 'boing', 'gobble', 'harp', 'honk', 'tada', 'ufo', 'wind', 'crickets', 'pop', 'splat', 'laugh', 'ding', 'splash', 'conga', 'applause']);
+const CARTOON = new Set([...Object.keys(cartoonSounds), 'slide', 'slidedown', 'boing', 'gobble', 'harp', 'honk', 'tada', 'ufo', 'wind', 'crickets', 'pop', 'splat', 'laugh', 'ding', 'splash', 'conga', 'applause']);
 const reel = createReel({ cue: k => CARTOON.has(k) ? music.sting(k) : sfx(k, 0.7) });
 const phys = createWorld();
 // Keep the pins sliding, but damp the rebounds that clear distant pins.
@@ -548,7 +549,7 @@ function settle() {
   let big = null, say, show = null;
   if (fresh && now === 10) { big = 'STRIKE'; say = ['ten tiny me\'s, down', 'sorry little guys', 'I contain multitudes. had.']; }
   else if (!fresh && left.length === 0) { big = 'SPARE'; say = ['cleaned up', 'tidy', 'nobody left. just me.']; }
-  else if (now === 0) { big = Math.abs(body.position.x) > LANE.hw ? 'GUTTER' : null; say = ['gutter. like my posture', 'that one\'s on the lane', 'the lane is crooked', 'nobody saw that']; show = big ? 'gutter' : 'meh'; }
+  else if (now === 0) { big = Math.abs(body.position.x) > LANE.hw ? 'GUTTER' : null; say = ['gutter. like my posture', 'that one\'s on the lane', 'the lane is crooked', 'nobody saw that']; show = big ? 'gutter' : 'hallwayMiss'; }
   else if (fresh && isSplit(left)) { big = 'SPLIT'; say = left.length === 2 && left.includes(pins[6]) && left.includes(pins[9]) ? ['the bedposts. of course.', 'seven-ten. sure.'] : ['split. like my focus', 'they\'re social distancing', 'a split decision']; show = 'split'; }
   else if (now >= 7) say = ['they look like me. this is unsettling', 'whoa', 'carnage'];
   else say = ['ok, ok', 'respectable', 'they flinched'];
@@ -557,7 +558,7 @@ function settle() {
   else if (!show && now > 0 && now <= 3 && Math.random() < 0.7) show = 'meh';
   const strikeReplay = (big === 'STRIKE' || big === 'TURKEY') && REC.length > 20 && G.hitT != null;
   if (strikeReplay) { /* the cartoon waits for the replay */ }
-  else if (show === 'meh') reel.play('meh', { headline: now === 0 ? 'HEAD MISSES EVERYTHING, AGAIN' : `HEAD TOPPLES ${['NO', 'ONE', 'TWO', 'THREE'][now] ?? now} PIN${now === 1 ? '' : 'S'}` });
+  else if (show === 'meh') reel.play('meh', { headline: `HEAD TOPPLES ${['NO', 'ONE', 'TWO', 'THREE'][now] ?? now} PIN${now === 1 ? '' : 'S'}` });
   else if (show) reel.play(show);
   if (big) { SIGN.mode = big; SIGN.t = 0; }
   setTimeout(() => chat.say(big === 'TURKEY' ? ['A TURKEY', 'three in a row. gobble.', 'I am the bowling'] : say, 1700, true), big ? 400 : 0);
@@ -575,7 +576,7 @@ function settle() {
   else next = 'end';
   G.next = next;
   const after = () => { if (next === 'end') { G.frame++; return finish(); } startSweep(next === 'frame' || next === 'rerack'); };
-  // A spare on the last bonus ball can run past the usual end-card timer.
+  // A fullscreen short on the last bonus ball can run past the usual end-card timer.
   if (next === 'end' && reel.fullscreen) G.afterReel = after;
   else if (strikeReplay) setTimeout(() => startReplay(() => { reel.play(show); setTimeout(after, 900); }), 900);
   else setTimeout(after, show ? 1300 : 1000);
@@ -618,7 +619,9 @@ function finish() {
   G.phase = 'done'; music.sting('gameover'); drawBoard(); const a = $('aim'); if (a) a.textContent = '';
   const s = score();
   reel.play('over', { score: s });
-  setTimeout(() => endCard(s), 4300); // after the curtain call
+  // after the curtain call, even if another short was still on when the game ended
+  const showCard = () => reel.busy ? setTimeout(showCard, 150) : endCard(s);
+  setTimeout(showCard, 4600);
 }
 // the end: the shared arcade card (initials when you make the top 10, then the board), with your line and a personal best on top
 function endCard(s) {
