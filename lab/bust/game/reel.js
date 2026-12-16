@@ -467,7 +467,7 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
         if (u > 0.2 && u < 0.9) { bigText(g, 'THE END', W / 2, H * 0.26, Math.min(W * 0.12, 110), seg(u, 0.2, 0.8) * 1.3, t * 0.3, { font: 'Georgia, serif', weight: 700, cols: [C.gold, '#fff1c1'], track: 0.12 }); if (st.score !== '') caption(g, `final score: ${st.score}`, W / 2, H * 0.4, Math.min(24, W * 0.045), seg(u, 0.4, 0.5), { italic: false }); }
       } },
   };
-  const POOLS = { strike: ['mow', 'ascend', 'orbit', 'conga'], spare: ['lastCall', 'tire', 'parachute', 'broom'], gutter: ['boat', 'snail', 'laugh'], split: ['banana', 'splits'], meh: ['news', 'tumble', 'melt'], idle: ['ufo', 'unicycle', 'eye', 'cubist'], turkey: ['turkey'], over: ['bow'] };
+  const POOLS = { strike: ['mow', 'ascend', 'orbit', 'conga'], spare: ['lastCall', 'lastCall', 'tire', 'parachute', 'broom'], gutter: ['boat', 'snail', 'laugh'], split: ['banana', 'splits'], meh: ['news', 'tumble', 'melt'], idle: ['ufo', 'unicycle', 'eye', 'cubist'], turkey: ['turkey'], over: ['bow'] };
 
   // the colour swipe on the way in: three fat diagonal bands
   function wipe(e) {
@@ -484,10 +484,8 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
     // play a show by pool name ('strike') or show name ('orbit'); a show already running isn't interrupted (one is queued)
     play(what, arg) {
       const pool = POOLS[what];
-      // Show the new short on the first spare, then use the usual no-repeat rotation.
-      let name = what;
-      if (what === 'spare' && !last.spare) name = 'lastCall';
-      else if (pool) name = pool.length === 1 ? pool[0] : pick(pool.filter(n => n !== last[what]));
+      // Give Last Call two tickets, including on the first spare. Skip all tickets for the last show.
+      const name = !pool ? what : pool.length === 1 ? pool[0] : pick(pool.filter(n => n !== last[what]));
       if (!S[name]) return null;
       if (pool) last[what] = name;
       const item = { name, show: S[name], st: {}, t: 0, fired: 0, arg };
