@@ -19,7 +19,7 @@ window.CONTENT = {
     tagline: 'Software Engineer',
     place: 'White Mountains · N.H.',
     /* one line, shown on the Home poster */
-    oneLiner: 'I build apps and websites people actually use: iOS, full-stack, and AI.',
+    oneLiner: 'Full-stack, iOS, and AI',
     /* TODO: the one thing a recruiter should remember that isn\'t a job or a project */
     why: '',
     based: 'Boston, MA & Doylestown, PA',
@@ -76,8 +76,8 @@ window.CONTENT = {
      date: 'YYYY-MM' of the most recent work (classic page: newest first; trail: oldest first up the hill). type: work | hackathon | side. shots: [{ src, kind: 'phone' | 'browser' | 'logo', alt }, ...] = images in a device frame, first one shown first (files in img/projects/). A single `shot` also works. */
   projects: [
     { id: 'obscurafy', type: 'hackathon', date: '2025-11', branch: 'wins', title: 'Obscurafy', award: 'Winner · HackUMass 2025', when: 'Nov 2025', dist: '0.9 mi',
-      one: 'Finds IDs, cards and documents hiding in your photo library before you share them.',
-      what: 'An iOS app that scans your whole photo library on-device, flags sensitive photos, and lets you swipe to keep, redact or delete them. Optional Gemini explains why each one was flagged.',
+      one: 'Finds and censors IDs, cards and documents hiding in your photo library before you share them.',
+      what: 'An iOS app that uses a local ML model to scan your whole photo library on-device, flag sensitive photos, and lets you swipe to keep, redact or delete them. Optional Gemini explains why each one was flagged.',
       stack: ['Swift', 'SwiftUI', 'Core ML (YOLO)', 'Vision OCR', 'Gemini', 'Background Tasks'], role: 'Hackathon team',
       links: [['GitHub', 'https://github.com/AlexanderMcGreevy/Obscurafy'], ['Devpost', 'https://devpost.com/software/vaulteye']], public: true,
       shots: [
@@ -87,8 +87,8 @@ window.CONTENT = {
         { src: 'img/projects/obscurafy-scan.jpg', kind: 'phone', alt: 'Background scan working through the photo library' },
         { src: 'img/projects/obscurafy-stats.jpg', kind: 'phone', alt: 'Statistics: photos scanned, deleted and kept' } ] },
     { id: 'ecoprompt', type: 'hackathon', date: '2025-10', branch: 'wins', title: 'EcoPrompt', award: '3rd · HackMIT 2025 (Infosys Carbon-Conscious AI)', when: 'Sep – Oct 2025', dist: '0.4 mi',
-      one: 'Shows the CO₂ cost of every AI prompt as you type it.',
-      what: 'A browser extension that estimates the energy and CO₂ of each AI prompt in real time, turns watt-hours into everyday comparisons, and trims wasted tokens.',
+      one: 'Shows and decreases the CO₂ cost of every AI prompt you type.',
+      what: 'A browser extension that estimates the energy and CO₂ of each AI prompt in real time, turns watt-hours into everyday comparisons, and trims prompts to reduce wasted tokens without sacrificing response quality.',
       stack: ['React', 'TypeScript', 'Plasmo', 'Chrome extension'], role: 'Hackathon team',
       links: [['GitHub', 'https://github.com/AlexanderMcGreevy/EcoPrompt-Extension'], ['Full hackathon build', 'https://github.com/davidaponce/EcoPrompt']], public: true,
       shots: [
@@ -108,8 +108,8 @@ window.CONTENT = {
         { src: 'img/projects/fbm-tucker.jpg', kind: 'browser', alt: 'Tucker, the site\'s Claude-powered assistant' },
         { src: 'img/projects/fbm-valuation.jpg', kind: 'browser', alt: 'Flying Bridge Marina boat valuation page with the sign-in prompt for a trade-in estimate' } ] },
     { id: 'southpeak', type: 'work', date: '2026-12', branch: 'coop', at: 'wsg', when: 'Jul – Dec 2026', title: 'South Peak Resort', award: 'Waterside co-op', dist: '1.9 mi',
-      one: 'We redesigned the ski resort’s website and moved it off WordPress. The rebuild on my CMS kit took 11 days.',
-      what: 'A first rebuild on Payload CMS, then a second on cms-kit that went live on Dec 4, eleven days after its repo started: every old WordPress address redirected (176 of them, each checked live), consent-first tracking, interactive property and trail maps, a page-flip Articles reader, an Instagram feed, events from the company calendar, and the resort\'s RAG chatbot set up with a calendar tool. I led it with a teammate and owned the kit, data, CMS and infrastructure.',
+      one: 'We redesigned the ski resort’s website, moved it off WordPress and launched it on my custom CMS kit in one week.',
+      what: 'A first rebuild on Payload CMS, then a second on cms-kit that went live on Dec 4: every old WordPress address redirected, consent-first tracking, interactive property and trail maps, a page-flip Articles reader, an Instagram feed, events from the company calendar, and the resort\'s RAG chatbot set up with a calendar tool. I led it with a teammate and owned the kit, data, CMS and infrastructure.',
       stack: ['Next.js 16', 'cms-kit', 'Supabase', 'TypeScript', 'Consent Mode v2', 'Payload CMS 3 (first build)'], role: 'Co-lead',
       links: [['Live site', 'https://www.southpeakresort.com']], public: true,
       shots: [
@@ -172,7 +172,7 @@ window.CONTENT = {
         { src: 'img/projects/looksmith-tracking.jpg', kind: 'browser', alt: 'Head tracking: the webcam reads head yaw and pitch to steer the cursor' },
         { src: 'img/projects/looksmith-market.jpg', kind: 'browser', alt: 'Companion marketplace for exported 3D models' } ] },
     { id: 'blescanner', type: 'side', date: '2026-11', branch: 'projects', title: 'BLE Scanner', award: '', when: 'Nov 2026', dist: '4.1 mi',
-      one: 'A personal iPhone app that works out what the Bluetooth devices around the house are saying.',
+      one: 'A personal iPhone app that works out what the Bluetooth devices around my house are saying.',
       what: 'Scans nearby BLE devices, saves a profile for each, and decodes what they broadcast and expose, highlighting the bytes that change. It follows devices that rotate their address, finds one with beeps and a compass sweep, and is read-only by default, with writes behind a gated experiment mode. Everything stays on the phone.',
       stack: ['Swift', 'SwiftUI', 'CoreBluetooth', 'SwiftData', 'Swift Charts', 'MapKit'], role: 'Solo · 100+ tests',
       links: [], public: true,
@@ -182,13 +182,13 @@ window.CONTENT = {
         { src: 'img/projects/blescanner-log.jpg', kind: 'phone', alt: 'Live log of heart-rate measurement values' } ] },
     { id: 'hilabels', type: 'work', date: '2026-07', branch: 'projects', title: 'AI SEO Content Platform', short: 'HiLabels', award: '', when: 'May – Jul 2026', dist: '3.4 mi',
       one: 'An AI pipeline that writes, schedules and tunes SEO blog posts for HiLabels.',
-      what: 'Topics and keywords go into a Google Sheet; the service writes each post with Gemini, schedules it on WordPress, and reads Search Console data to pick the next round of keywords.',
+      what: 'Topics and keywords go into a Google Sheet; the service writes each daily post with Gemini, schedules it on WordPress, and reads Search Console data to pick the next round of keywords.',
       stack: ['Python', 'Flask', 'Gemini', 'Google Cloud Run', 'Search Console', 'Google Sheets', 'WordPress'], role: 'Solo, for HiLabels',
       links: [], public: true,
       shot: { src: 'img/projects/hilabels.svg', kind: 'browser', alt: 'Diagram of the content loop: Google Sheet, Gemini, WordPress, Search Console' } },
     { id: 'whoosh', type: 'hackathon', date: '2026-10', branch: 'projects', title: 'Whoosh', award: '', when: 'Oct 2026', dist: '3.5 mi',
       one: 'A rear camera that spots cars closing in on a cyclist and warns them on their wrist.',
-      what: 'Turns the phone a rider already owns into a rear-facing safety system. An on-device YOLO model finds approaching vehicles, an Apple Watch app taps the rider, and opt-in crash response texts emergency contacts. Rides stay on the phone, and a web map combines shared near misses with Boston crash data.',
+      what: 'Turns the phone a rider already owns into a rear-facing safety system. An on-device YOLO model finds approaching vehicles, an Apple Watch app uses haptic feedback to notify the rider, and opt-in crash response texts emergency contacts. Rides stay on the phone, and a web map combines shared near misses with Boston crash data.',
       stack: ['Swift 6', 'SwiftUI', 'Core ML (YOLO)', 'Apple Watch', 'Supabase', 'Next.js'], role: 'Launch lead · iOS, Watch, orchestration · team of 3 · built at Hackachusetts 2026',
       links: [['GitHub', 'https://github.com/matte-realize/whoosh'], ['Demo video', 'https://youtu.be/DGP6ZZY3hws'], ['Sundai page', 'https://www.sundai.club/projects/881aa141-d256-495e-a522-e1316032842a']], public: true,
       shots: [
@@ -238,10 +238,10 @@ window.CONTENT = {
      from these: run node scripts/hack-map.js after adding one outside the Northeast). place: 'win' | 'podium' | '' (shipped).
      proj = id of the matching entry in `projects` (the pin links to its card). logo: img/projects/. */
   hackathons: {
-    sub: 'Every pin is a weekend. Pick one to see what I built.',
+    sub: 'Pick a pin to see a weekend of work.',
     items: [
       { id: 'makespp21', event: 'MakeSPP 2021', when: 'Spring 2021', date: '2021-04', city: 'Jersey City', st: 'NJ', lat: 40.7178, lon: -74.0431, place: '', title: 'Typing game',
-        one: 'My first hackathon. We aimed at a 3D environment simulation and scaled it down to a typing game with live accuracy, CPM and WPM.', stack: ['JavaScript'], logo: 'img/projects/makespp-typing.svg' },   /* TODO confirm the year (sophomore year) */
+        one: 'My first hackathon and what inspired my career path. We aimed at a 3D environment simulation and scaled it down to a typing game with live accuracy, CPM and WPM.', stack: ['JavaScript'], logo: 'img/projects/makespp-typing.svg' },   /* TODO confirm the year (sophomore year) */
       { id: 'makespp22', event: 'MakeSPP 2022', when: 'Apr 2022', date: '2022-04', city: 'Jersey City', st: 'NJ', lat: 40.7178, lon: -74.0431, place: 'win', award: '1st place', track: 'Education category', title: 'CS education site',
         one: 'An education site that helps students decide which field of CS to go into, whether CS is right for them, and how to prepare for college.', stack: [], logo: 'img/projects/makespp-edu.svg' },   /* TODO the site's real name and stack */
       { id: 'gofundtree', event: 'HackPSU Fall 2024', when: 'Oct 2024', date: '2024-10', city: 'State College', st: 'PA', lat: 40.7934, lon: -77.8600, place: '', title: 'GoFundTree',
@@ -249,11 +249,11 @@ window.CONTENT = {
       { id: 'petaid', event: 'HackPSU Spring 2025', when: 'Mar 2025', date: '2025-03', city: 'State College', st: 'PA', lat: 40.7934, lon: -77.8600, place: '', title: 'PetVitals',
         one: 'An AI vet assistant and vet finder for busy pet owners.', stack: ['Swift', 'Python', 'Gemini', 'Google Places'], logo: 'img/projects/petaid-logo.jpg', proj: 'petaid' },
       { id: 'ecoprompt', event: 'HackMIT 2025', when: 'Sep 2025', date: '2025-09', city: 'Cambridge', st: 'MA', lat: 42.3601, lon: -71.0942, place: 'podium', award: '3rd place', track: 'Infosys · Carbon-Conscious AI', title: 'EcoPrompt',
-        one: 'Shows the CO₂ cost of every AI prompt as you type it.', stack: ['React', 'TypeScript', 'Plasmo', 'Chrome extension'], logo: 'img/projects/ecoprompt-logo.jpg', proj: 'ecoprompt' },
+        one: 'Shows and decreases the CO₂ cost of every AI prompt you type.', stack: ['React', 'TypeScript', 'Plasmo', 'Chrome extension'], logo: 'img/projects/ecoprompt-logo.jpg', proj: 'ecoprompt' },
       { id: 'looksmith', event: 'HackHarvard 2025', when: 'Oct 2025', date: '2025-10', city: 'Cambridge', st: 'MA', lat: 42.3770, lon: -71.1167, place: '', title: 'LookSmith',
         one: '3D modeling with your face instead of your hands.', stack: ['Python', 'OpenCV', 'MediaPipe', 'Godot', 'WebSockets'], logo: 'img/projects/looksmith-logo.jpg', proj: 'looksmith' },
       { id: 'obscurafy', event: 'HackUMass XI', when: 'Nov 2025', date: '2025-11', city: 'Amherst', st: 'MA', lat: 42.3732, lon: -72.5199, place: 'win', award: '1st place', track: 'Data Privacy track', title: 'Obscurafy',
-        one: 'Finds IDs, cards and documents hiding in your photo library before you share them.', stack: ['Swift', 'SwiftUI', 'Core ML (YOLO)', 'Vision OCR', 'Gemini'], logo: 'img/projects/obscurafy-logo.jpg', proj: 'obscurafy' },
+        one: 'Finds and censors IDs, cards and documents hiding in your photo library before you share them.', stack: ['Swift', 'SwiftUI', 'Core ML (YOLO)', 'Vision OCR', 'Gemini'], logo: 'img/projects/obscurafy-logo.jpg', proj: 'obscurafy' },
       { id: 'whoosh', event: 'Hackachusetts 2026', when: 'Oct 2026', date: '2026-10', city: 'Boston', st: 'MA', lat: 42.3398, lon: -71.0892, place: '', title: 'Whoosh',
         one: 'A rear camera that spots cars closing in on a cyclist and taps their wrist.', stack: ['Swift 6', 'SwiftUI', 'Core ML (YOLO)', 'Apple Watch', 'Supabase'], logo: 'img/projects/whoosh-logo.jpg', proj: 'whoosh' }   /* Sundai Club, at Northeastern */
     ]
