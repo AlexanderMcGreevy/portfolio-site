@@ -74,6 +74,16 @@ h1 .p{color:var(--acc)}h1 .c{color:var(--acc);animation:blink 1.1s steps(1) infi
 .big{display:flex;flex-wrap:wrap;gap:10px}
 .model{position:relative;aspect-ratio:4/3;width:100%}
 .model canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y;border-radius:var(--r)}
+/* Give the caption its own row. Only the empty lower margin of the orbit overlaps it. */
+.model:has(.ho-cap){aspect-ratio:auto}
+.model canvas[data-renderer="webgl-orbit"]{position:relative;height:auto;aspect-ratio:3/2}
+.model:has(.ho-cap):has(canvas:focus-visible){outline:2px solid var(--acc);outline-offset:3px}
+.model:has(.ho-cap) canvas:focus-visible{outline:none}
+.model .ho-cap{position:relative;bottom:auto;margin-top:-5%}
+@media(max-width:440px){
+  .model .ho-pin .s{top:-22px;height:22px}
+  .model .ho-pin span{bottom:21px}
+}
 .model canvas:active{cursor:grabbing}
 .model .hint{position:absolute;left:0;right:0;bottom:2%;text-align:center;font:500 12px/1 var(--mono);color:var(--mute);pointer-events:none}
 .model .hint b{color:var(--acc);font-weight:500}
