@@ -2,8 +2,8 @@
 // with attract-mode animations, chasing bulbs and coin doors, plus carpet, neon, a sign and a shaft of light from the
 // hole above. Built once; update() animates, and the canvas screens redraw at 20 Hz only while you're down here.
 import { top as topScores } from '../lab/bust/game/leaderboard.js';
-export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
-  const g = new THREE.Group(); g.position.y = Y; scene.add(g);
+export function* buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
+  const g = new THREE.Group(); g.position.y = Y; g.visible = false; scene.add(g);
   const tex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };
   const glow = c => new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), toneMapped: false });
   const std = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.6, ...o });
@@ -37,6 +37,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
   const F = plane(10, H, wallM, 0, H / 2, 4.6); F.rotation.y = Math.PI;
   const neon = [[0.2, 2.2, 3], [3, 0.3, 2.2], [2.6, 2.4, 0.3]].map(glow);
   box(9.6, 0.03, 0.03, neon[0], 0, 0.06, -2.88); box(0.03, 0.03, 8.6, neon[1], -4.58, 0.06, 0.3); box(0.03, 0.03, 8.6, neon[1], 4.58, 0.06, 0.3);
+  yield;
   const signTex = tex(1024, 256, (c, w, h) => {
     c.shadowColor = '#ff3fa4'; c.shadowBlur = 24; label(c, 'THE BASEMENT', w / 2, h * 0.42, 150, '#ffe0f2', '#ff3fa4', 10);
     c.shadowColor = '#3fe0ff'; c.font = `700 46px ${FONT}`; c.fillStyle = '#d8fbff'; c.fillText('★ ARCADE ★ OPEN LATE ★', w / 2, h * 0.82, w * 0.9);
@@ -53,6 +54,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     shadow.renderOrder = 1; // darken the pool of light, too
   }
 
+  yield;
   // ---- shared machine parts ----
   const body = std({ color: 0x1b1030, roughness: 0.4, metalness: 0.2 }), chrome = std({ color: 0xc8cfd8, metalness: 1, roughness: 0.25 }), red = std({ color: 0xd81e3a, roughness: 0.2, emissive: 0x400008 });
   // The printed panels include outlined lettering so that no system font or font load
@@ -97,6 +99,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
   const M = [];
   function machine(id, x, build) { const grp = new THREE.Group(); grp.position.set(x, 0, -1.75); g.add(grp); const m = { id, grp, ...build(grp) }; m.pool = pool(x, -1.2, 1.5, m.col); m.hit.visible = false; M.push(m); return m; }
 
+  yield;
   // ---- BUST BOWLING: an alley roller. Every few seconds a ball rolls up the lane and the pins go flying ----
   machine('bowl', -1.55, grp => {
     const col = [3, 0.9, 0.3];
@@ -203,6 +206,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     return { col, mq, hit, blb, slots, anim, tm, title: 'Bust Bowling', blurb: 'Roll your own head at ten pins.' };
   });
 
+  yield;
   // ---- PINHEAD: the pinball table, with a ball running around its playfield and a display that cycles ----
   machine('pinball', 0, grp => {
     const col = [2.6, 0.5, 2.0];
@@ -267,6 +271,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     return { col, mq, hit, blb, slots, tm, title: 'PINHEAD', blurb: 'Pinball where the ball is my head.' };
   });
 
+  yield;
   // ---- HEAD·INKO: a tall pachinko cabinet; a little head keeps dropping through its pegs ----
   machine('plinko', 1.55, grp => {
     const col = [0.4, 2.2, 3];
@@ -330,6 +335,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     return { col, mq, hit, blb, slots, anim, tm, title: 'HEAD·INKO', blurb: 'Drop my head through the pins.' };
   });
 
+  yield;
   // ---- room dressing ----
   // an out-of-order cabinet: dark marquee, a screen full of static, a taped-on sign
   { const grp = new THREE.Group(); grp.position.set(-2.79, 0, -2.22); grp.rotation.y = 0.45; g.add(grp);
@@ -363,6 +369,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     note.rotation.z = -0.115;
     coinDoor(grp, -0.114, 0.489, 0.304); }
   let scoreBoard;
+  yield;
   // the high score board: real PINHEAD scores (global when api/scores is live, else this browser's), redrawn when they arrive
   { const drawBoard = list => (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#0c0718'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3fe0ff'; c.shadowColor = '#3fe0ff'; c.shadowBlur = 16; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20); c.shadowBlur = 0;
       label(c, 'HIGH SCORES', w / 2, 54, 46, '#fff6c8', '#ff3fa4', 6); c.font = 'bold 20px monospace'; c.fillStyle = '#ff9ad8'; c.textAlign = 'center'; c.fillText('PINHEAD', w / 2, 92);
@@ -371,6 +378,7 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     const board = tex(512, 340, drawBoard([]));
     scoreBoard = plane(0.96, 0.63, new THREE.MeshBasicMaterial({ map: board, toneMapped: false }), -2.47, 2.34, -2.87);
     topScores('pinball', 5).then(list => { drawBoard(list)(board.image.getContext('2d'), 512, 340); board.needsUpdate = true; }).catch(() => { }); }
+  yield;
   // a soda machine, glowing
   { const grp = new THREE.Group(); grp.position.set(3.005, 0, -2.5); grp.rotation.y = -0.35; g.add(grp);
     footprint(grp, 1.48, 1.16, 0.08);
@@ -380,11 +388,13 @@ export function buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     box(0.435, 0.074, 0.06, chrome, -0.12, 0.075, 0.32, grp);
     plane(0.406, 0.046, body, -0.12, 0.077, 0.352, grp);
     pool(3.0, -2.0, 1.3, [2.6, 0.3, 0.5]).material.color.multiplyScalar(0.25); }
+  yield;
   // tokens on the carpet
   { const n = 26, tok = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.018, 0.018, 0.004, 14), std({ color: 0xe0b040, metalness: 1, roughness: 0.3 }), n), o = new THREE.Object3D();
     for (let i = 0; i < n; i++) { let x, z; do { x = (rnd() - 0.5) * 6; z = -1.2 + rnd() * 2.4; } while (Math.abs(x) < 0.6 && Math.abs(z + 0.7) < 0.6); o.position.set(x, 0.003, z); o.rotation.set((rnd() - 0.5) * 0.2, rnd() * 6, 0); o.updateMatrix(); tok.setMatrixAt(i, o.matrix); }
     g.add(tok); }
 
+  yield;
   // a shaft of light down from the hole in the ceiling, with dust drifting in it
   const shaftTex = tex(16, 128, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.9, H, 24, 1, true), new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, color: new THREE.Color(0, 0, 0) }));
