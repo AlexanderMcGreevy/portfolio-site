@@ -463,7 +463,8 @@ const card = p => '<article class="pc" id="p-' + esc(p.id) + '" data-type="' + e
   '<h3>' + esc(p.title) + '</h3>' + (p.award && !p.wip && p.type !== 'work' ? '<div class="award">★ ' + esc(p.award) + '</div>' : '') +
   '<p class="one">' + esc(p.one) + '</p>' + (p.what ? '<details><summary>details</summary><p>' + esc(p.what) + '</p></details>' : '') +
   (p.role ? '<div class="note">' + esc(p.role) + '</div>' : '') +
-  chips(p.stack) + (p.links && p.links.length ? '<div class="lk">' + linkRow(p.links) + '</div>' : '') + '</div></article>';
+  chips(p.stack) + (p.public === true || p.links?.length ? '<div class="lk">' +
+    [p.public === true ? '<a href="projects/' + esc(p.id) + '.html">Project page →</a>' : '', linkRow(p.links)].filter(Boolean).join(' · ') + '</div>' : '') + '</div></article>';
 const byDate = C.projects.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 const count = { all: byDate.length }; byDate.forEach(p => { count[p.type] = (count[p.type] || 0) + 1; });
 const FILTERS = [['all', 'All'], ['work', 'Work'], ['hackathon', 'Hackathons'], ['side', 'Side projects']].filter(([k]) => count[k]);
