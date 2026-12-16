@@ -380,5 +380,5 @@ export function fractureBlock({ bounds, bottom, plinth, floor, surface, material
   function stats() {
     return { cells:pieces.length, fraction:1-remaining/total, cuts, slips, largestSlip, pending:pending.size, ...debris.stats() };
   }
-  return { mesh, pick, strike, update, stats };
+  return { mesh, pick, strike, update, stats, collapse: debris.collapse };
 }

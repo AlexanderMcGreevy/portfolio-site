@@ -106,7 +106,7 @@ function contacts(pieces,surface,bounds,plinth,bottom,floor) {
 // Write whole triangles into one stream. The list of moving bodies changes
 // whenever a piece splits or settles. No triangle can reference a vertex
 // in another piece, even when a different body takes its place next frame.
-function batch(parent,material,initial,clock=null) {
+function batch(parent,material,initial,clock=null,settled=true) {
   const mesh=new THREE.Mesh(new THREE.BufferGeometry(),material);
   mesh.frustumCulled=false;
   mesh.receiveShadow=true;
@@ -114,6 +114,9 @@ function batch(parent,material,initial,clock=null) {
   parent.add(mesh);
   let first=0, used=0, sent=0, stream;
   const stride=clock ? 7 : 6; // position, flat normal, optional landing time
+  // Retain only the vertex range and a bounding sphere per settled piece.
+  // The physics bodies and their collision hulls can still be collected.
+  let spans=[];
   function reserve(count) {
     const before=mesh.geometry, geometry=new THREE.BufferGeometry();
     const data=new Float32Array(count*stride);
@@ -129,6 +132,7 @@ function batch(parent,material,initial,clock=null) {
   }
   reserve(initial);
   function clear() {
+    spans.length=0;
     first=used=sent=0;
     mesh.geometry.setDrawRange(0,0);
   }
@@ -138,6 +142,8 @@ function batch(parent,material,initial,clock=null) {
     // Reuse the expired prefix in large blocks, never repack every frame.
     if(used+part.triangles.length>stream.count && first>stream.count/3) {
       stream.array.copyWithin(0,first*stride,used*stride);
+      spans=spans.filter(span=>span.start>=first);
+      for(const span of spans) {span.start-=first;span.end-=first;}
       used-=first;
       first=sent=0;
     }
@@ -162,6 +168,7 @@ function batch(parent,material,initial,clock=null) {
         if(clock) data[k++]=clock.value;
       }
     }
+    if(settled) spans.push({start:used,end,center:center.clone(),radius:part.extent});
     used=end;
   }
   function flush() {
@@ -180,7 +187,43 @@ function batch(parent,material,initial,clock=null) {
     }
     mesh.geometry.setDrawRange(first,used-first);
   }
-  return {clear,append,flush};
+  function collapse(frustum,slabAt) {
+    if(!used) return;
+    // The camera is committed to the descent. Keep a margin for its shake
+    // and follow-through, and carry each loose chunk on its supporting slab.
+    flush();
+    const falling=new Map(), retained=new Uint32Array(used-first);
+    let kept=0;
+    for(const span of spans) {
+      if(span.start<first) continue;
+      const {start,end,center}=span;
+      const slab=slabAt(center.x,center.z);
+      if(slab) {
+        if(!falling.has(slab)) falling.set(slab,[]);
+        const indices=falling.get(slab);
+        for(let i=start;i<end;i++) indices.push(i);
+      } else if(frustum.intersectsSphere(span)) {
+        for(let i=start;i<end;i++) retained[kept++]=i;
+      }
+    }
+    // Change only the indices. All slabs share the already uploaded stone
+    // vertices and retire together with the gallery below the ceiling.
+    spans.length=0;
+    mesh.geometry.setIndex(new THREE.BufferAttribute(retained.subarray(0,kept),1));
+    mesh.geometry.setDrawRange(0,kept);
+    for(const [slab,indices] of falling) {
+      const geo=new THREE.BufferGeometry();
+      for(const [name,attr] of Object.entries(mesh.geometry.attributes)) geo.setAttribute(name,attr);
+      geo.setIndex(indices);
+      // Sorting otherwise scans the entire shared vertex buffer for every slab.
+      geo.boundingSphere=new THREE.Sphere(slab.position.clone(),1);
+      const rubble=new THREE.Mesh(geo,material);
+      rubble.frustumCulled=false;
+      rubble.position.copy(slab.position).negate();
+      slab.add(rubble);
+    }
+  }
+  return {clear,append,flush,collapse};
 }
 
 function roughStone(floor,clock=null) {
@@ -252,7 +295,7 @@ function support(p) {
 export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,trim,onLand,onCrumble}) {
   const supports=contacts(pieces,surface,bounds,plinth,bottom,floor);
   const surfaceMat=roughStone(floor);
-  const live=batch(mesh,surfaceMat,49152), bed=batch(mesh,surfaceMat,196608);
+  const live=batch(mesh,surfaceMat,49152,null,false), bed=batch(mesh,surfaceMat,196608);
   const clock={value:0};
   const fines=batch(mesh,roughStone(floor,clock),49152,clock);
   const moving=new Set();
@@ -649,5 +692,16 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
     for(const p of moving) live.append(p,alpha);
     live.flush();bed.flush();fines.flush();
   }
-  return {reset,release,finish,update,get moving(){return moving.size>0;},stats:()=>({...stats,moving:moving.size})};
+  function collapse(camera,slabAt) {
+    camera.updateMatrixWorld();
+    const projection=camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
+    const frustum=new THREE.Frustum().setFromProjectionMatrix(projection);
+    for(const plane of frustum.planes) plane.constant+=.15;
+    for(const p of moving) bed.append(p);
+    moving.clear();
+    live.clear();
+    bed.collapse(frustum,slabAt);
+    fines.collapse(frustum,slabAt);
+  }
+  return {reset,release,finish,update,collapse,get moving(){return moving.size>0;},stats:()=>({...stats,moving:moving.size})};
 }

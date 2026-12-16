@@ -287,7 +287,7 @@ class Particles {
       const k = Math.exp(-this.drag[i] * dt);
       this.vel[i * 3] *= k; this.vel[i * 3 + 1] = this.vel[i * 3 + 1] * k - this.grav[i] * dt; this.vel[i * 3 + 2] *= k;
       this.pos[i * 3] += this.vel[i * 3] * dt; this.pos[i * 3 + 1] += this.vel[i * 3 + 1] * dt; this.pos[i * 3 + 2] += this.vel[i * 3 + 2] * dt;
-      if (this.pos[i * 3 + 1] < FLOOR) { this.pos[i * 3 + 1] = FLOOR; this.vel[i * 3 + 1] *= -0.2; }
+      if (!CR.hole && this.pos[i * 3 + 1] < FLOOR) { this.pos[i * 3 + 1] = FLOOR; this.vel[i * 3 + 1] *= -0.2; }
       this.size[i] += this.grow[i] * dt;
       const t = this.life[i] / this.max[i];
       this.alpha[i] = this.a0[i] * Math.min(1, t * 2.2) * Math.min(1, (1 - t) * 12);
@@ -330,6 +330,14 @@ class Chips {
     if (this.state[i]!==1) this.flying++;
     this.s[i] = s; this.state[i] = 1;
   }
+  collapse() {
+    for (let i = 0; i < this.mesh.count; i++) {
+      if (this.state[i] === 2 && slabAt(this.p[3*i], this.p[3*i+2])) {
+        this.state[i] = 1;
+        this.flying++;
+      }
+    }
+  }
   update(dt) {
     if (!this.flying) return;
     const o = this.o;
@@ -345,6 +353,7 @@ class Chips {
       let ground = FLOOR;
       if (previousY >= PLINTH.top && Math.abs(x) < PLINTH.w / 2 && Math.abs(z) < PLINTH.d / 2) ground = PLINTH.top;
       if (BASE && previousY >= CUT + BASE_H && Math.abs(x - BOX.cx) < BOX.hx && Math.abs(z - BOX.cz) < BOX.hz) ground = CUT + BASE_H;
+      if (CR.hole && ground === FLOOR && slabAt(x,z)) ground = -Infinity;
       if (this.p[j + 1] - s < ground && this.v[j + 1] < 0 && previousY >= ground) {
         this.p[j + 1] = ground + s * 0.6;
         this.v[j + 1] *= -0.13;
@@ -357,7 +366,7 @@ class Chips {
           const edge = PLINTH.w / 2 - Math.abs(x) < PLINTH.d / 2 - Math.abs(z) ? j : j + 2;
           this.v[edge] += (Math.sign(this.p[edge]) || 1) * 2.4 * dt;
         }
-      } else if (this.p[j + 1] < FLOOR - 0.06) this.state[i] = 0;
+      } else if (this.p[j + 1] < FLOOR - (CR.hole ? 1.8 : 0.06)) this.state[i] = 0;
       if (this.state[i]!==1) this.flying--;
       o.position.set(this.p[j], this.p[j + 1], this.p[j + 2]);
       o.rotation.set(this.r[j], this.r[j + 1], this.r[j + 2]);
@@ -456,6 +465,83 @@ function prepBlock() {
   renderer.compile(quarry.mesh,camera,scene);
   renderer.compile(bust,camera,scene);
   dropBlock();
+  prepareDescent();
+}
+
+// Upload the cabinet art and prepare the three lighting combinations in
+// small jobs while carving. Never wait for this queue to finish on a tap.
+function prepareDescent() {
+  const jobs = [];
+  // Three r160 only applies local clipping planes on a draw. Zero-area
+  // stand-ins request the exact head, torso and shadow shaders cheaply.
+  const plane = new THREE.PlaneGeometry(0, 0);
+  const samples = [headMesh, shoulders, floorMesh].map(source => {
+    const mesh = new THREE.Mesh(plane, source.material);
+    mesh.frustumCulled = false;
+    mesh.castShadow = source.castShadow;
+    // Finish with an unclipped draw before compiling the next light setup.
+    if (source === floorMesh) mesh.renderOrder = 1;
+    scene.add(mesh);
+    return mesh;
+  });
+  requestAnimationFrame(() => {
+    for (const mesh of samples) mesh.layers.set(1);
+  });
+  const textures = new Set();
+  ARC.group.traverse(o => {
+    if (o.material?.map) textures.add(o.material.map);
+  });
+  for (const texture of textures) jobs.push(() => renderer.initTexture(texture));
+
+  // The drop uses both sets of lights. Only the basement lights remain
+  // after landing. The composer also changes the output to linear colour.
+  const probe = camera.clone();
+  probe.layers.set(1);
+  function prepare(landed) {
+    jobs.push(() => {
+      const target = renderer.getRenderTarget(), shadows = renderer.shadowMap;
+      const { autoUpdate, needsUpdate } = shadows;
+      const lights = [];
+      ARC.lightsOn();
+      if (landed) for (const [light] of GL.list) light.visible = false;
+      scene.traverseVisible(o => { if (o.isLight) lights.push(o); });
+      for (const light of lights) light.layers.enable(1);
+      shadows.autoUpdate = shadows.needsUpdate = false;
+      renderer.setRenderTarget(composer.readBuffer);
+      try {
+        renderer.compile(landed ? ARC.group : scene, camera, scene);
+        if (landed) renderer.compile(dust.points, camera, scene);
+        renderer.render(scene, probe);
+      } finally {
+        renderer.setRenderTarget(target);
+        shadows.autoUpdate = autoUpdate;
+        shadows.needsUpdate = needsUpdate;
+        for (const light of lights) light.layers.disable(1);
+        ARC.lightsOn(false);
+        for (const [light] of GL.list) light.visible = true;
+      }
+    });
+  }
+  prepare(false);
+  prepare(true);
+  jobs.push(() => {
+    // Allocate bloom targets and run the post passes offscreen.
+    const pass = composer.passes[0];
+    pass.enabled = composer.renderToScreen = false;
+    try { composer.render(0); }
+    finally { pass.enabled = composer.renderToScreen = true; }
+  });
+  function next() {
+    if (!CR.hole) jobs.shift()();
+    if (jobs.length && !CR.hole) return schedule();
+    scene.remove(...samples);
+    plane.dispose();
+  }
+  function schedule() {
+    if (window.requestIdleCallback) requestIdleCallback(next, { timeout: 80 });
+    else setTimeout(next, 32);
+  }
+  schedule();
 }
 async function setup() {
   const [gltf, satin] = await Promise.all([
@@ -496,6 +582,10 @@ async function setup() {
   const fill = new THREE.DirectionalLight(0xffe6cc, 0.35); fill.position.set(2.2, CUT + 0.4, 1.8); scene.add(fill);
   lightGallery(key, rim, hemi, fill, scene, renderer);
   GL.list = [key, rim, hemi, fill].map(l => [l, l.intensity]);
+  CR.rim = new THREE.Mesh(new THREE.BufferGeometry(), stoneMat('rock', { space: 'world', scale: 2, flat: true }));
+  CR.under = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0x0c0814, roughness: 1, side: THREE.DoubleSide }));
+  CR.rim.visible = CR.under.visible = false;
+  scene.add(CR.rim, CR.under);
   // the gallery floor: polished dark stone that fades into the dark (it cracks and gives way later)
   floorMat = stoneMat('onyx', { space: 'world', scale: 0.5 }); floorMat.color.setScalar(0.32);
   {
@@ -791,8 +881,9 @@ function updateCarving(dt) {
   const v = (recoilSpeed + 16*recoil)/31;
   recoilSpeed = decay * (recoilSpeed*cos - (31*recoil + 16*v)*sin);
   recoil = decay * (recoil*cos + v*sin);
+  if (state==='arcade' || state==='going' || state==='dropping') return;
   const moving=quarry?.update(dt);
-  if (state==='carving' || state==='revealed') {
+  if (state==='carving' || state==='revealed' || state==='cracking') {
     // Only moving stone changes the light's view. Keep a final settled map.
     renderer.shadowMap.autoUpdate=false;
     shadowAge+=dt;
@@ -801,7 +892,7 @@ function updateCarving(dt) {
       shadowAge=0;
     }
     shadowMoving=moving;
-  } else if (state!=='arcade' && state!=='going') {
+  } else {
     renderer.shadowMap.autoUpdate=true;
     shadowMoving=null;
   }
@@ -902,9 +993,21 @@ function followCamera(dt) {
   if (fall.phase === 'drop' || fall.phase === 'land') {
     // through the hole: follow the head down, then settle into the arcade view
     const k = smooth(FLOOR - 0.5, Y_ARC + 0.4, p.y);
-    camT.copy(p).lerp(ARC.camLook, k);
-    camP.copy(p).add(new THREE.Vector3(0.15, 0.9, 1.3)).lerp(ARC.camPos, k);
-    const g = 1 - Math.exp(-dt * 3.2); controls.target.lerp(camT, g); camera.position.lerp(camP, g); camera.lookAt(controls.target); return;
+    // Move over the opening before crossing the floor. Pull back only
+    // after clearing its underside, keeping the head in the shot.
+    const above = 1 - smooth(FLOOR + .1, FLOOR - .85, p.y);
+    const below = smooth(FLOOR - .22, FLOOR - 1.4, camera.position.y);
+    camP.set(p.x + .15 * above, p.y + .9, p.z + .16 + 1.14 * above).lerp(ARC.camPos, k * below);
+    const g = 1 - Math.exp(-dt * 3.2);
+    // Hold focus through the first impact. Tilting up before the camera
+    // has backed away would lose the head below the bottom of the frame.
+    const reveal = smooth(2.5, 5.5, camera.position.z - p.z);
+    camT.copy(p).lerp(ARC.camLook, reveal);
+    controls.target.lerp(camT, 1 - Math.exp(-dt * 18));
+    camera.position.x = lerp(camera.position.x, camP.x, 1 - Math.exp(-dt * 9));
+    camera.position.y = lerp(camera.position.y, camP.y, g);
+    camera.position.z = lerp(camera.position.z, camP.z, 1 - Math.exp(-dt * (below ? 3.2 : 13)));
+    camera.lookAt(controls.target); return;
   }
   camT.copy(p); camT.y = Math.max(camT.y, FLOOR + 0.12);
   controls.target.lerp(camT, f);
@@ -947,19 +1050,26 @@ function startCrack() {
   state = 'cracking'; CR.t = 0; CR.next = 0; document.body.classList.add('fallen');
   CR.c = new THREE.Vector3(headG.position.x, FLOOR, headG.position.z); CR.lines = genCracks();
   const cv = document.createElement('canvas'); cv.width = cv.height = 1024; CR.ctx = cv.getContext('2d'); CR.tex = new THREE.CanvasTexture(cv);
+  CR.tex.generateMipmaps = false;
+  CR.tex.minFilter = THREE.LinearFilter;
   CR.decal = new THREE.Mesh(new THREE.PlaneGeometry(DECAL, DECAL).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: CR.tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   CR.decal.position.set(CR.c.x, FLOOR + 0.001, CR.c.z); scene.add(CR.decal);
 }
 function updateCrack(dt) {
-  CR.t += dt; const k = CR.t / 1.9; drawCracks(k);
+  CR.t += dt; const k = CR.t / 1.9;
+  // The crack grows in discrete segments. Avoid a full texture upload for identical frames.
+  const step = Math.floor(k * 60);
+  if (step !== CR.step) { CR.step = step; drawCracks(step / 60); }
   if (CR.t > CR.next) { CR.next = CR.t + 0.22 + rnd() * 0.25; sfx('creak', .45 + k*.48, CR.c); shake = Math.max(shake, 0.006 + k * 0.01); headG.position.y += 0.004; for (let i = 0; i < 10; i++) { const a = rnd() * 6.28, r = rnd() * 0.5 * k; tmp.set(CR.c.x + Math.cos(a) * r, FLOOR + 0.01, CR.c.z + Math.sin(a) * r); dust.emit(tmp, tmp2.set((rnd() - .5) * 0.2, 0.1 + rnd() * 0.2, (rnd() - .5) * 0.2), DUST, 0.01 + rnd() * 0.02, 1 + rnd(), { grav: 0.03, drag: 2.5, grow: 0.02, alpha: 0.4 }); } }
   if (CR.t > 2.1) breakFloor();
 }
 function breakFloor() {
   state = 'dropping'; fall.phase = 'drop'; fall.v.set(0, 0.4, 0); fall.wv.set((rnd() - .5) * 3, (rnd() - .5) * 2, (rnd() - .5) * 3); fall.hits = 0;
-  sfx('collapse', 1.12); shake = 0.035; ARC.lightsOn(); // (a shader rebuild hides under the shake)
+  sfx('collapse', 1.12); shake = 0.035; ARC.lightsOn();
   const n = 13, c = CR.c, hole = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (rnd() - .5) * 0.3, r = 0.34 + rnd() * 0.16; hole.push([c.x + Math.cos(a) * r, c.z + Math.sin(a) * r]); }
   CR.hole = hole; openHole(hole, true);
+  quarry.collapse(camera, slabAt);
+  chips.collapse();
   drawCracks(9); { const g = CR.ctx, W = 1024; g.globalCompositeOperation = 'destination-out'; g.beginPath(); hole.forEach(([x, z], i) => { const px = ((x - c.x) / DECAL + 0.5) * W, py = ((z - c.z) / DECAL + 0.5) * W; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.closePath(); g.fill(); g.globalCompositeOperation = 'source-over'; CR.tex.needsUpdate = true; }
   ARC.shift(c.x - LAND.x, c.z - LAND.z); ARC.setShaft(c.x, c.z); // the arcade sits so the head lands in front of the pinball table
   for (let i = 0; i < 180; i++) { const a = rnd() * 6.28, r = rnd() * 0.45; tmp.set(c.x + Math.cos(a) * r, FLOOR, c.z + Math.sin(a) * r); dust.emit(tmp, tmp2.set(Math.cos(a) * 0.4, -0.2 - rnd() * 0.5, Math.sin(a) * 0.4), DUST, 0.015 + rnd() * 0.03, 1.5 + rnd(), { grav: 0.6, drag: 1.5, grow: 0.03, alpha: 0.45 }); if (i % 3 === 0) chips.emit(tmp, tmp2.clone().multiplyScalar(1.5), 0.004 + rnd() * 0.01); }
@@ -968,10 +1078,13 @@ function breakFloor() {
 function openHole(hole, shards) {
   floorMesh.geometry.dispose(); floorMesh.geometry = floorGeo(hole);
   ARC.group.visible = true;
-  const rimM = stoneMat('rock', { space: 'world', scale: 2, flat: true }), T = 0.2, pos = [];
+  const T = 0.2, pos = [];
   for (let i = 0; i < hole.length; i++) { const [ax, az] = hole[i], [bx, bz] = hole[(i + 1) % hole.length]; pos.push(ax, FLOOR, az, bx, FLOOR, bz, bx, FLOOR - T, bz, ax, FLOOR, az, bx, FLOOR - T, bz, ax, FLOOR - T, az); }
-  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.computeVertexNormals(); scene.add(new THREE.Mesh(rg, rimM));
-  const under = new THREE.Mesh(floorGeo(hole), new THREE.MeshStandardMaterial({ color: 0x0c0814, roughness: 1, side: THREE.DoubleSide })); under.position.y = FLOOR - T; scene.add(under);
+  CR.rim.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  CR.rim.geometry.computeVertexNormals();
+  CR.under.geometry = floorGeo(hole);
+  CR.under.position.y = FLOOR - T;
+  CR.rim.visible = CR.under.visible = true;
   if (!shards) return;
   const c = CR.c;
   for (let i = 0; i < hole.length; i++) {
@@ -979,8 +1092,21 @@ function openHole(hole, shards) {
     const shp = new THREE.Shape([[c.x, c.z], [ax, az], [bx, bz]].map(([x, z]) => new THREE.Vector2(x - mx, -(z - mz))));
     const geo = new THREE.ExtrudeGeometry(shp, { depth: 0.05, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -0.05, 0);
     const m = new THREE.Mesh(geo, floorMat); m.position.set(mx, FLOOR, mz); m.castShadow = true; scene.add(m);
-    CR.shards.push({ m, v: new THREE.Vector3((mx - c.x) * 0.8, -0.2 - rnd() * 0.6, (mz - c.z) * 0.8), w: new THREE.Vector3((rnd() - .5) * 6, (rnd() - .5) * 3, (rnd() - .5) * 6), done: false });
+    CR.shards.push({ m, v: new THREE.Vector3((mx - c.x) * 0.8, -0.2 - rnd() * 0.6, (mz - c.z) * 0.8), w: new THREE.Vector3((rnd() - .5) * 6, (rnd() - .5) * 3, (rnd() - .5) * 6) });
   }
+}
+// The hole is a fan of triangles in the XZ plane, in the same order as the slabs.
+function slabAt(x, z) {
+  const { c, hole, shards } = CR;
+  x -= c.x; z -= c.z;
+  if (x*x + z*z > .25) return null;
+  for (let i = 0; i < shards.length; i++) {
+    const a = hole[i], b = hole[(i + 1) % hole.length];
+    const ax = a[0] - c.x, az = a[1] - c.z, bx = b[0] - c.x, bz = b[1] - c.z;
+    const u = x*bz - z*bx, v = ax*z - az*x;
+    if (u >= 0 && v >= 0 && u + v <= ax*bz - az*bx) return shards[i].m;
+  }
+  return null;
 }
 function updateDrop(dt) {
   const p = headG.position;
@@ -1002,8 +1128,25 @@ function setArcadeLevel(k) {
   renderer.toneMappingExposure = (VAR.exp ?? 0.95) * (1 - k) + 1.05 * k;
 }
 function updateShards(dt) {
-  for (const s of CR.shards) { if (s.done) continue; s.v.y -= 9.8 * dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.x += s.w.x * dt; s.m.rotation.y += s.w.y * dt; s.m.rotation.z += s.w.z * dt;
-    if (s.m.position.y < Y_ARC + 0.03) { s.m.position.y = Y_ARC + 0.03; if (s.v.y < -1) { s.v.y *= -0.25; s.v.x *= 0.4; s.v.z *= 0.4; s.w.multiplyScalar(0.3); } else { s.done = true; s.m.rotation.x = Math.round(s.m.rotation.x / Math.PI) * Math.PI; s.m.rotation.z = Math.round(s.m.rotation.z / Math.PI) * Math.PI; } } }
+  if (!CR.shards.length) return;
+  for (const { m, v, w } of CR.shards) {
+    v.y -= 9.8 * dt;
+    m.position.addScaledVector(v, dt);
+    m.rotation.x += w.x * dt; m.rotation.y += w.y * dt; m.rotation.z += w.z * dt;
+  }
+  if (camera.position.y > FLOOR - .2 && state === 'dropping') return;
+  // Once through the ceiling the gallery is out of shot for good.
+  for (const { m } of CR.shards) {
+    scene.remove(m);
+    m.traverse(o => o.geometry.dispose());
+  }
+  CR.shards.length = 0;
+  quarry.mesh.traverse(o => o.geometry?.dispose());
+  block.visible = shoulders.visible = chips.mesh.visible = false;
+  floorMesh.visible = CR.rim.visible = CR.under.visible = false;
+  scene.remove(CR.decal);
+  CR.decal.geometry.dispose(); CR.decal.material.dispose(); CR.tex.dispose();
+  CR.decal = CR.ctx = CR.tex = null;
 }
 // Bring in the arcade beat only as the floor gives way.
 function hints() {
