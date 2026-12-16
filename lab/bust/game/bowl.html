@@ -61,9 +61,15 @@ kbd{font:700 12px "JetBrains Mono",monospace;display:inline-block;background:#fe
 #back,#game-sound{touch-action:none;-webkit-touch-callout:none;opacity:.94;color:#fff2d7}
 #toast{font:italic 700 clamp(28px,6vw,58px)/1 "Barlow Condensed",sans-serif;color:#fff4cc;text-shadow:2px 3px #94241c,0 3px 12px #1d091e}
 body.replay :is(#hud,#aim,#help){visibility:hidden}
-@media(pointer:coarse),(max-width:760px){
+@media(max-width:880px){
+  #help{gap:12px}
+  #help .key:not(.roll){display:none}
+}
+@media(pointer:coarse){
   #help .swipe{display:block}
   #help .key{display:none}
+}
+@media(pointer:coarse),(max-width:760px){
   #help{padding-bottom:36px;font-size:12px;background:linear-gradient(transparent,#060e1ab0 50%,#060e1afb)}
   #aim.speed{bottom:39px}#aim{bottom:76px}
 }
@@ -106,7 +112,7 @@ body.replay :is(#hud,#aim,#help){visibility:hidden}
   <span class="key"><kbd>←</kbd> <kbd>→</kbd> Move</span>
   <span class="key"><kbd>Q</kbd> <kbd>E</kbd> Aim</span>
   <span class="key"><kbd>Z</kbd> <kbd>C</kbd> Hook</span>
-  <span class="key">Hold <kbd>Space</kbd> to bowl</span>
+  <span class="key roll">Swipe up or hold <kbd>Space</kbd> to bowl</span>
   <span class="swipe">Swipe up to bowl · Curve to hook</span>
 </div>
 <div id="aim"></div>
