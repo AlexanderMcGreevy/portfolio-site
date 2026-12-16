@@ -40,7 +40,9 @@
       '<div class="chips" role="group" aria-label="Run a command"></div><div class="out" role="log" aria-label="GitHub stats terminal"></div>';
     const out = el.querySelector('.out'), chips = el.querySelector('.chips');
     let s;
-    try { s = await load(); } catch (_) { out.innerHTML = '<div class="line">  <span class="a">couldn\'t reach GitHub just now.</span> <a href="https://github.com/AlexanderMcGreevy">see it there ↗</a></div>'; return; }
+    try { s = await load(); } catch (_) { out.innerHTML = '<div class="line">  <span class="a">couldn\'t reach GitHub just now.</span> <a href="https://github.com/AlexanderMcGreevy">see it there ↗</a> <button type="button" class="btn">Retry</button></div>';
+      out.querySelector('button').onclick = () => mount(el);
+      return; }
     const src = el.parentNode.querySelector('[data-gh-src]');
     if (src) src.innerHTML = 'Source: <a href="https://github.com/AlexanderMcGreevy">github.com/AlexanderMcGreevy</a> · updated ' + day(date(s.as_of)) + (s._seed ? ' (snapshot)' : '');
 

@@ -336,6 +336,7 @@ noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var
 </dialog>
 
 <script src="content.js"></script>
+<script src="data/gallery.js"></script>
 <script src="lightbox.js"></script>
 <script src="data/hero-terrain.js"></script>
 <script src="data/project-thumbs.js"></script>
@@ -348,17 +349,27 @@ const C = window.CONTENT, $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const heroModels = window.HeroOrbit?.prepare(C.experiences || []);
 function loadNear(id, sources, mount) {
+  let next = 0;
   async function load() {
-    for (const src of sources) {
+    while (next < sources.length) {
+      const src = sources[next];
       await new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = src; script.onload = resolve; script.onerror = reject;
         document.head.append(script);
       });
+      next++;
     }
-    mount();
+    await mount();
   }
-  const run = () => load().catch(() => { $(id).textContent = 'Unable to load this section. Please refresh.'; });
+  const run = () => load().catch(() => {
+    const target = $(id);
+    const retry = document.createElement('button');
+    retry.className = 'btn';
+    retry.textContent = 'Retry';
+    retry.onclick = () => { retry.disabled = true; run(); };
+    target.replaceChildren('Unable to load this section. ', retry);
+   });
   if (!('IntersectionObserver' in window)) return run();
   const observer = new IntersectionObserver(entries => {
     if (entries.some(e => e.isIntersecting)) { observer.disconnect(); run(); }
@@ -470,7 +481,14 @@ const unfold = () => {
 };
 more.addEventListener('click', () => { const first = unfold(); if (first) { first.tabIndex = -1; first.focus({ preventScroll: true }); } });
 /* a link to a folded project (experience, hackathons, an old #p- link) opens the list first, so the jump lands */
-const openFor = id => { const c = document.getElementById(id); if (c && c.classList.contains('more')) unfold(); };
+function openFor(id) {
+  const card = document.getElementById(id);
+  if (!card?.matches('.pc')) return;
+  const reveal = card.hidden || card.classList.contains('more');
+  if (card.hidden) $('projlist').querySelector('[data-f="all"]').click();
+  if (card.classList.contains('more')) unfold();
+  if (reveal) card.scrollIntoView({block:'start'});
+}
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="#p-"]'); if (a) openFor(a.getAttribute('href').slice(1)); }, true);
 addEventListener('hashchange', () => openFor(location.hash.slice(1)));
 lead(); fold();
