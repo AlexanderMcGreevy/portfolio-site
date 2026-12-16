@@ -92,7 +92,7 @@ html:has(dialog[open]) .ho-pin .r{animation-play-state:paused}
 .model canvas:active{cursor:grabbing}
 .model .hint{position:absolute;left:0;right:0;bottom:2%;text-align:center;font:500 12px/1 var(--mono);color:var(--mute);pointer-events:none}
 .model .hint b{color:var(--acc);font-weight:500}
-.facts{margin:36px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line2);border-radius:var(--r);background:rgba(15,17,15,.7)}
+.facts{margin:36px 0 0;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));border:1px solid var(--line2);border-radius:var(--r);background:rgba(15,17,15,.7)}
 .facts div{padding:18px 20px;border-left:1px solid var(--line);min-width:0}.facts div:first-child{border-left:0}
 .facts dt{font:500 11.5px/1 var(--mono);color:var(--acc);margin-bottom:8px;text-transform:uppercase;letter-spacing:.08em}
 .facts dd{margin:0;font-weight:500;line-height:1.4;font-size:15px}
@@ -202,6 +202,20 @@ h3{margin:0}
 .job h3{font:600 19px/1.25 var(--mono);letter-spacing:-.025em}
 .job .sub{color:var(--mute);font-size:14px;margin-top:2px}
 .job p{margin:8px 0 0;font-size:15px;color:var(--soft)}
+/* certificates and the coursework drawer under the trail */
+.edx{max-width:1240px;margin:48px auto 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;align-items:start}
+.edx>*{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}
+.edx h3,.edx summary{font:600 15px/1.2 var(--mono);margin:0}
+.certs ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.certs li{font-size:15px;line-height:1.35}.certs li span{display:block;color:var(--mute);font-size:13.5px}
+.courses summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:10px}.courses summary::-webkit-details-marker{display:none}
+.courses summary span{font:500 12.5px/1 var(--mono);color:var(--mute)}
+.courses summary::after{content:'+';margin-left:auto;font:500 18px/1 var(--mono);color:var(--acc)}.courses[open] summary::after{content:'\2212'}
+.courses summary:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+.cw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:22px 28px;margin-top:18px}
+.cw h4{font:600 14px/1.3 var(--mono);margin:0}.cw h4 small{display:block;font:500 12px/1.4 var(--mono);color:var(--acc);margin-top:3px}
+.cw h5{font:500 11.5px/1 var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.08em;margin:14px 0 6px}
+.cw ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.cw li{font-size:14px;color:var(--soft);line-height:1.35}
 .work{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .work a{font:500 12px/1 var(--mono);text-decoration:none;padding:6px 9px;border-radius:var(--r);border:1px solid var(--line2);color:var(--ink)}
 .work a:hover{border-color:var(--acc);color:var(--acc)}
@@ -284,8 +298,8 @@ noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var
 @media (max-width:1100px){
   .hero{grid-template-columns:1fr}.model{max-width:640px;width:100%;margin:0 auto;aspect-ratio:16/11;overflow:clip}   /* a back world's pin label can't float up over the buttons */
   .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pc,.pc.lead{grid-column:span 1}
-  .trail{grid-template-columns:1fr}.trail::before,.job::before{display:none}.job:nth-child(even){margin-top:0}
-  .facts{grid-template-columns:repeat(2,1fr)}.facts div:nth-child(3){border-left:0}.facts div:nth-child(n+3){border-top:1px solid var(--line)}
+  .trail{grid-template-columns:1fr}.edx{grid-template-columns:1fr}.trail::before,.job::before{display:none}.job:nth-child(even){margin-top:0}
+  .facts{grid-template-columns:repeat(2,1fr)}.facts div:nth-child(odd){border-left:0}.facts div:last-child:nth-child(odd){grid-column:1/-1}.facts div:nth-child(n+3){border-top:1px solid var(--line)}
   .next{grid-template-columns:1fr}.top nav a:not(.keep){display:none}
 }
 @media (max-width:620px){.pgrid.fold .pc.more{display:none}.pgrid.fold+.pmore:not([hidden]){display:block}.w{width:90vw}.pgrid{grid-template-columns:1fr}.facts{grid-template-columns:1fr}.facts div{border-left:0;border-top:1px solid var(--line)}.facts div:first-child{border-top:0}
@@ -327,7 +341,7 @@ noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var
 
   <section id="projects"><div class="sh"><span class="k">Projects</span><h2>Things I've built</h2><p id="pcount"></p></div><div id="projlist"></div></section>
   <section id="hackathons"><div class="sh"><span class="k">Hackathons</span><h2>Where I've hacked</h2><p id="hmsub"></p></div><div class="hm" id="hmap"></div></section>
-  <section id="experience"><div class="sh"><span class="k">Experience</span><h2>Where I've worked &amp; studied</h2></div><div class="trail" id="journey"></div></section>
+  <section id="experience"><div class="sh"><span class="k">Experience</span><h2>Where I've worked &amp; studied</h2></div><div class="trail" id="journey"></div><div class="edx" id="edx"></div></section>
   <section id="skills"><div class="sh"><span class="k">Skills</span><h2>What I work with</h2></div>
     <div class="legend"><span><i class="dot l3"></i>every day</span><span><i class="dot l2"></i>comfortable</span><span><i class="dot"></i>have used</span></div>
     <div class="skills" id="skilllist"></div></section>
@@ -430,6 +444,8 @@ if (now) facts.push(['Now', now.role + ', ' + now.place + ' (' + now.dates + ')'
 if (edu) facts.push(['Education', edu.place + ' · B.S. CS, ' + edu.dates.split('–').pop().trim() + (/GPA [\d.]+/.test(edu.role) ? ' · ' + edu.role.match(/GPA [\d.]+/)[0] : '')]);
 if (P.hackathons) facts.push(['Hackathons', P.hackathons]);
 if (P.workAuth) facts.push(['Work authorization', P.workAuth.replace(/^Authorized to work in the /, '')]);
+if (P.languages) facts.push(['Languages', P.languages]);
+$('facts').style.setProperty('--n', facts.length);
 $('facts').innerHTML = facts.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join('');
 if (!facts.length) $('facts').hidden = true;
 
@@ -443,6 +459,20 @@ $('journey').innerHTML = J.slice().reverse().map(j => {
     '<div class="sub">' + esc(j.role) + (j.where ? ' · ' + esc(j.where) : '') + '</div><p>' + esc(j.line) + '</p>' +
     (work.length ? '<div class="work">' + work.map(p => '<a href="#p-' + esc(p.id) + '">' + esc(p.title) + ' →</a>').join('') + '</div>' : '') + '</article>';
 }).join('');
+
+/* certificates, and the coursework in a drawer */
+(function () {
+  const CE = C.certificates || [], CW = C.coursework || [], out = [];
+  if (CE.length) out.push('<div class="certs"><h3>Certificates</h3><ul>' + CE.map(c => '<li>' + esc(c.name) +
+    (c.by || c.note ? '<span>' + esc([c.by, c.note].filter(Boolean).join(' · ')) + '</span>' : '') + '</li>').join('') + '</ul></div>');
+  if (CW.length) {
+    const n = CW.reduce((a, s) => a + s.groups.reduce((b, [, l]) => b + l.length, 0), 0);
+    out.push('<details class="courses"><summary>Coursework<span>' + n + ' courses</span></summary><div class="cw">' + CW.map(s =>
+      '<div><h4>' + esc(s.school) + '<small>' + esc(s.when) + '</small></h4>' + s.groups.map(([g, l]) =>
+        '<h5>' + esc(g) + '</h5><ul>' + l.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>').join('') + '</div>').join('') + '</div></details>');
+  }
+  if (out.length) $('edx').innerHTML = out.join(''); else $('edx').hidden = true;
+})();
 
 /* projects */
 const chips = a => '<div class="chips">' + (a || []).map(x => '<span>' + esc(x) + '</span>').join('') + '</div>';
