@@ -175,7 +175,7 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
       draw(st, u, t) {
         const P = PH(), a = seg(u, 0, 0.15) * (1 - seg(u, 0.85, 1));
         const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(255,240,190,.55)'); gr.addColorStop(1, 'rgba(255,240,190,0)');
-        g.save(); g.globalAlpha = a; g.fillStyle = gr; g.beginPath(); g.moveTo(W * 0.42, 0); g.lineTo(W * 0.58, 0); g.lineTo(W * 0.78, H); g.lineTo(W * 0.22, H); g.fill();
+        g.save(); g.globalAlpha *= a; g.fillStyle = gr; g.beginPath(); g.moveTo(W * 0.42, 0); g.lineTo(W * 0.58, 0); g.lineTo(W * 0.78, H); g.lineTo(W * 0.22, H); g.fill();
         for (let i = 0; i < 24; i++) { const sx = (i * 137.5 % 100) / 100, sy = ((i * 61.3 + t * 40) % 100) / 100; g.fillStyle = '#fff6d0'; g.fillRect(W * (0.3 + sx * 0.4), H * (1 - sy), 3, 3); }
         g.restore();
         for (const p of st.p) { const k = seg(u, p.d, p.d + 0.7), y = lerp(H + P * 1.2, -P * 0.4, eIO(k)); if (k <= 0 || k >= 1) continue;
@@ -220,7 +220,7 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
     // SPARE: a spare tyre (get it)
     tire: { d: 3.0, cues: [[0.2, 'honk'], [1.4, 'honk'], [0.9, 'boing']],
       draw(st, u, t) {
-        const L = GL(), R = PH() * 0.85, x = lerp(-R * 1.4, W + R * 1.4, eIO(seg(u, 0.02, 0.96))), hop = Math.abs(Math.sin(u * Math.PI * 3)) * R * 0.5 * (1 - u), y = L - R - hop, rot = x / R;
+        const L = GL(), R = PH() * 0.85, x = lerp(-R * 1.4, W + R * 1.4, (seg(u, 0.02, 0.96) + eIO(seg(u, 0.02, 0.96))) / 2), hop = Math.abs(Math.sin(u * Math.PI * 3)) * R * 0.5 * (1 - u), y = L - R - hop, rot = x / R;
         g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, L + 4, R * (0.9 - hop / R * 0.4), R * 0.12, 0, 0, TAU); g.fill();
         for (let i = 0; i < 5; i++) cloud(g, x - R * (1.2 + i * 0.5), L - R * 0.25 - i * 2, R * 0.25 * (1 - i * 0.15), `rgba(230,220,200,${0.5 - i * 0.09})`);
         g.save(); g.translate(x, y); g.rotate(rot);
@@ -267,7 +267,7 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
       init(st) { st.cap = pick(['gutter cruise, day 3', 'lost at sea', 'the gutter is lovely this time of year', 'no lane in sight']); },
       draw(st, u, t) {
         const top = H * 0.74, a = seg(u, 0, 0.1) * (1 - seg(u, 0.9, 1));
-        g.save(); g.globalAlpha = a;
+        g.save(); g.globalAlpha *= a;
         for (let k = 0; k < 3; k++) { g.fillStyle = ['#1d5fa8', '#2a7fd0', '#3c9be6'][k]; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 20; x += 20) g.lineTo(x, top + k * H * 0.06 + Math.sin(x * 0.02 + t * (2 + k) + k) * 8); g.lineTo(W, H); g.fill(); }
         const P = PH(), bx = lerp(-P * 1.5, W + P * 1.5, seg(u, 0, 1)), by = top + Math.sin(bx * 0.02 + t * 2) * 8, tilt = Math.cos(bx * 0.02 + t * 2) * 0.15;
         g.save(); g.translate(bx, by); g.rotate(tilt);
@@ -284,26 +284,27 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
       } },
     // GUTTER: a snail, wearing the head as a shell
     snail: { d: 3.6, cues: [[0.2, 'crickets']],
+      init(st) { st.mph = 0.11 + Math.random() * 0.02; },
       draw(st, u, t) {
         const L = GL(), P = PH(), x = lerp(W + P, W * 0.35, seg(u, 0, 1)), sq = 1 + Math.sin(t * 5) * 0.04, a = (1 - seg(u, 0.9, 1)) * seg(u, 0, 0.05);
-        g.save(); g.globalAlpha = a;
+        g.save(); g.globalAlpha *= a;
         const gr = g.createLinearGradient(x, 0, W, 0); gr.addColorStop(0, 'rgba(190,255,220,.5)'); gr.addColorStop(1, 'rgba(190,255,220,0)'); g.fillStyle = gr; g.fillRect(x, L - 6, W - x, 10);
         g.fillStyle = '#9fc68a'; g.strokeStyle = C.ink; g.lineWidth = 3; g.beginPath(); g.moveTo(x - P * 0.7 * sq, L); g.quadraticCurveTo(x - P * 0.85, L - P * 0.5, x - P * 0.55, L - P * 0.55); g.lineTo(x + P * 0.8 * sq, L - P * 0.1); g.lineTo(x + P * 0.85 * sq, L); g.closePath(); g.fill(); g.stroke();
         for (const s of [0, 1]) { const ex = x - P * 0.62 - s * P * 0.12, ey = L - P * 0.95 + Math.sin(t * 3 + s) * 4; g.beginPath(); g.moveTo(x - P * 0.6, L - P * 0.5); g.lineTo(ex, ey); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, P * 0.07, 0, TAU); g.fill(); g.stroke(); g.fillStyle = C.ink; g.beginPath(); g.arc(ex - P * 0.025, ey, P * 0.03, 0, TAU); g.fill(); }
         face(x + P * 0.1, L - P * 0.55, P * 0.95, -0.25 + Math.sin(t * 5) * 0.03);
         g.restore();
-        caption(g, `gutter speed: ${(0.1 + Math.random() * 0.02).toFixed(2)} mph`, W / 2, H * 0.3, Math.min(22, W * 0.04), seg(u, 0.1, 0.2) * (1 - seg(u, 0.9, 1)), { italic: false });
+        caption(g, `gutter speed: ${(st.mph * (1 - u * 0.6)).toFixed(3)} mph`, W / 2, H * 0.3, Math.min(22, W * 0.04), seg(u, 0.1, 0.2) * (1 - seg(u, 0.9, 1)), { italic: false });
         bigText(g, 'GUTTER', W / 2, H * 0.18, Math.min(W * 0.1, 90), seg(u, 0, 0.6) * 1.3, t * 0.4, { cols: ['#8fa08a', '#c9d8c0'], droop: 0.6 });
       } },
     // GUTTER: the pins, laughing
     laugh: { d: 2.8, cues: [[0.1, 'laugh'], [0.8, 'laugh'], [1.5, 'laugh']],
       init(st) { st.ha = Array.from({ length: 14 }, (_, i) => ({ x: 0.1 + Math.random() * 0.8, y: 0.15 + Math.random() * 0.4, t: 0.05 + i * 0.055, c: RAINBOW[i % 6], w: pick(['HA', 'HA!', 'HAHA', 'hee', 'HA HA']) })); },
       draw(st, u, t) {
-        const L = GL(), P = PH(), a = seg(u, 0, 0.06) * (1 - seg(u, 0.9, 1)); g.save(); g.globalAlpha = a;
+        const L = GL(), P = PH(), a = seg(u, 0, 0.06) * (1 - seg(u, 0.9, 1)); g.save(); g.globalAlpha *= a;
         for (let i = 0; i < 6; i++) { const x = W * (0.16 + i * 0.136), rofl = i === 4 && u > 0.35, k = seg(u, 0.35, 0.5);
           if (rofl) pin(g, x + k * P * 0.6, L - P * 0.18 * k, P, { rot: -Math.PI / 2 * eOut(k) + Math.sin(t * 30) * 0.08, face: 'closed', mouth: 'laugh' });
           else pin(g, x, L, P, { rot: Math.sin(t * 34 + i) * 0.07, sy: 1 + Math.sin(t * 28 + i * 2) * 0.04, face: 'closed', mouth: 'laugh', arms: [2.2 + Math.sin(t * 20 + i) * 0.4, i % 2 ? 0.4 : 2.4] }); }
-        for (const h of st.ha) { const k = seg(u, h.t, h.t + 0.25); if (k <= 0 || k >= 1) continue; g.save(); g.globalAlpha = a * (1 - k); g.font = `900 ${28 + 20 * k}px Impact, sans-serif`; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = C.ink; g.fillStyle = h.c; const y = H * h.y - k * 40; g.strokeText(h.w, W * h.x, y); g.fillText(h.w, W * h.x, y); g.restore(); }
+        for (const h of st.ha) { const k = seg(u, h.t, h.t + 0.25); if (k <= 0 || k >= 1) continue; g.save(); g.globalAlpha *= 1 - k; g.font = `900 ${28 + 20 * k}px Impact, sans-serif`; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = C.ink; g.fillStyle = h.c; const y = H * h.y - k * 40; g.strokeText(h.w, W * h.x, y); g.fillText(h.w, W * h.x, y); g.restore(); }
         g.restore();
       } },
     // SPLIT: a banana split. you're welcome
@@ -326,8 +327,16 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
     // SPLIT: a pin does the splits. it hurts
     splits: { d: 2.8, cues: [[0.4, 'slidedown'], [1.3, 'pop']],
       draw(st, u, t) {
-        const L = GL(), P = PH() * 1.1, x = W / 2, k = eOut(seg(u, 0.15, 0.45)), a = seg(u, 0, 0.08) * (1 - seg(u, 0.9, 1));
-        g.save(); g.globalAlpha = a; pin(g, x, L + P * 0.24 * k * 0.95, P, { legs: 0, split: k, face: k > 0.8 ? 'wide' : 'open', mouth: k > 0.8 ? 'scream' : 'smile', arms: [2.9 - k * 0.6, 2.9 - k * 0.6], rot: Math.sin(t * 40) * 0.015 * k }); g.restore();
+        const L = GL(), P = PH() * 1.25, x = W / 2, k = eOut(seg(u, 0.15, 0.45)), a = seg(u, 0, 0.08) * (1 - seg(u, 0.9, 1));
+        g.save(); g.globalAlpha *= a;
+        // a recital spotlight, so it reads as a routine and not a pin standing around
+        const cone = g.createLinearGradient(0, 0, 0, L); cone.addColorStop(0, 'rgba(255,240,200,0)'); cone.addColorStop(1, 'rgba(255,240,200,.22)');
+        g.fillStyle = cone; g.beginPath(); g.moveTo(x - P * 0.15, 0); g.lineTo(x + P * 0.15, 0); g.lineTo(x + P * 0.95, L); g.lineTo(x - P * 0.95, L); g.fill();
+        g.fillStyle = 'rgba(255,240,200,.3)'; g.beginPath(); g.ellipse(x, L, P * 0.95, P * 0.14, 0, 0, TAU); g.fill();
+        pin(g, x, L + P * 0.24 * k * 0.95, P, { legs: 0, split: k, face: k > 0.8 ? 'wide' : 'open', mouth: k > 0.8 ? 'scream' : 'smile', arms: [2.9 - k * 0.6, 2.9 - k * 0.6], rot: Math.sin(t * 40) * 0.015 * k });
+        // the moment it bottoms out
+        const pop = seg(u, 0.44, 0.56); if (pop > 0 && pop < 1) star(g, x, L - P * 0.02, P * 0.28 * (1 - pop) + 6, 7, pop * 3, C.yellow);
+        g.restore();
         if (u > 0.47 && u < 0.85) caption(g, 'ow', x + P * 0.45, L - P * 1.25, 22, 1, { italic: false, bg: C.paper, color: C.ink });
         bigText(g, 'SPLIT', W / 2, H * 0.2, Math.min(W * 0.13, 120), seg(u, 0.3, 1) * 1.5, t, { cols: [C.pink, C.yellow] });
       } },
@@ -335,7 +344,7 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
     turkey: { d: 3.8, wipe: true, cues: [[0.2, 'gobble'], [1.6, 'gobble'], [0.9, 'tada']],
       init(st) { st.fw = Array.from({ length: 7 }, (_, i) => ({ x: 0.15 + Math.random() * 0.7, y: 0.12 + Math.random() * 0.3, t: 0.1 + i * 0.11, c: RAINBOW[i % 6] })); },
       draw(st, u, t) {
-        for (const f of st.fw) { const k = seg(u, f.t, f.t + 0.25); if (k <= 0 || k >= 1) continue; g.fillStyle = f.c; for (let i = 0; i < 16; i++) { const a = i * TAU / 16, r = eOut(k) * Math.min(W, H) * 0.12; g.globalAlpha = 1 - k; g.beginPath(); g.arc(W * f.x + Math.cos(a) * r, H * f.y + Math.sin(a) * r + k * k * 30, 4, 0, TAU); g.fill(); } g.globalAlpha = 1; }
+        for (const f of st.fw) { const k = seg(u, f.t, f.t + 0.25); if (k <= 0 || k >= 1) continue; g.save(); g.fillStyle = f.c; g.globalAlpha *= 1 - k; for (let i = 0; i < 16; i++) { const a = i * TAU / 16, r = eOut(k) * Math.min(W, H) * 0.12; g.beginPath(); g.arc(W * f.x + Math.cos(a) * r, H * f.y + Math.sin(a) * r + k * k * 30, 4, 0, TAU); g.fill(); } g.restore(); }
         const L = GL(), P = PH() * 0.95, x = lerp(-P * 2, W + P * 2, seg(u, 0, 1)), step = t * 9, bob = Math.abs(Math.sin(step)) * P * 0.05;
         // tail: a fan of pins
         g.save(); g.translate(x - P * 0.2, L - P * 0.75 - bob); for (let i = 0; i < 7; i++) { const a = -1.25 + i * (2.5 / 6) + Math.sin(t * 3) * 0.05; g.save(); g.rotate(a); pin(g, 0, 0, P * 1.05, { tint: RAINBOW[i % 6], face: false }); g.restore(); } g.restore();
@@ -374,17 +383,30 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
     // meh: tumbleweed
     tumble: { d: 3.0, cues: [[0, 'wind'], [0.6, 'crickets']],
       draw(st, u, t) {
-        const L = GL(), R = PH() * 0.5, x = lerp(-R * 2, W + R * 2, seg(u, 0, 1)), y = L - R - Math.abs(Math.sin(u * Math.PI * 4)) * R * 1.2, rot = x / R;
+        const L = GL(), R = PH() * 0.62, xAt = v => lerp(-R * 2, W + R * 2, v), x = xAt(u), y = L - R - Math.abs(Math.sin(u * Math.PI * 4)) * R * 1.2, rot = x / R;
+        // gusts across the lane, then a puff of dust wherever it lands
+        g.save(); g.strokeStyle = 'rgba(236,214,170,.35)'; g.lineCap = 'round'; g.lineWidth = 2;
+        for (let i = 0; i < 9; i++) { const yy = L - R * (0.2 + (i * 0.37 % 1) * 2.6), len = W * (0.08 + (i * 0.23 % 1) * 0.1), xx = ((i * 0.31 + t * (0.45 + (i % 3) * 0.12)) % 1.4 - 0.2) * W;
+          g.beginPath(); g.moveTo(xx, yy); g.quadraticCurveTo(xx + len * 0.5, yy - 6, xx + len, yy); g.stroke(); }
+        g.restore();
+        for (const hit of [0.25, 0.5, 0.75]) { const k = seg(u, hit, hit + 0.14); if (k <= 0 || k >= 1) continue;
+          for (let i = 0; i < 3; i++) cloud(g, xAt(hit) - R * (0.3 + i * 0.45) * (0.4 + k), L - R * 0.12 - k * R * 0.25, R * (0.22 + k * 0.2) * (1 - i * 0.2), `rgba(222,196,150,${0.55 * (1 - k)})`); }
+        const sq = Math.abs(Math.sin(u * Math.PI * 4)) < 0.12 ? 0.86 : 1;
         g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, L, R * 0.9, R * 0.12, 0, 0, TAU); g.fill();
-        g.save(); g.translate(x, y); g.rotate(rot); g.strokeStyle = '#a5824e'; g.lineWidth = 2.2; for (let i = 0; i < 16; i++) { g.beginPath(); g.ellipse(0, 0, R * (0.6 + (i * 37 % 10) / 25), R * (0.3 + (i * 53 % 10) / 22), i * 0.7, 0, TAU); g.stroke(); } g.restore();
+        g.save(); g.translate(x, y + R * (1 - sq)); g.scale(1 / sq, sq); g.rotate(rot); g.lineCap = 'round';
+        for (const [col, lw] of [['#6d5230', 3.2], ['#c39a5c', 1.8]]) { g.strokeStyle = col; g.lineWidth = lw; for (let i = 0; i < 16; i++) { g.beginPath(); g.ellipse(0, 0, R * (0.6 + (i * 37 % 10) / 25), R * (0.3 + (i * 53 % 10) / 22), i * 0.7, 0, TAU); g.stroke(); } }
+        g.strokeStyle = '#8a6a3c'; g.lineWidth = 1.5; for (let i = 0; i < 10; i++) { const a = i * 2.4; g.beginPath(); g.moveTo(Math.cos(a) * R * 0.85, Math.sin(a) * R * 0.85); g.lineTo(Math.cos(a) * R * 1.05, Math.sin(a) * R * 1.05); g.stroke(); }
+        g.restore();
         caption(g, '. . .', W / 2, H * 0.3, 26, seg(u, 0.2, 0.3) * (1 - seg(u, 0.85, 1)), { italic: false });
+        caption(g, 'chirp', W * 0.72, H * 0.42, 15, seg(u, 0.3, 0.34) * (1 - seg(u, 0.44, 0.5)), { box: false, color: 'rgba(255,248,236,.7)' });
+        caption(g, 'chirp', W * 0.28, H * 0.47, 15, seg(u, 0.52, 0.56) * (1 - seg(u, 0.66, 0.72)), { box: false, color: 'rgba(255,248,236,.7)' });
       } },
     // idle: abduction
     ufo: { d: 3.8, cues: [[0.15, 'ufo'], [1.6, 'slide']],
       draw(st, u, t) {
         const L = GL(), P = PH() * 0.8, px = lerp(-P, W * 0.55, seg(u, 0, 0.35)), ux = lerp(W + P * 2, W * 0.55, eOut(seg(u, 0.1, 0.35))) + eIn(seg(u, 0.78, 1)) * -W * 1.4, uy = H * 0.22 + Math.sin(t * 3) * 8 - eIn(seg(u, 0.78, 1)) * H * 0.2;
         const beam = seg(u, 0.36, 0.42) * (1 - seg(u, 0.72, 0.76)), lift = eIO(seg(u, 0.42, 0.72));
-        if (beam > 0) { g.save(); g.globalAlpha = beam * 0.5; const gr = g.createLinearGradient(0, uy, 0, L); gr.addColorStop(0, '#9dffb4'); gr.addColorStop(1, 'rgba(157,255,180,.1)'); g.fillStyle = gr; g.beginPath(); g.moveTo(ux - P * 0.3, uy); g.lineTo(ux + P * 0.3, uy); g.lineTo(ux + P * 0.9, L + 6); g.lineTo(ux - P * 0.9, L + 6); g.fill(); g.restore(); }
+        if (beam > 0) { g.save(); g.globalAlpha *= beam * 0.5; const gr = g.createLinearGradient(0, uy, 0, L); gr.addColorStop(0, '#9dffb4'); gr.addColorStop(1, 'rgba(157,255,180,.1)'); g.fillStyle = gr; g.beginPath(); g.moveTo(ux - P * 0.3, uy); g.lineTo(ux + P * 0.3, uy); g.lineTo(ux + P * 0.9, L + 6); g.lineTo(ux - P * 0.9, L + 6); g.fill(); g.restore(); }
         if (u < 0.72) pin(g, u > 0.36 ? ux : px, lerp(L, uy + P * 0.4, lift), P * (1 - lift * 0.6), { legs: u < 0.35 ? t * 14 : 0, rot: lift * 6 + (u > 0.36 && u < 0.42 ? Math.sin(t * 40) * 0.1 : 0), face: u > 0.36 ? 'wide' : 'open', mouth: u > 0.36 ? 'scream' : 'smile', look: u > 0.36 ? -Math.PI / 2 : 0, arms: u > 0.36 ? [2.8, 2.8] : [0.4, 0.4] });
         g.save(); g.translate(ux, uy); g.rotate(Math.sin(t * 2) * 0.08);
         g.fillStyle = 'rgba(180,240,255,.5)'; g.strokeStyle = C.ink; g.lineWidth = 3; g.beginPath(); g.arc(0, -P * 0.12, P * 0.42, Math.PI, TAU); g.fill();
@@ -420,19 +442,19 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
     melt: { d: 3.6, cues: [[0.3, 'slidedown']],
       draw(st, u, t) {
         const P = PH() * 1.5, a = seg(u, 0, 0.1) * (1 - seg(u, 0.9, 1)), bx = W * 0.46, by = H * 0.5, k = eIO(seg(u, 0.1, 0.75));
-        g.save(); g.globalAlpha = a;
+        g.save(); g.globalAlpha *= a;
         // a desert, more or less
         const gr = g.createLinearGradient(0, H * 0.55, 0, H); gr.addColorStop(0, 'rgba(232,180,110,.0)'); gr.addColorStop(0.3, 'rgba(232,180,110,.55)'); gr.addColorStop(1, 'rgba(190,120,70,.7)'); g.fillStyle = gr; g.fillRect(0, H * 0.55, W, H * 0.45);
-        g.strokeStyle = '#4a2f1c'; g.lineCap = 'round'; g.lineWidth = 9; g.beginPath(); g.moveTo(-10, by + 40); g.quadraticCurveTo(bx * 0.6, by + 10, bx + P * 0.3, by); g.stroke();
-        g.lineWidth = 5; g.beginPath(); g.moveTo(bx * 0.55, by + 18); g.lineTo(bx * 0.45, by - 40); g.stroke();
+        g.lineCap = 'round'; for (const [col, lw] of [[C.ink, 13], ['#8a5a34', 8]]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(-10, by + 40); g.quadraticCurveTo(bx * 0.6, by + 10, bx + P * 0.02, by); g.stroke();
+          g.lineWidth = lw * 0.6; g.beginPath(); g.moveTo(bx * 0.55, by + 18); g.lineTo(bx * 0.45, by - 40); g.stroke(); }
         // the pin lies along the branch; past the end of it, it sags like soft cheese (drawn lying down off-screen, then
         // copied back a sliver at a time, each sliver dropped by how far past the branch it is)
         const pw = Math.ceil(P * 1.05), ph = Math.ceil(P * 0.5);
         if (!st.c || st.c.width !== pw) { st.c = document.createElement('canvas'); st.c.width = pw; st.c.height = ph; const q = st.c.getContext('2d'); pin(q, 4, ph / 2, P * 0.98, { rot: Math.PI / 2, face: 'closed', mouth: 'o' }); }
-        const x0 = bx - P * 0.5, tip = bx + P * 0.3, top = by - ph * 0.82;
-        for (let c = 0; c < pw; c += 2) { const x = x0 + c, over = Math.max(0, x - tip), dy = k * over * over / (P * 0.32), st2 = 1 + k * over / P * 0.9;
+        const x0 = bx - P * 0.5, tip = bx - P * 0.02, top = by - ph * 0.82;
+        for (let c = 0; c < pw; c += 2) { const x = x0 + c, over = Math.max(0, x - tip), dy = k * over * over / (P * 0.5), st2 = 1 + k * over / P * 0.9;
           g.drawImage(st.c, c, 0, 2, ph, x - over * k * 0.18, top + dy, 2.6, ph * st2); }
-        for (let i = 0; i < 3; i++) { const dk = seg(u, 0.5 + i * 0.12, 0.8 + i * 0.12); if (dk <= 0 || dk >= 1) continue; const over = P * (0.6 - i * 0.1), dx = tip + over * (1 - k * 0.18), dy = top + k * over * over / (P * 0.32) + ph * 1.2 + eIn(dk) * H * 0.4; g.fillStyle = C.paper; g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath(); g.ellipse(dx, dy, 6, 9 + dk * 6, 0, 0, TAU); g.fill(); g.stroke(); }
+        for (let i = 0; i < 3; i++) { const dk = seg(u, 0.5 + i * 0.12, 0.8 + i * 0.12); if (dk <= 0 || dk >= 1) continue; const over = P * (0.5 - i * 0.1), dx = tip + over * (1 - k * 0.18), dy = top + k * over * over / (P * 0.5) + ph * 1.2 + eIn(dk) * H * 0.4; g.fillStyle = C.paper; g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath(); g.ellipse(dx, dy, 6, 9 + dk * 6, 0, 0, TAU); g.fill(); g.stroke(); }
         g.restore();
         caption(g, 'the persistence of bowling', W / 2, H * 0.2, Math.min(24, W * 0.045), seg(u, 0.2, 0.3) * (1 - seg(u, 0.9, 1)));
       } },
@@ -441,7 +463,7 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
       init(st) { st.bits = Array.from({ length: 9 }, (_, i) => ({ c: RAINBOW[i % 6], a: Math.random() * TAU, r: 0.6 + Math.random() * 0.6, rot: (Math.random() - 0.5) * 1.2, n: 3 + (i % 3) })); st.off = [[-0.06, 0.05, -0.12], [0.04, -0.08, 0.08], [0.02, 0.1, -0.05]]; },
       draw(st, u, t) {
         const S = Math.min(W, H) * 0.42, cx = W / 2, cy = H * 0.45, a = seg(u, 0, 0.08) * (1 - seg(u, 0.9, 1)), k = eOut(seg(u, 0.05, 0.4));
-        g.save(); g.globalAlpha = a;
+        g.save(); g.globalAlpha *= a;
         for (const b of st.bits) { const d = S * (1 - k) * 2.5; g.save(); g.translate(cx + Math.cos(b.a) * (S * 0.45 * b.r + d), cy + Math.sin(b.a) * (S * 0.4 * b.r + d)); g.rotate(b.rot + t * 0.2); g.fillStyle = b.c; g.strokeStyle = C.ink; g.lineWidth = 3; g.beginPath();
           for (let i = 0; i < b.n; i++) { const q = i * TAU / b.n; g.lineTo(Math.cos(q) * S * 0.16, Math.sin(q) * S * 0.16); } g.closePath(); g.fill(); g.stroke(); g.restore(); }
         // three vertical slices of the head, each a little off
@@ -457,21 +479,46 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
         caption(g, 'Portrait of the Bowler as a Young Head (oil on lane)', W / 2, Math.min(H * 0.88, cy + S * 0.85), Math.min(18, W * 0.034), seg(u, 0.5, 0.6) * (1 - seg(u, 0.9, 1)));
       } },
     // game over: curtain call
-    bow: { d: 4.2, cues: [[0.1, 'tada'], [1.2, 'applause'], [2.4, 'applause']],
-      init(st, arg) { st.score = arg?.score ?? ''; },
+    bow: { d: 5.0, cues: [[0.55, 'tada'], [1.5, 'applause'], [2.6, 'applause']],
+      init(st, arg) { st.score = arg?.score ?? ''; st.roses = Array.from({ length: 7 }, (_, i) => ({ x: 0.12 + i * 0.126 + (Math.random() - 0.5) * 0.04, t: 0.36 + i * 0.035 + Math.random() * 0.03, spin: 5 + Math.random() * 5 })); },
       draw(st, u, t) {
-        const P = PH() * 0.8, L = GL(), close = eOut(seg(u, 0, 0.25)), open = eIn(seg(u, 0.88, 1)), cw = W * 0.5 * (close - open);
-        // the line-up
-        if (u > 0.15 && u < 0.92) { const n = 6, gap = Math.min(W * 0.7 / n, P * 0.8), x0 = W / 2 - gap * (n - 1) / 2;
-          for (let i = 0; i < n; i++) { const b = Math.max(0, Math.sin(clamp((u - 0.35 - i * 0.04) / 0.2) * Math.PI)) * 0.9; const x = x0 + i * gap;
-            if (i === 2) { g.save(); g.translate(x, L); g.rotate(b); face(0, -P * 0.45, P * 0.85, 0); g.restore(); }
-            else pin(g, x, L, P, { rot: b * (i < 2 ? 0.9 : 0.9), mouth: 'smile', face: b > 0.3 ? 'closed' : 'open', arms: [0.3, 0.3] }); } }
-        // roses
-        for (let i = 0; i < 6; i++) { const k = seg(u, 0.4 + i * 0.05, 0.6 + i * 0.05); if (k <= 0 || k >= 1) continue; const x = W * (0.15 + i * 0.14), y = lerp(H * 0.1, L - 6, k) - Math.sin(k * Math.PI) * 60; g.save(); g.translate(x, y); g.rotate(k * 8); g.strokeStyle = '#2f8a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 30); g.stroke(); g.fillStyle = C.red; g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill(); g.restore(); }
-        // the curtains
-        for (const s of [-1, 1]) { const x0 = s < 0 ? 0 : W - cw, gr = g.createLinearGradient(x0, 0, x0 + cw, 0); for (let i = 0; i <= 8; i++) gr.addColorStop(i / 8, i % 2 ? '#7a0f1f' : '#b0182e'); g.fillStyle = gr; g.fillRect(x0, 0, cw, H); }
-        g.fillStyle = '#5a0a16'; g.fillRect(0, 0, W, H * 0.09 * close * (1 - open)); g.fillStyle = C.gold; for (let i = 0; i < 24; i++) { g.beginPath(); g.arc((i + 0.5) * W / 24, H * 0.09 * close * (1 - open), 6, 0, Math.PI); g.fill(); }
-        if (u > 0.2 && u < 0.9) { bigText(g, 'THE END', W / 2, H * 0.26, Math.min(W * 0.12, 110), seg(u, 0.2, 0.8) * 1.3, t * 0.3, { font: 'Georgia, serif', weight: 700, cols: [C.gold, '#fff1c1'], track: 0.12 }); if (st.score !== '') caption(g, `final score: ${st.score}`, W / 2, H * 0.4, Math.min(24, W * 0.045), seg(u, 0.4, 0.5), { italic: false }); }
+        const P = PH() * 0.8, L = GL();
+        // shut over the alley, part for the curtain call, shut again for THE END, then pull away for the end card
+        const cover = eOut(seg(u, 0, 0.1)), part = eIO(seg(u, 0.12, 0.26)) * (1 - eIO(seg(u, 0.7, 0.82))), gone = eIn(seg(u, 0.93, 1));
+        const cw = W * 0.5 * (cover - part * 0.8 - gone * (1 - part * 0.8)), shown = cover * (1 - gone);
+        // the stage behind them: a dark backdrop, boards and one warm spotlight
+        if (part > 0.01) {
+          g.save(); g.globalAlpha *= Math.min(1, part * 1.5);
+          const bg = g.createLinearGradient(0, 0, 0, L); bg.addColorStop(0, '#120a18'); bg.addColorStop(1, '#2a1626'); g.fillStyle = bg; g.fillRect(0, 0, W, L);
+          g.fillStyle = '#5b3a24'; g.fillRect(0, L, W, H - L); g.strokeStyle = 'rgba(20,12,28,.35)'; g.lineWidth = 2;
+          for (let i = 1; i < 5; i++) { const y = L + (H - L) * (i / 5) ** 1.4; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+          const sp = g.createRadialGradient(W / 2, L, 0, W / 2, L, Math.min(W * 0.45, P * 4.5)); sp.addColorStop(0, 'rgba(255,236,180,.55)'); sp.addColorStop(1, 'rgba(255,236,180,0)');
+          g.fillStyle = sp; g.beginPath(); g.ellipse(W / 2, L, Math.min(W * 0.45, P * 4.5), P * 0.5, 0, 0, TAU); g.fill();
+          const cone = g.createLinearGradient(0, 0, 0, L); cone.addColorStop(0, 'rgba(255,240,200,.02)'); cone.addColorStop(1, 'rgba(255,240,200,.16)');
+          g.fillStyle = cone; g.beginPath(); g.moveTo(W / 2 - P * 0.4, 0); g.lineTo(W / 2 + P * 0.4, 0); g.lineTo(W / 2 + Math.min(W * 0.42, P * 4.2), L); g.lineTo(W / 2 - Math.min(W * 0.42, P * 4.2), L); g.fill();
+          g.restore();
+        }
+        // the line-up takes two bows, the head in the middle of it
+        if (part > 0.3) { const n = 6, gap = Math.min(W * 0.7 / n, P * 0.8), x0 = W / 2 - gap * (n - 1) / 2;
+          const bowAt = (a, i) => Math.max(0, Math.sin(clamp((u - a - i * 0.025) / 0.13) * Math.PI));
+          for (let i = 0; i < n; i++) { const b = Math.max(bowAt(0.3, i), bowAt(0.5, i)) * 0.9, x = x0 + i * gap;
+            // a bow reads as a dip towards us (a squash) with a lean in towards the head
+            if (i === 2) { g.save(); g.translate(x, L); g.scale(1, 1 - b * 0.22); face(0, -P * 0.45, P * 0.85, Math.sin(t * 3) * 0.04, { sy: 1 - b * 0.12 }); g.restore(); }
+            else pin(g, x, L, P, { rot: (i < 2 ? 0.28 : -0.28) * b, sy: 1 - b * 0.3, sx: 1 + b * 0.08, mouth: 'smile', face: b > 0.3 ? 'closed' : 'open', arms: b > 0.3 ? [0.9, 0.9] : [0.3, 0.3] }); } }
+        // roses land at their feet and stay there
+        for (const r of st.roses) { const k = seg(u, r.t, r.t + 0.12); if (k <= 0 || part < 0.3) continue; const x = W * r.x, y = lerp(-20, L - 4, k) - Math.sin(k * Math.PI) * H * 0.12;
+          g.save(); g.translate(x, y); g.rotate(k < 1 ? k * r.spin : r.spin % TAU > Math.PI ? 1.4 : -1.4); g.strokeStyle = '#2f8a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 26); g.stroke();
+          g.fillStyle = C.red; g.strokeStyle = C.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 8, 0, TAU); g.fill(); g.stroke(); g.restore(); }
+        // the curtains, with a little sway as they move
+        if (cw > 0.5) for (const s of [-1, 1]) { const x0 = s < 0 ? 0 : W - cw, gr = g.createLinearGradient(x0, 0, x0 + cw, 0); for (let i = 0; i <= 10; i++) gr.addColorStop(i / 10, i % 2 ? '#7a0f1f' : '#b0182e'); g.fillStyle = gr;
+          const edge = s < 0 ? cw : W - cw, bulge = Math.sin(t * 5) * 6 * (part > 0 && part < 1 ? 1 : 0.2);
+          g.beginPath(); g.moveTo(s < 0 ? 0 : W, 0); g.lineTo(edge, 0); g.quadraticCurveTo(edge + s * -bulge, H * 0.6, edge + s * 8 * part, H); g.lineTo(s < 0 ? 0 : W, H); g.closePath(); g.fill();
+          g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(s < 0 ? edge - 6 : edge, 0, 6, H); }
+        const vh = H * 0.09 * shown; g.fillStyle = '#5a0a16'; g.fillRect(0, 0, W, vh); g.fillStyle = C.gold; for (let i = 0; i < 24; i++) { g.beginPath(); g.arc((i + 0.5) * W / 24, vh, 6, 0, Math.PI); g.fill(); }
+        // THE END, on the closed curtains
+        const e = seg(u, 0.8, 0.93);
+        if (e > 0 && gone < 1) { g.save(); g.globalAlpha *= 1 - gone; bigText(g, 'THE END', W / 2, H * 0.4, Math.min(W * 0.12, 110), e * 1.3, t * 0.3, { font: 'Georgia, serif', weight: 700, cols: [C.gold, '#fff1c1'], track: 0.12 });
+          if (st.score !== '') caption(g, `final score: ${st.score}`, W / 2, H * 0.4 + Math.min(W * 0.12, 110) * 0.9, Math.min(24, W * 0.045), seg(u, 0.85, 0.9), { italic: false }); g.restore(); }
       } },
   };
   const POOLS = { strike: ['mow', 'ascend', 'orbit', 'conga'], spare: ['lastCall', 'lastCall', 'tire', 'parachute', 'broom'], gutter: ['boat', 'snail', 'laugh'], split: ['banana', 'splits', 'familySplit'], meh: ['news', 'tumble', 'melt'], idle: ['ufo', 'unicycle', 'eye', 'cubist'], turkey: ['turkey'], over: ['bow'] };
@@ -505,8 +552,10 @@ export function createReel({ cue = () => {}, z = 0 } = {}) {
       cur.t += dt; const sh = cur.show, u = cur.t / sh.d;
       while (sh.cues && cur.fired < sh.cues.length && sh.cues[cur.fired][0] <= cur.t) cue(sh.cues[cur.fired++][1]);
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); dirty = true;
+      // overlays ease out over their last quarter second instead of vanishing mid-pose; the shorts fade themselves
+      g.globalAlpha = sh.fullscreen ? 1 : clamp((sh.d - cur.t) / 0.25);
       try { sh.draw(cur.st, Math.min(1, u), cur.t); } catch (e) { console.error(e); cur.t = sh.d; }
-      if (sh.wipe) wipe(cur.t / 0.55);
+      g.globalAlpha = 1; if (sh.wipe) wipe(cur.t / 0.55);
       if (u >= 1) { cv.style.zIndex = String(z); cur = null; const n = queue.shift(); if (n) start(n); }
     },
   };

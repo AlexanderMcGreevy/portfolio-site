@@ -619,7 +619,9 @@ function finish() {
   G.phase = 'done'; music.sting('gameover'); drawBoard(); const a = $('aim'); if (a) a.textContent = '';
   const s = score();
   reel.play('over', { score: s });
-  setTimeout(() => endCard(s), 4300); // after the curtain call
+  // after the curtain call, even if another short was still on when the game ended
+  const showCard = () => reel.busy ? setTimeout(showCard, 150) : endCard(s);
+  setTimeout(showCard, 4600);
 }
 // the end: the shared arcade card (initials when you make the top 10, then the board), with your line and a personal best on top
 function endCard(s) {
