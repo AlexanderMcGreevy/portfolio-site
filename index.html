@@ -13,11 +13,13 @@
 <meta property="og:title" content="Alexander McGreevy · Software Engineer">
 <meta property="og:description" content="I build apps and websites people actually use: iOS, full-stack, and AI.">
 <meta property="og:url" content="https://alexmcgreevy.com/">
-<meta property="og:image" content="https://alexmcgreevy.com/img/og.jpg">
+<meta property="og:image" content="https://alexmcgreevy.com/img/portfolio.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Alexander McGreevy’s portfolio homepage with the interactive Mount Washington model.">
+<meta name="twitter:image:alt" content="Alexander McGreevy’s portfolio homepage with the interactive Mount Washington model.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://alexmcgreevy.com/img/og.jpg">
+<meta name="twitter:image" content="https://alexmcgreevy.com/img/portfolio.jpg">
 <meta name="theme-color" content="#0a0b0a">
 <link href="assets/cache/fonts/type-04cdd09015e5.css" rel="stylesheet">
 <style>
@@ -448,7 +450,7 @@ const img = (s, p) => '<img src="' + esc(s.src) + '"' +
 const illustrated = new Set(['cmskit', 'platform', 'outreach', 'callbrief', 'clearinghouse']);
 const media = p => {
   if (p.public === false && illustrated.has(p.id)) {
-    return '<img class="concept" src="img/internal/' + esc(p.id) + '.webp" width="640" height="400" loading="lazy" decoding="async" alt="">';
+    return '<img class="concept" src="img/internal/' + esc(p.id) + '.svg" width="360" height="180" loading="lazy" decoding="async" alt="">';
   }
   const S = shotsOf(p);
   if (!S.length) return '<div class="noimg" aria-hidden="true"><b>' + esc(p.title.slice(0, 2)) + '</b><span>' + (p.public === false ? '// internal work, described only' : '// no screenshots yet') + '</span></div>';
