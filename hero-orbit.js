@@ -596,6 +596,22 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     const TILT = .06, lift = n > 1 ? .24 : .34;
     const place = (i, t) => { const a = i * step + th - OFF, bob = reduced ? 0 : Math.sin(t * .8 + i * 2) * .025, z0 = Math.cos(a) * camVP.Ro;
       return { x: Math.sin(a) * camVP.Ro, y: bob + lift - z0 * TILT, z: z0 * Math.cos(TILT), front: n > 1 ? (Math.cos(a + OFF) + 1) / 2 : 1 }; };
+    // Ease into each stop so the outgoing and incoming worlds trade focus smoothly.
+    function depthContrast(p) {
+      if (!opt.depthContrast || n < 2) return { ...p, factor: 1, shade: 1 };
+      const t = Math.max(0, Math.min(1, (p.front - .58) / .42));
+      const weight = (t * t * (3 - 2 * t)) ** 2;
+      const back = (1 - weight) * Math.min(1, (1 - p.front) * 1.35);
+      // Separate the rear silhouettes and leave room for the front tile's corners.
+      const rear = Math.max(0, -p.z / camVP.Ro);
+      return {
+        ...p,
+        x: (p.x + Math.tanh(4 * p.x) * rear * .86) * (1 - .12 * weight),
+        y: p.y + rear * .095 + .15 * weight * .38,
+        factor: 1 + .15 * weight - .12 * back,
+        shade: 1 - .20 * back
+      };
+    }
     const proj = (x, y, z) => { const p = M4.apply(camVP.VP, x, y, z); return [(p[0] / p[3] * .5 + .5) * W, (1 - (p[1] / p[3] * .5 + .5)) * H, p[3]]; };
     const LI = (() => { const v = [-.5, .75, .45], l = Math.hypot(...v); return v.map(c => c / l); })();
     function bind(b) {
@@ -607,7 +623,13 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       if (!alive || lost) return;
       const t = reduced ? 1.5 : clock;
       gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      const mats = worlds.map((w, i) => { const p = place(i, t); return { w, i, p, dim: .42 + .58 * Math.pow(p.front, 1.4), base: M4.chain(M4.T(p.x, p.y + w.y, p.z), M4.S(w.scale * (.82 + .18 * p.front))) }; }).sort((a, b) => a.p.z - b.p.z);
+      const mats = worlds.map((w, i) => {
+        const p = depthContrast(place(i, t));
+        const dim = p.shade * (.42 + .58 * Math.pow(p.front, 1.4));
+        const scale = w.scale * p.factor * (.82 + .18 * p.front);
+        const base = M4.chain(M4.T(p.x, p.y + w.y, p.z), M4.S(scale));
+        return { w, i, p, dim, base };
+      }).sort((a, b) => a.p.z - b.p.z);
       /* worlds are drawn one at a time, back to front, with the depth buffer cleared between them: the tiles are wider
          than the gaps on the ring, so with one shared depth buffer a spinning corner would slice into its neighbour.
          This way a nearer world always paints whole over the ones behind it. */
@@ -642,7 +664,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
           pin.style.transform = 'translate3d(' + (ox + c[0]).toFixed(1) + 'px,' + (oy + c[1]).toFixed(1) + 'px,0)'; }
         const on = m === mats[mats.length - 1] ? '1' : '0'; if (pin.style.opacity !== on) pin.style.opacity = on;
       }
-      hits = mats.map(m => { const c = proj(m.p.x, m.p.y + m.w.y, m.p.z); return { i: m.i, x: c[0], y: c[1], r: (H * .7) / c[2] * m.w.scale * 1.7 }; }).reverse();
+      hits = mats.map(m => { const c = proj(m.p.x, m.p.y + m.w.y, m.p.z); return { i: m.i, x: c[0], y: c[1], r: (H * .7) / c[2] * m.w.scale * m.p.factor * 1.7 }; }).reverse();
       const f = mats[mats.length - 1].i;
       if (f !== frontI) {
         frontI = f; const w = worlds[f];

@@ -560,7 +560,7 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   /*
 /* the hero: each experience is a small world, and they orbit each other (hero-orbit.js). Clicking the one in front
    enters it. Without WebGL it falls back to the single range (terrain3d.js), which opens the experiences dialog */
 Promise.resolve(heroModels).then(prepared => {
-  const orbit = window.HeroOrbit && HeroOrbit.mount($('range'), { prepared, experiences: XP, onPick: w => { location.href = w.href; },
+  const orbit = window.HeroOrbit && HeroOrbit.mount($('range'), { prepared, depthContrast: true, experiences: XP, onPick: w => { location.href = w.href; },
     onFront: w => { $('range').style.background = w.glow ? 'radial-gradient(circle at 50% 60%,' + w.glow + ',transparent 60%)' : ''; } });   /* a soft glow in the front world's colour */
   if (orbit) document.querySelector('.model .hint').remove();
   else {
