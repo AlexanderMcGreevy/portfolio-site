@@ -579,6 +579,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       const f = mats[mats.length - 1].i;
       if (f !== frontI) {
         frontI = f; const w = worlds[f];
+        canvas.dataset.destination = w.href;
         capT.innerHTML = ''; capT.append(w.title); const b = document.createElement('b'); b.textContent = 'enter →'; capT.appendChild(b); capS.textContent = w.sub; cap.style.setProperty('--ca', w.accent); opt.onFront && opt.onFront(w);
         if (dots) [...dots.children].forEach((d, k) => d.setAttribute('aria-current', k === f ? 'true' : 'false'));
         canvas.setAttribute('aria-label', 'My interactive experiences, in 3D. Showing ' + w.title + ': ' + w.sub + '. Press Enter to open it, arrow keys to turn to another, or drag to spin.');
