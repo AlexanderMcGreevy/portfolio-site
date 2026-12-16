@@ -541,20 +541,32 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       const t = reduced ? 1.5 : clock;
       gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const mats = worlds.map((w, i) => { const p = place(i, t); return { w, i, p, dim: .42 + .58 * Math.pow(p.front, 1.4), base: M4.chain(M4.T(p.x, p.y + w.y, p.z), M4.S(w.scale * (.82 + .18 * p.front))) }; }).sort((a, b) => a.p.z - b.p.z);
-      /* solids */
-      gl.useProgram(P); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
-      for (const k of [A.P, A.N, A.U, A.C, A.L]) gl.enableVertexAttribArray(k);
-      gl.uniformMatrix4fv(L.VP, false, camVP.VP); gl.uniform1f(L.Dpr, dpr); gl.uniform3f(L.Li, LI[0], LI[1], LI[2]);
-      for (const m of mats) { gl.uniform3fv(L.G, m.w.g); gl.uniform2fv(L.K, m.w.light || [.36, .8]); gl.uniform1f(L.Dim, m.dim * (hover === m.i ? 1.12 : 1)); for (const part of m.w.parts) if (part.solid) { gl.uniformMatrix4fv(L.M, false, M4.mul(m.base, part.spin(t))); bind(part.solid); gl.drawArrays(gl.TRIANGLES, 0, part.solid.count); } }
-      /* glowing strokes: additive, depth-tested, not written */
-      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
-      for (const m of mats) { gl.uniform1f(L.Dim, m.dim * (hover === m.i ? 1.15 : 1)); for (const part of m.w.parts) if (part.glow) { gl.uniformMatrix4fv(L.M, false, M4.mul(m.base, part.spin(t))); bind(part.glow); gl.drawArrays(gl.TRIANGLES, 0, part.glow.count); } }
-      for (const k of [A.P, A.N, A.U, A.C, A.L]) gl.disableVertexAttribArray(k);
-      /* rising bits */
+      /* worlds are drawn one at a time, back to front, with the depth buffer cleared between them: the tiles are wider
+         than the gaps on the ring, so with one shared depth buffer a spinning corner would slice into its neighbour.
+         This way a nearer world always paints whole over the ones behind it. */
+      gl.enable(gl.DEPTH_TEST);
+      gl.useProgram(P); gl.uniformMatrix4fv(L.VP, false, camVP.VP); gl.uniform1f(L.Dpr, dpr); gl.uniform3f(L.Li, LI[0], LI[1], LI[2]);
       gl.useProgram(PP); gl.uniformMatrix4fv(LP.VP, false, camVP.VP); gl.uniform1f(LP.T, t); gl.uniform1f(LP.Px, 26 * dpr * (H / 500));
-      for (const k of [AP.P, AP.C, AP.S]) gl.enableVertexAttribArray(k);
-      for (const m of mats) if (m.w.motes) { const mo = m.w.motes; gl.uniformMatrix4fv(LP.M, false, m.base); gl.uniform1f(LP.H, mo.h); gl.uniform1f(LP.Dim, m.dim); gl.bindBuffer(gl.ARRAY_BUFFER, mo.buf); gl.vertexAttribPointer(AP.P, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(AP.C, 3, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(AP.S, 1, gl.FLOAT, false, 28, 24); gl.drawArrays(gl.POINTS, 0, mo.n); }
-      for (const k of [AP.P, AP.C, AP.S]) gl.disableVertexAttribArray(k);
+      for (const m of mats) {
+        gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
+        /* solids */
+        gl.useProgram(P); gl.disable(gl.BLEND);
+        for (const k of [A.P, A.N, A.U, A.C, A.L]) gl.enableVertexAttribArray(k);
+        gl.uniform3fv(L.G, m.w.g); gl.uniform2fv(L.K, m.w.light || [.36, .8]); gl.uniform1f(L.Dim, m.dim * (hover === m.i ? 1.12 : 1));
+        for (const part of m.w.parts) if (part.solid) { gl.uniformMatrix4fv(L.M, false, M4.mul(m.base, part.spin(t))); bind(part.solid); gl.drawArrays(gl.TRIANGLES, 0, part.solid.count); }
+        /* glowing strokes: additive, depth-tested, not written */
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
+        gl.uniform1f(L.Dim, m.dim * (hover === m.i ? 1.15 : 1));
+        for (const part of m.w.parts) if (part.glow) { gl.uniformMatrix4fv(L.M, false, M4.mul(m.base, part.spin(t))); bind(part.glow); gl.drawArrays(gl.TRIANGLES, 0, part.glow.count); }
+        for (const k of [A.P, A.N, A.U, A.C, A.L]) gl.disableVertexAttribArray(k);
+        /* rising bits */
+        if (m.w.motes) {
+          const mo = m.w.motes; gl.useProgram(PP);
+          for (const k of [AP.P, AP.C, AP.S]) gl.enableVertexAttribArray(k);
+          gl.uniformMatrix4fv(LP.M, false, m.base); gl.uniform1f(LP.H, mo.h); gl.uniform1f(LP.Dim, m.dim); gl.bindBuffer(gl.ARRAY_BUFFER, mo.buf); gl.vertexAttribPointer(AP.P, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(AP.C, 3, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(AP.S, 1, gl.FLOAT, false, 28, 24); gl.drawArrays(gl.POINTS, 0, mo.n);
+          for (const k of [AP.P, AP.C, AP.S]) gl.disableVertexAttribArray(k);
+        }
+      }
       gl.depthMask(true);
       /* pins, caption, hit circles */
       for (const m of mats) {
