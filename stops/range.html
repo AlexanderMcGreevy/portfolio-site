@@ -161,7 +161,9 @@ body.tr #ui,body.tr #cue,body.tr #tools,body.tr #register,body.tr #note,body.tr 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="../content.js"></script>
 <script src="../bridge.js"></script>
-<script src="../data/range-geo.js"></script>
+<script src="../terrain-files.js"></script>
+<script src="terrain-data.js"></script>
+<script>const terrainReady = loadTerrain('range');</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 /* ---------- the register: every word from CONTENT; works with or without WebGL ---------- */
@@ -188,6 +190,8 @@ const TRIP=[['home','①','Home'],['journey','②','Journey'],['gear','③','Gea
 </script>
 <script>
 'use strict';
+(async()=>{
+const {geo:GEO3}=await terrainReady;
 if(typeof THREE==='undefined'){const n=document.getElementById('nogl');if(n){n.hidden=false;n.querySelector('h2').textContent="Three.js didn't load";n.querySelector('div').lastChild.textContent=' These dioramas load Three.js r128 from cdnjs. Check your connection and reload. The live site will bundle it.'}throw new Error('THREE missing');}
 /* =====================================================================
    08 · 3D tilt-shift dioramas — Three.js r128 (global build)
@@ -286,10 +290,12 @@ function* buildTerrain(o){   /* a generator too (yield* from the scene build): t
     const i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,a=hv[j*st+i],b=hv[j*st+i+1],c=hv[(j+1)*st+i],d=hv[(j+1)*st+i+1];
     return(u+v<=1)?a+u*(b-a)+v*(c-a):d+(1-u)*(c-d)+(1-v)*(b-d)}
   const np=o.palettes,faces=nx*nz*2,pos=new Float32Array(faces*9),cols=[];for(let p=0;p<np;p++)cols.push(new Float32Array(faces*9));
-  const nrm=[0,0,0];let k=0;
+  const normals=new Float32Array(pos.length),nrm=[0,0,0];let k=0;
   const tri=(ax,ay,az,bx,by,bz,cx,cy,cz,fi)=>{
     pos.set([ax,ay,az,bx,by,bz,cx,cy,cz],k*9);
     const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;let nx_=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz_=ux*vy-uy*vx;const l=Math.hypot(nx_,ny,nz_)||1;nrm[0]=nx_/l;nrm[1]=ny/l;nrm[2]=nz_/l;
+    // Flat triangles already have a unit normal for palette shading.
+    for(let q=0;q<3;q++)normals.set(nrm,k*9+q*3);
     const mx=(ax+bx+cx)/3,my=(ay+by+cy)/3,mz=(az+bz+cz)/3,r=hash2(fi,7,3);
     for(let p=0;p<np;p++){const c=o.color(p,mx,mz,my,nrm,r);const a=cols[p];for(let q=0;q<3;q++){a[k*9+q*3]=c[0];a[k*9+q*3+1]=c[1];a[k*9+q*3+2]=c[2]}}
     k++};
@@ -301,7 +307,7 @@ function* buildTerrain(o){   /* a generator too (yield* from the scene build): t
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
   geo.setAttribute('color',new THREE.BufferAttribute(cols[0].slice(),3));
   if(o.season)geo.setAttribute('colorB',new THREE.BufferAttribute(cols[0].slice(),3));
-  geo.computeVertexNormals();
+  geo.setAttribute('normal',new THREE.BufferAttribute(normals,3));
   yield;ts=performance.now();
   const mat=lamb(0xffffff,{vertexColors:true});
   if(o.season||o.cloud)patchMat(mat,{season:!!o.season,cloud:!!o.cloud,mix:o.mix});
@@ -588,8 +594,7 @@ function* sceneA3(ctx){   /* a generator: yields between the big steps so the bu
   const sky=makeSky();scene.add(sky);
   const G=GEO3,W=G.W,D=G.D,MPU=G.mpu,U=m=>m/MPU,X=4.8,UV=m=>m/MPU*G.exag;   /* X: size exaggeration for trees, people, vehicles; UV: vertical metres -> units */
   /* --- elevation grid (metres) -> scene units, vertical scale 1:1 --- */
-  const _b=atob(G.dem),_u8=new Uint8Array(_b.length);for(let i=0;i<_b.length;i++)_u8[i]=_b.charCodeAt(i);
-  const DEM=new Uint16Array(_u8.buffer),DST=G.nx+1;
+  const DEM=G.heights,DST=G.nx+1;
   function H(x,z){let fx=(x+W/2)/W*G.nx,fz=(z+D/2)/D*G.nz;fx=clamp(fx,0,G.nx-1e-6);fz=clamp(fz,0,G.nz-1e-6);
     const i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,g=(a,b)=>DEM[b*DST+a]/8+100,
       e=g(i,j)*(1-u)*(1-v)+g(i+1,j)*u*(1-v)+g(i,j+1)*(1-u)*v+g(i+1,j+1)*u*v;
@@ -1135,7 +1140,7 @@ let last=performance.now();
    there). Two live 3D scenes at once was the slowest moment of the climb, so until then the diorama holds the frame it
    already drew while preloading (a still photo zooming in under the summit), and comes alive as the summit fades out */
 let hold=false,drawn=false;
-Climb.onTransition(({t,fx})=>{hold=fx==='pullback'&&t>0&&t<.6;document.body.classList.toggle('tr',t>0&&t<1)});
+Climb.onTransition(({t,fx})=>{hold=fx==='pullback'&&t>0&&t<.6;document.body.classList.toggle('tr',t>0&&t<1)},true);
 function frame(now){if(!running)return;raf=requestAnimationFrame(frame);
   if(!renderer||!S)return;
   if(hold&&drawn&&!FC.on&&!drag)return;
@@ -1189,12 +1194,13 @@ function prewarm(){if(!S)return;camUpdate(0);
       restore();renderer.shadowMap.enabled=sm;renderer.setRenderTarget(null);setTimeout(step,16);return}
     camUpdate(0);renderer.shadowMap.needsUpdate=true;post.render(S.scene,cam,F,S.grade);drawn=true;if(Climb.built)Climb.built();
     setTimeout(()=>{if(!running&&S)try{post.warm()}catch(e){}},16)};
-  setTimeout(step,150)}
+  if(window.requestIdleCallback)requestIdleCallback(step,{timeout:150});else setTimeout(step,32)}
 Climb.onVisible(v=>{if(v){if(!S)build();else start()}else stop()});
 /* defer the heavy build a tick so a shell that preloads us hidden can say so first */
 setTimeout(build,30);
 /* dev hook for screenshots: ?p=0.5 sets progress as the shell would */
 if(Q.get('p'))window.postMessage({climb:1,type:'progress',p:+Q.get('p')},'*');
+})();
 </script>
 </body>
 </html>

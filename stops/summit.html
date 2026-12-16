@@ -147,11 +147,13 @@ body:not(.in):not(.out) .ui,body:not(.in):not(.out) .tags{animation:uin .45s eas
 
 <script src="../content.js"></script>
 <script src="../bridge.js"></script>
-<script src="../data/summit-geo.js"></script>
-<script src="../data/summit-detail.js"></script>
+<script src="../terrain-files.js"></script>
+<script src="terrain-data.js"></script>
+<script src="summit-grid.js"></script>
+<script>const terrainReady = loadTerrain('summit').then(SummitGrid.prepare);</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-(()=>{
+(async()=>{
 'use strict';
 /* ====================================================================
    ⑥ THE SUMMIT. You stand at the summit sign; scrolling turns you around
@@ -161,8 +163,7 @@ body:not(.in):not(.out) .ui,body:not(.in):not(.out) .tags{animation:uin .45s eas
    730 surveyed cairns, masts). Secret: spin the observatory anemometer.
    ==================================================================== */
 const Climb=window.Climb,CS=(window.CONTENT&&CONTENT.summit)||{};
-/* the data files declare top-level consts (global bindings, not window properties) */
-const SGEO=typeof SUMMIT_GEO!=='undefined'?SUMMIT_GEO:null,DET=typeof SUMMIT_DETAIL!=='undefined'?SUMMIT_DETAIL:null;
+const {geo:SGEO,detail:DET,grid:preparedGrid}=await terrainReady;
 const $=s=>document.querySelector(s),TAU=Math.PI*2,D2R=Math.PI/180,R2D=180/Math.PI;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 const wrap180=a=>((a%360)+540)%360-180,norm360=a=>((a%360)+360)%360,brgOf=(x,z)=>norm360(Math.atan2(x,-z)*R2D);
@@ -172,10 +173,7 @@ const COARSE=matchMedia('(pointer: coarse)').matches;
 const mq=matchMedia('(prefers-reduced-motion: reduce)');let RM=mq.matches;if(mq.addEventListener)mq.addEventListener('change',e=>{RM=e.matches;dirty=true});
 const H=h=>{h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
 const rgba=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`,mixc=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
-function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function mkNoise(seed){const r=rng(seed),p=new Uint8Array(512),a=[];for(let i=0;i<256;i++)a.push(i);for(let i=255;i>0;i--){const j=r()*(i+1)|0;const t=a[i];a[i]=a[j];a[j]=t}for(let i=0;i<512;i++)p[i]=a[i&255];
-  const g=(i,j)=>p[p[i&255]+(j&255)]/255,sm=t=>t*t*(3-2*t);const n=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=sm(fx),v=sm(fy);return lerp(lerp(g(i,j),g(i+1,j),u),lerp(g(i,j+1),g(i+1,j+1),u),v)};
-  const fbm=(x,y,o=4)=>{let s=0,a2=.5,f=1,t=0;for(let k=0;k<o;k++){s+=a2*n(x*f,y*f);t+=a2;a2*=.5;f*=2.03}return s/t};return {n,fbm}}
+const rng=SummitGrid.rng;
 const cl=o=>Array.isArray(o)?o.map(cl):(o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,cl(v)])):o);
 function lerpAny(a,b,t){if(typeof a==='number')return a+(b-a)*t;if(Array.isArray(a))return a.map((x,i)=>lerpAny(x,b[i],t));if(a&&typeof a==='object'){const o={};for(const k in a)o[k]=lerpAny(a[k],b[k],t);return o}return b}
 
@@ -260,15 +258,7 @@ function makeBear(host){
   b.addEventListener('click',()=>{if(RM)return;b.classList.remove('gone','back');st='hold';t=9.4;toast('Gust incoming. The ranger says nothing, but his hat has opinions.',2200)});return api}
 
 /* ---------------- terrain data ---------------- */
-const GEO=(()=>{try{if(!SGEO)return null;const g=SGEO,n=g.n,M=n+1,S=g.size,cell=S/n,bin=atob(g.dem),h=new Float32Array(M*M);
-  for(let i=0;i<M*M;i++)h[i]=(bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8))/4;
-  const idx=(x,z)=>{let fx=clamp((x+S/2)/cell,0,n-1e-6),fz=clamp((z+S/2)/cell,0,n-1e-6);const i=fx|0,j=fz|0;return [j*M+i,fx-i,fz-j,i,j]};
-  const elTri=(x,z)=>{const [k,u,w]=idx(x,z),a=h[k],b=h[k+1],c=h[k+M],d=h[k+M+1];return u+w<=1?a+(b-a)*u+(c-a)*w:d+(c-d)*(1-u)+(b-d)*(1-w)};
-  const at=(i,j)=>h[clamp(j,0,n)*M+clamp(i,0,n)];
-  const cr=(p0,p1,p2,p3,t)=>p1+.5*t*(p2-p0+t*(2*p0-5*p1+4*p2-p3+t*(3*(p1-p2)+p3-p0)));
-  const cubic=(x,z)=>{const fx=(x+S/2)/cell,fz=(z+S/2)/cell,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,w=fz-j,r=[];
-    for(let q=-1;q<=2;q++)r.push(cr(at(i-1,j+q),at(i,j+q),at(i+1,j+q),at(i+2,j+q),u));return cr(r[0],r[1],r[2],r[3],w)};
-  return {g,n,M,S,cell,h,elTri,cubic,top:elTri(0,0)}}catch(e){console.warn(e);return null}})();
+const GEO=SummitGrid.elevation(SGEO);
 
 /* ---------------- the turn: scroll progress -> bearing (dwell at each goal) ---------------- */
 const SORTED=[...PEAKS].sort((a,b)=>a.b-b.b);
@@ -300,13 +290,13 @@ function showCard(i){if(i===cardIdx)return;cardIdx=i;[pins,goalBtns,rgs].forEach
   if(i<0){card.classList.remove('open');return}const p=PEAKS[i];$('#cardK').textContent='Goal '+(i+1)+' of '+PEAKS.length;$('#cardT').textContent=p.title;$('#cardW').textContent=where(p);$('#cardX').textContent=p.text;card.classList.add('open')}
 
 /* ---------------- view state: yaw = scroll path + free drag offset ---------------- */
-let PROG=Climb.progress||0,off=0,offVel=0,offAnim=null,pitch=-6,dragging=false,fogIn=Climb.embedded?0:1,outT=0,dipT=0,visible=true,inBlend=false,veil=1;
+let PROG=Climb.progress||0,off=0,offVel=0,offAnim=null,pitch=-6,dragging=false,fogIn=Climb.embedded?0:1,outT=0,dipT=0,visible=Climb.visible,inBlend=false,veil=1;
 const yawNow=()=>baseYaw(PROG)+off;
 function turnTo(b){const y=yawNow(),target=off+wrap180(b-y);offVel=0;if(RM){off=target;offAnim=null}else offAnim={from:off,to:target,t:0,dur:clamp(Math.abs(target-off)/220+.35,.35,1.1)};dirty=true}
 Climb.onProgress((p,dp)=>{PROG=p;if(dp){off*=Math.exp(-Math.abs(dp)*9);offAnim=null}dirty=true});
 Climb.onTransition(({dir,t,fx})=>{if(fx==='dip'){dipT=dir==='out'?t:0;dirty=true;return}   /* the soft cross-fade into the phone stop: the view stays put, only its labels fade first */
   inBlend=t>0&&t<1;   /* the shell sends t 0 or 1 when a blend is left (even backwards), so this also catches an abandoned arrival */
-  if(dir==='in'){fogIn=1-t;outT=0}else if(dir==='out'){outT=t;fogIn=0}document.body.classList.toggle('out',dir==='out'&&t>0&&t<1);document.body.classList.toggle('in',dir==='in'&&t>0&&t<1);dirty=true});
+  if(dir==='in'){fogIn=1-t;outT=0}else if(dir==='out'){outT=t;fogIn=0}document.body.classList.toggle('out',dir==='out'&&t>0&&t<1);document.body.classList.toggle('in',dir==='in'&&t>0&&t<1);dirty=true},true);
 Climb.onVisible(v=>{visible=v;if(v){dirty=true;kick()}});
 {const glc=$('canvas.gl');let px=0,py=0,pt=0;
   glc.addEventListener('pointerdown',e=>{if(e.button>0)return;dragging=true;px=e.clientX;py=e.clientY;pt=e.timeStamp;offVel=0;offAnim=null;document.body.classList.add('grabbing');try{glc.setPointerCapture(e.pointerId)}catch(_){}});
@@ -354,48 +344,23 @@ function* buildGen(){
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(48,1,.25,60000);scene.fog=new THREE.FogExp2(0xffffff,6e-5);
   const hemi=new THREE.HemisphereLight(0xffffff,0x334455,.6),sun=new THREE.DirectionalLight(0xffffff,1);scene.add(hemi,sun,sun.target);
   sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-150;sc.right=150;sc.top=150;sc.bottom=-150;sc.near=10;sc.far=3000;sun.shadow.bias=-.0006;sun.shadow.normalBias=.6;
-  const {n,M,S,cell,h}=GEO,G0=GEO.elTri(0,0),nz=mkNoise(5),nz2=mkNoise(77);
   const flat=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:4,specular:0x111111,side:THREE.DoubleSide});
-  /* ---- coarse DEM terrain (40 x 40 km), interior lowered under the detailed summit patch ---- */
-  const PR=380,PS=2.5,PN=Math.round(PR*2/PS),PM=PN+1;
-  {const pos=new Float32Array(M*M*3),col=new Float32Array(M*M*3);const ramp=[[0,[.17,.26,.16]],[1150,[.2,.31,.19]],[1380,[.35,.4,.24]],[1500,[.5,.49,.37]],[1700,[.55,.53,.48]],[1920,[.6,.58,.54]]];
-    for(let j=0;j<M;j++){if(j%40===39)yield;for(let i=0;i<M;i++){const k=j*M+i,x=-S/2+i*cell,z=-S/2+j*cell;let y=h[k];if(Math.abs(x)<PR-cell-1&&Math.abs(z)<PR-cell-1)y-=4;pos[k*3]=x;pos[k*3+1]=y;pos[k*3+2]=z;
-      const hx=h[j*M+Math.min(n,i+1)]-h[j*M+Math.max(0,i-1)],hz=h[Math.min(n,j+1)*M+i]-h[Math.max(0,j-1)*M+i],sl=Math.hypot(hx,hz)/(2*cell);
-      let q=0;while(q<ramp.length-2&&h[k]>ramp[q+1][0])q++;const f=clamp((h[k]-ramp[q][0])/(ramp[q+1][0]-ramp[q][0]),0,1),a=ramp[q][1],b=ramp[q+1][1];
-      const rk=sstep(.45,.85,sl)*.75,jit=.9+.2*nz.n(i*.31,j*.31);for(let c3=0;c3<3;c3++)col[k*3+c3]=lerp(a[c3]+(b[c3]-a[c3])*f,[.43,.41,.39][c3],rk)*jit}}
-    yield;
-    const ix=new Uint32Array(n*n*6);let p=0;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*M+i,b=a+1,c=a+M,d=c+1;ix[p++]=a;ix[p++]=c;ix[p++]=b;ix[p++]=b;ix[p++]=c;ix[p++]=d}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(new THREE.BufferAttribute(ix,1));g.computeVertexNormals();
-    const m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0}));m.receiveShadow=true;scene.add(m);R3m.terrainMat=m.material}
-  yield;
-  /* ---- 1 m mask of the real summit layout (paved / trail / building) ---- */
-  const MS=PR*2,mcv=document.createElement('canvas');mcv.width=mcv.height=MS;const mx=mcv.getContext('2d',{willReadFrequently:true});mx.fillStyle='#000';mx.fillRect(0,0,MS,MS);mx.globalCompositeOperation='lighter';
-  const mp=p=>[p[0]+PR,p[1]+PR],poly=(P,st)=>{mx.fillStyle=st;mx.beginPath();P.forEach((p,i)=>{const q=mp(p);i?mx.lineTo(q[0],q[1]):mx.moveTo(q[0],q[1])});mx.closePath();mx.fill()},
-    line=(P,w,st)=>{mx.strokeStyle=st;mx.lineWidth=w;mx.lineCap='round';mx.lineJoin='round';mx.beginPath();P.forEach((p,i)=>{const q=mp(p);i?mx.lineTo(q[0],q[1]):mx.moveTo(q[0],q[1])});mx.stroke()};
-  if(DET){DET.parking.forEach(P=>poly(P,'rgb(160,0,0)'));DET.service.forEach(P=>line(P,4.5,'rgb(200,0,0)'));DET.steps.forEach(P=>line(P,3,'rgb(120,0,0)'));DET.platform.forEach(P=>line(P,6,'rgb(120,0,0)'));
-    DET.cog.forEach(P=>line(P,3.5,'rgb(90,0,0)'));DET.trails.forEach(t=>line(t.pts,1.8,'rgb(0,200,0)'));DET.buildings.forEach(b=>poly(b.poly,'rgb(0,0,255)'));DET.deck.forEach(P=>poly(P,'rgb(0,0,255)'))}
-  GEO.g.road.forEach(P=>line(P,7,'rgb(230,0,0)'));
-  yield;
-  const md=mx.getImageData(0,0,MS,MS).data,mask=(x,z,ch)=>{const i=Math.round(x+PR),j=Math.round(z+PR);if(i<0||j<0||i>=MS||j>=MS)return 0;return md[(j*MS+i)*4+ch]/255};
-  // soft version of "keep smooth here" for the ground noise
-  const SM=new Float32Array(MS*MS);for(let i=0;i<MS*MS;i++)SM[i]=Math.min(1,(md[i*4]+md[i*4+1]*.7+md[i*4+2])/200);
-  for(let pass=0;pass<2;pass++){yield;const T=new Float32Array(SM);for(let j=0;j<MS;j++){if(j%90===89)yield;for(let i=0;i<MS;i++){let s=0,c=0;for(let d=-3;d<=3;d++){const q=pass?j+d:i+d;if(q<0||q>=MS)continue;s+=pass?T[q*MS+i]:T[j*MS+q];c++}SM[j*MS+i]=s/c}}}
-  const smoothAt=(x,z)=>{const i=Math.round(x+PR),j=Math.round(z+PR);return i<0||j<0||i>=MS||j>=MS?0:SM[j*MS+i]};
-  /* ---- the detailed summit patch: 2.5 m grid, smooth DEM + rock roughness, seamed onto the DEM ---- */
-  const PH=new Float32Array(PM*PM);
-  const pcol=new Float32Array(PM*PM*3),ppos=new Float32Array(PM*PM*3);
-  for(let j=0;j<PM;j++){if(j%12===11)yield;for(let i=0;i<PM;i++){const x=-PR+i*PS,z=-PR+j*PS,k=j*PM+i,coarse=GEO.elTri(x,z),w=sstep(PR-80,PR-4,Math.max(Math.abs(x),Math.abs(z)));
-    let base=Math.max(GEO.cubic(x,z),coarse);base=lerp(base,coarse,w);const sm=smoothAt(x,z),r=Math.hypot(x,z);
-    const rough=(Math.pow(nz.fbm(x*.08+3,z*.08+7,4),1.6)*2.1+nz2.fbm(x*.33,z*.33,3)*.7)*(1-w)*(1-sm*.92)*(r<6?.3:1);
-    const y=base+.12+rough;PH[k]=y;ppos[k*3]=x;ppos[k*3+1]=y;ppos[k*3+2]=z;
-    const rd=mask(x,z,0),tr=mask(x,z,1),bd=mask(x,z,2),li=nz2.fbm(x*.05+40,z*.05,3),gr=.46+(nz.n(x*.7,z*.7)-.5)*.12;
-    let c=[gr,gr*.98,gr*.93];if(li>.56)c=mixc(c,[.42,.45,.3],sstep(.56,.7,li)*.7);if(rough<.35&&r>40)c=mixc(c,[.5,.48,.33],.35);
-    if(tr>.1)c=mixc(c,[.62,.58,.52],.8);if(rd>.1)c=mixc(c,rd>.85?[.3,.3,.31]:[.55,.52,.47],.9);if(bd>.1)c=mixc(c,[.5,.5,.5],.9);
-    pcol[k*3]=c[0];pcol[k*3+1]=c[1];pcol[k*3+2]=c[2]}}
-  yield;
-  {const ix=new Uint32Array(PN*PN*6);let p=0;for(let j=0;j<PN;j++)for(let i=0;i<PN;i++){const a=j*PM+i,b=a+1,c=a+PM,d=c+1;ix[p++]=a;ix[p++]=c;ix[p++]=b;ix[p++]=b;ix[p++]=c;ix[p++]=d}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(ppos,3));g.setAttribute('color',new THREE.BufferAttribute(pcol,3));g.setIndex(new THREE.BufferAttribute(ix,1));g.computeVertexNormals();
-    const m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0}));m.receiveShadow=true;scene.add(m)}
+  const G0=GEO.elTri(0,0);
+  const grid=preparedGrid || (yield* SummitGrid.build(GEO,DET));
+  const {PR,PS,PN,PM,PH,md}=grid,MS=PR*2;
+  const mask=(x,z,ch)=>{const i=Math.round(x+PR),j=Math.round(z+PR);if(i<0||j<0||i>=MS||j>=MS)return 0;return md[(j*MS+i)*4+ch]/255};
+  function terrain(pos,col,ix,normals){
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    g.setAttribute('color',new THREE.BufferAttribute(col,3));
+    g.setAttribute('normal',new THREE.BufferAttribute(normals,3));
+    g.setIndex(new THREE.BufferAttribute(ix,1));
+    const m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0}));
+    m.receiveShadow=true;scene.add(m);
+    return m.material;
+  }
+  R3m.terrainMat=terrain(grid.pos,grid.col,grid.ix,grid.normals);
+  terrain(grid.ppos,grid.pcol,grid.pix,grid.pnormals);
   yield;
   const ground=(x,z)=>{if(Math.abs(x)>=PR-.01||Math.abs(z)>=PR-.01)return GEO.elTri(x,z);const fx=(x+PR)/PS,fz=(z+PR)/PS,i=Math.min(PN-1,fx|0),j=Math.min(PN-1,fz|0),u=fx-i,w=fz-j,k=j*PM+i,a=PH[k],b=PH[k+1],c=PH[k+PM],d=PH[k+PM+1];
     return u+w<=1?a+(b-a)*u+(c-a)*w:d+(c-d)*(1-u)+(b-d)*(1-w)};

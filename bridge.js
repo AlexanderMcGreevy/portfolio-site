@@ -43,7 +43,11 @@
   const C = window.Climb = {
     embedded, id, progress: 0, visible: true, ownWheel: false,
     onProgress(fn) { L.prog.push(fn); try { fn(C.progress, 0); } catch (e) { console.error(e); } },
-    onTransition(fn) { L.trans.push(fn); },
+    // A stop may finish preparing its terrain after a blend has started.
+    onTransition(fn, replay = false) {
+      L.trans.push(fn);
+      if (replay && C.transition) fn(C.transition);
+    },
     onVisible(fn) { L.vis.push(fn); },
     patch(name) { post({ type: 'patch', stop: id, name: name || id }); },
     /* anchor: optional name this or another stop registered with Climb.anchors (e.g. goto('trail','coop')) */
@@ -78,7 +82,10 @@
   window.addEventListener('message', e => {
     const m = e.data; if (!m || !m.climb) return;
     if (m.type === 'progress') setProgress(m.p);
-    else if (m.type === 'transition') for (const f of L.trans) try { f(m); } catch (err) { console.error(err); }
+    else if (m.type === 'transition') {
+      C.transition = m;
+      for (const f of L.trans) try { f(m); } catch (err) { console.error(err); }
+    }
     else if (m.type === 'visible') { C.visible = m.v; for (const f of L.vis) try { f(m.v); } catch (err) { console.error(err); } }
   });
 

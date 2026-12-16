@@ -235,6 +235,7 @@ html.steps,.steps body{overscroll-behavior:none}
   <button id="sNext" type="button"><span id="sNextT">Next</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
 </div>
 <script src="content.js"></script>
+<script src="terrain-files.js"></script>
 <script>
 /* dual-GPU laptops: the 3D stops ask for the fast GPU, and the switch blocks whatever thread asks for about a second. So a worker
    asks first (the page never waits), then touches its 1x1 context every 2 s: Chrome drops back to the slow GPU once a fast-GPU
@@ -274,6 +275,25 @@ const STOPS = [
   { id: 'phone',   name: 'The Phone',  len: 3.5, bg: '#2a2133', load: 'finding a signal' },
   { id: 'range',   name: 'The Range',  len: 2.5, bg: '#cfdde3', load: 'building the range' }
 ];
+// The adjacent iframe already loads at rest. Hint only one stop beyond it.
+const hinted = new Set();
+function warmAhead(idx) {
+  const next = STOPS[idx+2], cn = navigator.connection;
+  if (!next || DIR !== 'stops' || document.hidden || cn?.saveData || /2g|3g/.test(cn?.effectiveType)) return;
+  function hint(href) {
+    if (!href || hinted.has(href)) return;
+    hinted.add(href);
+    const link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.href = href;
+    document.head.appendChild(link);
+  }
+  hint('stops/'+next.id+'.html');
+  if (window.terrainFiles?.[next.id]) {
+    hint('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+    hint(terrainFiles[next.id]);
+  }
+}
 /* transition from STOPS[i] to STOPS[i+1] */
 const TRANS = [
   { fx: 'flip',     len: 1 },
@@ -734,6 +754,7 @@ function frame(force) {
     if (active.includes(s) || (d === 1 && ((idle && trans == null && !behind) || near))) mount(s);   /* never start a preload mid-blend */
     else if (d >= 2 || (behind && !near)) unmount(s);
   });
+  if (idle && trans == null) warmAhead(idx);
   if (!idle && !idleT) idleT = setTimeout(() => { idleT = 0; frame(); }, 420);
 
   /* visibility + base styles. During a blend a stop is often completely invisible for part of it (faded out, behind the
@@ -899,17 +920,6 @@ if (byId[hStop] && hStop !== 'home') {
 frame(true);
 })();
 
-/* warm the cache for the heavy late stops: once the first screen is up and the visitor is idle, fetch three.js and the
-   map data at low priority, so Summit and Range only have to build (not download) when you get there */
-addEventListener('load', () => setTimeout(() => {
-  /* not on Save-Data or a slow connection: that's ~2 MB the visitor may never scroll to */
-  const cn = navigator.connection;
-  if (cn && (cn.saveData || /(^|-)(2g|3g)$/.test(cn.effectiveType || ''))) return;
-  const go = () => ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'data/summit-geo.js', 'data/summit-detail.js', 'data/range-geo.js',
-    'stops/journey.html', 'stops/gear.html', 'stops/trail.html', 'stops/hut.html', 'stops/summit.html', 'stops/phone.html', 'stops/range.html']
-    .forEach(h => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); });
-  'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 4000 }) : go();
-}, 1500));
 </script>
 <script src="vercel-telemetry.js" defer></script>
 </body>
