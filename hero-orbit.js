@@ -561,24 +561,24 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     const capT = cap.querySelector('.t'), capS = cap.querySelector('.s'), dots = cap.querySelector('.ho-dots');
     if (dots) worlds.forEach((w, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Show ' + w.title); b.addEventListener('click', () => turnTo(i)); dots.appendChild(b); });
 
-    let lift = .34, W = 1, H = 1, dpr = 1, th = 0, vel = 0, drag = null, target = 0, dwell = 0, raf = 0, last = 0, clock = 0, frontI = -1, hover = -1, visible = true, onScreen = true, alive = true, hits = [], ox = 0, oy = 0;
+    let W = 1, H = 1, dpr = 1, th = 0, vel = 0, drag = null, target = 0, dwell = 0, raf = 0, last = 0, clock = 0, frontI = -1, hover = -1, visible = true, onScreen = true, alive = true, hits = [], ox = 0, oy = 0;
     const camVP = { VP: null, Ro: n > 1 ? 1.22 : 0 };
     function resize() {
-      dpr = Math.min(2, window.devicePixelRatio || 1); W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; lift = W < 560 ? .5 : .34;
+      dpr = Math.min(2, window.devicePixelRatio || 1); W = canvas.clientWidth || 1; H = canvas.clientHeight || 1;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       /* the canvas's offset in its box, for the pins: read here, not every frame (a forced layout read per frame) */
       ox = canvas.offsetLeft; oy = canvas.offsetTop;
       const dist = 4.75, pit = .44, eye = [0, Math.sin(pit) * dist + .1, Math.cos(pit) * dist];
-      camVP.VP = M4.mul(M4.persp(.62, W / H, .1, 50), M4.look(eye, [0, -.42, 0], [0, 1, 0]));
+      camVP.VP = M4.mul(M4.persp(n > 1 ? .70 : .62, W / H, .1, 50), M4.look(eye, [0, -.42, 0], [0, 1, 0]));
       if (!raf) draw();
     }
     /* the front world sits a little left of centre so the one behind stays visible, back right */
     const OFF = n > 1 ? .42 : 0;
-    /* the ring is tipped back by TILT: a world's height drops with its depth, so the ones behind ride higher; the whole
-       ring sits a little lower (sink) to keep them inside the frame; less on phones, where the caption sits close below */
-    const TILT = .15, sink = () => n > 1 ? (W < 560 ? .06 : .2) : 0;
+    /* Keep the same vertical framing across breakpoints. The wider field of view and
+       shallow tilt leave room for the rear sculpture and the nearest spinning corners. */
+    const TILT = .06, lift = n > 1 ? .24 : .34;
     const place = (i, t) => { const a = i * step + th - OFF, bob = reduced ? 0 : Math.sin(t * .8 + i * 2) * .025, z0 = Math.cos(a) * camVP.Ro;
-      return { x: Math.sin(a) * camVP.Ro, y: bob + lift - sink() - z0 * TILT, z: z0 * Math.cos(TILT), front: n > 1 ? (Math.cos(a + OFF) + 1) / 2 : 1 }; };
+      return { x: Math.sin(a) * camVP.Ro, y: bob + lift - z0 * TILT, z: z0 * Math.cos(TILT), front: n > 1 ? (Math.cos(a + OFF) + 1) / 2 : 1 }; };
     const proj = (x, y, z) => { const p = M4.apply(camVP.VP, x, y, z); return [(p[0] / p[3] * .5 + .5) * W, (1 - (p[1] / p[3] * .5 + .5)) * H, p[3]]; };
     const LI = (() => { const v = [-.5, .75, .45], l = Math.hypot(...v); return v.map(c => c / l); })();
     function bind(b) {
@@ -678,8 +678,8 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     const io = new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; visible = onScreen && !document.hidden; if (visible) go(); }); io.observe(canvas);
     const vis = () => { visible = onScreen && !document.hidden; if (visible) go(); }; document.addEventListener('visibilitychange', vis);
     const ro = new ResizeObserver(resize); ro.observe(canvas);
-    resize(); go();
     canvas.dataset.renderer = 'webgl-orbit';
+    resize(); go();
     return { worlds, turnTo, destroy() { alive = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', vis); cancelAnimationFrame(raf); pins.forEach(p => p.remove()); cap.remove(); } };
   }
   window.HeroOrbit = { prepare, mount, models: MODELS };
