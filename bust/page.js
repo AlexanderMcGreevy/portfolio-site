@@ -437,10 +437,13 @@ function buildArc(immediate = false) {
       return;
     }
   } while (immediate);
-  scheduleArc();
 }
 function scheduleArc() {
-  const next = () => buildArc();
+  const next = () => {
+    if (ARC || state === 'cracking') return;
+    if (!DROP.on) buildArc();
+    if (!ARC) scheduleArc();
+  };
   if (window.requestIdleCallback) requestIdleCallback(next, { timeout: 100 });
   else setTimeout(next, 32);
 }
@@ -1136,6 +1139,9 @@ function startCrack() {
   CR.decal.position.set(CR.c.x, FLOOR + 0.001, CR.c.z); scene.add(CR.decal);
 }
 function updateCrack(dt) {
+  // If idle work was starved, finish one section per frame during the
+  // 2.1-second crack instead of constructing the room at breakthrough.
+  if (!ARC) buildArc();
   // One small job per frame, even on slow devices (dt is capped at 65 ms).
   CR.t += dt;
   while (CR.prep) {

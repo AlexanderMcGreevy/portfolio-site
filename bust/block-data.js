@@ -20,6 +20,9 @@ export function readBlock(buffer, box, bottom) {
   const expected = [1, box.cx, box.cz, box.hx, box.hz, box.y1, bottom];
   if (expected.some((value, i) => value !== header[i])) return null;
   const [count, length, capLength, size] = header.subarray(7);
+  // Reject incompatible or malformed cache records before allocating geometry.
+  if (![count, length, capLength, size].every(n => Number.isSafeInteger(n) && n > 0) ||
+      length % 9 || capLength % 9 || count * 10 > size) return null;
   let offset = header.byteLength + size * 8;
   if (offset + (length + length / 3 * 2 + capLength * 2) * 4 !== buffer.byteLength) return null;
   const data = new Float64Array(buffer, header.byteLength, size);
@@ -33,9 +36,13 @@ export function readBlock(buffer, box, bottom) {
   for (let index = 0; index < count; index++) {
     const center = vector(), volume = data[cursor++], depth = data[cursor++];
     const anchor = !!data[cursor++], out = vector(), faceCount = data[cursor++];
+    if (!Number.isInteger(faceCount) || faceCount < 4 || cursor + faceCount * 12 > size) return null;
     const faces = [], start = end;
     for (let j = 0; j < faceCount; j++) {
       const neighbor = data[cursor++], faceEnd = data[cursor++], n = data[cursor++];
+      if (!Number.isInteger(neighbor) || neighbor < -1 || neighbor >= count || neighbor === index ||
+          !Number.isInteger(faceEnd) || faceEnd <= end || faceEnd % 3 || faceEnd * 3 > length ||
+          !Number.isInteger(n) || n < 3 || cursor + n * 3 > size) return null;
       const points = [];
       for (let k = 0; k < n; k++) points.push(vector());
       faces.push({ neighbor, start: end, end: faceEnd, points });
