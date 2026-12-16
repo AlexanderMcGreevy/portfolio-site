@@ -187,13 +187,12 @@ function batch(parent,material,initial,clock=null,settled=true) {
     }
     mesh.geometry.setDrawRange(first,used-first);
   }
-  function prepareCollapse(frustum,slabAt) {
+  function prepareCollapse(slabAt) {
     if(!used) return;
-    // The camera is committed to the descent. Keep a margin for its shake
-    // and follow-through, and carry each loose chunk on its supporting slab.
+    // Assign loose chunks to their supporting slabs before the drop.
     flush();
     const falling=new Map(), retained=new Uint32Array(used-first);
-    let kept=0;
+    const stationary=[];
     for(const span of spans) {
       if(span.start<first) continue;
       const {start,end,center}=span;
@@ -202,13 +201,10 @@ function batch(parent,material,initial,clock=null,settled=true) {
         if(!falling.has(slab)) falling.set(slab,[]);
         const indices=falling.get(slab);
         for(let i=start;i<end;i++) indices.push(i);
-      } else if(frustum.intersectsSphere(span)) {
-        for(let i=start;i<end;i++) retained[kept++]=i;
-      }
+      } else stationary.push(span);
     }
     // Change only the indices. All slabs share the already uploaded stone
     // vertices and retire together with the gallery below the ceiling.
-    const index=new THREE.BufferAttribute(retained.subarray(0,kept),1);
     for(const [slab,indices] of falling) {
       const geo=new THREE.BufferGeometry();
       for(const [name,attr] of Object.entries(mesh.geometry.attributes)) geo.setAttribute(name,attr);
@@ -221,9 +217,16 @@ function batch(parent,material,initial,clock=null,settled=true) {
       slab.add(rubble);
     }
     // Until the slabs enter the scene the original triangles stay visible.
-    return () => {
+    return frustum => {
+      // The camera can move or rotate with the device during preparation.
+      // Cull only once the view at breakthrough is known.
+      let kept=0;
+      for(const span of stationary) {
+        if(!frustum.intersectsSphere(span)) continue;
+        for(let i=span.start;i<span.end;i++) retained[kept++]=i;
+      }
       spans.length=0;
-      mesh.geometry.setIndex(index);
+      mesh.geometry.setIndex(new THREE.BufferAttribute(retained.subarray(0,kept),1));
       mesh.geometry.setDrawRange(0,kept);
     };
   }
@@ -703,16 +706,17 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
     for(const plane of frustum.planes) plane.constant+=.15;
     return frustum;
   }
-  function prepareBed(camera,slabAt) {
-    return bed.prepareCollapse(dropFrustum(camera),slabAt);
+  function prepareBed(slabAt) {
+    return bed.prepareCollapse(slabAt);
   }
   function collapse(camera,slabAt,applyBed) {
     for(const p of moving) bed.append(p);
     moving.clear();
     live.clear();
-    (applyBed ?? prepareBed(camera,slabAt))?.();
+    const frustum=dropFrustum(camera);
+    (applyBed ?? prepareBed(slabAt))?.(frustum);
     // Fines continue fading until the last frame.
-    fines.prepareCollapse(dropFrustum(camera),slabAt)?.();
+    fines.prepareCollapse(slabAt)?.(frustum);
   }
   return {reset,release,finish,update,prepareBed,collapse,get moving(){return moving.size>0;},stats:()=>({...stats,moving:moving.size})};
 }

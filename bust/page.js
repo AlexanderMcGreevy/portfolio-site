@@ -516,11 +516,16 @@ function prepareDescent() {
       for (const light of lights) light.layers.enable(1);
       shadows.autoUpdate = shadows.needsUpdate = false;
       const buffer = composer.readBuffer;
-      const viewport = buffer.viewport.clone();
+      const viewport = batch && buffer.viewport.clone();
+      const scissor = batch && buffer.scissor.clone();
+      const scissorTest = buffer.scissorTest;
       if (batch) {
         ARC.group.visible = true;
         for (const mesh of batch) mesh.layers.enable(1);
         buffer.viewport.set(0, 0, 8, 8);
+        // The viewport alone does not limit color and depth clears.
+        buffer.scissor.copy(buffer.viewport);
+        buffer.scissorTest = true;
       }
       renderer.setRenderTarget(buffer);
       try {
@@ -534,6 +539,8 @@ function prepareDescent() {
       } finally {
         if (batch) {
           buffer.viewport.copy(viewport);
+          buffer.scissor.copy(scissor);
+          buffer.scissorTest = scissorTest;
           for (const mesh of batch) mesh.layers.disable(1);
           ARC.group.visible = false;
         }
@@ -1103,7 +1110,7 @@ function updateCrack(dt) {
   // still-hidden shards. Moving pieces must stay in the simulation.
   const pending = CR.pending;
   if (CR.t >= 1.85 && pending && !pending.applyBed) {
-    pending.applyBed = quarry.prepareBed(camera, (x, z) => slabAt(x, z, pending));
+    pending.applyBed = quarry.prepareBed((x, z) => slabAt(x, z, pending));
   }
   const k = CR.t / 1.9;
   // The crack grows in discrete segments. Avoid a full texture upload for identical frames.
