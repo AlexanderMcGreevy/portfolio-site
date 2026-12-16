@@ -311,6 +311,7 @@ document.addEventListener('pointerdown', e => {
   handledControl = null;
   if (e.clientY < innerHeight / 4) return;
   if ((G.phase !== 'ready' && !landing()) || G.charging || swipe || e.button !== 0) return;
+  flick = null;
   swipe = { id: e.pointerId, control: e.target.closest('#game-sound, #back'), pts: [[e.clientX, e.clientY, e.timeStamp]] };
   e.target.setPointerCapture(e.pointerId);
 });
@@ -354,17 +355,21 @@ function releaseSwipe(points) {
 // on OS settings, so accept either vertical direction, ignoring isolated ticks.
 let flick = null;
 document.addEventListener('wheel', e => {
-  if (e.ctrlKey || e.metaKey || e.deltaMode !== 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.target !== el ||
+  if (e.ctrlKey || e.metaKey || e.deltaMode !== 0 || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.target !== el ||
       G.charging || swipe || (G.phase !== 'ready' && !landing())) {
     flick = null;
     return;
   }
   const t = e.timeStamp;
-  if (!flick || t - flick.last > 100 || t - flick.start > 250) flick = { start: t, y: 0, count: 0 };
+  if (!flick || t - flick.last > 100 || t - flick.start > 250 || flick.y * e.deltaY < 0) {
+    flick = { start: t, y: 0, count: 0, fine: false };
+  }
+  // A conventional mouse wheel often sends repeated 100 or 120 px steps.
+  if (Math.abs(e.deltaY) > 0 && Math.abs(e.deltaY) < 80) flick.fine = true;
   flick.last = t;
   flick.y += e.deltaY;
   flick.count++;
-  if (flick.count >= 3 && Math.abs(flick.y) >= 100) {
+  if (flick.fine && flick.count >= 3 && Math.abs(flick.y) >= 100) {
     releaseSwipe([[0, 0, flick.start], [0, -Math.abs(flick.y), t]]);
     flick = null;
   }
@@ -424,6 +429,7 @@ addEventListener('keydown', e => {
   if (e.code !== 'Space' || e.target.tagName === 'BUTTON') return;
   e.preventDefault();
   if (G.phase === 'ready' && !G.charging && !swipe && !e.repeat) {
+    flick = null;
     G.charging = true; G.chargeStart = app.t; G.power = 0;
   }
 });
