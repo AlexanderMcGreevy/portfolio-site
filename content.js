@@ -123,7 +123,7 @@ window.CONTENT = {
       stack: ['TypeScript', 'Next.js 16', 'React 19', 'Supabase', 'Lexical', 'Vitest', 'GitHub Packages'], role: 'Creator and main developer',
       links: [], public: false },
     { id: 'harborlights', type: 'work', date: '2026-11', branch: 'coop', at: 'wsg', when: 'Nov – Dec 2026', title: 'Harbor Lights', award: 'Waterside co-op · new build not live yet', dist: '2.3 mi',
-      one: 'We redesigned the event venue’s website. I rebuilt it with a custom CMS and later migrated it to cms-kit, the first site we moved over.',
+      one: 'We redesigned the event venue’s website. I rebuilt it with a custom CMS. It was the first site we migrated to cms-kit.',
       what: 'A Next.js rebuild of the venue\'s site with a Supabase CMS ported from the marina\'s: section types, live preview, scheduled publishing, staff sign-in with their company accounts, and events synced from the company portal with a per-field three-way merge, so neither side\'s edits get overwritten.',
       stack: ['Next.js 16', 'React 19', 'Supabase', 'Tailwind v4', 'Lexical', 'MapLibre'], role: 'Main developer',
       links: [], public: true },
