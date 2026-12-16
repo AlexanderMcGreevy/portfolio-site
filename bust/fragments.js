@@ -187,13 +187,12 @@ function batch(parent,material,initial,clock=null,settled=true) {
     }
     mesh.geometry.setDrawRange(first,used-first);
   }
-  function collapse(frustum,slabAt) {
+  function prepareCollapse(slabAt,frustum) {
     if(!used) return;
-    // The camera is committed to the descent. Keep a margin for its shake
-    // and follow-through, and carry each loose chunk on its supporting slab.
+    // Assign loose chunks to their supporting slabs before the drop.
     flush();
     const falling=new Map(), retained=new Uint32Array(used-first);
-    let kept=0;
+    const stationary=[];
     for(const span of spans) {
       if(span.start<first) continue;
       const {start,end,center}=span;
@@ -202,15 +201,10 @@ function batch(parent,material,initial,clock=null,settled=true) {
         if(!falling.has(slab)) falling.set(slab,[]);
         const indices=falling.get(slab);
         for(let i=start;i<end;i++) indices.push(i);
-      } else if(frustum.intersectsSphere(span)) {
-        for(let i=start;i<end;i++) retained[kept++]=i;
-      }
+      } else stationary.push(span);
     }
     // Change only the indices. All slabs share the already uploaded stone
     // vertices and retire together with the gallery below the ceiling.
-    spans.length=0;
-    mesh.geometry.setIndex(new THREE.BufferAttribute(retained.subarray(0,kept),1));
-    mesh.geometry.setDrawRange(0,kept);
     for(const [slab,indices] of falling) {
       const geo=new THREE.BufferGeometry();
       for(const [name,attr] of Object.entries(mesh.geometry.attributes)) geo.setAttribute(name,attr);
@@ -222,8 +216,24 @@ function batch(parent,material,initial,clock=null,settled=true) {
       rubble.position.copy(slab.position).negate();
       slab.add(rubble);
     }
+    function visibleIndex(view) {
+      let kept=0;
+      for(const span of stationary) {
+        if(!view.intersectsSphere(span)) continue;
+        for(let i=span.start;i<span.end;i++) retained[kept++]=i;
+      }
+      return new THREE.BufferAttribute(retained.subarray(0,kept),1);
+    }
+    const prepared=visibleIndex(frustum);
+    // Keep the original triangles visible until the slabs enter the scene.
+    return changedView => {
+      const index=changedView ? visibleIndex(changedView) : prepared;
+      spans.length=0;
+      mesh.geometry.setIndex(index);
+      mesh.geometry.setDrawRange(0,index.count);
+    };
   }
-  return {clear,append,flush,collapse};
+  return {clear,append,flush,prepareCollapse};
 }
 
 function roughStone(floor,clock=null) {
@@ -692,16 +702,29 @@ export function createFragments({mesh,pieces,bounds,surface,bottom,floor,plinth,
     for(const p of moving) live.append(p,alpha);
     live.flush();bed.flush();fines.flush();
   }
-  function collapse(camera,slabAt) {
+  function dropFrustum(camera) {
     camera.updateMatrixWorld();
     const projection=camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
     const frustum=new THREE.Frustum().setFromProjectionMatrix(projection);
     for(const plane of frustum.planes) plane.constant+=.15;
+    return frustum;
+  }
+  function prepareBed(camera,slabAt) {
+    const apply=bed.prepareCollapse(slabAt,dropFrustum(camera));
+    if(!apply) return;
+    // The frustum margin covers normal camera motion. Recheck after a resize.
+    const projection=camera.projectionMatrix.clone();
+    return frustum => apply(projection.equals(camera.projectionMatrix) ? null : frustum);
+  }
+  function collapse(camera,slabAt,applyBed) {
     for(const p of moving) bed.append(p);
     moving.clear();
     live.clear();
-    bed.collapse(frustum,slabAt);
-    fines.collapse(frustum,slabAt);
+    const frustum=dropFrustum(camera);
+    if(applyBed) applyBed(frustum);
+    else bed.prepareCollapse(slabAt,frustum)?.();
+    // Fines continue fading until the last frame.
+    fines.prepareCollapse(slabAt,frustum)?.();
   }
-  return {reset,release,finish,update,collapse,get moving(){return moving.size>0;},stats:()=>({...stats,moving:moving.size})};
+  return {reset,release,finish,update,prepareBed,collapse,get moving(){return moving.size>0;},stats:()=>({...stats,moving:moving.size})};
 }
