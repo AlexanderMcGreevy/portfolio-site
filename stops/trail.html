@@ -449,6 +449,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#1d2619}
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../content.js"></script>
 <script src="../bridge.js"></script>
+<script src="../data/gallery.js"></script>
 <script src="../lightbox.js"></script>
 <script>
 'use strict';
@@ -519,7 +520,7 @@ $('#pCard').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.
 function zoomShot(c){const L=c._shots||[];if(!L.length)return;Lightbox.open(L.map(s=>Object.assign({},s,{src:'../'+s.src})),c._shotI||0,{title:c._p&&c._p.title,opener:$('.p-frame',c)});}
 function openPanel(p,opener){
   const card=$('#pCard');card.innerHTML=panelHTML(p);card._p=p;card._shots=shotsOf(p);card._shotI=0;card.classList.toggle('has-shot',hasShot(p));
-  card._shots.forEach(s=>{const im=new Image();im.src='../'+s.src;});$('#panel').classList.add('open');panelOpen=true;panelOpener=opener||document.activeElement;Climb.ownWheel=true;
+  $('#panel').classList.add('open');panelOpen=true;panelOpener=opener||document.activeElement;Climb.ownWheel=true;
   try{cur.el.inert=true;}catch(_){}card.scrollTop=0;$('.p-x',card).focus();
 }
 function closePanel(){if(!panelOpen)return;$('#panel').classList.remove('open');panelOpen=false;Climb.ownWheel=false;try{cur.el.inert=false;}catch(_){}

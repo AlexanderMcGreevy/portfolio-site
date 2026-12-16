@@ -254,6 +254,9 @@ body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidde
   .it, .app, .lens img { transition-duration: .01s; }
 }
 </style>
+<link rel="stylesheet" href="../experience.css">
+<script src="../progress.js"></script>
+<script defer src="../performance.js"></script>
 </head>
 <body>
 <div id="nebula" aria-hidden="true"></div>
@@ -267,7 +270,7 @@ body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidde
 
 <header class="top">
   <nav class="esc" aria-label="Other versions">
-    <a href="../index.html">← portfolio</a>
+    <a href="../index.html#play">← portfolio</a>
   </nav>
   <div class="tools">
     <button id="snd" type="button" aria-pressed="true">sound on</button>
@@ -275,6 +278,7 @@ body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidde
   </div>
 </header>
 
+<div id="ink-load" class="experience-load" role="status">Preparing the ink…</div>
 <div id="hint">
   <h1 id="h-name"></h1>
   <p class="tag" id="h-tag"></p>
@@ -1773,7 +1777,7 @@ function openProject(id, at) {
   addRing(x, y, app.pi, 420);
   Snd.chime(BY_ID.works.note * 1.5);
   frameApp(app, y);
-  try { history.replaceState(null, '', '#' + p.id); } catch (e) { /* file:// */ }
+  try { history.replaceState(null, '', '#' + p.id); window.saveStop?.('sigil', '#' + p.id); } catch (e) { /* file:// */ }
   return app;
 }
 function closeProject(quiet) {
@@ -2786,7 +2790,7 @@ function summon(what, cx, cy, half, src, opt) {
     const old = live(what.id); if (old) old.dismiss('fade');
     app = BUILD[what.id](cx, cy, s, opt);
     castSeen.add(what.id);
-    try { history.replaceState(null, '', '#' + what.id); } catch (e) { /* file:// */ }
+    try { history.replaceState(null, '', '#' + what.id); window.saveStop?.('sigil', '#' + what.id); } catch (e) { /* file:// */ }
   }
   settle(app);
   burst(cx, cy, what.pi, 50, 240, .9, 12);
@@ -3434,6 +3438,7 @@ const fontsReady = Promise.race([
   new Promise(r => setTimeout(r, 1800))
 ]);
 fontsReady.then(() => {
+  document.getElementById('ink-load')?.remove();
   MCACHE.clear(); mFont = '';
   requestAnimationFrame(() => setTimeout(warmMeasures, 0));
   const id = decodeURIComponent(location.hash.slice(1));

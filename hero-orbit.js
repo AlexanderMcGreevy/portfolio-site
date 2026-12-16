@@ -557,14 +557,31 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       host.appendChild(el); return el; });
     const cap = document.createElement('div'); cap.className = 'ho-cap';
     cap.innerHTML = '<span class="t"></span><span class="s"></span>' + (n > 1 ? '<div class="ho-dots" role="group" aria-label="Experiences"></div>' : '');
+    const label = document.createElement('span');
+    if (host.classList.contains('model')) {
+      label.className = 'ho-label';
+      cap.prepend(label);
+    }
     host.appendChild(cap);
     const capT = cap.querySelector('.t'), capS = cap.querySelector('.s'), dots = cap.querySelector('.ho-dots');
     if (dots) worlds.forEach((w, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Show ' + w.title); b.addEventListener('click', () => turnTo(i)); dots.appendChild(b); });
 
     let W = 1, H = 1, dpr = 1, th = 0, vel = 0, drag = null, target = 0, dwell = 0, raf = 0, last = 0, clock = 0, frontI = -1, hover = -1, visible = true, onScreen = true, alive = true, hits = [], ox = 0, oy = 0;
     const camVP = { VP: null, Ro: n > 1 ? 1.22 : 0 };
+    let quality = 1, samples = 0, elapsed = 0;
+    // Two different thresholds keep the buffer stable around 50 fps.
+    function tune(dt) {
+      if (reduced || drag || !dt) return;
+      elapsed += dt; samples++;
+      if (elapsed < 2) return;
+      const fps = samples / elapsed;
+      elapsed = samples = 0;
+      const next = fps < 40 ? Math.max(.65,quality-.175) :
+        fps > 56 ? Math.min(1,quality+.0875) : quality;
+      if (next !== quality) { quality = next; resize(); }
+    }
     function resize() {
-      dpr = Math.min(2, window.devicePixelRatio || 1); W = canvas.clientWidth || 1; H = canvas.clientHeight || 1;
+      dpr = Math.min(2, window.devicePixelRatio || 1) * quality; W = canvas.clientWidth || 1; H = canvas.clientHeight || 1;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       /* the canvas's offset in its box, for the pins: read here, not every frame (a forced layout read per frame) */
       ox = canvas.offsetLeft; oy = canvas.offsetTop;
@@ -579,6 +596,22 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     const TILT = .06, lift = n > 1 ? .24 : .34;
     const place = (i, t) => { const a = i * step + th - OFF, bob = reduced ? 0 : Math.sin(t * .8 + i * 2) * .025, z0 = Math.cos(a) * camVP.Ro;
       return { x: Math.sin(a) * camVP.Ro, y: bob + lift - z0 * TILT, z: z0 * Math.cos(TILT), front: n > 1 ? (Math.cos(a + OFF) + 1) / 2 : 1 }; };
+    // Ease into each stop so the outgoing and incoming worlds trade focus smoothly.
+    function depthContrast(p) {
+      if (!opt.depthContrast || n < 2) return { ...p, factor: 1, shade: 1 };
+      const t = Math.max(0, Math.min(1, (p.front - .58) / .42));
+      const weight = (t * t * (3 - 2 * t)) ** 2;
+      const back = (1 - weight) * Math.min(1, (1 - p.front) * 1.35);
+      // Separate the rear silhouettes and leave room for the front tile's corners.
+      const rear = Math.max(0, -p.z / camVP.Ro);
+      return {
+        ...p,
+        x: (p.x + Math.tanh(4 * p.x) * rear * .86) * (1 - .12 * weight),
+        y: p.y + rear * .095 + .15 * weight * .38,
+        factor: 1 + .15 * weight - .12 * back,
+        shade: 1 - .20 * back
+      };
+    }
     const proj = (x, y, z) => { const p = M4.apply(camVP.VP, x, y, z); return [(p[0] / p[3] * .5 + .5) * W, (1 - (p[1] / p[3] * .5 + .5)) * H, p[3]]; };
     const LI = (() => { const v = [-.5, .75, .45], l = Math.hypot(...v); return v.map(c => c / l); })();
     function bind(b) {
@@ -590,7 +623,13 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       if (!alive || lost) return;
       const t = reduced ? 1.5 : clock;
       gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      const mats = worlds.map((w, i) => { const p = place(i, t); return { w, i, p, dim: .42 + .58 * Math.pow(p.front, 1.4), base: M4.chain(M4.T(p.x, p.y + w.y, p.z), M4.S(w.scale * (.82 + .18 * p.front))) }; }).sort((a, b) => a.p.z - b.p.z);
+      const mats = worlds.map((w, i) => {
+        const p = depthContrast(place(i, t));
+        const dim = p.shade * (.42 + .58 * Math.pow(p.front, 1.4));
+        const scale = w.scale * p.factor * (.82 + .18 * p.front);
+        const base = M4.chain(M4.T(p.x, p.y + w.y, p.z), M4.S(scale));
+        return { w, i, p, dim, base };
+      }).sort((a, b) => a.p.z - b.p.z);
       /* worlds are drawn one at a time, back to front, with the depth buffer cleared between them: the tiles are wider
          than the gaps on the ring, so with one shared depth buffer a spinning corner would slice into its neighbour.
          This way a nearer world always paints whole over the ones behind it. */
@@ -623,13 +662,15 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
         const pin = pins[m.i], w = m.w;
         if (w.mark) { const M = w.parts[0].markFixed ? m.base : M4.mul(m.base, w.parts[0].spin(t)), q = M4.apply(M, w.mark[0], w.mark[1], w.mark[2]), c = proj(q[0], q[1], q[2]);
           pin.style.transform = 'translate3d(' + (ox + c[0]).toFixed(1) + 'px,' + (oy + c[1]).toFixed(1) + 'px,0)'; }
-        const on = m.p.front > .6 ? '1' : '0'; if (pin.style.opacity !== on) pin.style.opacity = on;
+        const on = m === mats[mats.length - 1] ? '1' : '0'; if (pin.style.opacity !== on) pin.style.opacity = on;
       }
-      hits = mats.map(m => { const c = proj(m.p.x, m.p.y + m.w.y, m.p.z); return { i: m.i, x: c[0], y: c[1], r: (H * .7) / c[2] * m.w.scale * 1.7 }; }).reverse();
+      hits = mats.map(m => { const c = proj(m.p.x, m.p.y + m.w.y, m.p.z); return { i: m.i, x: c[0], y: c[1], r: (H * .7) / c[2] * m.w.scale * m.p.factor * 1.7 }; }).reverse();
       const f = mats[mats.length - 1].i;
       if (f !== frontI) {
         frontI = f; const w = worlds[f];
         canvas.dataset.destination = w.href;
+        label.textContent = w.pin || w.title;
+        label.style.setProperty('--pd', w.pinStyle?.dot || w.accent);
         capT.innerHTML = ''; capT.append(w.title); const b = document.createElement('b'); b.textContent = 'enter →'; capT.appendChild(b); capS.textContent = w.sub; cap.style.setProperty('--ca', w.accent); opt.onFront && opt.onFront(w);
         if (dots) [...dots.children].forEach((d, k) => d.setAttribute('aria-current', k === f ? 'true' : 'false'));
         canvas.setAttribute('aria-label', 'My interactive experiences, in 3D. Showing ' + w.title + ': ' + w.sub + '. Press Enter to open it, arrow keys to turn to another, or drag to spin.');
@@ -638,6 +679,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     function tick(now) {
       raf = 0; if (!alive || !visible) return;
       const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; clock += dt;
+      tune(dt);
       if (!drag) {
         if (n > 1 && !reduced && hover < 0) { dwell += dt; if (dwell > 6.5) { dwell = 0; target -= step; } }
         if (Math.abs(vel) > .05) { th += vel * dt; vel *= Math.exp(-dt * 3); if (Math.abs(vel) <= .05) target = Math.round(th / step) * step; }
@@ -675,12 +717,13 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && n > 1) { e.preventDefault(); turnTo(((frontI + (e.key === 'ArrowRight' ? 1 : -1)) % n + n) % n); }
     });
     /* on screen and the tab showing: coming back to the tab must not restart a loop that's scrolled out of view */
-    const io = new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; visible = onScreen && !document.hidden; if (visible) go(); }); io.observe(canvas);
-    const vis = () => { visible = onScreen && !document.hidden; if (visible) go(); }; document.addEventListener('visibilitychange', vis);
+    const io = new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; visible = onScreen && !document.hidden && !window.portfolioCovered; if (visible) go(); }); io.observe(canvas);
+    const vis = () => { visible = onScreen && !document.hidden && !window.portfolioCovered; if (visible) go(); }; document.addEventListener('visibilitychange', vis);
+    document.addEventListener('portfolio-cover', vis);
     const ro = new ResizeObserver(resize); ro.observe(canvas);
     canvas.dataset.renderer = 'webgl-orbit';
     resize(); go();
-    return { worlds, turnTo, destroy() { alive = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', vis); cancelAnimationFrame(raf); pins.forEach(p => p.remove()); cap.remove(); } };
+    return { worlds, turnTo, destroy() { alive = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', vis); document.removeEventListener('portfolio-cover', vis); cancelAnimationFrame(raf); pins.forEach(p => p.remove()); cap.remove(); } };
   }
   window.HeroOrbit = { prepare, mount, models: MODELS };
 })();

@@ -1311,6 +1311,7 @@ function headInArcade(dt, t) {
 function poke() { HEAD.hop = 1; sfx('hop', 1); const b = $('bubble'); if (b) { b.textContent = LINES[Math.floor(rnd() * LINES.length)]; HEAD.bubbleT = 1.8; } }
 const UP = new THREE.Vector3(0, 1, 0);
 function enterArcade() {
+  window.saveStop?.('blockhead', '#arcade' + (FROM_GAME ? '-' + FROM_GAME : ''));
   $('ph')?.remove();
   state = 'arcade'; setArcadeLevel(1); document.body.classList.add('fallen', 'arcade'); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   ARC.setPortrait(isPortrait());
@@ -1319,7 +1320,7 @@ function enterArcade() {
 }
 const mPos = (m, v = new THREE.Vector3()) => m.grp.getWorldPosition(v);
 function goTo(m) {
-  if (state !== 'arcade') return; state = 'going'; sfx('coin', 1); hoverLabel(null); ARC.start(m.id); ARC.setHover(m.id);
+  if (state !== 'arcade') return; state = 'going'; window.saveStop?.('blockhead', '#arcade-' + m.id); sfx('coin', 1); hoverLabel(null); ARC.start(m.id); ARC.setHover(m.id);
   const w = mPos(m), from = camera.position.clone(), look0 = controls.target.clone(), to = new THREE.Vector3(w.x, Y_ARC + 1.3, w.z + 1.25), lookTo = new THREE.Vector3(w.x, Y_ARC + 1.2, w.z - 0.2); let t = -0.45; // a beat for PRESS START, then in
   const step = () => { t += 1 / 60 / 0.8; const e = smooth(0, 1, t); camera.position.lerpVectors(from, to, e); controls.target.lerpVectors(look0, lookTo, e); camera.lookAt(controls.target); document.body.style.setProperty('--fade', Math.max(0, (e - 0.35) / 0.65).toFixed(3));
     if (t < 1) requestAnimationFrame(step); else location.href = `lab/bust/game/${m.id}.html?from=arcade${mixer.enabled ? '' : '&sound=0'}`; };
@@ -1388,7 +1389,7 @@ function bindInput() {
   addEventListener('keydown', e => {
     if (state !== 'arcade') return;
     if (e.key === 'ArrowLeft') { e.preventDefault(); stepFocus(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); stepFocus(1); }
-    else if ((e.key === 'Enter' || e.key === ' ') && (focusM || hovered) && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); goTo(focusM || hovered); }
+    else if ((e.key === 'Enter' || e.key === ' ') && (focusM || hovered) && !document.activeElement?.matches('button,a,input')) { e.preventDefault(); goTo(focusM || hovered); }
   });
   let sw = null; el.addEventListener('pointerdown', e => { if (state === 'arcade') sw = { x: e.clientX, t: performance.now() }; });
   el.addEventListener('pointerup', e => { if (!sw || state !== 'arcade') return; const dx = e.clientX - sw.x; if (Math.abs(dx) > 50 && performance.now() - sw.t < 600) stepFocus(dx < 0 ? 1 : -1); sw = null; });

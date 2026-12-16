@@ -64,3 +64,21 @@ To change any text, edit `content.js`. A blank value hides that element (for exa
 - **The secret (this stop's patch):** drag the top of the screen down (or click/tap it, or Tab to "Pull down the notification shade") to open an iPhone-style shade with control tiles and notifications; it ends in a "Say hi" button that jumps to the Range's contact card. Opening it earns the patch. A one-time peek after a few seconds on the home screen hints at it. Scrolling closes it; so does dragging up, the grabber, or Escape. The wording lives in `content.js` (`phone`).
 - **Aerial waits for the Range:** the Range builds its 3D scene in the background, so tapping Aerial first asks the shell to tell it when the Range is built (`Climb.awaitStop('range')`, answered by `Climb.built()` in `range.html`), with a 7 s timeout. The phone also asks the shell to preload the Range as soon as it appears.
 - To test without scrolling: open `stops/phone.html` on its own and call `Phone.update(0.9)` in the console, or load `climb.html#phone/ph-home0` (anchors: `ph-home0..3`, `ph-app0..2`, `ph-aerial`).
+
+### Updating project pages and screenshots
+
+Run `node scripts/projects.cjs` after editing project content. This writes static pages for projects explicitly marked public and updates the sitemap. Remove the corresponding generated page when retiring a project or changing its visibility. CI checks the published set. After changing artwork, also run `node scripts/project-thumbs.js` and `node scripts/gallery.cjs` with ImageMagick installed. Commit the changed pages, manifests and assets.
+
+### Portfolio checks
+
+The pull request workflow checks local links, public project pages, gallery navigation and recovery, homepage transfer budgets, and two hero screenshots. Reproduce it from the repository root on Linux with DejaVu installed.
+
+```sh
+python -m pip install playwright==1.55.0 Pillow==11.3.0
+python -m playwright install --with-deps chromium
+FONTCONFIG_FILE="$PWD/tests/fonts.xml" python tests/site.py
+```
+
+Inspect failures in `test-results/`. Use `--update` with the same browser and fonts for intentional visual changes, then review the new images before committing them.
+
+In Chromium, inspect `window.sitePerformance` in DevTools to see navigation time, largest contentful paint, slow animation frames and the worst observed interaction delay. Values are local to the current page and depend on browser API support. A zero may mean the browser has no entry yet. The Play section reads local storage keys prefixed with `portfolio.progress.v1.` to offer optional return links. It saves destinations only, without storing individual game actions.

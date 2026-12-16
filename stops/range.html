@@ -120,6 +120,7 @@ body:not(.tr) #ui,body:not(.tr) #cue,body:not(.tr) #tools,body:not(.tr) #attr{an
 @media (prefers-reduced-motion:reduce){#ui,#cue,#tools,#attr{animation:none!important}}
 body.tr #ui,body.tr #cue,body.tr #tools,body.tr #register,body.tr #note,body.tr #attr,body.tr .toast{visibility:hidden}
 </style>
+<script defer src="../performance.js"></script>
 </head>
 <body>
 <div id="stage">
@@ -162,7 +163,7 @@ body.tr #ui,body.tr #cue,body.tr #tools,body.tr #register,body.tr #note,body.tr 
 <script src="../terrain-files.js"></script>
 <script src="terrain-data.js"></script>
 <script>const terrainReady = loadTerrain('range');</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../assets/cache/vendor/three-r128.min.js"></script>
 <script>
 /* ---------- the register: every word from CONTENT; works with or without WebGL ---------- */
 const TRIP=[['home','①','Home'],['journey','②','Journey'],['gear','③','Gear'],['trail','④','Trail'],['hut','⑤','Hut'],['summit','⑥','Summit']];
@@ -190,7 +191,7 @@ const TRIP=[['home','①','Home'],['journey','②','Journey'],['gear','③','Gea
 'use strict';
 (async()=>{
 const {geo:GEO3}=await terrainReady;
-if(typeof THREE==='undefined'){const n=document.getElementById('nogl');if(n){n.hidden=false;n.querySelector('h2').textContent="Three.js didn't load";n.querySelector('div').lastChild.textContent=' These dioramas load Three.js r128 from cdnjs. Check your connection and reload. The live site will bundle it.'}throw new Error('THREE missing');}
+if(typeof THREE==='undefined'){const n=document.getElementById('nogl');if(n){n.hidden=false;n.querySelector('h2').textContent="Three.js didn't load";n.querySelector('div').lastChild.textContent=' Check your connection and reload to try again.'}throw new Error('THREE missing');}
 /* =====================================================================
    08 · 3D tilt-shift dioramas — Three.js r128 (global build)
    core: utils, noise, geometry helpers, shader patches, terrain, paths,

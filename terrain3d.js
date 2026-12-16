@@ -265,13 +265,14 @@
     });
     /* on screen and the tab showing: coming back to the tab must not restart a loop that's scrolled out of view */
     let onScreen = true;
-    const io = new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; visible = onScreen && !document.hidden; if (visible) go(); });
+    const io = new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; visible = onScreen && !document.hidden && !window.portfolioCovered; if (visible) go(); });
     io.observe(canvas);
-    const vis = () => { visible = onScreen && !document.hidden; if (visible) go(); };
+    const vis = () => { visible = onScreen && !document.hidden && !window.portfolioCovered; if (visible) go(); };
     document.addEventListener('visibilitychange', vis);
+    document.addEventListener('portfolio-cover', vis);
     const ro = new ResizeObserver(resize); ro.observe(canvas);
     resize(); go();
-    return { renderer: R.kind, destroy() { alive = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', vis); cancelAnimationFrame(raf); if (peakEl) peakEl.remove(); } };
+    return { renderer: R.kind, destroy() { alive = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', vis); document.removeEventListener('portfolio-cover', vis); cancelAnimationFrame(raf); if (peakEl) peakEl.remove(); } };
   }
   window.Terrain3D = { mount };
 })();

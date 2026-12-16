@@ -17,7 +17,7 @@ canvas{display:block;touch-action:none}
 #card h2{font:600 30px/1.1 "Cormorant Garamond",Georgia,serif;letter-spacing:.04em;margin:0 0 8px}
 #card p{margin:0 0 6px;opacity:.75;font-size:13px}
 #card .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
-#card button{font:inherit;color:#140f0a;background:#ece4d2;border:0;border-radius:999px;padding:8px 16px;cursor:pointer}
+#card button{touch-action:manipulation;min-height:44px;font:inherit;color:#140f0a;background:#ece4d2;border:0;border-radius:999px;padding:8px 16px;cursor:pointer}
 #card button+button{background:transparent;color:#ece4d2;border:1px solid rgba(236,228,210,.35)}
 #back{position:fixed;right:12px;bottom:10px;color:#f3eee4;opacity:.55;font-size:12px}
 .meter{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);width:min(260px,60vw);height:8px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -34,3 +34,30 @@ canvas{display:block;touch-action:none}
 
 /* the arcade high-score board (leaderboard.js) */
 ol.board{list-style:none;margin:10px auto;padding:0;max-width:260px;font:700 15px/1.7 "Courier New",monospace;color:#ff8a1a;text-align:left}ol.board li{display:flex;gap:10px}ol.board li span{margin-left:auto}
+
+/* Reserve both lower corners for controls, clear of the aiming surface. */
+body :is(#back,#game-sound) {
+  position:fixed; bottom:max(8px,env(safe-area-inset-bottom)); z-index:3;
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px;
+  box-sizing:border-box; padding:0 15px; border:1px solid #a49cc77a; border-radius:24px;
+  font:600 12px/1.2 "JetBrains Mono",monospace; text-decoration:none; letter-spacing:0;
+  color:#fcf9ff; background:#141124ed; opacity:1; cursor:pointer; touch-action:manipulation;
+  box-shadow:0 3px 12px #0006; transition:background .15s,border-color .15s;
+}
+body #back { right:max(10px,env(safe-area-inset-right)); color:#a9faff; border-color:#58ddeb99 }
+body #game-sound { left:max(10px,env(safe-area-inset-left)) }
+body :is(#back,#game-sound):hover { border-color:#fff; background:#362751 }
+body :is(#back,#game-sound):focus-visible { outline:3px solid #ffda78; outline-offset:2px }
+body :is(#back,#game-sound):active { background:#503771 }
+body #help { padding-inline:165px }
+@media(max-width:960px),(pointer:coarse) {
+  body #help { bottom:calc(55px + env(safe-area-inset-bottom));padding:5px 10px;height:auto }
+  body #aim.speed { bottom:calc(57px + env(safe-area-inset-bottom)) }
+  body #aim:not(.speed) { bottom:calc(90px + env(safe-area-inset-bottom)) }
+  body :is(#back,#game-sound) { font-size:11px;padding-inline:12px }
+}
+
+#card button:focus-visible {outline:3px solid #ffda78;outline-offset:2px}
+#card button:hover {background:#bffaff;color:#100f16}
+#card .in {max-height:calc(100dvh - 108px);overflow:auto;overscroll-behavior:contain}
+@media(max-height:510px) {body #card:not([hidden]) {z-index:5} #card .in{max-height:calc(100dvh - 32px)}}

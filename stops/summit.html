@@ -118,6 +118,7 @@ body:not(.in):not(.out) .ui,body:not(.in):not(.out) .tags{animation:uin .45s eas
   .ui,.tags{animation:none!important}
 }
 </style>
+<script defer src="../performance.js"></script>
 </head>
 <body>
 <canvas class="sky" aria-hidden="true"></canvas>
@@ -149,7 +150,7 @@ body:not(.in):not(.out) .ui,body:not(.in):not(.out) .tags{animation:uin .45s eas
 <script src="terrain-data.js"></script>
 <script src="summit-grid.js"></script>
 <script>const terrainReady = loadTerrain('summit').then(SummitGrid.prepare);</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../assets/cache/vendor/three-r128.min.js"></script>
 <script>
 (async()=>{
 'use strict';

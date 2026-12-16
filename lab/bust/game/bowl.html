@@ -58,7 +58,7 @@ ol.board{list-style:none;margin:10px auto;padding:0;max-width:240px;font:700 15p
 body:has(#aim.speed) #help span{display:none}
 #aim.speed{bottom:13px}
 kbd{font:700 12px "JetBrains Mono",monospace;display:inline-block;background:#fef2d5;color:#103642;border-radius:3px;padding:1px 5px;box-shadow:0 2px #c69665;text-shadow:none}
-#back,#game-sound{touch-action:none;-webkit-touch-callout:none;opacity:.94;color:#fff2d7}
+body #back,body #game-sound{touch-action:none;-webkit-touch-callout:none;opacity:.94;color:#fff2d7}
 #toast{font:italic 700 clamp(28px,6vw,58px)/1 "Barlow Condensed",sans-serif;color:#fff4cc;text-shadow:2px 3px #94241c,0 3px 12px #1d091e}
 body.replay :is(#hud,#aim,#help){visibility:hidden}
 @media(max-width:880px){
@@ -98,6 +98,7 @@ body.replay :is(#hud,#aim,#help){visibility:hidden}
   "cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
 }}
 </script>
+<script defer src="../../../performance.js"></script>
 </head>
 <body>
 <div id="msg">setting up the tiny busts…</div>
