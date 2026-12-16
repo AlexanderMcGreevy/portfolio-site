@@ -153,7 +153,7 @@ h3{margin:0}
 .lk{margin-top:12px;font:500 13px/1.4 var(--mono)}.lk a{text-decoration:none}.lk a:hover{text-decoration:underline}
 
 /* hackathons: the Northeast in dots on the same grid as the page, pins for each weekend, a list beside it */
-.hm{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr);gap:18px;align-items:start}
+.hm{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(348px,1fr);gap:16px}
 .hm-map{border:1px solid var(--line2);border-radius:var(--r);background:rgba(15,17,15,.7);overflow:hidden}
 .hm-map svg{display:block;width:100%;height:auto}
 .hm-far,.hm-near{fill:none;stroke-linecap:round}
@@ -167,17 +167,22 @@ h3{margin:0}
 .hm-pin.sel .c,.hm-pin:focus-visible .c{stroke:#fff;stroke-width:2}
 .hm-pin .hit{fill:transparent}
 .hm-pin text{font:500 12px var(--mono);fill:var(--soft);pointer-events:none;paint-order:stroke;stroke:#0a0b0a;stroke-width:4px;stroke-linejoin:round}
-.hm-side{display:grid;gap:8px}
+.hm-main{display:grid;align-content:start;gap:12px;min-width:0}
 .hm-list{display:grid;gap:8px}
-.hm-row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);transition:border-color .2s}
+.hm-row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:39px 1fr auto;gap:12px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);transition:border-color .2s}
 .hm-row:hover,.hm-row[aria-pressed=true]{border-color:var(--acc)}.hm-row:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.hm-row img{width:44px;height:44px;border-radius:10px;object-fit:cover;background:#000}
+.hm-row[aria-pressed=true]{background:#122219}
+.hm-row img{width:39px;height:39px;border-radius:10px;object-fit:cover;background:#000}
 .hm-row b{display:block;font:600 15px/1.2 var(--mono);letter-spacing:-.02em}.hm-row small{display:block;font:500 11.5px/1.3 var(--mono);color:var(--mute);margin-top:3px}
 .hm-res{font:600 11.5px/1 var(--mono);padding:5px 8px;border-radius:var(--r);background:var(--amber);color:#1b1300}.hm-res.podium{background:#d5dde3;color:#10161a}
-.hm-det{padding:14px 16px;border:1px solid var(--line2);border-radius:var(--r);background:var(--card2);min-height:150px}
-.hm-det h3{font:600 18px/1.2 var(--mono);letter-spacing:-.03em}.hm-m{font:500 12px/1.4 var(--mono);color:var(--mute);margin:4px 0 8px}
+.hm-shot{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;background:#080b09;border-radius:5px;overflow:hidden}
+.hm-shot img{min-width:0;max-width:100%;max-height:180px;object-fit:contain}
+.hm-det{display:grid;grid-template-columns:36% minmax(0,1fr);align-items:center;gap:20px;scroll-margin-top:80px;padding:20px;border:1px solid var(--line2);border-radius:var(--r);background:var(--card2);min-height:150px}
+.hm-det h3{font:600 23px/1.2 var(--mono);letter-spacing:-.03em}.hm-m{font:500 12px/1.4 var(--mono);color:var(--mute);margin:4px 0 8px}
 .hm-aw{font:500 12.5px/1.35 var(--mono);color:var(--amber);margin:0 0 8px}.hm-det p{margin:0 0 4px;color:var(--soft);font-size:14.5px;line-height:1.55}.hm-det .chips{margin-top:8px;padding-top:0}
-@media (max-width:900px){.hm{grid-template-columns:1fr}.hm-det{order:-1}}
+@media (max-width:1150px){.hm-det{padding:12px;gap:10px;grid-template-columns:30% minmax(0,1fr)}}
+@media (max-width:900px){.hm{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:620px){.hm-det{display:block}.hm-shot{display:none}.hm-det h3{font-size:20px}}
 .hm-pin .ls{display:none}
 @media (max-width:620px){.hm-pin .lf{display:none}.hm-pin .ls{display:inline}.hm-pin text{font-size:21px;stroke-width:6px}.hm-pin .c{r:9px}.hm-pin.win .c,.hm-pin.podium .c{r:11px}}
 
@@ -538,7 +543,7 @@ document.addEventListener('click', e => {
   const H = C.hackathons;
   if (!H || !H.items || !H.items.length) { $('hackathons').hidden = true; return; }
   $('hmsub').textContent = [P.hackathons, H.sub].filter(Boolean).join('. ');
-  loadNear('hmap', ['data/hack-map.js','hack-map.js'], () => HackMap.mount($('hmap'), { items: H.items, projectIds: C.projects.map(p => p.id) }));
+  loadNear('hmap', ['data/hack-map.js','hack-map.js'], () => HackMap.mount($('hmap'), { items: H.items, projects: C.projects }));
 })();
 
 /* skills, next, outside of code, contact */
