@@ -17,7 +17,7 @@ canvas{display:block;touch-action:none}
 #card h2{font:600 30px/1.1 "Cormorant Garamond",Georgia,serif;letter-spacing:.04em;margin:0 0 8px}
 #card p{margin:0 0 6px;opacity:.75;font-size:13px}
 #card .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
-#card button{font:inherit;color:#140f0a;background:#ece4d2;border:0;border-radius:999px;padding:8px 16px;cursor:pointer}
+#card button{touch-action:manipulation;min-height:44px;font:inherit;color:#140f0a;background:#ece4d2;border:0;border-radius:999px;padding:8px 16px;cursor:pointer}
 #card button+button{background:transparent;color:#ece4d2;border:1px solid rgba(236,228,210,.35)}
 #back{position:fixed;right:12px;bottom:10px;color:#f3eee4;opacity:.55;font-size:12px}
 .meter{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);width:min(260px,60vw);height:8px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -56,3 +56,8 @@ body #help { padding-inline:165px }
   body #aim:not(.speed) { bottom:calc(90px + env(safe-area-inset-bottom)) }
   body :is(#back,#game-sound) { font-size:11px;padding-inline:12px }
 }
+
+#card button:focus-visible {outline:3px solid #ffda78;outline-offset:2px}
+#card button:hover {background:#bffaff;color:#100f16}
+#card .in {max-height:calc(100dvh - 108px);overflow:auto;overscroll-behavior:contain}
+@media(max-height:510px) {body #card:not([hidden]) {z-index:5} #card .in{max-height:calc(100dvh - 32px)}}

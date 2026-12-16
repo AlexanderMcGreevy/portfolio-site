@@ -485,7 +485,13 @@ export function toast(text, ms = 1600) {
 export function card(html, buttons = []) {
   const el = $('card'); el.innerHTML = `<div class="in">${html}<div class="btns"></div></div>`;
   const row = el.querySelector('.btns');
-  for (const [label, fn] of buttons) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { fn(); }; row.appendChild(b); }
+  for (const [label, fn] of buttons) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label === 'other games' && FROM_ARCADE ? 'Back to arcade' : label;
+    b.onclick = () => fn();
+    row.appendChild(b);
+  }
   el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
 }
 export function hideCard() { const el = $('card'); el.classList.remove('on'); setTimeout(() => { el.hidden = true; }, 300); }

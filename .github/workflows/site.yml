@@ -25,6 +25,8 @@ jobs:
           python -m pip install playwright==1.55.0 Pillow==11.3.0
           python -m playwright install --with-deps chromium
       - name: Check links, screenshots, interactions and performance
+        env:
+          FONTCONFIG_FILE: ${{ github.workspace }}/tests/fonts.xml
         run: python tests/site.py
       - uses: actions/upload-artifact@v4
         if: failure()

@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<fontconfig>
+  <!-- Use the same fallback fonts for Linux screenshots across machines. -->
+  <dir>/usr/share/fonts/truetype/dejavu</dir>
+  <cachedir prefix="xdg">fontconfig</cachedir>
+</fontconfig>

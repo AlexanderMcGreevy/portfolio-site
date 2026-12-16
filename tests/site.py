@@ -85,6 +85,8 @@ def test_home(browser, width):
     assert 0 < timing < 5000, timing
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     assert page.evaluate('''[...document.links].filter(a=>a.hash && a.pathname===location.pathname && !document.getElementById(a.hash.slice(1))).map(a=>a.href)''') == []
+    public = page.evaluate('CONTENT.projects.filter(p=>p.public===true).map(p=>p.id)')
+    assert {file.stem for file in Path('projects').glob('*.html')} == set(public)
     assert page.evaluate('''CONTENT.projects.every(p=>!!document.querySelector('#p-'+p.id+' a[href="projects/'+p.id+'.html"]') === (p.public===true))''')
     page.evaluate("""document.querySelector('[data-f=hackathon]').click();
         document.querySelector('.work a[href="#p-fbm"]').click()""")

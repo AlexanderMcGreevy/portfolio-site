@@ -1,3 +1,4 @@
 _stubs/
 STOP_BRIEF.md
 .DS_Store
+/test-results/
