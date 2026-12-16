@@ -45,7 +45,8 @@ function kit(g) {
     g.fillStyle=gold; g.fillText(word,0,0); g.restore();
   }
   // A pin's feet, hands and face all move independently. Positive dir looks right.
-  function actor(x,y,height,{dir=1,lean=0,step=0,mood='calm',hat,color=coral,talk=0,reach=0}={}) {
+  // cry: a running clock for tears; point: the front hand points ahead instead of covering a laugh
+  function actor(x,y,height,{dir=1,lean=0,step=0,mood='calm',hat,color=coral,talk=0,reach=0,cry=0,point=false}={}) {
     const stride=Math.sin(step), s=height/200;
     oval(x,y+2,43*s,7*s,'#1b102b50');
     g.save(); g.translate(x,y); g.scale(s*dir,s);
@@ -86,15 +87,20 @@ function kit(g) {
       const tilt=angry?-6:sad?5:gross?d*4:0;
       line(ink,3,ex-d*6,-162-tilt/2,ex+d*5,-162+tilt/2);
     }
+    if(cry) for(const d of [-1,1]){
+      const k=(cry*1.3+(d+1)*.31)%1;
+      g.save(); g.globalAlpha*=1-k; oval(4+d*10+d*4,-140+k*58,3.5,5+2*k,aqua,1.5); g.restore();
+    }
     if(laugh||talk>0) {
       oval(5,-133,10,laugh?9:3+6*talk,ink); oval(5,-130,5,2,coral);
     } else if(gross) line(ink,3,-7,-134,0,-138,6,-135,12,-138,17,-136);
     else line(ink,3,-4,-134,5,-134+(sad||angry?-4:4),13,-135);
     for(const d of [-1,1]){
-      const raised=d===1 && (laugh||angry||gross||reach);
-      const hx=raised?(laugh?18:angry?78:gross?57:70):d*(42-stride*10);
-      const hy=raised?(laugh?-125:angry?-105-talk*18:gross?-89:-56+reach):-36;
+      const raised=d===1 && (point||laugh||angry||gross||reach);
+      const hx=raised?(point?86:laugh?18:angry?78:gross?57:70):d*(42-stride*10);
+      const hy=raised?(point?-112:laugh?-125:angry?-105-talk*18:gross?-89:-56+reach):-36;
       line(ink,6,d*27,-78,d*52,-65,hx,hy);
+      if(raised && point) line(ink,5,hx,hy,hx+17,hy-4);
       oval(hx,hy,9,9,cream,3);
     }
     if(hat==='tie') path([-10,-97,10,-97,5,-85,13,-48,0,-35,-12,-48,-5,-85],color,ink);

@@ -24,7 +24,7 @@ export const hallwayMiss = {
         box(x+6,50,4,250,'#a2e5cd');
         for(const y of [76,84,92,264,272,280])box(x+27,y,39,4,'#23536a',2);
         box(x+67,151,13,36,'#365070',3,2);oval(x+73,161,6,6,cream,2);
-        if(i%5===1) {
+        if((i%5===1 && i<9) || i===13) {
           g.save();g.translate(x+32,151);g.rotate(-.16);
           box(-19,-27,38,50,cream);box(-9,-30,18,8,gold);
           oval(0,-6,12,12,coral);line(ink,3,-10,13,10,13);g.restore();
@@ -56,7 +56,7 @@ export const hallwayMiss = {
         const giggle=Math.sin(17*t+2*i);
         actor(909+151*i,382+10*(i%2)-Math.abs(giggle)*8,[212,245,224][i],{
           dir:-1,hat:['beanie','quiff','cap'][i],color:[coral,'#784350',gold][i],
-          mood:'laugh',lean:.1+.075*giggle});
+          mood:'laugh',lean:.1+.075*giggle,point:i===0 && t>4.1});
         for(const d of [-1,1])line(ink,4,917+i*151+d*42,191+i%2*-28,917+i*151+d*53,181+giggle*6+i%2*-28);
       }
       title('MISS',1066,103,98,ease(t,4.79,5.22));

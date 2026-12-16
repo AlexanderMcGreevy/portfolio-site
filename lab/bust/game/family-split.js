@@ -49,20 +49,26 @@ export const familySplit = {
       const turn=t>2.38?-1:1, step=leave*32;
       const dad=305-47*snap-434*leave, son=135-14*snap-434*leave;
       const mom=495+45*snap, girl=663;
+      // Hand positions follow the walk cycle so the held hand and the suitcase handle stay attached.
+      const stride=Math.sin(step), sonStride=Math.sin(step*1.4), wave=t>3.05;
       if(t>2.38){
-        line(ink,7,dad-44,330,son+22,347);
-        line(ink,7,mom+42,326,girl-22,345);
-        // Packed suitcase trails the departing pair.
-        const x=dad+65;
+        line(ink,7,dad-1.125*(42-stride*10),312-5.6*Math.abs(stride),son+.67*(42-sonStride*10),350-3.4*Math.abs(sonStride));
+        if(!wave) line(ink,7,mom+45,314,girl-.62*42,353);
+        // Packed suitcase, pulled along by its handle.
+        const x=dad+62, hx=dad+1.125*(42-stride*10), hy=312-5.6*Math.abs(stride);
+        line(ink,5,hx,hy,x-6,320);
         box(x-15,319,30,23,gold,6,4);box(x-40,331,80,51,'#d68742',7,4);
         for(const d of [-1,1])box(x+d*23-3,333,6,47,ink);
         oval(x,355,12,10,aqua,2);
       }
       actor(dad,375,225,{dir:turn,hat:'tie',color:aqua,mood:snap?'sad':'angry',step,
         lean:!snap?.14+.09*shout(1):.06,talk:shout(1)});
-      actor(son,388,134,{dir:turn,hat:'cap',color:aqua,mood:'sad',step:step*1.4});
-      actor(mom,375,217,{dir:-1,hat:'bow',mood:snap?'sad':'angry',lean:!snap?.14+.09*shout(-1):-.04,talk:shout(-1)});
-      actor(girl,388,124,{dir:-1,hat:'bow',color:gold,mood:'sad'});
+      // The son looks back once on the way out.
+      const look=leave>.28 && leave<.52;
+      actor(son,388,134,{dir:look?1:turn,hat:'cap',color:aqua,mood:'sad',step:step*1.4,cry:t>2.4?t:0});
+      actor(mom,375,217,{dir:-1,hat:'bow',mood:snap?'sad':'angry',lean:!snap?.14+.09*shout(-1):-.04,talk:shout(-1),cry:t>3.4?t:0});
+      actor(girl,388,124,{dir:-1,hat:'bow',color:gold,mood:'sad',cry:t>2.4?t:0,
+        reach:wave?-118+16*Math.sin(t*13):0});
       title('SPLIT!',400,109,86,ease(t,2.8,3.25));
     });
   }
