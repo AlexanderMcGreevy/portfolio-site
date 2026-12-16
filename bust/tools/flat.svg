@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="blade"><stop stop-color="#555767"/><stop offset=".15" stop-color="#fbfff9"/><stop offset=".35" stop-color="#b9c3cb"/><stop offset=".7" stop-color="#738393"/><stop offset="1" stop-color="#252933"/></linearGradient>
+    <linearGradient id="oak"><stop stop-color="#5b2516"/><stop offset=".27" stop-color="#e6a162"/><stop offset=".4" stop-color="#c47843"/><stop offset=".77" stop-color="#82351c"/><stop offset="1" stop-color="#481e12"/></linearGradient>
+    <linearGradient id="brass"><stop stop-color="#a26027"/><stop offset=".25" stop-color="#fff2b8"/><stop offset=".6" stop-color="#edb961"/><stop offset="1" stop-color="#805627"/></linearGradient>
+  </defs>
+  <g stroke="#221918" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M28 28h8v17l3 10v6H25v-6l3-10Z" fill="url(#blade)"/>
+    <path d="M26 5h12l1 6-2 13 1 4H26l1-4-2-13Z" fill="url(#oak)"/>
+    <path d="M25 4h14v5H25Z" fill="url(#blade)"/>
+    <path d="M26 26h12v6H26Z" fill="url(#brass)"/>
+  </g>
+  <path d="M29 11q-1 5 0 12" stroke="#f6bf85" fill="none" stroke-width="1.2"/>
+  <path d="M34 10q1 6-.7 13m-6 1h10" fill="none" stroke="#652b14"/>
+  <path d="M26 56h12l-2-9h-4Z" fill="#ccd6dc"/>
+  <path d="m25.5 56 13 0v4.5h-13Z" fill="#6c7986"/>
+  <path d="M25.5 60h13M29 33v11" stroke="#fffcea" stroke-width="1.5"/>
+</svg>

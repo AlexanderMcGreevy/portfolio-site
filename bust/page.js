@@ -1233,13 +1233,22 @@ function toNdc(e) { const r = renderer.domElement.getBoundingClientRect(); retur
 let hovered = null, focusM = null; const MOUSE = { x: 0, y: 0 }, camGoalA = new THREE.Vector3(), lookGoalA = new THREE.Vector3(), tmpA = new THREE.Vector3();
 function bindInput() {
   const el = renderer.domElement;
-  let down = null;
+  let down = null, swing = null;
+  if (Q.has('tools') && !START_IN_ARCADE) {
+    import('./tools/trial.js').then(({ mountTools }) => {
+      swing = mountTools(el, Q.get('tools'));
+    });
+  }
   // a click is a strike unless it was the end of a drag (turning the statue)
   el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
   el.addEventListener('click', e => {
     const moved = down ? Math.hypot(e.clientX - down.x, e.clientY - down.y) : 0; down = null;
     if (moved > 6) return;
-    toNdc(e); clickAt(ndc.x, ndc.y);
+    const { x, y } = toNdc(e);
+    if (swing && !reducedMotion && (state === 'carving' || state === 'revealed')) {
+      const phase = state;
+      swing(e, () => { if (phase === state) clickAt(x, y); });
+    } else clickAt(x, y);
   });
   el.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') { MOUSE.x = e.clientX / innerWidth * 2 - 1; MOUSE.y = -(e.clientY / innerHeight * 2 - 1); }

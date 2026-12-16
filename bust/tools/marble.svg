@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 42">
+  <defs>
+    <linearGradient id="face" x2=".2" y2="1">
+      <stop stop-color="#d5d2cc"/><stop offset=".7" stop-color="#afaca6"/><stop offset="1" stop-color="#817d77"/>
+    </linearGradient>
+    <linearGradient id="side"><stop stop-color="#797775"/><stop offset="1" stop-color="#454344"/></linearGradient>
+    <clipPath id="stone"><path d="m4 14 19-11h73l7 6v20l-20 10H4Z"/></clipPath>
+  </defs>
+  <path d="m4 14 19-11h73l7 6-20 10H4Z" fill="#efede6"/>
+  <path d="m4 14 10-1 6 1 7-1 11 1 4-2 5 2 6-2 4 2 12-1 4 2 6-1 4 3v22H4Z" fill="url(#face)"/>
+  <path d="m83 17 11-6 3-1 6-1v20L83 39Z" fill="url(#side)"/>
+  <path d="m83 17 5-7 6 1-7 6-2 7-2-2-4 2-2-5-5 2-3-8 8-2Z" fill="#c6c3be"/>
+  <path d="m4 14 16-1.5 8 1 10 .5 4-2 5 2 6-2 4 2 12-1-4 1-9 1-5-2-4 2-5-2-3 2-11-.5-8-1-5 1Z" fill="#fffef8"/>
+  <path d="m69 13 8-2 6 6-7 2Z" fill="#eeebe4"/>
+  <path d="m83 17-4 7-3-5Z" fill="#a8a5a0"/>
+  <path d="m94 11 4-6 5 4Z" fill="#c5c3c0"/>
+  <g clip-path="url(#stone)" stroke-linejoin="bevel" fill="none">
+    <path d="m42 2-2 3-6 2-1 3-8 2 2 4-1 2 3 4 6 3 2 5 6 6 2 4M68 1 72 5l-12 5-4 4-1 5 5 5 6 1 5 5 3 10" stroke="#807d7c" stroke-opacity=".12" stroke-width="3"/>
+    <path d="m42 2-2 3-5 1-2 4-8 2 2 4-1 2 3 4 6 3 2 5 6 6 2 4M68 1 72 5l-12 5-4 4-1 5 5 5 6 1 5 5 3 10m-47-22-4 6-5 3-1 3-11 3-2 6m55-15 1 4-6 4-8 1-2 4m59-22-10 7-1 2-9 6-7-2-6 2" stroke="#54545b" stroke-opacity=".42" stroke-width=".5"/>
+    <path d="m34 25-2 4 4 5-2 7m33-34-6-1-9 5-1 3-4 3-6 1-2 6-5 1m35 3 5 1 9-2 4-5 2-1 5-7" stroke="#77757a" stroke-opacity=".45" stroke-width=".28"/>
+  </g>
+  <path d="m93 36 4-4 6 1 1 4-9 1Zm13-3 3-6 4 4-2 3Zm-2 6 5-3 7 2-2 2Zm13-9 3-1v3Z" fill="#a19e98"/>
+  <path d="m93 36 4-4 6 1-6 1Zm13-3 3-6 1 4Zm-2 6 5-3 7 2-6-.3Z" fill="#f1efe5"/>
+</svg>
