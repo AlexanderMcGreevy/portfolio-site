@@ -13,11 +13,13 @@
 <meta property="og:title" content="Alexander McGreevy · Software Engineer">
 <meta property="og:description" content="I build apps and websites people actually use: iOS, full-stack, and AI.">
 <meta property="og:url" content="https://alexmcgreevy.com/">
-<meta property="og:image" content="https://alexmcgreevy.com/img/og.jpg">
+<meta property="og:image" content="https://alexmcgreevy.com/img/portfolio.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Alexander McGreevy’s portfolio homepage with the interactive Mount Washington model.">
+<meta name="twitter:image:alt" content="Alexander McGreevy’s portfolio homepage with the interactive Mount Washington model.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://alexmcgreevy.com/img/og.jpg">
+<meta name="twitter:image" content="https://alexmcgreevy.com/img/portfolio.jpg">
 <meta name="theme-color" content="#0a0b0a">
 <link href="assets/cache/fonts/type-04cdd09015e5.css" rel="stylesheet">
 <style>
@@ -131,6 +133,7 @@ h3{margin:0}
 .pc .media.mixed .br img{height:100%;width:auto;max-width:100%;object-fit:cover;object-position:top left;border-radius:6px;box-shadow:0 14px 30px rgba(0,0,0,.5);display:block}
 .pc .media .n{position:absolute;right:10px;bottom:10px;padding:4px 8px;border-radius:var(--r);background:rgba(0,0,0,.75);color:var(--ink);font:500 11px/1 var(--mono)}
 .pc .media:hover img{filter:brightness(1.06)}
+.pc .concept{display:block;width:100%;height:auto;border-bottom:1px solid var(--line)}
 .pc .noimg{flex:none;min-height:0;aspect-ratio:16/5;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding:0 20px;font:500 12px/1.4 var(--mono);color:var(--mute);
   background:repeating-linear-gradient(-45deg,transparent 0 10px,rgba(124,242,154,.035) 10px 20px),var(--card2)}
 .pc .noimg b{font-size:30px;color:#2c3a2d;letter-spacing:-.04em}
@@ -283,7 +286,7 @@ noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var
 @media (max-width:620px){.pgrid.fold .pc.more{display:none}.pgrid.fold+.pmore:not([hidden]){display:block}.w{width:90vw}.pgrid{grid-template-columns:1fr}.facts{grid-template-columns:1fr}.facts div{border-left:0;border-top:1px solid var(--line)}.facts div:first-child{border-top:0}
   .top .me .full{display:none}.top .me .ini{display:inline}.btn{flex:1 1 auto;justify-content:center}.model .hint{font-size:11px}}
 @media print{
-  body{background:#fff;color:#000;font-size:12px}body::before,.clothbg,.gridbg,#github,.top,.model,.big,.pfilter,#play,.cta,footer,.pc .media,.pc .noimg,dialog{display:none!important}
+  body{background:#fff;color:#000;font-size:12px}body::before,.clothbg,.gridbg,#github,.top,.model,.big,.pfilter,#play,.cta,footer,.pc .media,.pc .concept,.pc .noimg,dialog{display:none!important}
   :root{--ink:#000;--soft:#222;--mute:#555;--line:#ccc;--line2:#ccc;--card:#fff;--acc:#1a6b33}
   .rv{opacity:1!important;transform:none!important}
   section{padding:16px 0}.pgrid{grid-template-columns:1fr 1fr}.pc,.pc.lead{grid-column:span 1;break-inside:avoid}.trail{grid-template-columns:1fr}.trail::before,.job::before{display:none}.job:nth-child(even){margin-top:0}
@@ -444,7 +447,11 @@ const kindOf = s => s.kind === 'browser' ? 'browser' : s.kind === 'logo' ? 'logo
 const TYPE = { work: 'Work', hackathon: 'Hackathon', side: 'Side project' };
 const img = (s, p) => '<img src="' + esc(s.src) + '"' +
   (window.PROJECT_THUMBS?.[s.src] ? ' srcset="' + esc(PROJECT_THUMBS[s.src]) + '"' : '') + ' alt="' + esc(s.alt || p.title) + '" loading="lazy" decoding="async">';
+const illustrated = new Set(['cmskit', 'platform', 'outreach', 'callbrief', 'clearinghouse']);
 const media = p => {
+  if (p.public === false && illustrated.has(p.id)) {
+    return '<img class="concept" src="img/internal/' + esc(p.id) + '.svg" width="360" height="180" loading="lazy" decoding="async" alt="">';
+  }
   const S = shotsOf(p);
   if (!S.length) return '<div class="noimg" aria-hidden="true"><b>' + esc(p.title.slice(0, 2)) + '</b><span>' + (p.public === false ? '// internal work, described only' : '// no screenshots yet') + '</span></div>';
   const k = kindOf(S[0]), rest = S.slice(1);
