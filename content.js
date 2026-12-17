@@ -74,6 +74,8 @@ window.CONTENT = {
 
   /* certificates, shown under Experience */
   certificates: [
+    { name: 'ACH Beginner Certificate', by: 'The Clearing House', note: 'Jul 2025 · ACH payments' },
+    { name: 'Corporate ACH', by: 'The Clearing House', note: 'Jul 2025 · financial risk management and ACH payments' },
     { name: 'Wilderness First Aid (WFA)', note: 'wilderness and remote-location first aid' },
     { name: 'CPR and AED' },
     { name: 'Programming with Python', by: 'OpenEDG Python Institute', note: 'professional certificate' }
