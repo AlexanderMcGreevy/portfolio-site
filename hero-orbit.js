@@ -625,6 +625,16 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const mats = worlds.map((w, i) => {
         const p = depthContrast(place(i, t));
+        // A wider, shallower orbit for the full-width desktop preview.
+        if (n === 3 && W / H > 2.2) {
+          const angle = i * step + th;
+          const depth = Math.cos(angle);
+          p.x = Math.sin(angle) * 1.36 * W / H;
+          p.z = depth * .55;
+          p.y = -.27 - .21 * depth + (reduced ? 0 : .025 * Math.sin(t * .8 + i * 2));
+          p.factor = 1.39 + .03 * depth;
+          p.shade = 1 + .65 * (1 - p.front);
+        }
         const dim = p.shade * (.42 + .58 * Math.pow(p.front, 1.4));
         const scale = w.scale * p.factor * (.82 + .18 * p.front);
         const base = M4.chain(M4.T(p.x, p.y + w.y, p.z), M4.S(scale));
@@ -690,7 +700,17 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     }
     const go = () => { if (!raf && alive && visible) { last = 0; raf = requestAnimationFrame(tick); } };
     /* bring world i round to the front by the short way */
-    function turnTo(i) { const k = Math.round(th / step); let best = -i; for (let m = -3; m <= 3; m++) { const c = -i + m * n; if (Math.abs(c - k) < Math.abs(best - k)) best = c; } target = best * step; vel = 0; dwell = 0; go(); }
+    function turnTo(i) {
+      // Pick the nearest equivalent angle, even after many complete revolutions.
+      target = Math.round((th + i * step) / TAU) * TAU - i * step;
+      vel = 0; dwell = 0; go();
+    }
+    function advance(direction) {
+      // Queue relative moves, including rapid presses across the last/first boundary.
+      const origin = Math.abs(vel) > .05 ? th : target;
+      target = (Math.round(origin / step) - direction) * step;
+      vel = 0; dwell = 0; go();
+    }
     const hitAt = (px, py) => { for (const h of hits) if (Math.hypot(px - h.x, py - h.y) < h.r) return h.i; return -1; };
     canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, moved: 0, t: performance.now(), v: 0 }; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} go(); });
     canvas.addEventListener('pointermove', e => {
@@ -714,7 +734,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); opt.onPick && opt.onPick(worlds[frontI]); }
-      else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && n > 1) { e.preventDefault(); turnTo(((frontI + (e.key === 'ArrowRight' ? 1 : -1)) % n + n) % n); }
+      else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && n > 1) { e.preventDefault(); advance(e.key === 'ArrowRight' ? 1 : -1); }
     });
     /* on screen and the tab showing: coming back to the tab must not restart a loop that's scrolled out of view */
     const io = new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; visible = onScreen && !document.hidden && !window.portfolioCovered; if (visible) go(); }); io.observe(canvas);
