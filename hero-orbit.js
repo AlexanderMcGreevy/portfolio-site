@@ -634,6 +634,13 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
           p.y = -.27 - .21 * depth + (reduced ? 0 : .025 * Math.sin(t * .8 + i * 2));
           p.factor = 1.39 + .03 * depth;
           p.shade = 1 + .65 * (1 - p.front);
+          if (canvas.dataset.view === 'Gallery') {
+            p.x = Math.sin(angle) * 1.34 * W / H;
+            p.z = depth * .08;
+            p.y = -.36;
+            p.factor = 1.48 / (.82 + .18 * p.front);
+            p.shade = (.85 + .15 * p.front) / (.42 + .58 * Math.pow(p.front, 1.4));
+          }
         }
         const dim = p.shade * (.42 + .58 * Math.pow(p.front, 1.4));
         const scale = w.scale * p.factor * (.82 + .18 * p.front);
