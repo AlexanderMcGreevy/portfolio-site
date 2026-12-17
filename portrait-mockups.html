@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Portrait mockups · Alexander McGreevy</title>
+<style>body{margin:0;background:#0a0b0a}iframe{display:block;border:0;width:100%;height:100dvh}</style>
+<iframe title="Portfolio preview" src="index.html"></iframe>
+<script>
+const frame = document.querySelector('iframe')
+frame.addEventListener('load', () => {
+  const document = frame.contentDocument
+  if (!document?.querySelector('.hero .pill')) return
+  // Preview only. Switch between placements without remounting the orbit.
+  const portraitStyles = document.createElement('style')
+  portraitStyles.textContent = `
+  body{padding-bottom:105px}
+  #picker{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;display:flex;justify-content:center;gap:4px;flex-wrap:wrap;padding:6px;background:#121713;border:1px solid #435047;border-radius:12px;z-index:9999;box-shadow:0 8px 28px #0009}
+  #picker button{font:12px var(--mono);padding:9px;border:0;color:white;background:transparent;border-radius:6px;cursor:pointer}
+  #picker button[aria-pressed=true]{background:var(--acc);color:#101510}
+  #picker button:hover{box-shadow:inset 0 0 0 1px var(--acc)}
+  #portrait{position:relative;display:block;padding:0;border:0;background:none;cursor:pointer;flex:none;width:88px;aspect-ratio:1;transition:.4s}
+  #portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 19%;transition:.5s}
+  #identity{display:flex;align-items:center;gap:18px;margin-bottom:20px}
+  #identity .pill,#identity h1{margin:0}
+  .badge #portrait img{border-radius:50%;border:3px solid #101512;outline:1px solid #7cf29a88;filter:grayscale(1)}
+  .badge #portrait:after{content:'';position:absolute;right:6%;bottom:6%;width:15%;height:15%;background:var(--acc);border-radius:50%;border:3px solid #121612;box-shadow:0 0 12px #7cf29a88}
+  .badge .pill i{display:none}
+  .badge #portrait:is(:hover,.on) img{filter:none;transform:scale(1.08);box-shadow:0 0 22px #7cf29a50}
+  .scan #portrait{width:clamp(94px,9vw,150px);aspect-ratio:.85;overflow:hidden;border-radius:6px}
+  .scan #portrait img{filter:grayscale(1) contrast(1.15);opacity:.8}
+  .scan #portrait:before{content:'';position:absolute;inset:0;z-index:1;background:repeating-linear-gradient(transparent 0 3px,#081a1055 3px 4px),#40ff8022;border:1px solid var(--acc);transition:.5s}
+  .scan #portrait:after{content:'';position:absolute;inset:0 0 auto;height:2px;background:var(--acc);box-shadow:0 0 10px var(--acc);transition:.6s}
+  .scan #portrait:is(:hover,.on):after{top:99%}
+  .scan #portrait:is(:hover,.on):before{opacity:0}
+  .scan #portrait:is(:hover,.on) img{filter:none;opacity:1}
+  .scan h1{font-size:clamp(32px,4.2vw,72px)}
+  .summit #portrait{width:142px;transform:rotate(-5deg);padding:5px;border:1px solid #7cf29a77;border-radius:10px;background:#121813;box-shadow:0 10px 25px #0006}
+  .summit #portrait img{border-radius:6px}
+  .summit #portrait:is(:hover,.on){transform:rotate(0) scale(1.1);box-shadow:0 8px 28px #7cf29a33}
+  .summit #portrait:after{content:'';position:absolute;inset:55% 5px 5px;background:linear-gradient(transparent,#06120d);clip-path:polygon(0 80%,22% 34%,40% 65%,69% 5%,100% 75%,100% 100%,0 100%)}
+  @media(max-width:560px){#identity{gap:12px}#identity .pill{font-size:10px;padding:6px;line-height:1.35}.scan h1{font-size:6.7vw}.scan #portrait,.badge #portrait{width:19vw}.summit #portrait{width:27vw}#picker button{font-size:11px;padding:7px}}
+  @media(prefers-reduced-motion:reduce){#portrait,#portrait * ,#portrait:before,#portrait:after{transition:none!important}}
+  `
+  document.head.append(portraitStyles)
+  const intro = document.querySelector('.hero > div')
+  const statusPill = intro.querySelector('.pill')
+  const heading = intro.querySelector('h1')
+  const identity = document.createElement('div')
+  identity.id = 'identity'
+  const portrait = document.createElement('button')
+  portrait.id = 'portrait'
+  portrait.setAttribute('aria-label','Toggle portrait effect')
+  portrait.innerHTML = '<img alt="" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=900&q=90">'
+  portrait.onclick = () => portrait.classList.toggle('on')
+  const picker = document.createElement('div')
+  picker.id = 'picker'
+  document.body.append(picker)
+  const modes = ['Badge','Scan','Summit']
+  function choose(mode) {
+    intro.classList.remove('badge','scan','summit')
+    intro.classList.add(mode.toLowerCase())
+    portrait.classList.remove('on')
+    intro.prepend(statusPill,heading)
+    const anchor = mode === 'Scan' ? heading : statusPill
+    anchor.before(identity)
+    identity.replaceChildren(portrait,anchor)
+    for (const button of picker.children)
+      button.setAttribute('aria-pressed',button.textContent === mode)
+  }
+  for (const mode of modes) {
+    const button = document.createElement('button')
+    button.textContent = mode
+    button.onclick = () => choose(mode)
+    picker.append(button)
+  }
+  choose('Badge')
+  const upload = document.createElement('input')
+  upload.type = 'file'
+  upload.accept = 'image/*'
+  upload.onchange = () => {
+    if (upload.files.length) portrait.firstChild.src = URL.createObjectURL(upload.files[0])
+  }
+  const changePhoto = document.createElement('button')
+  changePhoto.textContent = '+ Photo'
+  changePhoto.onclick = () => upload.click()
+  picker.append(changePhoto)
+
+})
+</script>
+</html>
