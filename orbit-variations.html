@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Orbit variations · Alexander McGreevy</title>
+<style>body{margin:0;background:#0a0b0a}iframe{display:block;border:0;width:100%;height:100dvh}</style>
+<iframe title="Portfolio preview" src="index.html"></iframe>
+<script>
+const frame = document.querySelector('iframe')
+frame.addEventListener('load', () => {
+  const document = frame.contentDocument
+  if (!document?.querySelector('.hero .pill')) return
+// Preview only. Switch between placements without remounting the orbit.
+const portraitStyles = document.createElement('style')
+portraitStyles.textContent = `
+body{padding-bottom:105px}
+#picker{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;display:flex;justify-content:center;gap:4px;flex-wrap:wrap;padding:6px;background:#121713;border:1px solid #435047;border-radius:12px;z-index:9999;box-shadow:0 8px 28px #0009}
+#picker button{font:12px var(--mono);padding:9px;border:0;color:white;background:transparent;border-radius:6px;cursor:pointer}
+#picker button[aria-pressed=true]{background:var(--acc);color:#101510}
+#picker button:hover{box-shadow:inset 0 0 0 1px var(--acc)}
+.hero{position:relative;isolation:isolate;margin-top:32px;padding:0;gap:32px}
+#scene{position:relative;display:block;width:100%;padding:0;border:none;overflow:hidden;background:#111;cursor:zoom-in;aspect-ratio:1.32;border-radius:16px;box-shadow:0 0 0 1px #ffffff30}
+#scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--x,80%) var(--y,50%);transform:scale(var(--z,1));transform-origin:var(--x,80%) var(--y,50%);transition:filter .5s,scale .6s}
+#scene:is(:hover,.on) img{scale:1.055;filter:saturate(1.2)}
+#scene:after{content:'';position:absolute;inset:14px;background:linear-gradient(var(--acc),var(--acc)) left top/22px 2px,linear-gradient(var(--acc),var(--acc)) left top/2px 22px,linear-gradient(var(--acc),var(--acc)) right bottom/22px 2px,linear-gradient(var(--acc),var(--acc)) right bottom/2px 22px;background-repeat:no-repeat;transition:inset .45s}
+#scene:hover:after{inset:23px}
+.hero+.model{margin:15px auto;width:min(100%,540px)}
+
+@media(min-width:901px){
+ .hero+.model{width:100%;margin:28px auto 40px}
+ .hero+.model canvas[data-renderer="webgl-orbit"]{aspect-ratio:3.05}
+ .hero+.model .ho-cap{margin-top:0}
+}
+#picker{position:relative;bottom:auto;margin:14px auto;left:auto;transform:none;z-index:1}
+#picker button:first-child{display:none}
+.turn{position:absolute;bottom:22px;border:1px solid #7cf29a55;background:#101912;color:var(--acc);border-radius:50%;width:42px;height:42px;font:22px var(--mono);cursor:pointer;z-index:3}
+.turn:hover{background:#23412b}
+.prev{left:20%}.next{right:20%}
+@media(max-width:900px){
+ .hero{display:flex;flex-direction:column;gap:20px;align-items:stretch}
+ .prev{left:0}.next{right:0}
+ #picker{width:100%}
+ #picker input{width:50px}
+ .turn{width:32px;height:32px;bottom:8px}
+}
+`
+document.head.append(portraitStyles)
+const hero=document.querySelector('.hero')
+const bio=hero.firstElementChild
+bio.classList.add('bio')
+hero.after(hero.querySelector('.model'))
+const scene=document.createElement('button')
+scene.id='scene'
+scene.setAttribute('aria-label','Toggle photo effect')
+scene.innerHTML='<img alt="Hikers in the mountains" src="https://images.unsplash.com/photo-1551632811-561732d1e306?w=1600&q=85">'
+scene.onclick=()=>scene.classList.toggle('on')
+const column=document.createElement('div')
+column.style.width='100%'
+column.append(scene)
+hero.append(column)
+const canvas=document.querySelector('#range')
+for(const right of [false,true]){
+ const arrow=document.createElement('button')
+ arrow.className='turn '+(right?'next':'prev')
+ arrow.textContent=right?'→':'←'
+ arrow.setAttribute('aria-label',right?'Next model':'Previous model')
+ arrow.onclick=()=>canvas.dispatchEvent(new KeyboardEvent('keydown',{key:right?'ArrowRight':'ArrowLeft'}))
+ canvas.parentNode.append(arrow)
+}
+const bar=document.createElement('div')
+bar.id='picker'
+scene.after(bar)
+for(const mode of ['Split']){
+ const btn=document.createElement('button')
+ btn.textContent=mode
+ btn.onclick=()=>{
+  hero.className='hero '+mode.toLowerCase()
+  for(const tab of bar.querySelectorAll('[data-tab]')) tab.setAttribute('aria-pressed',tab===btn)
+ }
+ btn.dataset.tab=''
+ bar.append(btn)
+}
+bar.firstChild.click()
+const file=document.createElement('input')
+file.type='file'
+file.accept='image/*'
+const photo=document.createElement('button')
+photo.textContent='+ Photo'
+photo.onclick=()=>file.click()
+bar.append(photo)
+const controls=[]
+for(const [name,key,min,max,value] of [['X','x',0,100,80],['Y','y',0,100,50],['Zoom','z',100,280,100]]){
+ const label=document.createElement('label')
+ label.textContent=name
+ const input=document.createElement('input')
+ Object.assign(input,{type:'range',min,max,value})
+ input.oninput=()=>scene.style.setProperty('--'+key,key==='z'?input.value/100:input.value+'%')
+ controls.push(input)
+ label.append(input)
+ bar.append(label)
+}
+file.onchange=()=>{
+ if(!file.files.length)return
+ scene.firstChild.src=URL.createObjectURL(file.files[0])
+ scene.firstChild.alt='Photo preview'
+ controls.forEach((c,i)=>{c.value=i===2?100:50;c.oninput()})
+}
+const host=canvas.parentNode
+const xp=document.defaultView.CONTENT.experiences
+const panel=document.createElement('div')
+panel.id='designs'
+host.before(panel)
+const heading=document.createElement('strong')
+heading.textContent='Interactive experiences'
+panel.append(heading)
+const cards=document.createElement('div')
+cards.id='choices'
+const open=document.createElement('a')
+open.id='enter'
+host.append(cards,open)
+const styles=document.createElement('style')
+styles.textContent=`
+#designs{margin:40px auto 20px;border-top:1px solid #344039;padding-top:24px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#designs strong{margin-right:auto;font:600 clamp(18px,2vw,28px) var(--mono);letter-spacing:-.05em}
+#designs strong:before{content:'> ';color:var(--acc)}
+#designs button{background:#101510;color:#afbaaf;border-radius:7px;border:1px solid #334035;font:13px var(--mono);padding:10px 16px;cursor:pointer}
+#designs button:is(:hover,[aria-pressed=true]){background:#173424;color:var(--acc);border-color:#559e68}
+#top .model{margin:0 auto 40px;width:100%;max-width:none;position:relative;isolation:isolate;aspect-ratio:auto;overflow:hidden}
+.model .ho-cap,.model .ho-pin{display:none}
+#choices{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;z-index:2}
+#choices button{background:transparent;color:#b5c2b6;border:none;cursor:pointer;font:600 clamp(16px,1.6vw,24px) var(--mono);padding:16px 4px}
+#choices button:is(:hover,[aria-pressed=true]){color:var(--acc)}
+#choices small{display:block;color:#a4afa6;font:14px/1.45 Inter,sans-serif;margin:6px auto}
+#enter{position:relative;display:table;margin:8px auto 20px;padding:10px 18px;border-radius:8px;font:600 14px var(--mono);color:#07130a;background:var(--acc);z-index:3}
+.model .turn{top:38%;bottom:auto;left:1%;background:#101813df}
+.model .next{left:auto;right:1%}
+@media(min-width:901px){#top .Orbit #range{aspect-ratio:3.05}#top .Focus{min-height:min(38vw,650px);align-items:flex-start;display:flex;flex-direction:column;justify-content:center}}
+#top .model.Orbit:before,#top .model.Orbit:after{content:'';position:absolute;left:8%;right:8%;height:37%;top:22%;border:1px solid #79ff9e40;border-radius:50%;z-index:-1;transform:rotate(-5deg)}
+#top .model.Orbit:after{transform:rotate(5deg);border-style:dashed}
+.Orbit #choices{margin-top:-1%}
+.Orbit #choices button:not([aria-pressed=true]){font-size:15px}
+.Orbit #choices button:not([aria-pressed=true]) small{display:none}
+
+#top .Orbit #range{aspect-ratio:var(--ratio)}
+#top .model.Ribbon:before{transform:none;height:22%;top:28%;border-color:#7cf29a75}
+#top .model.Ribbon:after{display:none}
+.Ribbon #choices small{display:none}
+.Ribbon #choices button{padding:6px}
+.Ribbon #enter{background:transparent;color:var(--acc);margin:0 auto}
+#top .model.Peak:before{transform:none;height:49%;top:16%;border:1px dashed #acffd755}
+#top .model.Peak:after{display:none}
+.Peak #choices button:not([aria-pressed=true]){transform:translateY(-65%)}
+.Peak #choices button[aria-pressed=true]{font-size:clamp(18px,2.6vw,40px)}
+#top .model.Halo{background:radial-gradient(ellipse at center,#14322a88,#090e0cdf 80%);border-radius:20px;border:1px solid #294836}
+#top .model.Halo:before,#top .model.Halo:after{transform:none;top:23%;height:32%;border:1px solid #82fbc980;box-shadow:0 0 22px #5bd6981a,inset 0 0 20px #5bd6981a}
+#top .model.Halo:after{top:20%;height:38%;left:5%;right:5%;opacity:.42}
+.Halo #choices button:before{content:attr(data-num) ' / ';color:#81aa98;font-size:12px}
+.Halo #choices button:not([aria-pressed=true]) small{display:block}
+#top .model.Tilt:before,#top .model.Tilt:after{transform:rotate(-9deg);border-color:#b7a4ff77;top:23%;height:38%}
+#top .model.Tilt:after{transform:rotate(-13deg);height:32%;top:26%}
+.Tilt #enter{background:#c0adff}
+.Tilt #choices button[aria-pressed=true]{color:#d8caff}
+#designs button{padding:9px 12px}
+#designs button[aria-pressed=true]{box-shadow:inset 0 -2px var(--acc)}
+@media(max-width:900px){
+ #designs strong{width:100%;margin-bottom:8px}
+ #designs button{flex:1;padding:9px 2px;font-size:11px}
+ #choices{gap:2px}
+ #choices button,.Orbit #choices button:not([aria-pressed=true]),.Peak #choices button[aria-pressed=true]{font-size:13px}
+ #choices small,.Halo #choices button:not([aria-pressed=true]) small,#choices button:before{display:none}
+ #top .Orbit #range{aspect-ratio:var(--phone)}
+ .model .turn{top:auto;bottom:16px}
+ .Ribbon .turn{bottom:2px}
+ .Peak #choices button:not([aria-pressed=true]){transform:none}
+ #top .model.Tilt:before,#top .model.Tilt:after{transform:rotate(-12deg)}
+}
+`
+document.head.append(styles)
+function render(){
+ const i=xp.findIndex(x=>x.href===canvas.dataset.destination)
+ if(i<0)return
+ const order=[(i+2)%3,i,(i+1)%3]
+ order.forEach((k,j)=>{
+  const btn=cards.children[j], x=xp[k]
+  btn.dataset.num='0'+(k+1)
+  btn.setAttribute('aria-pressed',i===k)
+  btn.textContent=x.title
+  const sub=document.createElement('small')
+  sub.textContent=x.sub
+  btn.append(sub)
+  btn.onclick=()=>host.querySelectorAll('.ho-dots button')[k].click()
+ })
+ open.href=xp[i].href
+ open.textContent='Enter '+xp[i].title+' ↗'
+}
+const presets={
+ Original:{ratio:3.05,phone:1.5},
+ Ribbon:{ratio:4.25,phone:2.36,radius:1.42,rise:.12,tilt:0,near:1.54,far:1.52,depth:.26,light:.86},
+ Peak:{ratio:2.36,phone:1.55,radius:1.38,rise:.30,tilt:0,near:1.53,far:.94,depth:.65,light:.57},
+ Halo:{ratio:2.86,phone:1.98,radius:1.30,rise:.22,tilt:0,near:1.56,far:1.36,depth:.36,light:.82},
+ Tilt:{ratio:2.65,phone:1.78,radius:1.22,rise:.25,tilt:.49,near:1.42,far:1.08,depth:.43,light:.72}
+}
+xp.forEach(()=>cards.append(document.createElement('button')))
+for(const [name,settings] of Object.entries(presets)){
+ const btn=document.createElement('button')
+ btn.textContent=name
+ panel.append(btn)
+ btn.onclick=()=>{
+  host.className='model Orbit '+name
+  canvas.orbitPreview=name==='Original'?null:settings
+  host.style.setProperty('--ratio',settings.ratio)
+  host.style.setProperty('--phone',settings.phone)
+  canvas.dataset.view=name
+  for(const b of panel.querySelectorAll('button'))b.setAttribute('aria-pressed',b===btn)
+  render()
+ }
+}
+new MutationObserver(render).observe(canvas,{attributes:true,attributeFilter:['data-destination']})
+panel.querySelectorAll('button')[3].click()
+
+})
+</script></html>
