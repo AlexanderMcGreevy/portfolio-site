@@ -225,11 +225,8 @@ window.CONTENT = {
       one: 'Share and rank movies with friends.', stack: ['Swift'], links: [['GitHub', 'https://github.com/AlexanderMcGreevy/Moovie']], public: true,
       shots: [
         { src: 'img/projects/moovie-logo.jpg', kind: 'logo', alt: 'Moovie app icon' },
-        { src: 'img/projects/moovie-rankings.jpg', kind: 'phone', alt: 'My Rankings: a numbered list with posters and per-aspect scores' },
-        { src: 'img/projects/moovie-versus.jpg', kind: 'phone', alt: 'Ranking a new movie head to head: did you enjoy Dune: Part Two more than Mad Max: Fury Road?' },
         { src: 'img/projects/moovie-compare.jpg', kind: 'phone', alt: 'Comparing scores for Interstellar with a friend, aspect by aspect' },
-        { src: 'img/projects/moovie-detail.jpg', kind: 'phone', alt: 'Movie detail with rating, overview and cast' },
-        { src: 'img/projects/moovie.jpg', kind: 'phone', alt: 'Moovie movies tab with search, filters and a movie card' } ] },
+        { src: 'img/projects/moovie-detail.jpg', kind: 'phone', alt: 'Movie detail with rating, overview and cast' } ] },
     { id: 'petaid', type: 'hackathon', date: '2025-03', when: 'Mar 2025', branch: 'projects', title: 'PetAid', award: '', dist: 'side trail', small: true,
       one: 'An AI vet assistant and vet finder for busy pet owners.',
       what: 'Pet profiles, an AI symptom check (describe the symptoms, optionally add a photo, and Gemini says how serious it looks and whether to see a vet), nearby clinics from your location through Google Places, and a food tracker that counts servings down and sends a reminder before you run out. A Flask backend on Render keeps the API keys off the phone.', role: 'Hackathon team · built at HackPSU Spring 2025', stack: ['Swift', 'Python', 'Gemini', 'Google Places'], links: [['GitHub', 'https://github.com/AlexanderMcGreevy/PetAid'], ['Devpost', 'https://devpost.com/software/petvitals']], public: true,
