@@ -642,6 +642,18 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
             p.shade = (.85 + .15 * p.front) / (.42 + .58 * Math.pow(p.front, 1.4));
           }
         }
+        // Optional orbit presets. Keep projection and hit testing in the same space.
+        const preset = canvas.orbitPreview;
+        if (preset && n === 3) {
+          const a = i * step + th, d = Math.cos(a), side = Math.sin(a);
+          const { radius, rise, tilt, near, far, depth, light } = preset;
+          const scale = Math.min(1, W / H / 2.55);
+          p.x = side * radius * W / H * (1 - .11 * side ** 8);
+          p.z = depth * d;
+          p.y = -.30 + scale * (tilt * side - rise * d) + (reduced ? 0 : .022 * Math.sin(t+i));
+          p.factor = scale * (far + (near - far) * p.front ** 3);
+          p.shade = (light + (1-light) * p.front) / (.42 + .58 * p.front ** 1.4);
+        }
         const dim = p.shade * (.42 + .58 * Math.pow(p.front, 1.4));
         const scale = w.scale * p.factor * (.82 + .18 * p.front);
         const base = M4.chain(M4.T(p.x, p.y + w.y, p.z), M4.S(scale));
