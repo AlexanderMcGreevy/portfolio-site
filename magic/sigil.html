@@ -10,6 +10,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Crect x='-16' y='-16' width='32' height='32' rx='7' fill='%2305040d'/%3E%3Ccircle r='10' fill='none' stroke='%237fe9ff' stroke-width='1.6'/%3E%3Cpath d='M0 -8 L7 5 L-7 5 Z' fill='none' stroke='%23c49bff' stroke-width='1.6'/%3E%3C/svg%3E">
 <link href="../assets/cache/fonts/type-798249193111.css" rel="stylesheet">
 <style>
+/* the resume pane (resume-pane.js), in the void */
+#cvp { --cvp-bg: #0a0720; --cvp-ink: #f2edff; --cvp-mute: #cdc4ea; --cvp-line: rgba(127,233,255,.2); --cvp-acc: #f3cf86; --cvp-acc-ink: #1a1206; --cvp-font: 'EB Garamond', 'Iowan Old Style', Georgia, serif; }
 :root {
   --bg: #05040d;
   --ink: #f2edff;
@@ -301,6 +303,7 @@ body.plain .top .tools, body.plain #legend, body.plain #hint { visibility: hidde
 <main id="plain" hidden tabindex="-1" aria-label="Portfolio as plain text"></main>
 
 <script src="../content.js"></script>
+<script src="../resume-pane.js" data-title="Resume"></script>
 <script>
 /* ---------- RECOGNIZER START ---------- */
 /* $1 Unistroke Recognizer (Wobbrock, Wilson & Li, 2007), written from the paper's pseudocode.
