@@ -97,6 +97,72 @@ html:has(dialog[open]) .ho-pin .r{animation-play-state:paused}
 .facts dt{font:500 11.5px/1 var(--mono);color:var(--acc);margin-bottom:8px;text-transform:uppercase;letter-spacing:.08em}
 .facts dd{margin:0;font-weight:500;line-height:1.4;font-size:15px}
 
+/* the photo: a holo-foil card. Hover tilts it (eased by script), click turns it over to the second photo.
+   --tx/--ty tilt it; --px/--mx/--my place the light (mirrored on the back, so the glare stays under the pointer);
+   --d is how far the pointer is from the centre, so the foil strengthens as you tilt further */
+@property --hov{syntax:'<number>';inherits:true;initial-value:0}
+@property --flip{syntax:'<number>';inherits:true;initial-value:0}
+@property --c1{syntax:'<color>';inherits:true;initial-value:#7cf29a}
+@property --ang{syntax:'<angle>';inherits:true;initial-value:0deg}
+.photo{margin:0;perspective:1100px}
+.card{--mx:50%;--my:50%;--px:.5;--py:.5;--tx:.5;--ty:.5;--d:0;position:relative;display:block;width:100%;aspect-ratio:1.32;padding:0;border:0;border-radius:16px;overflow:hidden;background:#111;cursor:pointer;
+  transform:rotateX(calc((.5 - var(--ty)) * 14deg * var(--hov))) rotateY(calc(var(--flip) * 180deg + (var(--tx) - .5) * 20deg * var(--hov)));
+  box-shadow:0 0 0 1px #ffffff30,calc((.5 - var(--tx)) * 28px * var(--hov)) calc(18px + (.5 - var(--ty)) * 20px * var(--hov)) 46px -18px #000c;
+  transition:--hov .5s ease,--flip 1.15s cubic-bezier(.3,1.2,.45,1)}
+@media (hover:hover){.card:hover{--hov:1}}
+.card[aria-pressed=true]{--flip:1}
+.card:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:80% 50%;transition:scale .6s}
+@media (hover:hover){.card:hover img{scale:1.04}}
+.card .b{rotate:y 180deg;opacity:clamp(0,(var(--flip) - .5) * 1000,1)}
+.card i{position:absolute;inset:0;pointer-events:none}
+.card .foil{opacity:calc(var(--hov) * (.3 + var(--d) * .15));mix-blend-mode:color-dodge;filter:saturate(1.15) brightness(.5) contrast(1.5);
+  background:repeating-linear-gradient(112deg,#ff6b9d 0%,#ffd36b 6%,#7cf29a 12%,#6bd8ff 18%,#b48bff 24%,#ff6b9d 30%) calc(var(--px) * 100%) calc(var(--py) * 100%)/320% 320%;
+  -webkit-mask:radial-gradient(ellipse 85% 100% at var(--mx) var(--my),#000 0%,#0009 35%,transparent 80%);mask:radial-gradient(ellipse 85% 100% at var(--mx) var(--my),#000 0%,#0009 35%,transparent 80%)}
+.card .foil::after{content:'';position:absolute;inset:0;border-radius:16px;padding:1.5px;opacity:calc(var(--hov) * .9);   /* a bright rim on the edge facing the light */
+  background:linear-gradient(calc(90deg + (var(--px) - .5) * 160deg),#fff0 30%,#ffffffcc 50%,#fff0 70%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.card .glare{opacity:calc(var(--hov) * .6);mix-blend-mode:overlay;background:radial-gradient(circle at var(--mx) var(--my),#ffffff99,#ffffff1f 30%,transparent 62%)}
+.card .glare::before{content:'';position:absolute;inset:0;mix-blend-mode:color-dodge;opacity:.85;   /* sparkles, only near the light */
+  background:radial-gradient(circle,#fff 0 .7px,transparent 1.5px) 3px 7px/23px 29px,radial-gradient(circle,#fff 0 .5px,transparent 1.2px) 13px 2px/31px 19px,radial-gradient(circle,#fff 0 .9px,transparent 1.8px) 7px 15px/47px 41px;
+  -webkit-mask:radial-gradient(circle at var(--mx) var(--my),#000,transparent 32%);mask:radial-gradient(circle at var(--mx) var(--my),#000,transparent 32%)}
+.card::after{content:'';position:absolute;inset:14px;pointer-events:none;opacity:calc(1 - var(--flip));transition:inset .45s;   /* corner brackets */
+  background:linear-gradient(var(--acc),var(--acc)) left top/22px 2px,linear-gradient(var(--acc),var(--acc)) left top/2px 22px,linear-gradient(var(--acc),var(--acc)) right bottom/22px 2px,linear-gradient(var(--acc),var(--acc)) right bottom/2px 22px;background-repeat:no-repeat}
+@media (hover:hover){.card:hover::after{inset:23px}}
+@media (prefers-reduced-motion:reduce){   /* no tilt and no 3D turn: the second photo simply fades in */
+  .card{transform:none;transition:none}.card img{transition:none;scale:none!important}
+  .card .b{rotate:none;transition:opacity .3s}.card[aria-pressed=true] .b{opacity:1}
+}
+
+/* the experiences: a full-width tilted orbit with soft light in the front world's colour (--c1, set by script) */
+.xpo{margin-top:36px;padding-top:24px;border-top:1px solid var(--line2)}
+.xpo h2{margin:0;font:600 clamp(18px,2vw,28px)/1.2 var(--mono);letter-spacing:-.05em}
+.xpo h2::before{content:'> ';color:var(--acc)}
+.xpo .model:has(.ho-cap){position:relative;isolation:isolate;overflow:hidden;margin-top:4px;transition:--c1 1.2s;
+  background:radial-gradient(ellipse 42% 48% at 50% 56%,color-mix(in srgb,var(--c1) 9%,transparent),transparent 72%),radial-gradient(ellipse 60% 70% at 50% 55%,#0a0b0ab0 35%,transparent 78%)}
+.xpo .model:not(:has(.ho-cap)){max-width:640px;margin:16px auto 0}   /* no WebGL: the single range keeps its own size */
+.xpo .model .ho-cap,.xpo .model .ho-pin{display:none}
+.xpo .model canvas[data-renderer="webgl-orbit"]{aspect-ratio:2.65}
+/* the orbit's path: two thin ellipses whose gradient turns slowly and takes on the front world's colour */
+.xpo .model:has(.ho-cap)::before,.xpo .model:has(.ho-cap)::after{content:'';position:absolute;left:8%;right:8%;top:30%;height:49%;z-index:-1;border:1px solid transparent;border-radius:50%;transform:rotate(-9deg);pointer-events:none;
+  background:conic-gradient(from var(--ang),var(--c1),transparent 22%,var(--acc) 45%,transparent 70%,var(--c1)) border-box;
+  -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);
+  animation:ring 16s linear infinite;opacity:.75}
+.xpo .model:has(.ho-cap)::after{top:34%;height:41.5%;transform:rotate(-13deg);opacity:.4;animation-direction:reverse;animation-duration:23s}
+@keyframes ring{to{--ang:360deg}}
+.xpo-cap{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:clamp(16px,3vw,44px);margin-top:-1%}
+.xpo-cap[hidden],.xpo-go[hidden]{display:none}
+.xpo-t{margin:0;min-width:min(56vw,420px);text-align:center}
+.xpo-t b{display:block;color:#d8caff;font:600 clamp(18px,1.7vw,26px)/1.3 var(--mono);letter-spacing:-.02em}
+.xpo-t span{display:block;color:#a4afa6;font:14px/1.45 Inter,sans-serif;margin-top:6px}
+.xpo-turn{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid #ffffff24;border-radius:50%;background:#0d110ecc;color:#cdd6ce;font:17px/1 var(--mono);cursor:pointer;transition:border-color .25s,color .25s,background .25s,transform .25s}
+.xpo-turn:hover{border-color:var(--c1);color:var(--c1);background:#141a16}
+.xpo-turn[data-dir="-1"]:hover{transform:translateX(-2px)}.xpo-turn[data-dir="1"]:hover{transform:translateX(2px)}
+.xpo-turn:focus-visible,.xpo-go:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.xpo-go{display:table;margin:16px auto 8px;padding:10px 18px;border-radius:8px;font:600 14px var(--mono);color:#07130a;background:#c0adff;text-decoration:none;transition:filter .2s,transform .2s}
+.xpo-go:hover{filter:brightness(1.08);transform:translateY(-1px)}
+@media (prefers-reduced-motion:reduce){.xpo .model::before,.xpo .model::after{animation:none}}
+
 /* sections */
 section{padding:104px 0 0}
 .sh{text-align:center;margin:0 0 36px}
@@ -297,13 +363,16 @@ noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var
 
 @media (max-width:1100px){
   .hero{grid-template-columns:1fr}.model{max-width:640px;width:100%;margin:0 auto;aspect-ratio:16/11;overflow:clip}   /* a back world's pin label can't float up over the buttons */
+  .photo{max-width:640px;width:100%;margin:0 auto}.xpo .model:has(.ho-cap){max-width:none}
   .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pc,.pc.lead{grid-column:span 1}
   .trail{grid-template-columns:1fr}.edx{grid-template-columns:1fr}.trail::before,.job::before{display:none}.job:nth-child(even){margin-top:0}
   .facts{grid-template-columns:repeat(2,1fr)}.facts div:nth-child(odd){border-left:0}.facts div:last-child:nth-child(odd){grid-column:1/-1}.facts div:nth-child(n+3){border-top:1px solid var(--line)}
   .next{grid-template-columns:1fr}.top nav a:not(.keep){display:none}
 }
 @media (max-width:620px){.pgrid.fold .pc.more{display:none}.pgrid.fold+.pmore:not([hidden]){display:block}.w{width:90vw}.pgrid{grid-template-columns:1fr}.facts{grid-template-columns:1fr}.facts div{border-left:0;border-top:1px solid var(--line)}.facts div:first-child{border-top:0}
-  .top .me .full{display:none}.top .me .ini{display:inline}.btn{flex:1 1 auto;justify-content:center}.model .hint{font-size:11px}}
+  .top .me .full{display:none}.top .me .ini{display:inline}.btn{flex:1 1 auto;justify-content:center}.model .hint{font-size:11px}
+  .xpo .model canvas[data-renderer="webgl-orbit"]{aspect-ratio:1.78}.xpo .model:has(.ho-cap)::before,.xpo .model:has(.ho-cap)::after{transform:rotate(-12deg)}
+  .xpo-t{min-width:0;flex:1}.xpo-t span{font-size:13px}.xpo-turn{width:36px;height:36px}}
 @media print{
   body{background:#fff;color:#000;font-size:12px}body::before,.clothbg,.gridbg,#github,.top,.model,.big,.pfilter,#play,.cta,footer,.pc .media,.pc .concept,.pc .noimg,dialog{display:none!important}
   :root{--ink:#000;--soft:#222;--mute:#555;--line:#ccc;--line2:#ccc;--card:#fff;--acc:#1a6b33}
@@ -332,11 +401,27 @@ noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var
       <p class="lede" id="lede"></p>
       <div class="big" id="links"></div>
     </div>
+    <figure class="photo">
+      <button type="button" class="card" id="portrait" aria-pressed="false" aria-label="Photos of me hiking. Press to see the other one.">
+        <img class="a" src="img/portrait-a.webp" width="1200" height="900" alt="" fetchpriority="high" decoding="async">
+        <img class="b" data-src="img/portrait-b.webp" width="1200" height="937" alt="" decoding="async">
+        <i class="foil"></i><i class="glare"></i>
+      </button>
+    </figure>
+  </header>
+  <section class="xpo" aria-labelledby="xpo-h">
+    <h2 id="xpo-h">Interactive experiences</h2>
     <div class="model">
       <canvas id="range" tabindex="0" role="button" aria-label="My interactive experiences in 3D. Drag to spin; press Enter to open one."></canvas>
       <div class="hint" aria-hidden="true">drag to spin · <b>click to explore</b></div>
     </div>
-  </header>
+    <div class="xpo-cap" hidden>
+      <button type="button" class="xpo-turn" data-dir="-1" aria-label="Previous experience">←</button>
+      <p class="xpo-t" aria-live="polite"><b></b><span></span></p>
+      <button type="button" class="xpo-turn" data-dir="1" aria-label="Next experience">→</button>
+    </div>
+    <a class="xpo-go" hidden></a>
+  </section>
   <dl class="facts" id="facts"></dl>
 
   <section id="projects"><div class="sh"><span class="k">Projects</span><h2>Things I've built</h2><p id="pcount"></p></div><div id="projlist"></div></section>
@@ -602,14 +687,54 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   /*
 /* the hero: each experience is a small world, and they orbit each other (hero-orbit.js). Clicking the one in front
    enters it. Without WebGL it falls back to the single range (terrain3d.js), which opens the experiences dialog */
 Promise.resolve(heroModels).then(prepared => {
-  const orbit = window.HeroOrbit && HeroOrbit.mount($('range'), { prepared, depthContrast: true, experiences: XP, onPick: w => { location.href = w.href; },
-    onFront: w => { $('range').style.background = w.glow ? 'radial-gradient(circle at 50% 60%,' + w.glow + ',transparent 60%)' : ''; } });   /* a soft glow in the front world's colour */
-  if (orbit) document.querySelector('.model .hint').remove();
+  const cap = document.querySelector('.xpo-cap'), go = document.querySelector('.xpo-go'), model = document.querySelector('.xpo .model');
+  /* a wide ring tilted across the page; the caption row below names the world in front and lights the room in its colour */
+  const TILT = { radius: 1.22, rise: .25, tilt: .49, near: 1.42, far: 1.08, depth: .43, light: .72 };
+  const orbit = window.HeroOrbit && HeroOrbit.mount($('range'), { prepared, depthContrast: true, experiences: XP, layout: TILT, onPick: w => { location.href = w.href; },
+    onFront: w => {
+      model.style.setProperty('--c1', w.accent || '#7cf29a');
+      cap.querySelector('b').textContent = w.title; cap.querySelector('span').textContent = w.sub || '';
+      go.href = w.href; go.textContent = 'Enter ' + w.title + ' ↗';
+    } });
+  if (orbit) {
+    document.querySelector('.model .hint').remove();
+    cap.hidden = go.hidden = false;
+    cap.querySelectorAll('.xpo-turn').forEach(b => b.addEventListener('click', () => orbit.advance(+b.dataset.dir)));
+  }
   else {
     Terrain3D.mount($('range'), { onPick: openXP });
     if (matchMedia('(hover: none)').matches) document.querySelector('.model .hint').innerHTML = 'drag to spin · <b>tap to explore</b>';
   }
 });
+
+/* the photo card: the pointer is eased toward (and back to the centre on leaving, so nothing is left parked where it
+   exited); click turns it over. The second photo is fetched once the page settles, or the moment it's wanted */
+(function () {
+  const card = $('portrait'); if (!card) return;
+  const back = card.querySelector('.b'), set = (k, v) => card.style.setProperty(k, v);
+  const loadBack = () => { if (!back.src) back.src = back.dataset.src; };
+  (window.requestIdleCallback || setTimeout)(loadBack, { timeout: 3000 });
+  card.addEventListener('pointerenter', loadBack, { once: true });
+  const P = { x: .5, y: .5, tx: .5, ty: .5, raf: 0 };
+  function ease() {
+    P.x += (P.tx - P.x) * .14; P.y += (P.ty - P.y) * .14;
+    const lx = card.getAttribute('aria-pressed') === 'true' ? 1 - P.x : P.x;
+    set('--tx', P.x.toFixed(4)); set('--ty', P.y.toFixed(4)); set('--px', lx.toFixed(4)); set('--py', P.y.toFixed(4));
+    set('--mx', (lx * 100).toFixed(2) + '%'); set('--my', (P.y * 100).toFixed(2) + '%');
+    set('--d', Math.min(1, Math.hypot(P.x - .5, P.y - .5) * 2).toFixed(3));
+    P.raf = Math.abs(P.tx - P.x) + Math.abs(P.ty - P.y) > .0005 ? requestAnimationFrame(ease) : 0;
+  }
+  const aim = (x, y) => { P.tx = x; P.ty = y; if (!P.raf) P.raf = requestAnimationFrame(ease); };
+  card.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;   /* touch: no tilt, a tap just turns it over */
+    const r = card.getBoundingClientRect(); aim((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  });
+  card.addEventListener('pointerleave', () => aim(.5, .5));
+  card.addEventListener('click', () => {
+    loadBack(); card.setAttribute('aria-pressed', card.getAttribute('aria-pressed') !== 'true'); aim(P.tx, P.ty);
+    const r = card.getBoundingClientRect(); window.portfolioCloth?.ripple(r.left + r.width / 2, r.top + r.height / 2, .55);   /* the turn sends a soft ring across the grid */
+  });
+})();
 
 /* GitHub: the terminal (github-term.js) */
 loadNear('term', ['github-term.js'], () => GitHubTerm.mount($('term')));
@@ -650,7 +775,8 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
 }
 
 /* the background: cloth under the mouse where there is one (cloth-bg.js); otherwise the static grid still drifts on scroll */
-if (!ClothBG.mount() && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+window.portfolioCloth = ClothBG.mount();   /* kept so other parts of the page can send a ripple across it */
+if (!window.portfolioCloth && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   const g = document.createElement('div'); g.className = 'gridbg'; g.setAttribute('aria-hidden', 'true');
   document.body.prepend(g); document.documentElement.classList.add('gridjs');
   /* the grid repeats every 28px, so it only ever needs to slide within one cell */

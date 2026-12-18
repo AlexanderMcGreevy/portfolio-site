@@ -551,7 +551,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
 
     /* the DOM around it: one pin per world, and a caption with dots */
     css();
-    const host = canvas.parentNode, n = worlds.length, step = TAU / n;
+    const host = canvas.parentNode, n = worlds.length, step = TAU / n, layout = opt.layout;
     const pins = worlds.map(w => { const el = document.createElement('div'); el.className = 'ho-pin'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i class="r"></i><i class="s"></i><i class="d"></i><span></span>'; el.querySelector('span').textContent = w.pin;
       const ps = w.pinStyle; if (ps) { el.style.setProperty('--pd', ps.dot); el.style.setProperty('--pb', ps.bg); el.style.setProperty('--pt', ps.ink); el.style.setProperty('--pl', ps.line); el.style.setProperty('--pf', ps.font); if (ps.ls) el.style.setProperty('--pls', ps.ls); }
       host.appendChild(el); return el; });
@@ -625,6 +625,18 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const mats = worlds.map((w, i) => {
         const p = depthContrast(place(i, t));
+        // opt.layout: a wider, tilted ring for a full-width carousel (radius/rise/tilt/depth in world units,
+        // near/far = scale of the front and back worlds, light = how bright the back worlds stay)
+        if (layout && n === 3) {
+          const a = i * step + th, d = Math.cos(a), side = Math.sin(a);
+          const { radius, rise, tilt, near, far, depth, light } = layout;
+          const fit = Math.min(1, W / H / 2.55);
+          p.x = side * radius * W / H * (1 - .11 * side ** 8);
+          p.z = depth * d;
+          p.y = -.30 + fit * (tilt * side - rise * d) + (reduced ? 0 : .022 * Math.sin(t + i));
+          p.factor = fit * (far + (near - far) * p.front ** 3);
+          p.shade = (light + (1 - light) * p.front) / (.42 + .58 * p.front ** 1.4);
+        }
         const dim = p.shade * (.42 + .58 * Math.pow(p.front, 1.4));
         const scale = w.scale * p.factor * (.82 + .18 * p.front);
         const base = M4.chain(M4.T(p.x, p.y + w.y, p.z), M4.S(scale));
@@ -690,7 +702,13 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     }
     const go = () => { if (!raf && alive && visible) { last = 0; raf = requestAnimationFrame(tick); } };
     /* bring world i round to the front by the short way */
-    function turnTo(i) { const k = Math.round(th / step); let best = -i; for (let m = -3; m <= 3; m++) { const c = -i + m * n; if (Math.abs(c - k) < Math.abs(best - k)) best = c; } target = best * step; vel = 0; dwell = 0; go(); }
+    function turnTo(i) { target = Math.round((th + i * step) / TAU) * TAU - i * step; vel = 0; dwell = 0; go(); }
+    /* one world round (+1 / -1), queued from where the ring is now, so quick presses add up and wrap freely */
+    function advance(dir) {
+      if (n < 2) return;
+      const from = drag || Math.abs(vel) > .05 ? th : target;
+      target = (Math.round(from / step) - dir) * step; vel = 0; dwell = 0; go();
+    }
     const hitAt = (px, py) => { for (const h of hits) if (Math.hypot(px - h.x, py - h.y) < h.r) return h.i; return -1; };
     canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, moved: 0, t: performance.now(), v: 0 }; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} go(); });
     canvas.addEventListener('pointermove', e => {
@@ -714,7 +732,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); opt.onPick && opt.onPick(worlds[frontI]); }
-      else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && n > 1) { e.preventDefault(); turnTo(((frontI + (e.key === 'ArrowRight' ? 1 : -1)) % n + n) % n); }
+      else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && n > 1) { e.preventDefault(); advance(e.key === 'ArrowRight' ? 1 : -1); }
     });
     /* on screen and the tab showing: coming back to the tab must not restart a loop that's scrolled out of view */
     const io = new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; visible = onScreen && !document.hidden && !window.portfolioCovered; if (visible) go(); }); io.observe(canvas);
@@ -723,7 +741,7 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     const ro = new ResizeObserver(resize); ro.observe(canvas);
     canvas.dataset.renderer = 'webgl-orbit';
     resize(); go();
-    return { worlds, turnTo, destroy() { alive = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', vis); document.removeEventListener('portfolio-cover', vis); cancelAnimationFrame(raf); pins.forEach(p => p.remove()); cap.remove(); } };
+    return { worlds, turnTo, advance, destroy() { alive = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', vis); document.removeEventListener('portfolio-cover', vis); cancelAnimationFrame(raf); pins.forEach(p => p.remove()); cap.remove(); } };
   }
   window.HeroOrbit = { prepare, mount, models: MODELS };
 })();

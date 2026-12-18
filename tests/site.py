@@ -54,6 +54,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 def capture(page, width):
     page.evaluate('document.fonts.ready')
     page.wait_for_selector('#range[data-renderer="webgl-orbit"]')
+    page.wait_for_function("document.querySelector('#portrait .a').complete")   # the hero photo is in the screenshot
     # Use a fixed viewport and suppress the cursor-responsive grid.
     page.add_style_tag(content='.clothbg,.gridbg{visibility:hidden!important} *{animation:none!important;transition:none!important}')
     page.wait_for_timeout(350)
