@@ -67,8 +67,10 @@
           const x = F.ox + j * sp; let h = 0;
           if (amp > .002) { const dx = x - M.x, dy = y - M.y, d2 = dx * dx + dy * dy; if (d2 < 9 * sig2) h = amp * Math.exp(-d2 / (2 * sig2)); }
           for (let q = 0; q < ripples.length; q++) {
-            const r = ripples[q], a = now - r.t, dx = x - r.x, dy = y - r.y, d = Math.sqrt(dx * dx + dy * dy) - a * 520;
-            if (d > -140 && d < 140) h += .75 * r.s * Math.exp(-d * d / 3000) * Math.exp(-a * 1.5);
+            const r = ripples[q], a = now - r.t, dx = x - r.x, dy = y - r.y;
+            // a ring, or (band) two straight fronts running out sideways, fading above and below the band
+            const d = (r.band ? Math.abs(dx) : Math.sqrt(dx * dx + dy * dy)) - a * 520;
+            if (d > -140 && d < 140) h += .75 * r.s * Math.exp(-d * d / 3000) * Math.exp(-a * 1.5) * (r.band ? Math.exp(-dy * dy / (2 * r.band * r.band)) : 1);
           }
           t[i * C + j] = h * CFG.lift;
         }
@@ -162,8 +164,9 @@
       if (e.pointerType !== 'mouse' || (el instanceof Element && el.closest('a,button,input,select,textarea,label,summary,dialog,canvas,[tabindex]'))) return;
       ripple(e.clientX, e.clientY);
     });
-    // a ring spreading out from x, y (viewport px); strength scales its height (1 = a background click)
-    function ripple(x, y, s = 1) { ripples.push({ x, y, s, t: performance.now() / 1000 }); if (ripples.length > 6) ripples.shift(); wake(); }
+    // a ring spreading out from x, y (viewport px); strength scales its height (1 = a background click).
+    // band (px) makes it sideways instead: two vertical fronts moving left and right, about that tall
+    function ripple(x, y, s = 1, band = 0) { ripples.push({ x, y, s, band, t: performance.now() / 1000 }); if (ripples.length > 6) ripples.shift(); wake(); }
     // scrolling slides the canvas straight away; the cloth only needs to run if something on it is lifted or
     // the cursor is over the page (the grid moving under a still cursor changes what it pushes up)
     addEventListener('scroll', () => { par = scrollY * PAR; slide(); if (M.on > 0 || F.box || ripples.length) wake(); }, { passive: true });

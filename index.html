@@ -732,7 +732,7 @@ Promise.resolve(heroModels).then(prepared => {
   card.addEventListener('pointerleave', () => aim(.5, .5));
   card.addEventListener('click', () => {
     loadBack(); card.setAttribute('aria-pressed', card.getAttribute('aria-pressed') !== 'true'); aim(P.tx, P.ty);
-    const r = card.getBoundingClientRect(); window.portfolioCloth?.ripple(r.left + r.width / 2, r.top + r.height / 2, .55);   /* the turn sends a soft ring across the grid */
+    const r = card.getBoundingClientRect(); window.portfolioCloth?.ripple(r.left + r.width / 2, r.top + r.height / 2, .6, r.height * .55);   /* the turn sends a soft sideways wave across the grid, like the card's edges swinging */
   });
 })();
 
