@@ -138,18 +138,19 @@ html:has(dialog[open]) .ho-pin .r{animation-play-state:paused}
 .xpo{margin-top:36px;padding-top:24px;border-top:1px solid var(--line2)}
 .xpo h2{margin:0;font:600 clamp(18px,2vw,28px)/1.2 var(--mono);letter-spacing:-.05em}
 .xpo h2::before{content:'> ';color:var(--acc)}
-.xpo .model:has(.ho-cap){position:relative;isolation:isolate;overflow:hidden;margin-top:4px;transition:--c1 1.2s;
+.xpo .model:has(.ho-cap){position:relative;isolation:isolate;overflow:hidden;margin-top:4px;transition:--c1 1.2s,--ang 1.4s cubic-bezier(.3,.7,.2,1);
   background:radial-gradient(ellipse 42% 48% at 50% 56%,color-mix(in srgb,var(--c1) 9%,transparent),transparent 72%),radial-gradient(ellipse 60% 70% at 50% 55%,#0a0b0ab0 35%,transparent 78%)}
 .xpo .model:not(:has(.ho-cap)){max-width:640px;margin:16px auto 0}   /* no WebGL: the single range keeps its own size */
 .xpo .model .ho-cap,.xpo .model .ho-pin{display:none}
 .xpo .model canvas[data-renderer="webgl-orbit"]{aspect-ratio:2.65}
-/* the orbit's path: two thin ellipses whose gradient turns slowly and takes on the front world's colour */
+/* the orbit's path: two thin ellipses in the front world's colour. Their gradient turns a third of the way each time
+   the ring does (--ang, set by script) and then rests: a looping animation here would restyle the page every frame */
 .xpo .model:has(.ho-cap)::before,.xpo .model:has(.ho-cap)::after{content:'';position:absolute;left:8%;right:8%;top:30%;height:49%;z-index:-1;border:1px solid transparent;border-radius:50%;transform:rotate(-9deg);pointer-events:none;
   background:conic-gradient(from var(--ang),var(--c1),transparent 22%,var(--acc) 45%,transparent 70%,var(--c1)) border-box;
   -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);
-  animation:ring 16s linear infinite;opacity:.75}
-.xpo .model:has(.ho-cap)::after{top:34%;height:41.5%;transform:rotate(-13deg);opacity:.4;animation-direction:reverse;animation-duration:23s}
-@keyframes ring{to{--ang:360deg}}
+  opacity:.75}
+.xpo .model:has(.ho-cap)::after{top:34%;height:41.5%;transform:rotate(-13deg);opacity:.4;
+  background:conic-gradient(from calc(var(--ang) * -1),var(--c1),transparent 22%,var(--acc) 45%,transparent 70%,var(--c1)) border-box}
 .xpo-cap{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:clamp(16px,3vw,44px);margin-top:-1%}
 .xpo-cap[hidden],.xpo-go[hidden]{display:none}
 .xpo-t{margin:0;min-width:min(56vw,420px);text-align:center}
@@ -161,7 +162,7 @@ html:has(dialog[open]) .ho-pin .r{animation-play-state:paused}
 .xpo-turn:focus-visible,.xpo-go:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .xpo-go{display:table;margin:16px auto 8px;padding:10px 18px;border-radius:8px;font:600 14px var(--mono);color:#07130a;background:#c0adff;text-decoration:none;transition:filter .2s,transform .2s}
 .xpo-go:hover{filter:brightness(1.08);transform:translateY(-1px)}
-@media (prefers-reduced-motion:reduce){.xpo .model::before,.xpo .model::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.xpo .model:has(.ho-cap){transition:none}}
 
 /* sections */
 section{padding:104px 0 0}
@@ -689,10 +690,11 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   /*
 Promise.resolve(heroModels).then(prepared => {
   const cap = document.querySelector('.xpo-cap'), go = document.querySelector('.xpo-go'), model = document.querySelector('.xpo .model');
   /* a wide ring tilted across the page; the caption row below names the world in front and lights the room in its colour */
+  let turns = 0;
   const TILT = { radius: 1.22, rise: .25, tilt: .49, near: 1.42, far: 1.08, depth: .43, light: .72 };
   const orbit = window.HeroOrbit && HeroOrbit.mount($('range'), { prepared, depthContrast: true, experiences: XP, layout: TILT, onPick: w => { location.href = w.href; },
     onFront: w => {
-      model.style.setProperty('--c1', w.accent || '#7cf29a');
+      model.style.setProperty('--c1', w.accent || '#7cf29a'); model.style.setProperty('--ang', (turns += 120) + 'deg');
       cap.querySelector('b').textContent = w.title; cap.querySelector('span').textContent = w.sub || '';
       go.href = w.href; go.textContent = 'Enter ' + w.title + ' ↗';
     } });
