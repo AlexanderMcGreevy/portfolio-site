@@ -685,8 +685,27 @@ function stepReturn(dt) {
 }
 
 // ---------- the head, as a cut-out photo for the cartoons ----------
-function headSprite(src = head, opt = {}) {
-  const N = 384, rt = new THREE.WebGLRenderTarget(N, N), r = app.renderer, flat = opt.flat ?? src === head;
+// mid-game (the marble bust arrives after play has started): decode its texture and compile its shader in the
+// background first, so taking the photo doesn't freeze the lane for half a second
+async function headSpriteSoon(src, opt = {}) {
+  const st = spriteStage(src, opt), r = app.renderer, map = src.material.map;
+  await map?.image?.decode?.().catch(() => {});
+  if (map) r.initTexture(map);
+  const probe = new THREE.WebGLRenderTarget(1, 1), prev = r.getRenderTarget();
+  r.setRenderTarget(probe); const ready = r.compileAsync(st.sc, st.cam); r.setRenderTarget(prev); // same variant as the render target pass
+  await ready; probe.dispose();
+  return headSprite(src, opt, st);
+}
+function headSprite(src = head, opt = {}, st = spriteStage(src, opt)) {
+  const N = 384, rt = new THREE.WebGLRenderTarget(N, N), r = app.renderer, { sc, cam, mat } = st;
+  const prev = r.getRenderTarget(), cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha();
+  r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(); r.render(sc, cam);
+  const buf = new Uint8Array(N * N * 4); r.readRenderTargetPixels(rt, 0, 0, N, N, buf);
+  r.setRenderTarget(prev); r.setClearColor(cc, ca); rt.dispose(); mat?.dispose();
+  return spriteCanvas(buf, N);
+}
+function spriteStage(src, opt) {
+  const flat = opt.flat ?? src === head;
   const sc = new THREE.Scene(); sc.environment = scene.environment; sc.environmentIntensity = flat ? 0.25 : 0.7;
   // the low-poly ball head gets flat shading and a side light so it reads at cartoon size; the marble bust is lit softly
   const mat = flat ? new THREE.MeshStandardMaterial({ color: 0xf1e9dc, roughness: 0.55, flatShading: true }) : null;
@@ -696,10 +715,9 @@ function headSprite(src = head, opt = {}) {
   const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
   const cam = new THREE.PerspectiveCamera(24, 1, 0.01, 20), dist = Math.max(size.x, size.y) * 0.58 / Math.tan(THREE.MathUtils.degToRad(12));
   cam.position.set(ctr.x, ctr.y, ctr.z + dist); cam.lookAt(ctr);
-  const prev = r.getRenderTarget(), cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha();
-  r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(); r.render(sc, cam);
-  const buf = new Uint8Array(N * N * 4); r.readRenderTargetPixels(rt, 0, 0, N, N, buf);
-  r.setRenderTarget(prev); r.setClearColor(cc, ca); rt.dispose(); mat?.dispose();
+  return { sc, cam, mat };
+}
+function spriteCanvas(buf, N) {
   // linear light out of the render target: a gentle tone curve, then sRGB, and flip it right way up
   const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), img = g.createImageData(N, N), lut = new Uint8ClampedArray(256);
   for (let i = 0; i < 256; i++) { const v = i / 255, tm = 1 - Math.exp(-v * 1.9); lut[i] = Math.round(255 * (tm <= 0.0031308 ? tm * 12.92 : 1.055 * Math.pow(tm, 1 / 2.4) - 0.055)); }
@@ -832,7 +850,7 @@ makePins().then(() => {
   const seat = TORSO.at;
   try { reel.setHead(headSprite()); } catch (e) { console.warn('no cut-out head for the cartoons', e); }
   // the cartoons look better with the detailed marble bust: fetch it quietly once the game's going, and swap the cut-out
-  setTimeout(() => loadBust().then(b => { try { reel.setHead(headSprite(makeHead(b))); } catch (e) { console.warn(e); } }).catch(() => {}), 2500);
+  setTimeout(() => loadBust().then(b => headSpriteSoon(makeHead(b))).then(s => reel.setHead(s)).catch(e => console.warn(e)), 2500);
   body = phys.link(head, headBody(phys, R, { x: seat.x, y: seat.y, z: seat.z }));
   body.linearDamping = 0.04; body.angularDamping = 0.05; body.mass = 7; body.updateMassProperties();
   body.addEventListener('collide', e => {

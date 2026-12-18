@@ -230,8 +230,85 @@ export function createApp({ bg = ['#3d3832', '#0e0c0a'], exposure = 0.85, env = 
     if (ema > 1 / 48 && dpr > 0.6) { if (clockT - lastUp < 5) cap = Math.max(0.6, dpr - 0.1); dpr = Math.max(0.6, dpr - 0.2); good = 0; renderer.setPixelRatio(dpr); resize(); }
     else if (ema < 1 / 57 && dpr < cap - 1e-6 && ++good >= 4) { dpr = Math.min(cap, dpr + 0.1); good = 0; lastUp = clockT; renderer.setPixelRatio(dpr); resize(); }
   };
-  app.start = () => {
+  // Warm up before the first frame. Left alone, three.js compiles every shader the moment it's first drawn, one at a
+  // time on the main thread: 20+ programs at 0.1-0.9 s each on Metal with a cold shader cache, so the games froze or
+  // stuttered right as they appeared. compileAsync hands them to the browser to compile in parallel in the background.
+  // A shader's variant depends on where it draws: into a render target (no tone mapping, linear) or onto the canvas.
+  const quad = new THREE.PlaneGeometry(), offscreen = new THREE.WebGLRenderTarget(1, 1);
+  const holder = mats => { const s = new THREE.Scene(); for (const m of mats) s.add(new THREE.Mesh(quad, m)); return s; };
+  // lit = compile against the scene's lights (anything drawn as part of the scene); unlit = a full-screen pass,
+  // which three.js draws as a scene of its own with no lights
+  const compileFor = (target, root, lit = true) => {
+    const prev = renderer.getRenderTarget(); renderer.setRenderTarget(target);
+    try { return renderer.compileAsync(root, camera, lit ? scene : root); } finally { renderer.setRenderTarget(prev); }
+  };
+  // Call again with anything added to the scene later (or { materials } not in it yet) to avoid a hitch then.
+  app.warm = async ({ root = scene, materials = [] } = {}) => {
+    const extra = holder(materials), textures = new Set();
+    const grab = m => { for (const v of Object.values(m)) if (v?.isTexture && !v.isRenderTargetTexture) textures.add(v); };
+    for (const r of [root, extra]) r.traverse(o => { for (const m of [o.material].flat()) if (m) grab(m); });
+    if (scene.background?.isTexture) textures.add(scene.background);
+    for (const t of textures) renderer.initTexture(t); // upload now rather than mid-frame
+    // with bloom the scene draws into the composer's buffer, otherwise straight onto the canvas
+    const into = app.composer ? app.composer.readBuffer : null;
+    await Promise.all([compileFor(into, root), materials.length && compileFor(into, extra)]);
+  };
+  // The parts of a frame that aren't materials in the scene: the shadow pass, the background and post-processing.
+  // three.js shares one program between materials with identical settings, so compiling look-alikes here is enough.
+  // Returns the stand-ins, which must outlive the first real frame (disposing them would drop the shared programs).
+  const SHADOW_SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
+  const warmPipeline = () => {
+    const temp = [], jobs = [], into = app.composer ? app.composer.readBuffer : null;
+    // shadow pass: the depth shader takes the caster's side, map and instancing (as three's WebGLShadowMap does)
+    if (renderer.shadowMap.enabled) {
+      const casters = new THREE.Scene(), seen = new Set();
+      scene.traverse(o => {
+        if (!o.isMesh || !o.castShadow) return;
+        for (const m of [o.material].flat()) {
+          if (!m) continue;
+          const side = m.shadowSide ?? SHADOW_SIDE[m.side];
+          const key = [o.isInstancedMesh, side, !!m.map, !!m.alphaMap, m.alphaTest > 0, !!o.instanceColor, !!o.geometry.morphAttributes.position].join();
+          if (seen.has(key)) continue; seen.add(key);
+          const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side, map: m.map, alphaMap: m.alphaMap, alphaTest: m.alphaTest });
+          const h = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, d, 1) : new THREE.Mesh(o.geometry, d);
+          if (o.instanceColor) h.instanceColor = o.instanceColor;
+          casters.add(h); temp.push(d);
+        }
+      });
+      jobs.push(compileFor(offscreen, casters));
+    }
+    // a flat background texture is drawn by a quad three.js makes on first use
+    const bg = scene.background;
+    if (bg?.isTexture && !bg.isCubeTexture && bg.mapping === THREE.UVMapping) {
+      const S = THREE.ShaderLib.background, m = new THREE.ShaderMaterial({ name: 'BackgroundMaterial', uniforms: THREE.UniformsUtils.clone(S.uniforms),
+        vertexShader: S.vertexShader, fragmentShader: S.fragmentShader, side: THREE.FrontSide, depthTest: false, depthWrite: false, fog: false });
+      m.uniforms.t2D.value = bg; Object.defineProperty(m, 'map', { get() { return this.uniforms.t2D.value; } });
+      m.toneMapped = THREE.ColorManagement.getTransfer(bg.colorSpace) !== THREE.SRGBTransfer;
+      jobs.push(compileFor(into, holder([m]))); temp.push(m);
+    }
+    // post-processing passes
+    const passes = (app.composer?.passes ?? []).filter(p => p.enabled), last = passes[passes.length - 1], off = [];
+    for (const pass of passes) {
+      if (pass === last && pass.fsQuad && pass.material) { // the output pass picks its defines on its first render: let it, without drawing
+        const draw = pass.fsQuad.render, prev = renderer.getRenderTarget();
+        pass.fsQuad.render = () => { }; try { pass.render(renderer, offscreen, offscreen); } finally { pass.fsQuad.render = draw; renderer.setRenderTarget(prev); }
+        jobs.push(compileFor(null, holder([pass.material]), false)); continue;
+      }
+      // (skipping plain basic materials: bloom keeps one only for when it is itself the last pass)
+      for (const v of Object.values(pass)) for (const m of [v].flat()) if (m?.isMaterial && !m.isMeshBasicMaterial) off.push(m);
+    }
+    if (off.length) jobs.push(compileFor(offscreen, holder(off), false));
+    return Promise.all(jobs).then(() => temp);
+  };
+  app.start = async () => {
     scene.traverse(o => { if (o.isMesh && o.material?.userData?.patch) worldUV(o, o.material.userData.patch); });
+    let note = null, temp = [];
+    if (!document.getElementById('msg')) { note = document.createElement('div'); note.id = 'msg'; note.textContent = 'warming up…'; document.body.appendChild(note); }
+    try { [, temp] = await Promise.all([app.warm(), warmPipeline()]); } catch (e) { console.warn('shader warm-up skipped', e); }
+    // one real frame before the clock starts: anything the stand-ins didn't cover is compiled here, not mid-game
+    if (app.composer) app.composer.render(); else renderer.render(scene, camera);
+    temp.forEach(m => m.dispose());
+    note?.remove();
     const loop = () => {
       const raw = clock.getDelta(), dt = Math.min(0.05, raw); app.t += dt;
       for (const f of app.frame) f(dt, app.t);
