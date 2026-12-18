@@ -18,6 +18,11 @@ if (!new URLSearchParams(location.search).has('model')) for (const [href, as] of
 </script>
 <link href="assets/cache/fonts/type-a8dcc1cb121e.css" rel="stylesheet">
 <script>
+/* back from a game (#arcade-...): the page drops straight into the basement once the scene has loaded, so the
+   carving page's title and its "quarrying" caption must not show while it loads */
+if (location.hash.startsWith('#arcade')) document.documentElement.classList.add('to-arcade');
+</script>
+<script>
 const requested = new URLSearchParams(location.search).get('intro') || 'close';
 const look = new Map([['still','split'],['ash','gallery'],['vault','gallery'],['umber','veil'],['darkroom','close']]).get(requested) || requested;
 if (['veil','split','gallery','close'].includes(look)) {
@@ -66,6 +71,7 @@ h1 .small{font-size:.42em;letter-spacing:.24em;font-weight:800;margin-left:.1em}
 #hint{min-height:1.5em;color:var(--gold);letter-spacing:.06em;transition:opacity .4s}
 @keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 body.fallen #intro{opacity:0;transform:translate(-30px,-50%)}
+.to-arcade #intro,.to-arcade #ph{visibility:hidden}
 
 /* the basement */
 [data-intro] body.arcade #back{top:1.4vh;left:2vw;text-shadow:0 1px 4px #070511}
