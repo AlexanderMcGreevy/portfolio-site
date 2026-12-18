@@ -32,7 +32,7 @@ class Links(HTMLParser):
 
 
 def check_files():
-    for pattern in ['*.html','projects/*.html','magic/*.html','stops/*.html','lab/bust/game/*.html']:
+    for pattern in ['*.html','projects/*.html','magic/*.html','stops/*.html','lab/bust/game/*.html','bust/arcade/*.html']:
         for file in ROOT.glob(pattern):
             parser = Links()
             parser.file = file

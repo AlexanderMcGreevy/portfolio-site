@@ -1,7 +1,7 @@
 // The basement arcade: the room the head falls into. Three machines (bowling, the pinball table, the plinko cabinet)
 // with attract-mode animations, chasing bulbs and coin doors, plus carpet, neon, a sign and a shaft of light from the
 // hole above. Built once; update() animates, and the canvas screens redraw at 20 Hz only while you're down here.
-import { top as topScores } from '../lab/bust/game/leaderboard.js';
+import { top as topScores } from './arcade/leaderboard.js';
 export function* buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
   const g = new THREE.Group(); g.position.y = Y; g.visible = false; scene.add(g);
   const tex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };

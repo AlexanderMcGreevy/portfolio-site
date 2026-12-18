@@ -1,4 +1,4 @@
-// Global high scores for the BlockHead arcade (lab/bust/game/leaderboard.js talks to this).
+// Global high scores for the BlockHead arcade (bust/arcade/leaderboard.js talks to this).
 // GET  /api/scores?game=<id>        -> [{ name, score, at }]  best first, top 10
 // POST /api/scores { game, name, score } -> 200
 // Storage: any Redis. Either a REDIS_URL (redis:// or rediss://, what Vercel's Redis store injects; spoken to over a

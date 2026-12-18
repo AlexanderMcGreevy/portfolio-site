@@ -1,5 +1,5 @@
 // Fling It: a head in a china shop. Grab it, throw it, watch the bill climb. The owner is back in 45 seconds.
-import { THREE, CANNON, createApp, createWorld, loadBust, makeHead, staticBox, headBody, Particles, sfx, toast, card, $, talker, OW } from './kit.js';
+import { THREE, CANNON, createApp, createWorld, loadBust, makeHead, staticBox, headBody, Particles, sfx, toast, card, $, talker, OW } from '../../../bust/arcade/kit.js';
 
 const app = createApp({ exposure: 0.95, env: 0.5, fov: 50, bg: ['#2a1f18', '#0d0907'] });
 const { scene, camera } = app;

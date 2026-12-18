@@ -1,6 +1,6 @@
 // Sisyphus: a guy pushes a boulder-sized marble version of my head up a narrow Greek ridge. Hold to push; steer to keep it
 // balanced (it always wants to drift off one side, worse the faster you go). Reach the temple and the gods add more hill.
-import { THREE, createApp, loadBust, makeHead, stoneMat, Particles, sfx, toast, card, hideCard, $, talker } from './kit.js';
+import { THREE, createApp, loadBust, makeHead, stoneMat, Particles, sfx, toast, card, hideCard, $, talker } from '../../../bust/arcade/kit.js';
 
 const app = createApp({ exposure: 0.9, env: 0.35, fov: 50, fog: ['#cfe3ee', 25, 85] });
 const { scene, camera } = app;

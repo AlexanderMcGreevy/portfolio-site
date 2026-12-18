@@ -1,5 +1,5 @@
 // Stone Skip: the head is technically a rock now. Skip it across a White Mountains lake. Five throws.
-import { THREE, createApp, loadBust, makeHead, Particles, sfx, toast, card, $, talker } from './kit.js';
+import { THREE, createApp, loadBust, makeHead, Particles, sfx, toast, card, $, talker } from '../../../bust/arcade/kit.js';
 
 const app = createApp({ exposure: 0.95, env: 0.45, fov: 50 });
 const { scene, camera } = app;
