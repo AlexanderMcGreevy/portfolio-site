@@ -53,11 +53,12 @@ ol.board{list-style:none;margin:10px auto;padding:0;max-width:240px;font:700 15p
   font:700 13px "JetBrains Mono",monospace;color:#ffe2a4;white-space:nowrap;pointer-events:none}
 #aim:empty{display:none}
 #help{display:flex;justify-content:center;align-items:flex-end;gap:22px;bottom:0;height:90px;padding:0 0 12px;
-  background:linear-gradient(transparent,#060e1a63 40%,#060e1aef);opacity:1;color:#fff3d4;font-size:12px}
+  background:linear-gradient(transparent,#060e1a80 40%,#060e1af5);opacity:1;color:#fff7e3;font-size:14px;font-weight:600}
 #help .swipe{display:none}
-body:has(#aim.speed) #help span{display:none}
+#help .key{white-space:nowrap}
+body:has(#aim.speed) #help :is(span,#help-toggle){display:none}
 #aim.speed{bottom:13px}
-kbd{font:700 12px "JetBrains Mono",monospace;display:inline-block;background:#fef2d5;color:#103642;border-radius:3px;padding:1px 5px;box-shadow:0 2px #c69665;text-shadow:none}
+kbd{font:700 13px "JetBrains Mono",monospace;display:inline-block;background:#fef2d5;color:#103642;border-radius:3px;padding:1px 6px;box-shadow:0 2px #c69665;text-shadow:none}
 body #back,body #game-sound{touch-action:none;-webkit-touch-callout:none;opacity:.94;color:#fff2d7}
 #toast{font:italic 700 clamp(28px,6vw,58px)/1 "Barlow Condensed",sans-serif;color:#fff4cc;text-shadow:2px 3px #94241c,0 3px 12px #1d091e}
 body.replay :is(#hud,#aim,#help){visibility:hidden}
