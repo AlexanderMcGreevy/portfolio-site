@@ -4,53 +4,104 @@
    Lifted points shift up the screen and their lines brighten to the accent green.
 
    ClothBG.mount() adds a fixed canvas behind the page and marks <html class="cloth"> so the page's
-   static CSS grid steps aside. It does nothing on touch screens or with reduced motion, so those keep
-   the plain CSS grid.
+   static CSS grid steps aside. It does nothing on touch screens, with reduced motion or without WebGL2,
+   so those keep the plain CSS grid.
 
    Keeping it cheap:
+   - the lines are drawn with WebGL: each segment is one instance of a small quad, and the whole grid is a
+     single draw call. (A 2D canvas stroking the same few thousand anti-aliased segments cost the GPU ~30 ms
+     a frame at 2x, which held the page near 20 fps whenever the mouse moved.)
    - the canvas is one grid row taller than the window and slides with a CSS transform as you scroll,
      so the flat grid never has to be redrawn for scrolling (the grid repeats every row)
-   - each frame clears and redraws only the patch around the points that are lifted or moving
-     (plus wherever they were last frame), not the whole canvas
-   - the loop stops itself once the cloth is still */
+   - the loop stops itself once the cloth is still, and the last frame stays on screen */
 (function () {
   // tuned in mockups/bg/cloth.html
   const CFG = { sp: 28, lift: 1.5, size: 180, K: 110, D: 13.5, T: 440 };
   const ACC = '124,242,154', BASE = '160,255,170', LIFT_PX = 24, PAR = .14;
-  const PAD = 3;   // cells of margin around the active patch: covers how far a lifted line can be displaced
+  const LW = .8;   // line width in CSS px
+  const NB = 12;   // brightness steps; step 4 is the resting grid (the page's --line colour), above it the lines turn green
+  const COL = [];  // premultiplied rgba per step
+  for (let b = 0; b < NB; b++) {
+    const [rgb, a] = b <= 4 ? [BASE, .1] : [ACC, .12 + (b - 4) / (NB - 5) * .62];
+    COL.push(rgb.split(',').map(c => c / 255 * a).concat(a));
+  }
+  const DOT = ACC.split(',').map(c => c / 255 * .8).concat(.8);
+
+  /* one quad per segment, from a to b, half-width w (CSS px), with a soft edge one device pixel wide */
+  const VS = `#version 300 es
+  in vec2 q; in vec4 ab; in float w; in vec4 col;
+  uniform vec2 res; uniform float dpr;
+  out float d; out float hw; out vec4 c;
+  void main() {
+    vec2 a = ab.xy, b = ab.zw, t = b - a; float L = length(t); t = L > 0. ? t / L : vec2(1., 0.);
+    vec2 n = vec2(-t.y, t.x);
+    float wd = w * dpr; float k = wd < .5 ? wd / .5 : 1.;   // thinner than a device pixel: draw one, fainter
+    hw = max(wd, .5); float e = (hw + 1.) / dpr;          // reach of the quad across the line, CSS px
+    vec2 p = mix(a, b, q.x) + n * q.y * e;
+    d = q.y * (hw + 1.); c = col * k;
+    gl_Position = vec4(p / res * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
+  }`;
+  const FS = `#version 300 es
+  precision mediump float;
+  in float d; in float hw; in vec4 c; out vec4 o;
+  void main() { o = c * clamp(hw + .5 - abs(d), 0., 1.); }`;
 
   function mount() {
     if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return null;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
     const cv = document.createElement('canvas');
     cv.className = 'clothbg'; cv.setAttribute('aria-hidden', 'true');
+    const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'default' });
+    if (!gl) return null;
+    let G = null;   // the program, buffers and uniform locations; rebuilt after a lost context
+    function setup() {
+      const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+      const pg = gl.createProgram(); gl.attachShader(pg, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pg, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pg);
+      if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) return null;
+      gl.useProgram(pg);
+      const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+      const at = n => gl.getAttribLocation(pg, n);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(at('q')); gl.vertexAttribPointer(at('q'), 2, gl.FLOAT, false, 0, 0);
+      const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib);
+      // per instance: a.xy b.xy, half-width, premultiplied rgba = 9 floats
+      [['ab', 4, 0], ['w', 1, 16], ['col', 4, 20]].forEach(([n, size, off]) => {
+        const l = at(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 36, off); gl.vertexAttribDivisor(l, 1);
+      });
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
+      return { ib, cap: 0, res: gl.getUniformLocation(pg, 'res'), dpr: gl.getUniformLocation(pg, 'dpr') };
+    }
+    G = setup();
+    if (!G) return null;
     document.body.prepend(cv);
-    const ctx = cv.getContext('2d');
     document.documentElement.classList.add('cloth');
 
-    let W = 0, H = 0, CH = 0, dpr = 1, par = scrollY * PAR, now = 0, last = 0, raf = 0, full = true, prev = null;
+    let W = 0, H = 0, CH = 0, dpr = 1, par = scrollY * PAR, now = 0, last = 0, raf = 0;
     const M = { x: -1e4, y: -1e4, tx: -1e4, ty: -1e4, on: 0, ton: 0 };
     const ripples = [];
-    const F = { box: null };
+    const F = { active: false };
+    let inst = new Float32Array(0);   // instance data, grown as needed
 
     function reset() {
       const sp = CFG.sp; F.C = Math.ceil(W / sp) + 3; F.R = Math.ceil(H / sp) + 4; const n = F.C * F.R;
       F.h = new Float32Array(n); F.v = new Float32Array(n); F.t = new Float32Array(n); F.X = new Float32Array(n); F.Y = new Float32Array(n);
       // line up with the CSS grid it replaces (background-position: center, top at -scroll*PAR)
-      F.ox = ((W / 2 - sp / 2) % sp) - sp; F.row0 = null; full = true; prev = null;
+      F.ox = ((W / 2 - sp / 2) % sp) - sp; F.row0 = null;
+      const need = (2 * n + n) * 9; if (inst.length < need) inst = new Float32Array(need);   // two segments and a dot per point at most
     }
     function resize() {
       // clientWidth, not innerWidth: the canvas is 100% of the area beside any scrollbar
       dpr = Math.min(2, devicePixelRatio || 1); W = document.documentElement.clientWidth || innerWidth; H = innerHeight; CH = H + CFG.sp;
       cv.style.height = CH + 'px';
-      cv.width = Math.round(W * dpr); cv.height = Math.round(CH * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(CH * dpr);
       reset(); slide(); wake();
     }
     /* the scroll phase within one row: the canvas slides up by it, and the rows themselves step once per row */
     function phase() { const sp = CFG.sp; return par - Math.floor(par / sp) * sp; }
     function slide() { cv.style.transform = 'translate3d(0,' + (-phase()).toFixed(2) + 'px,0)'; }
 
-    /* advance the springs; returns whether anything is still moving, and records the active patch in F.box */
+    /* advance the springs; returns whether anything is still moving, and records in F.active whether any point isn't flat */
     function step(dt) {
       const sp = CFG.sp, C = F.C, R = F.R, r0 = Math.floor(par / sp);
       // rows belong to the page, so when the parallax passes a whole row, shift the state with it
@@ -85,55 +136,33 @@
         }
         for (let k = 0; k < n; k++) hh[k] += vv[k] * hd;
       }
-      // the patch that isn't flat: anything lifted, moving, or about to be pulled up
-      let i0 = R, i1 = -1, j0 = C, j1 = -1;
-      for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
-        const k = i * C + j, h = hh[k], v = vv[k], tt = t[k];
-        if (h > .0015 || h < -.0015 || v > .01 || v < -.01 || tt > .0015) { if (i < i0) i0 = i; if (i > i1) i1 = i; if (j < j0) j0 = j; if (j > j1) j1 = j; }
-      }
-      F.box = i1 < 0 ? null : boxPx(i0, i1, j0, j1);
+      // anything lifted, moving, or about to be pulled up
+      let act = false;
+      for (let k = 0; k < n; k++) { const h = hh[k], v = vv[k]; if (h > .0015 || h < -.0015 || v > .01 || v < -.01 || t[k] > .0015) { act = true; break; } }
+      F.active = act;
       // still moving if the cursor is, if the hill is fading in or out, if a ripple is out, or if any point is
       // moving or still being pushed (with the waves a point rests where its neighbours hold it, not at the target)
       return ripples.length > 0 || Math.abs(M.tx - M.x) + Math.abs(M.ty - M.y) > .2 || Math.abs(M.ton - M.on) > .002 || maxV > .01 || maxA > .05;
     }
-    /* grid cells -> a rectangle in canvas pixels (canvas y has the scroll phase taken out), snapped to device pixels */
-    function boxPx(i0, i1, j0, j1) {
-      const sp = CFG.sp, m = PAD * sp, snap = v => Math.floor(v * dpr) / dpr;
-      const x0 = Math.max(0, snap(F.ox + j0 * sp - m)), x1 = Math.min(W, snap(F.ox + j1 * sp + m) + 1 / dpr);
-      const y0 = Math.max(0, snap((i0 - 1) * sp - m)), y1 = Math.min(CH, snap((i1 - 1) * sp + m) + 1 / dpr);
-      return x1 > x0 && y1 > y0 ? [x0, y0, x1, y1] : null;
-    }
-
-    const union = (a, b) => a && b ? [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])] : a || b;
-    let touched = null;   // everything drawn since the cloth was last flat
-    function draw(settled) {
-      // redraw the union of where the active patch is now and where it was last frame. Points that leave the
-      // patch can still be lifted by a hair, so once the cloth settles, repaint everything it touched, flat
-      let r = full ? [0, 0, W, CH] : union(prev, F.box);
-      touched = union(touched, r);
-      if (settled) { r = touched; touched = null; }
-      prev = F.box; full = false;
-      if (!r) return;
-      const sp = CFG.sp, C = F.C, R = F.R, h = F.h, X = F.X, Y = F.Y, cx = W / 2;
-      // only the rows and columns that can reach the patch
-      const ja = Math.max(0, Math.floor((r[0] - F.ox) / sp) - PAD), jb = Math.min(C - 1, Math.ceil((r[2] - F.ox) / sp) + PAD);
-      const ia = Math.max(0, Math.floor(r[1] / sp) + 1 - PAD), ib = Math.min(R - 1, Math.ceil(r[3] / sp) + 1 + PAD);
-      for (let i = ia; i <= ib; i++) for (let j = ja; j <= jb; j++) {
+    /* the whole grid, every frame it runs: the GPU makes light work of a few thousand quads */
+    function draw() {
+      if (!G) return;
+      const sp = CFG.sp, C = F.C, R = F.R, h = F.h, X = F.X, Y = F.Y, cx = W / 2, D = inst, hw = LW / 2;
+      for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
         const k = i * C + j, x = F.ox + j * sp, hv = h[k];
         X[k] = x + (x - cx) * hv * .018; Y[k] = (i - 1) * sp - hv * LIFT_PX;
       }
-      // lines bucketed by brightness, so the patch is a dozen strokes
-      const NB = 12, paths = []; for (let b = 0; b < NB; b++) paths.push(new Path2D());
-      const seg = (a, c) => { const v = (Math.abs(h[a]) + Math.abs(h[c])) * .375; const b = Math.min(NB - 1, Math.round(4 + v * NB)); paths[b].moveTo(X[a], Y[a]); paths[b].lineTo(X[c], Y[c]); };
-      for (let i = ia; i <= ib; i++) for (let j = ja; j <= jb; j++) { const k = i * C + j; if (j < jb) seg(k, k + 1); if (i < ib) seg(k, k + C); }
-      ctx.save(); ctx.beginPath(); ctx.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]); ctx.clip();
-      ctx.clearRect(r[0], r[1], r[2] - r[0], r[3] - r[1]); ctx.lineWidth = .8;
-      // bucket 4 is the resting grid, the same colour as the page's --line; above it the lines turn green
-      for (let b = 4; b < NB; b++) { ctx.strokeStyle = b === 4 ? `rgba(${BASE},.1)` : `rgba(${ACC},${(.12 + (b - 4) / (NB - 5) * .62).toFixed(3)})`; ctx.stroke(paths[b]); }
-      const dots = new Path2D(); let any = false;
-      for (let i = ia; i <= ib; i++) for (let j = ja; j <= jb; j++) { const k = i * C + j; if (Math.abs(h[k]) > .35) { dots.rect(X[k] - 1.25, Y[k] - 1.25, 2.5, 2.5); any = true; } }
-      if (any) { ctx.fillStyle = `rgba(${ACC},.8)`; ctx.fill(dots); }
-      ctx.restore();
+      let o = 0;
+      const put = (ax, ay, bx, by, w, c) => { D[o] = ax; D[o + 1] = ay; D[o + 2] = bx; D[o + 3] = by; D[o + 4] = w; D[o + 5] = c[0]; D[o + 6] = c[1]; D[o + 7] = c[2]; D[o + 8] = c[3]; o += 9; };
+      const seg = (a, c) => { const v = (Math.abs(h[a]) + Math.abs(h[c])) * .375; put(X[a], Y[a], X[c], Y[c], hw, COL[Math.min(NB - 1, Math.round(4 + v * NB))]); };
+      for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) { const k = i * C + j; if (j < C - 1) seg(k, k + 1); if (i < R - 1) seg(k, k + C); }
+      for (let k = 0; k < C * R; k++) if (Math.abs(h[k]) > .35) put(X[k] - 1.25, Y[k], X[k] + 1.25, Y[k], 1.25, DOT);   // a 2.5px square
+      gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(G.res, W, CH); gl.uniform1f(G.dpr, dpr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.ib);
+      if (o > G.cap) { G.cap = D.length; gl.bufferData(gl.ARRAY_BUFFER, D.byteLength, gl.DYNAMIC_DRAW); }
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, o);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, o / 9);
     }
 
     function frame(t) {
@@ -144,10 +173,13 @@
       M.x += (M.tx - M.x) * fm; M.y += (M.ty - M.y) * fm; M.on += (M.ton - M.on) * Math.min(1, dt * 4);
       if (Math.abs(M.ton - M.on) < .002) M.on = M.ton;
       while (ripples.length && now - ripples[0].t > 2.6) ripples.shift();
-      const moving = step(dt); slide(); draw(!moving);
+      const moving = step(dt); slide(); draw();
       if (moving) raf = requestAnimationFrame(frame); else last = 0;   // flat and idle: stop until something happens
     }
     document.addEventListener('portfolio-cover', wake);
+    // a lost context (GPU reset, too many contexts) comes back blank: rebuild and draw again
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; });
+    cv.addEventListener('webglcontextrestored', () => { G = setup(); wake(); });
     function wake() { if (!raf && !window.portfolioCovered) raf = requestAnimationFrame(frame); }
 
     addEventListener('pointermove', e => {
@@ -164,7 +196,7 @@
     });
     // scrolling slides the canvas straight away; the cloth only needs to run if something on it is lifted or
     // the cursor is over the page (the grid moving under a still cursor changes what it pushes up)
-    addEventListener('scroll', () => { par = scrollY * PAR; slide(); if (M.on > 0 || F.box || ripples.length) wake(); }, { passive: true });
+    addEventListener('scroll', () => { par = scrollY * PAR; slide(); if (M.on > 0 || F.active || ripples.length) wake(); }, { passive: true });
     addEventListener('resize', resize);
     resize();
     return { destroy() { cancelAnimationFrame(raf); cv.remove(); document.documentElement.classList.remove('cloth'); } };
