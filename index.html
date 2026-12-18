@@ -360,10 +360,18 @@ dialog{width:min(980px,92vw);max-height:88vh;max-height:88dvh;padding:0;border:1
 dialog::backdrop{background:rgba(0,0,0,.62);backdrop-filter:blur(3px)}
 dialog[open]{animation:pop .22s ease}@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}}
 .dh{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
-.dh b{font:600 15px/1 var(--mono)}.dh b::before{content:'~/experiences ';color:var(--acc)}
+.dh b{font:600 15px/1 var(--mono)}#xp .dh b::before{content:'~/experiences ';color:var(--acc)}
 .dh button{margin-left:auto;font:500 13px/1 var(--mono);background:none;border:1px solid var(--line2);color:var(--soft);padding:8px 11px;border-radius:var(--r);cursor:pointer}
 .dh button:hover{border-color:var(--acc);color:var(--ink)}
 .db{padding:20px;overflow:auto}
+/* the resume, read in place: a tall pane with the PDF, plus new-tab and download */
+#cv{width:min(1100px,94vw);height:92vh;height:92dvh;max-height:none;flex-direction:column}#cv[open]{display:flex}
+#cv .dh{flex-wrap:wrap;padding:12px 16px}#cv .dh b::before{content:'~/';color:var(--acc)}
+#cv .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}#cv .acts .btn{padding:8px 12px;font-size:13.5px}
+#cv .dh .acts button{margin-left:0}
+#cv .pdf{flex:1;min-height:0;position:relative;background:#525659}
+#cv iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#525659}
+@media (max-width:620px){#cv{box-sizing:border-box;margin:0;inset:0;width:100%;max-width:100%;height:100%;max-height:100%;border:0;border-radius:0}#cv .dh b{display:none}#cv .acts{margin-left:0;width:100%}#cv .acts .btn{flex:1 1 auto;justify-content:center}}
 
 /* contact */
 .cta{margin:120px 0 0;text-align:center;padding:clamp(40px,6vw,88px) 24px;border:1px solid var(--line2);border-radius:var(--r);background:radial-gradient(60% 100% at 50% 0%,rgba(124,242,154,.12),transparent 70%),var(--card)}
@@ -467,6 +475,15 @@ noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var
   <div class="db"><div class="xps" id="xpdialog"></div></div>
 </dialog>
 
+<dialog id="cv" aria-labelledby="cvTitle">
+  <div class="dh"><b id="cvTitle">resume.pdf</b><div class="acts">
+    <a class="btn" id="cvTab" target="_blank" rel="noopener">Open in new tab ↗</a>
+    <a class="btn pri" id="cvDl" download>Download</a>
+    <button type="button" data-close>esc ✕</button>
+  </div></div>
+  <div class="pdf"><iframe id="cvFrame" title="Resume (PDF)"></iframe></div>
+</dialog>
+
 <script src="content.js"></script>
 <script src="data/gallery.js"></script>
 <script src="lightbox.js"></script>
@@ -527,7 +544,7 @@ const ext = u => /^https?:/.test(u) ? ' target="_blank" rel="noopener"' : '';
 const L = C.links, P = C.person;
 function bigLinks() {
   const out = [];
-  if (L.resume) out.push('<a class="btn pri" href="' + esc(L.resume) + '" target="_blank" rel="noopener">' + ICON.resume + 'Resume <small>PDF</small></a>');
+  if (L.resume) out.push('<a class="btn pri" href="' + esc(L.resume) + '" target="_blank" rel="noopener" data-cv>' + ICON.resume + 'Resume <small>PDF</small></a>');
   if (L.linkedin) out.push('<a class="btn" href="' + esc(L.linkedin) + '"' + ext(L.linkedin) + '>' + ICON.linkedin + 'LinkedIn</a>');
   if (L.github) out.push('<a class="btn" href="' + esc(L.github) + '"' + ext(L.github) + '>' + ICON.github + 'GitHub</a>');
   if (L.email) out.push('<a class="btn" href="mailto:' + esc(L.email) + '">' + ICON.email + 'Email</a>');
@@ -536,7 +553,26 @@ function bigLinks() {
 /* the bar shows the full name, or initials on a phone */
 $('barName').innerHTML = '<span class="full">' + esc(P.name) + '</span><span class="ini" aria-hidden="true">' + esc(P.name.split(/\s+/).map(w => w[0]).join('')) + '</span>';
 document.querySelector('.top .me').setAttribute('aria-label', P.name + ', back to top');
-$('barActs').innerHTML = L.resume ? '<a class="btn pri" href="' + esc(L.resume) + '" target="_blank" rel="noopener">' + ICON.resume + 'Resume</a>' : '';
+$('barActs').innerHTML = L.resume ? '<a class="btn pri" href="' + esc(L.resume) + '" target="_blank" rel="noopener" data-cv>' + ICON.resume + 'Resume</a>' : '';
+
+/* Resume links open the PDF in a pane on the page. The links keep their href, so a modified click
+   (or a browser without <dialog>) still opens it in a new tab */
+const cv = $('cv');
+if (L.resume) {
+  $('cvTab').href = $('cvDl').href = L.resume;
+  $('cvTitle').textContent = L.resume.split('/').pop();
+  $('cvDl').setAttribute('download', P.name.replace(/\s+/g, '-') + '-Resume.pdf');
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[data-cv]');
+  if (!a || !cv.showModal || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  const f = $('cvFrame');
+  if (!f.src) f.src = L.resume + '#navpanes=0&view=FitH';   /* load the PDF on first open only */
+  cv.showModal();
+});
+cv.querySelector('[data-close]').addEventListener('click', () => cv.close());
+cv.addEventListener('click', e => { if (e.target === cv) cv.close(); });
 $('name').textContent = P.name;
 $('tag').textContent = P.tagline + (P.based ? ' · ' + P.based : '');
 $('lede').textContent = P.oneLiner;
