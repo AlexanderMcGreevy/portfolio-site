@@ -1,5 +1,5 @@
 // Head Hoops: flick your head at a basketball hoop. Ten shots. The hoop gets shifty.
-import { THREE, createApp, loadBust, makeHead, Particles, sfx, toast, card, $, talker } from './kit.js';
+import { THREE, createApp, loadBust, makeHead, Particles, sfx, toast, card, $, talker } from '../../../bust/arcade/kit.js';
 
 const app = createApp({ exposure: 1.0, env: 0.45, fov: 50 });
 const { scene, camera } = app;

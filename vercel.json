@@ -3,5 +3,10 @@
   "headers": [{
     "source": "/assets/cache/:path*",
     "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
-  }]
+  }],
+  "redirects": [
+    { "source": "/lab/bust/game/bowl.html", "destination": "/bust/arcade/bowl.html", "permanent": true },
+    { "source": "/lab/bust/game/pinball.html", "destination": "/bust/arcade/pinball.html", "permanent": true },
+    { "source": "/lab/bust/game/plinko.html", "destination": "/bust/arcade/plinko.html", "permanent": true }
+  ]
 }

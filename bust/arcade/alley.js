@@ -56,7 +56,7 @@ export function buildAlley(scene, lane, side, back, deck, edgeMat, topMat) {
   const amber = basic(new THREE.Color(2.8, 1.15, 0.18)), milk = basic(new THREE.Color(3.2, 2.72, 1.66));
   const loader = new THREE.TextureLoader();
   function art(name) {
-    const map = loader.load(new URL(`../../../bust/art/${name}.svg`, import.meta.url).href);
+    const map = loader.load(new URL(`../art/${name}.svg`, import.meta.url).href);
     map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
     return new THREE.MeshBasicMaterial({ map, toneMapped: false });
   }

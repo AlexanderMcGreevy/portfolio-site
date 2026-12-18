@@ -1,6 +1,6 @@
 // Gallery Run: roll the head around the sculpture hall and pick up the 12 chips that came off it.
 import { THREE, CANNON, createApp, createWorld, loadBust, loadMiniBust, makeHead, makePedestal, stoneMat, staticBox, staticCylinder,
-  headBody, dropIn, Particles, sfx, toast, card, $, PLINTH, rnd, talker, OW } from './kit.js';
+  headBody, dropIn, Particles, sfx, toast, card, $, PLINTH, rnd, talker, OW } from '../../../bust/arcade/kit.js';
 
 const app = createApp({ exposure: 0.8, env: 0.3, fov: 50 });
 const { scene, camera } = app;

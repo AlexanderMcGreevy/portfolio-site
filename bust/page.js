@@ -3,7 +3,7 @@ import { mountPointer } from './tools/pointer.js';
 import { createSound } from './sound.js';
 import { framingFor, lightGallery, backdrop } from './intro.js';
 import * as THREE from 'three';
-import { loadCarraraSatin } from '../lab/bust/carrara.js';
+import { loadCarraraSatin } from './carrara.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -21,7 +21,7 @@ import { buildArcade } from './arcade.js';
 import { createLanding, landingKind, mountPicker } from './landing.js';
 
 const Q = new URLSearchParams(location.search);
-const MODEL = Q.get('model') || 'lab/bust/model/bust.glb'; // bust-only crop of the full-res scan (body-scan/work/bust.py)
+const MODEL = Q.get('model') || 'bust/model/bust.glb'; // bust-only crop of the full-res scan (body-scan/work/bust.py)
 const CUT = 1.30;                       // bust cut height (same as the Scan FX lab)
 const NECK = +(Q.get('neck') ?? 1.50);  // where the head breaks off
 const profile=blend;
@@ -1323,7 +1323,7 @@ function goTo(m) {
   if (state !== 'arcade') return; state = 'going'; window.saveStop?.('blockhead', '#arcade-' + m.id); sfx('coin', 1); hoverLabel(null); ARC.start(m.id); ARC.setHover(m.id);
   const w = mPos(m), from = camera.position.clone(), look0 = controls.target.clone(), to = new THREE.Vector3(w.x, Y_ARC + 1.3, w.z + 1.25), lookTo = new THREE.Vector3(w.x, Y_ARC + 1.2, w.z - 0.2); let t = -0.45; // a beat for PRESS START, then in
   const step = () => { t += 1 / 60 / 0.8; const e = smooth(0, 1, t); camera.position.lerpVectors(from, to, e); controls.target.lerpVectors(look0, lookTo, e); camera.lookAt(controls.target); document.body.style.setProperty('--fade', Math.max(0, (e - 0.35) / 0.65).toFixed(3));
-    if (t < 1) requestAnimationFrame(step); else location.href = `lab/bust/game/${m.id}.html?from=arcade${mixer.enabled ? '' : '&sound=0'}`; };
+    if (t < 1) requestAnimationFrame(step); else location.href = `bust/arcade/${m.id}.html${mixer.enabled ? '' : '?sound=0'}`; };
   document.body.classList.add('leaving'); step();
 }
 const isPortrait = () => innerHeight > innerWidth * 1.05;

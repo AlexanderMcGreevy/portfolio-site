@@ -1,6 +1,6 @@
 // Plinth Stack: build a plinth tall enough for your head. Slabs slide in; click to drop. Overhang gets sliced off.
 // The head rides on top the whole time, hopping up onto each new slab.
-import { THREE, createApp, loadBust, makeHead, stoneMat, Particles, sfx, toast, card, hideCard, $, talker } from './kit.js';
+import { THREE, createApp, loadBust, makeHead, stoneMat, Particles, sfx, toast, card, hideCard, $, talker } from '../../../bust/arcade/kit.js';
 
 const app = createApp({ exposure: 0.95, env: 0.45, fov: 38 });
 const { scene, camera } = app;

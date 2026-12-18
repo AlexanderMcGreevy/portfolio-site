@@ -1,6 +1,6 @@
 // Out the Window: the head rolls through the gallery window and down an endless marble slide.
 // Steer, don't fall off, don't hit the exhibits. No physics engine: the head is maths against flat slabs, so it's cheap.
-import { THREE, createApp, loadBust, loadMiniBust, makeHead, makePedestal, stoneMat, worldUV, Particles, sfx, toast, card, $, PLINTH, talker, OW } from './kit.js';
+import { THREE, createApp, loadBust, loadMiniBust, makeHead, makePedestal, stoneMat, worldUV, Particles, sfx, toast, card, $, PLINTH, talker, OW } from '../../../bust/arcade/kit.js';
 
 const app = createApp({ exposure: 0.9, env: 0.35, fov: 58, fog: ['#c98a6b', 14, 70] });
 const { scene, camera } = app;

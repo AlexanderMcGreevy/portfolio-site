@@ -5,7 +5,7 @@ PINHEAD (pinball), HEAD·INKO (plinko) and Bust Bowling all share one global top
 - **API:** `api/scores.js` is one Vercel serverless function that works with any Redis. It has no packages and no `package.json`. It looks for the connection in this order:
   1. `REDIS_URL`, or any `*_REDIS_URL` that starts with `redis://` or `rediss://`. This is what Vercel's **Redis** store injects. The function talks to it with a small RESP client built on Node's `net` and `tls`.
   2. Upstash's REST API through `fetch`, using `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
-- **Client:** `lab/bust/game/leaderboard.js`. Each arcade page sets `window.BUST_SCORES_URL = '/api/scores'`.
+- **Client:** `bust/arcade/leaderboard.js`. Each arcade page sets `window.BUST_SCORES_URL = '/api/scores'`.
 - **No backend:** the function answers 503 and the boards quietly fall back to this browser's own scores. The site works with or without a backend.
 
 ## Turn it on (about 2 minutes, free tier)

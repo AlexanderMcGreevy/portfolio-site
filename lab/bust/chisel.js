@@ -2,7 +2,7 @@ import { createSound } from '../../bust/sound.js';
 // Chisel: the scan of me is hidden in a block of stone. Each click carves some away; at the end the head breaks off.
 // URL: ?v=<variant>&n=<strikes>&end=last|click&base=0|1&sound=0|1&neck=<m>&res=<grid>&auto=<strikes>&model=<glb>&bare
 import * as THREE from 'three';
-import { loadCarraraSatin } from './carrara.js';
+import { loadCarraraSatin } from '../../bust/carrara.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -14,7 +14,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const Q = new URLSearchParams(location.search);
-const MODEL = Q.get('model') || 'model/bust.glb'; // bust-only crop of the full-res scan (body-scan/work/bust.py)
+const MODEL = Q.get('model') || '../../bust/model/bust.glb'; // bust-only crop of the full-res scan (body-scan/work/bust.py)
 const CUT = 1.30;                       // bust cut height (same as the Scan FX lab)
 const NECK = +(Q.get('neck') ?? 1.50);  // where the head breaks off
 const RES = +(Q.get('res') ?? 88);      // carving grid resolution (cells per side)

@@ -1,5 +1,5 @@
-import { createSound } from '../../../bust/sound.js';
-// Shared kit for the bust game mockups: the Carrara head (fresh off the plinth), museum materials,
+import { createSound } from '../sound.js';
+// Shared kit for the BlockHead arcade games (and the lab's bust game mockups): the Carrara head (fresh off the plinth), museum materials,
 // cannon-es physics helpers, dust, sound and a few HUD bits. Floor is y = 0, metres.
 import * as THREE from 'three';
 import { loadCarraraSatin } from '../carrara.js';
@@ -360,7 +360,7 @@ function crop(geo, test) {
   const g = geo.clone(); g.setIndex(keep); return g;
 }
 // head: geometry centred on its centre of mass; shoulders: in plinth space (plinth top at PLINTH.h)
-export async function loadBust(url = '../model/bust.glb') {
+export async function loadBust(url = new URL('../model/bust.glb', import.meta.url).href) {
   const [root, satin] = await Promise.all([loadGltf(url), loadCarraraSatin(url)]);
   const { geo, map } = bake(root);
   const tex = satin ?? bakeUV(geo, 'carrara', map, 0.7);
@@ -377,7 +377,7 @@ export async function loadBust(url = '../model/bust.glb') {
 }
 // little plaster busts (the low-poly scan) for pins and exhibits, scaled to `height` (base on y = 0)
 const miniCache = {};
-export function loadMiniBust(height = 0.3, url = '../../scan/model/greevy-lowpoly.glb') {
+export function loadMiniBust(height = 0.3, url = new URL('../../lab/scan/model/greevy-lowpoly.glb', import.meta.url).href) {
   return (miniCache[height + url] ||= miniBust(height, url));
 }
 async function miniBust(height, url) {
@@ -594,9 +594,10 @@ export function talker(app, getPos) {
 }
 export const OW = ['ow', 'my nose!', 'OW.', 'that was marble', 'ow ow ow', 'not the face', 'I had a nose a minute ago', 'rude', 'bonk', 'ouch, sir'];
 
-// arriving from the basement arcade (bust.html): the back link (and "other games") return there instead of the lab index
-export const FROM_ARCADE = new URLSearchParams(location.search).get('from') === 'arcade';
-export const backHref = () => FROM_ARCADE ? `../../../bust.html${mixer.enabled ? '' : '?sound=0'}#arcade-${location.pathname.split('/').pop().replace('.html', '')}` : './';
+// the basement arcade's own games (bust/arcade/*.html, next to this file): the back link (and "other games") return to
+// the arcade in bust.html. The lab mockups that borrow this kit keep their own back link to the lab index.
+export const FROM_ARCADE = new URL('.', location.href).href === new URL('.', import.meta.url).href;
+export const backHref = () => FROM_ARCADE ? `${new URL('../../bust.html', import.meta.url).pathname}${mixer.enabled ? '' : '?sound=0'}#arcade-${location.pathname.split('/').pop().replace('.html', '')}` : './';
 if (FROM_ARCADE) {
   const back = $('back');
   if (back) {

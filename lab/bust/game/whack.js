@@ -1,5 +1,5 @@
 // Whack-a-Head: little plaster heads pop out of the lawn. Bonk them. Do not bonk the gnome. 30 seconds.
-import { THREE, createApp, loadBust, loadMiniBust, makeHead, stoneMat, Particles, sfx, toast, card, hideCard, $, talker } from './kit.js';
+import { THREE, createApp, loadBust, loadMiniBust, makeHead, stoneMat, Particles, sfx, toast, card, hideCard, $, talker } from '../../../bust/arcade/kit.js';
 
 const app = createApp({ exposure: 1.0, env: 0.45, fov: 40 });
 const { scene, camera } = app;

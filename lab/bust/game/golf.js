@@ -1,6 +1,6 @@
 // Head Golf: putt your own head around three museum holes. Drag back, let go.
 import { THREE, CANNON, createApp, createWorld, loadBust, loadMiniBust, makeHead, makePedestal, stoneMat, staticBox, staticCylinder,
-  headBody, dropIn, Particles, sfx, toast, card, $, PLINTH, rnd, talker, OW } from './kit.js';
+  headBody, dropIn, Particles, sfx, toast, card, $, PLINTH, rnd, talker, OW } from '../../../bust/arcade/kit.js';
 
 const app = createApp({ exposure: 0.82, env: 0.3, fov: 45 });
 const { scene, camera } = app;
