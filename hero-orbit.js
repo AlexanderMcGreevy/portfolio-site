@@ -581,7 +581,9 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
       if (next !== quality) { quality = next; resize(); }
     }
     function resize() {
-      dpr = Math.min(2, window.devicePixelRatio || 1) * quality; W = canvas.clientWidth || 1; H = canvas.clientHeight || 1;
+      /* a full-width layout is ~2.6x the pixels of the hero orbit: past 1.5x density the extra detail isn't visible but
+         the GPU cost is, so it's capped there */
+      dpr = Math.min(layout ? 1.5 : 2, window.devicePixelRatio || 1) * quality; W = canvas.clientWidth || 1; H = canvas.clientHeight || 1;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       /* the canvas's offset in its box, for the pins: read here, not every frame (a forced layout read per frame) */
       ox = canvas.offsetLeft; oy = canvas.offsetTop;
