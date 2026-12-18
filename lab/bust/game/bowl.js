@@ -323,19 +323,22 @@ document.addEventListener('pointermove', e => {
 });
 function cancelSwipe(e) { if (e.pointerId === swipe?.id) swipe = null; }
 document.addEventListener('pointercancel', cancelSwipe);
-document.addEventListener('lostpointercapture', cancelSwipe);
-document.addEventListener('pointerup', e => {
+document.addEventListener('pointerup', e => endSwipe(e, true));
+// Chrome sometimes takes the capture away mid-drag (seen on a Mac trackpad drag) and then never sends the
+// pointerup, so bowl with the stroke so far instead of dropping it. After a normal release this finds no swipe.
+document.addEventListener('lostpointercapture', e => endSwipe(e, false));
+function endSwipe(e, up) {
   if (swipe?.id !== e.pointerId) return;
   const { pts: points, control } = swipe;
   swipe = null;
-  points.push([e.clientX, e.clientY, e.timeStamp]);
+  if (up) points.push([e.clientX, e.clientY, e.timeStamp]);
   if (control) {
     const [x0, y0] = points[0];
     const dragged = points.some(([x, y]) => Math.hypot(x - x0, y - y0) > 9);
     if (dragged) {
       handledControl = control;
       control.blur();
-    } else if (e.pointerType === 'touch') {
+    } else if (up && e.pointerType === 'touch') {
       // A fast flick can suppress the browser's next tap. Handle it on release.
       handledControl = control;
       control.click();
@@ -343,7 +346,7 @@ document.addEventListener('pointerup', e => {
     }
   }
   releaseSwipe(points);
-});
+}
 
 function releaseSwipe(points) {
   const roll = readSwipe(points);
