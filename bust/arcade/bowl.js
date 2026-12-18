@@ -313,7 +313,7 @@ document.addEventListener('pointerdown', e => {
   if (e.clientY < innerHeight / 4) return;
   if ((G.phase !== 'ready' && !landing()) || G.charging || swipe || e.button !== 0) return;
   flick = null;
-  swipe = { id: e.pointerId, control: e.target.closest('#game-sound, #back'), pts: [[e.clientX, e.clientY, e.timeStamp]] };
+  swipe = { id: e.pointerId, control: e.target.closest('#game-sound, #back, #help-toggle'), pts: [[e.clientX, e.clientY, e.timeStamp]] };
   e.target.setPointerCapture(e.pointerId);
 });
 document.addEventListener('pointermove', e => {

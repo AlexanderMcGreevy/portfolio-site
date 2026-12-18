@@ -6,7 +6,7 @@ canvas{display:block;touch-action:none}
 #hud .stats{text-align:right;display:flex;gap:16px}
 #hud .stats b{font-size:18px;font-weight:700;display:block}
 #hud .stats span{opacity:.65;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
-#help{position:fixed;left:0;right:0;bottom:12px;text-align:center;opacity:.6;pointer-events:none;padding:0 16px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#help{position:fixed;left:0;right:0;bottom:12px;text-align:center;pointer-events:none;padding:0 16px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 #toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.96);font:600 clamp(22px,5vw,40px)/1.1 "Cormorant Garamond",Georgia,serif;letter-spacing:.06em;text-transform:uppercase;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;text-align:center;text-shadow:0 2px 12px rgba(0,0,0,.6)}
 #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #card{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,8,6,0);transition:background .4s;padding:16px}
@@ -61,3 +61,51 @@ body #help { padding-inline:165px }
 #card button:hover {background:#bffaff;color:#100f16}
 #card .in {max-height:calc(100dvh - 108px);overflow:auto;overscroll-behavior:contain}
 @media(max-height:510px) {body #card:not([hidden]) {z-index:5} #card .in{max-height:calc(100dvh - 32px)}}
+
+/* The controls bar (pinball, plinko): a solid pill between the two corner buttons, in their colours, so it reads over any table. */
+#help.hint-bar {
+  left:50%; right:auto; bottom:max(8px,env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:2;
+  box-sizing:border-box; width:max-content; max-width:calc(100vw - 2 * (max(10px,env(safe-area-inset-left)) + 160px)); min-height:44px;
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:3px 15px; padding:7px 18px;
+  border:1px solid #a49cc77a; border-radius:22px; background:#141124ed; box-shadow:0 3px 12px #0006;
+  color:#fcf9ff; font:500 13px/1.5 "JetBrains Mono",Menlo,monospace; text-shadow:none;
+}
+#help.hint-bar > span { white-space:nowrap }
+#help.hint-bar b { font-weight:700; color:#ffda78; letter-spacing:.04em }
+:where(#help) kbd {
+  display:inline-block; min-width:1.2em; margin:0 1px; padding:0 5px; border-radius:4px;
+  font:700 12px/1.45 "JetBrains Mono",Menlo,monospace; text-align:center;
+  color:#141124; background:#fcf9ff; box-shadow:0 2px #8d84b8;
+}
+@media(max-width:960px),(pointer:coarse) {
+  body #help.hint-bar { bottom:calc(60px + env(safe-area-inset-bottom)); max-width:calc(100vw - 20px); min-height:0; padding:6px 14px; border-radius:16px; gap:2px 14px; font-size:12px }
+  #help.hint-bar > span { white-space:normal }
+}
+
+/* Hide / show the controls bar (the button is added by kit.js). */
+#help-toggle {
+  pointer-events:auto; touch-action:manipulation; cursor:pointer; box-sizing:border-box;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:26px; height:26px; padding:0 8px;
+  border:1px solid #a49cc77a; border-radius:999px; background:#141124; color:#fcf9ff;
+  font:700 14px/1 "JetBrains Mono",Menlo,monospace; text-shadow:none; transition:background .15s,border-color .15s;
+}
+#help-toggle:hover { border-color:#fff; background:#362751 }
+#help-toggle:focus-visible { outline:3px solid #ffda78; outline-offset:2px }
+/* open: a small × badge on the bar's top-right corner */
+#help.hint-bar:not(.off) #help-toggle { position:absolute; top:-12px; right:-8px; box-shadow:0 2px 8px #0008 }
+/* bowling's strip: the × sits at the end of the row, level with the text */
+#help:not(.hint-bar):not(.off) #help-toggle { margin-bottom:-6px }
+/* closed: only the button is left, a pill in the bottom row between the two corner buttons */
+#help.off > :not(#help-toggle) { display:none !important }
+body #help.off {
+  bottom:max(8px,env(safe-area-inset-bottom)); height:auto; min-height:0; padding:0; gap:0;
+  background:none; border:0; box-shadow:none;
+}
+#help.off #help-toggle { height:44px; min-width:44px; padding:0 15px; font-size:13px; font-weight:600; box-shadow:0 3px 12px #0006; background:#141124ed }
+#help.off #help-toggle span[aria-hidden] { color:#ffda78; font-weight:700 }
+@media(max-width:960px),(pointer:coarse) {
+  #help-toggle { min-width:32px; height:32px }
+  #help.hint-bar:not(.off) #help-toggle { top:-15px; right:-4px }
+  #help.off #help-toggle { font-size:12px }
+}
+@media(max-width:520px) { #help.off #help-toggle { padding:0 } #help.off #help-toggle .lbl { display:none } }

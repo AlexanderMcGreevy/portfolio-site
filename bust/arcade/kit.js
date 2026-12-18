@@ -552,6 +552,32 @@ soundButton.type = 'button';
 document.body.appendChild(soundButton);
 mixer.attach(soundButton);
 
+// ---------- controls bar: a button to hide it, remembered across games and visits ----------
+const helpBar = document.getElementById('help');
+if (helpBar) {
+  const KEY = 'arcade-help-hidden';
+  const helpButton = document.createElement('button');
+  helpButton.id = 'help-toggle';
+  helpButton.type = 'button';
+  let hidden = false;
+  try { hidden = localStorage.getItem(KEY) === '1'; } catch {}
+  const show = () => {
+    helpBar.classList.toggle('off', hidden);
+    helpButton.innerHTML = hidden ? '<span aria-hidden="true">?</span><span class="lbl">controls</span>' : '<span aria-hidden="true">×</span>';
+    helpButton.setAttribute('aria-label', hidden ? 'Show controls' : 'Hide controls');
+    helpButton.setAttribute('aria-expanded', String(!hidden));
+    helpButton.title = hidden ? 'Show controls' : 'Hide controls';
+  };
+  helpButton.addEventListener('click', () => {
+    hidden = !hidden;
+    show();
+    try { localStorage.setItem(KEY, hidden ? '1' : '0'); } catch {}
+    helpButton.blur(); // so the next Space goes to the game, not back to this button
+  });
+  show();
+  helpBar.appendChild(helpButton);
+}
+
 // ---------- HUD ----------
 export function $(id) { return document.getElementById(id); }
 export function toast(text, ms = 1600) {
