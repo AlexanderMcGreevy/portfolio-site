@@ -97,17 +97,21 @@ html:has(dialog[open]) .ho-pin .r{animation-play-state:paused}
 .facts dt{font:500 11.5px/1 var(--mono);color:var(--acc);margin-bottom:8px;text-transform:uppercase;letter-spacing:.08em}
 .facts dd{margin:0;font-weight:500;line-height:1.4;font-size:15px}
 
-/* the photo: a holo-foil card. Hover tilts it (eased by script), click turns it over to the second photo.
-   --tx/--ty tilt it; --px/--mx/--my place the light (mirrored on the back, so the glare stays under the pointer);
-   --d is how far the pointer is from the centre, so the foil strengthens as you tilt further */
+/* the photo: a two-sided holo-foil card, your photo on the front and the second on the back. Hover tilts it (eased by
+   script), click turns it over. --tx/--ty tilt it, --px/--mx/--my place the light, --d is how far the pointer is from
+   the centre (the foil strengthens as you tilt further); all are set on .flip so both faces share them */
 @property --hov{syntax:'<number>';inherits:true;initial-value:0}
 @property --c1{syntax:'<color>';inherits:true;initial-value:#7cf29a}
 @property --ang{syntax:'<angle>';inherits:true;initial-value:0deg}
 .photo{margin:0;perspective:1100px}
-/* the turn is a plain transform on a wrapper, so the GPU animates it without restyling the page each frame; while it
-   turns (.turning, set by script) the foil and glare are hidden, as they're costly to repaint and can't be seen mid-turn */
-.flip{perspective:1100px;transition:transform 1.15s cubic-bezier(.3,1.2,.45,1);will-change:transform}
+/* the turn is a plain transform on the wrapper, which the GPU animates on its own. Each face hides its back
+   (backface-visibility), so whichever face points at you is the one drawn, at every angle, however late anything else
+   on the page runs. While it turns (.turning) the foil and glare are hidden: costly to repaint and unseen mid-turn */
+.flip{--mx:50%;--my:50%;--px:.5;--py:.5;--tx:.5;--ty:.5;--d:0;position:relative;transform-style:preserve-3d;will-change:transform;
+  transition:transform 1.15s cubic-bezier(.3,1.2,.45,1),--hov .5s ease}
+@media (hover:hover){.flip:hover{--hov:1}}
 .photo:has(.card[aria-pressed=true]) .flip{transform:rotateY(180deg)}
+.photo:has(.card:focus-visible) .flip{outline:2px solid var(--acc);outline-offset:4px;border-radius:16px}
 .photo.turning .card i{visibility:hidden}
 /* the turn's echo in the background: a band of lit grid cells on each side steps out from the card, one cell at a
    time, and fades. It's drawn on top of the grid, never moving it, and animated by transform and opacity only */
@@ -118,16 +122,14 @@ html:has(dialog[open]) .ho-pin .r{animation-play-state:paused}
   mask:linear-gradient(90deg,transparent,#000 75%,#000 86%,transparent),linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-composite:intersect}
 .sweep.l{-webkit-mask:linear-gradient(270deg,transparent,#000 75%,#000 86%,transparent),linear-gradient(transparent,#000 22%,#000 78%,transparent);-webkit-mask-composite:source-in;
   mask:linear-gradient(270deg,transparent,#000 75%,#000 86%,transparent),linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-composite:intersect}
-.card{--mx:50%;--my:50%;--px:.5;--py:.5;--tx:.5;--ty:.5;--d:0;position:relative;display:block;width:100%;aspect-ratio:1.32;padding:0;border:0;border-radius:16px;overflow:hidden;background:#111;cursor:pointer;
-  transform:rotateX(calc((.5 - var(--tyt,.5)) * 14deg * var(--hov))) rotateY(calc((var(--tx) - .5) * 20deg * var(--hov)));
-  box-shadow:0 0 0 1px #ffffff30,calc((.5 - var(--tx)) * 28px * var(--hov)) calc(18px + (.5 - var(--ty)) * 20px * var(--hov)) 46px -18px #000c;
-  transition:--hov .5s ease}
-@media (hover:hover){.card:hover{--hov:1}}
-.card:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+.card{position:relative;display:block;width:100%;aspect-ratio:1.32;padding:0;border:0;border-radius:16px;overflow:hidden;background:#111;cursor:pointer;
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;
+  transform:var(--face,) rotateX(calc((.5 - var(--ty)) * 14deg * var(--hov))) rotateY(calc((var(--tx) - .5) * 20deg * var(--hov)));
+  box-shadow:0 0 0 1px #ffffff30,calc((.5 - var(--tx)) * 28px * var(--hov)) calc(18px + (.5 - var(--ty)) * 20px * var(--hov)) 46px -18px #000c}
+.card.back{position:absolute;inset:0;--face:rotateY(180deg)}   /* pre-turned, so it faces you once the wrapper has turned */
+.card:focus-visible{outline:none}
 .card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:80% 50%;transition:scale .6s}
-@media (hover:hover){.card:hover img{scale:1.04}}
-.card .b{rotate:y 180deg;opacity:0;transition:opacity 0s .165s}
-.card[aria-pressed=true] .b{opacity:1}
+@media (hover:hover){.flip:hover img{scale:1.04}}
 .card i{position:absolute;inset:0;pointer-events:none}
 .card .foil{opacity:calc(var(--hov) * (.3 + var(--d) * .15));mix-blend-mode:color-dodge;filter:saturate(1.15) brightness(.5) contrast(1.5);
   background:repeating-linear-gradient(112deg,#ff6b9d 0%,#ffd36b 6%,#7cf29a 12%,#6bd8ff 18%,#b48bff 24%,#ff6b9d 30%) calc(var(--px) * 100%) calc(var(--py) * 100%)/320% 320%;
@@ -139,14 +141,13 @@ html:has(dialog[open]) .ho-pin .r{animation-play-state:paused}
 .card .glare::before{content:'';position:absolute;inset:0;mix-blend-mode:color-dodge;opacity:.85;   /* sparkles, only near the light */
   background:radial-gradient(circle,#fff 0 .7px,transparent 1.5px) 3px 7px/23px 29px,radial-gradient(circle,#fff 0 .5px,transparent 1.2px) 13px 2px/31px 19px,radial-gradient(circle,#fff 0 .9px,transparent 1.8px) 7px 15px/47px 41px;
   -webkit-mask:radial-gradient(circle at var(--mx) var(--my),#000,transparent 32%);mask:radial-gradient(circle at var(--mx) var(--my),#000,transparent 32%)}
-.card::after{content:'';position:absolute;inset:14px;pointer-events:none;transition:inset .45s,opacity 0s .165s;   /* corner brackets */
+.card:not(.back)::after{content:'';position:absolute;inset:14px;pointer-events:none;transition:inset .45s;   /* corner brackets, on the front */
   background:linear-gradient(var(--acc),var(--acc)) left top/22px 2px,linear-gradient(var(--acc),var(--acc)) left top/2px 22px,linear-gradient(var(--acc),var(--acc)) right bottom/22px 2px,linear-gradient(var(--acc),var(--acc)) right bottom/2px 22px;background-repeat:no-repeat}
-@media (hover:hover){.card:hover::after{inset:23px}}
-.card[aria-pressed=true]::after{opacity:0}
-@media (prefers-reduced-motion:reduce){   /* no tilt and no 3D turn: the second photo simply fades in */
+@media (hover:hover){.flip:hover .card::after{inset:23px}}
+@media (prefers-reduced-motion:reduce){   /* no tilt and no 3D turn: the back simply fades in over the front */
   .flip,.photo:has(.card[aria-pressed=true]) .flip{transform:none;transition:none}
-  .card{transform:none;transition:none}.card img{transition:none;scale:none!important}
-  .card .b{rotate:none;transition:opacity .3s}.card[aria-pressed=true] .b{opacity:1}
+  .card{transform:none}.card img{transition:none;scale:none!important}
+  .card.back{opacity:0;transition:opacity .3s}.photo:has(.card[aria-pressed=true]) .card.back{opacity:1}
 }
 
 /* the experiences: a full-width tilted orbit with soft light in the front world's colour (--c1, set by script) */
@@ -420,9 +421,12 @@ noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var
     <figure class="photo"><div class="flip">
       <button type="button" class="card" id="portrait" aria-pressed="false" aria-label="Photos of me hiking. Press to see the other one.">
         <img class="a" src="img/portrait-a.webp" width="1200" height="900" alt="" fetchpriority="high" decoding="async">
-        <img class="b" data-src="img/portrait-b.webp" width="1200" height="937" alt="" decoding="async">
         <i class="foil"></i><i class="glare"></i>
       </button>
+      <div class="card back" aria-hidden="true">
+        <img class="b" data-src="img/portrait-b.webp" width="1200" height="937" alt="" decoding="async">
+        <i class="foil"></i><i class="glare"></i>
+      </div>
     </div></figure>
   </header>
   <section class="xpo" aria-labelledby="xpo-h">
@@ -724,39 +728,36 @@ Promise.resolve(heroModels).then(prepared => {
   }
 });
 
-/* the photo card: the pointer is eased toward (and back to the centre on leaving, so nothing is left parked where it
-   exited); click turns it over. The second photo is fetched once the page settles, or the moment it's wanted */
+/* the photo card: two faces on a turning wrapper. The pointer is eased toward (and back to the centre on leaving, so
+   nothing is left parked where it exited); a click on either face turns it over. The second photo is fetched once the
+   page settles, or the moment it's wanted, and decoded ahead of time so the first turn doesn't wait on it */
 (function () {
   const card = $('portrait'); if (!card) return;
-  const back = card.querySelector('.b'), set = (k, v) => card.style.setProperty(k, v);
-  /* decoded ahead of time, so the first turn doesn't stall on it */
+  const flip = card.parentNode, photo = flip.parentNode, back = flip.querySelector('.b'), set = (k, v) => flip.style.setProperty(k, v);
   const loadBack = () => { if (!back.src) { back.src = back.dataset.src; back.decode?.().catch(() => {}); } };
   (window.requestIdleCallback || setTimeout)(loadBack, { timeout: 3000 });
-  card.addEventListener('pointerenter', loadBack, { once: true });
+  flip.addEventListener('pointerenter', loadBack, { once: true });
   const P = { x: .5, y: .5, tx: .5, ty: .5, raf: 0 };
   function ease() {
     P.x += (P.tx - P.x) * .14; P.y += (P.ty - P.y) * .14;
-    const onBack = card.getAttribute('aria-pressed') === 'true', lx = onBack ? 1 - P.x : P.x;
-    /* on the back the wrapper's half turn reverses the card's up/down tilt, so it's mirrored to keep following the pointer */
-    set('--tx', P.x.toFixed(4)); set('--ty', P.y.toFixed(4)); set('--tyt', (onBack ? 1 - P.y : P.y).toFixed(4)); set('--px', lx.toFixed(4)); set('--py', P.y.toFixed(4));
-    set('--mx', (lx * 100).toFixed(2) + '%'); set('--my', (P.y * 100).toFixed(2) + '%');
+    set('--tx', P.x.toFixed(4)); set('--ty', P.y.toFixed(4)); set('--px', P.x.toFixed(4)); set('--py', P.y.toFixed(4));
+    set('--mx', (P.x * 100).toFixed(2) + '%'); set('--my', (P.y * 100).toFixed(2) + '%');
     set('--d', Math.min(1, Math.hypot(P.x - .5, P.y - .5) * 2).toFixed(3));
     P.raf = Math.abs(P.tx - P.x) + Math.abs(P.ty - P.y) > .0005 ? requestAnimationFrame(ease) : 0;
   }
   const aim = (x, y) => { P.tx = x; P.ty = y; if (!P.raf) P.raf = requestAnimationFrame(ease); };
-  card.addEventListener('pointermove', e => {
+  flip.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;   /* touch: no tilt, a tap just turns it over */
-    const r = card.getBoundingClientRect(); aim((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    const r = flip.getBoundingClientRect(); aim((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
   });
-  card.addEventListener('pointerleave', () => aim(.5, .5));
-  const photo = card.closest('.photo'), flip = card.parentNode;
+  flip.addEventListener('pointerleave', () => aim(.5, .5));
   /* the background sweep, only where the cursor grid is drawn (html.cloth: a mouse, motion allowed), whose lines it
      must sit exactly on: columns at (width/2 - 14) mod 28, rows shifted up by the grid's scroll parallax (0.14) */
   let bands = null;
   function sweep() {
     if (!document.documentElement.classList.contains('cloth')) return;
     if (!bands) bands = ['r', 'l'].map(k => { const el = document.createElement('i'); el.className = 'sweep ' + k; el.setAttribute('aria-hidden', 'true'); document.body.append(el); return el; });
-    const SP = 28, W = document.documentElement.clientWidth, b = card.getBoundingClientRect(), cells = 20;
+    const SP = 28, W = document.documentElement.clientWidth, b = flip.getBoundingClientRect(), cells = 20;
     const ox = ((W / 2 - SP / 2) % SP + SP) % SP, oy = -((scrollY * .14) % SP);
     const x0 = ox + Math.round((b.left + b.width / 2 - ox) / SP) * SP - .5, y0 = oy + Math.floor((b.top - SP - oy) / SP) * SP - .5;
     const h = Math.ceil((b.height + 2 * SP) / SP) * SP + 1;
@@ -770,9 +771,10 @@ Promise.resolve(heroModels).then(prepared => {
   }
   let done = 0;
   const settle = () => { clearTimeout(done); photo.classList.remove('turning'); };
-  flip.addEventListener('transitionend', e => { if (e.target === flip) settle(); });
-  card.addEventListener('click', () => {
-    loadBack(); card.setAttribute('aria-pressed', card.getAttribute('aria-pressed') !== 'true'); aim(P.tx, P.ty);
+  flip.addEventListener('transitionend', e => { if (e.target === flip && e.propertyName === 'transform') settle(); });
+  /* the button (front) is the control; the back face's clicks reach the same handler through the wrapper */
+  flip.addEventListener('click', () => {
+    loadBack(); card.setAttribute('aria-pressed', card.getAttribute('aria-pressed') !== 'true');
     photo.classList.add('turning'); clearTimeout(done); done = setTimeout(settle, 1300);   /* the timer covers reduced motion (no transition) */
     sweep();
   });
