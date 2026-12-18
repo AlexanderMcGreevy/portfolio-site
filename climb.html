@@ -21,6 +21,8 @@
 <meta name="theme-color" content="#231e18">
 <link href="assets/cache/fonts/type-7a51c97e286d.css" rel="stylesheet">
 <style>
+/* the resume pane (resume-pane.js), in trail colours */
+#cvp{--cvp-bg:#231e18;--cvp-ink:#f6f1e4;--cvp-mute:#c9c2b1;--cvp-line:rgba(246,241,228,.16);--cvp-acc:#f2c14e;--cvp-acc-ink:#231e18;--cvp-font:'IBM Plex Mono',ui-monospace,monospace}
 :root{
   --ink:#f6f1e4; --ink2:#c9c2b1; --pill:rgba(20,22,20,.62); --pill-line:rgba(255,255,255,.14);
   --blaze:#f4f0e6; --blaze-on:#f2c14e; --table:#231e18;
@@ -233,6 +235,7 @@ html.steps,.steps body{overscroll-behavior:none}
   <button id="sNext" type="button"><span id="sNextT">Next</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
 </div>
 <script src="content.js"></script>
+<script src="resume-pane.js" data-title="Resume"></script>
 <script src="terrain-files.js"></script>
 <script>
 /* dual-GPU laptops: the 3D stops ask for the fast GPU, and the switch blocks whatever thread asks for about a second. So a worker
