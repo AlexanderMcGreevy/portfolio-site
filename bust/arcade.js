@@ -455,7 +455,7 @@ export function* buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
         m.tm.color.setRGB(...m.col).multiplyScalar(on ? 0.7 + 0.3 * Math.sin(t * 12) : 0.4);
         const n = m.blb.count, speed = on ? 22 : 8;
         const all = starting === m.id && Math.floor(t * 10) % 2;
-        for (let j = 0; j < n; j++) { const lit = all || (j + Math.floor(t * speed)) % 4 === 0; tc.setRGB(...m.col).multiplyScalar(lit ? 0.9 : 0.12); if (lit) tc.addScalar(0.6); m.blb.setColorAt(j, tc); }
+        for (let j = 0; j < n; j++) { const lit = all || (j + Math.floor(t * speed)) % 4 === 0; tc.setRGB(...m.col).multiplyScalar(lit ? (all ? 0.6 : 0.9) : 0.12); if (lit) tc.addScalar(all ? 0.3 : 0.6); m.blb.setColorAt(j, tc); } // the start strobe (all) is a notch dimmer than the chase
         m.blb.instanceColor.needsUpdate = true;
         m.slots.forEach((s, j) => s.material.color.setRGB(Math.floor(t * 2 + j) % 2 ? 2.4 : 0.5, 0.15, 0.15));
       });
