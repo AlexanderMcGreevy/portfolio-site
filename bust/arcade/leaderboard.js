@@ -38,14 +38,24 @@ export function lastInitials() { try { return localStorage.getItem('bust-initial
 export function rememberInitials(s) { try { localStorage.setItem('bust-initials', clean(s)); } catch { } }
 export { clean };
 
+// The board on an end-of-game card: the top 10, and when the score you just saved (mine) landed below them, where it
+// placed (names can make the top 50, but the card stays short). One fetch, so both come from the same list.
+export async function boardHTML(game, mine) {
+  const all = await top(game, BOARD);
+  let at = mine ? all.findIndex(e => e.name === mine.name && e.score === mine.score) : -1;
+  if (mine && at < 0) at = all.findIndex(e => e.name === mine.name); // the API keeps each name's best, which may be an older score
+  const rows = all.slice(0, 10).map((e, i) => `<li><b>${String(i + 1).padStart(2, ' ')}.</b> ${e.name} <span>${e.score.toLocaleString()}</span></li>`).join('') || '<li>no scores yet</li>';
+  const you = at >= 10 ? `<p>${all[at].name} is #${at + 1} of the top ${BOARD}</p>` : '';
+  return `<ol class="board">${rows}</ol>${you}<p style="opacity:.5">top 10 · ${isGlobal() ? 'world' : 'this browser'}</p>`;
+}
+
 // The end-of-game card: asks for a name when the score makes the top 50 (the arcade's full board), then shows the top 10.
 // card is kit.js's card() (passed in so this file stays free of three.js for the arcade room to import).
 export async function endCard(game, score, card, { head, note = '', buttons = [] }) {
-  const rows = async () => (await top(game)).map((e, i) => `<li><b>${String(i + 1).padStart(2, ' ')}.</b> ${e.name} <span>${e.score.toLocaleString()}</span></li>`).join('') || '<li>no scores yet</li>';
-  const show = async () => { const r = await rows(); card(`${head}${note}<ol class="board">${r}</ol><p style="opacity:.5">top 10 · ${isGlobal() ? 'world' : 'this browser'}</p>`, buttons); };
+  const show = async mine => card(`${head}${note}${await boardHTML(game, mine)}`, buttons);
   if (!(await qualifies(game, score))) return show();
   let done = false;
-  const save = async () => { if (done) return; done = true; const v = document.getElementById('ini')?.value || ''; rememberInitials(v); await submit(game, v, score); show(); };
+  const save = async () => { if (done) return; done = true; const v = document.getElementById('ini')?.value || ''; rememberInitials(v); show(await submit(game, v, score)); };
   card(`${head}<p>high score! enter your name</p><input id="ini" maxlength="${NAME_MAX}" autocomplete="off" value="${lastInitials()}" style="font:700 34px Impact,monospace;width:8em;max-width:100%;text-align:center;text-transform:uppercase;letter-spacing:.1em;background:#111;color:#ff8a1a;border:2px solid #ff8a1a;border-radius:8px;padding:4px 0;margin:6px 0">`,
     [['save', save], ['skip', () => { done = true; show(); }]]);
   setTimeout(() => { const el = document.getElementById('ini'); if (!el) return; el.focus(); el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') save(); }); }, 100);
