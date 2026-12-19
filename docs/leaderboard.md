@@ -1,6 +1,6 @@
 # BlockHead arcade leaderboard
 
-PINHEAD (pinball), HEAD·INKO (plinko) and Bust Bowling all share one global top-10 board per game. The in-scene "HIGH SCORES" board in the basement shows the PINHEAD list.
+PINHEAD (pinball), HEAD·INKO (plinko) and Bust Bowling each have one global board per game. Names are up to 8 letters or digits. A score that makes the top 50 asks for a name, and the end-of-game card shows the top 10. The in-scene "HIGH SCORES" board in the basement cycles through all three (top 5 each, pausing while you point at it); clicking it opens each game's top 50 in a scrolling list (`bust/arcade/board-view.js`).
 
 - **API:** `api/scores.js` is one Vercel serverless function that works with any Redis. It has no packages and no `package.json`. It looks for the connection in this order:
   1. `REDIS_URL`, or any `*_REDIS_URL` that starts with `redis://` or `rediss://`. This is what Vercel's **Redis** store injects. The function talks to it with a small RESP client built on Node's `net` and `tls`.
@@ -23,16 +23,17 @@ Make sure the branch is deployed first. Preview deployments of `leaderboard-api`
 | Call | Result |
 |---|---|
 | `GET /api/scores?game=pinball` | `[{ name, score, at }]`, best first, top 10. Cached 10 s at the edge (`s-maxage=10`). |
+| `GET /api/scores?game=pinball&n=50` | The same, top `n` (1–50). The arcade's full-screen board asks for 50. |
 | `POST /api/scores` with `{ game, name, score }` | `200 { ok, best }` |
 | No env vars | `503`, so the client stays local |
-| Unknown game, score not a positive whole number, or empty initials | `400` |
+| Unknown game, score not a positive whole number, or empty name | `400` |
 | More than 10 POSTs a minute from one IP | `429` |
 | Redis error | `502` |
 
 **Storage:**
 
-- `scores:<game>` is a sorted set. The member is the initials, added with `ZADD GT`, so each set of initials keeps only its best score. The set is trimmed to the top 100.
-- `at:<game>` is a hash from initials to the time that best score was set.
+- `scores:<game>` is a sorted set. The member is the player's name (up to 8 letters or digits), added with `ZADD GT`, so each name keeps only its best score. The set is trimmed to the top 100.
+- `at:<game>` is a hash from name to the time that best score was set.
 - `rl:<ip>:<minute>` holds the rate-limit counters, which expire after 60 s.
 
 ## Cheap anti-cheat (it's a portfolio toy, not a bank)

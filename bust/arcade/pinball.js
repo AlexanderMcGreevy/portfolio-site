@@ -742,22 +742,20 @@ function launch() {
   sfx('spring', .86, .62); music.sting('launch'); chat.say(['LAUNCH', 'wheee', 'here we go again'], 800);
 }
 
-// ======================= LEADERBOARD (arcade initials) =======================
+// ======================= LEADERBOARD (arcade names, up to 8 characters) =======================
 async function gameOver() {
   G.phase = 'over';
   const s = G.score, nb = s > G.best; if (nb) { G.best = s; try { localStorage.setItem('bust-pinball-best', s); } catch { } $('best').textContent = s.toLocaleString(); }
   const ok = await Board.qualifies('pinball', s); music.sting(ok || nb ? 'highscore' : 'gameover');
-  const list = async () => (await Board.top('pinball')).map((e, i) => `<li><b>${String(i + 1).padStart(2, ' ')}.</b> ${e.name} <span>${e.score.toLocaleString()}</span></li>`).join('') || '<li>no scores yet</li>';
-  const scope = Board.isGlobal() ? 'world' : 'this browser';
   if (ok) {
-    say('ENTER INITIALS', 99, true);
-    card(`<h2>${s.toLocaleString()}</h2><p>high score! enter your initials</p><input id="ini" maxlength="3" autocomplete="off" value="${Board.lastInitials()}" style="font:700 34px Impact,monospace;width:4.2em;text-align:center;text-transform:uppercase;letter-spacing:.2em;background:#111;color:#ff8a1a;border:2px solid #ff8a1a;border-radius:8px;padding:4px 0;margin:6px 0">`,
-      [['save', async () => { const v = document.getElementById('ini').value; Board.rememberInitials(v); await Board.submit('pinball', v, s); showBoard(); }], ['skip', showBoard]]);
+    say('ENTER NAME', 99, true);
+    card(`<h2>${s.toLocaleString()}</h2><p>high score! enter your name</p><input id="ini" maxlength="${Board.NAME_MAX}" autocomplete="off" value="${Board.lastInitials()}" style="font:700 34px Impact,monospace;width:8em;max-width:100%;text-align:center;text-transform:uppercase;letter-spacing:.1em;background:#111;color:#ff8a1a;border:2px solid #ff8a1a;border-radius:8px;padding:4px 0;margin:6px 0">`,
+      [['save', async () => { const v = document.getElementById('ini').value; Board.rememberInitials(v); showBoard(await Board.submit('pinball', v, s)); }], ['skip', () => showBoard()]]);
     setTimeout(() => document.getElementById('ini')?.focus(), 100);
   } else showBoard();
-  async function showBoard() {
+  async function showBoard(mine) {
     say('GAME OVER', 99, true);
-    card(`<h2>${s.toLocaleString()}</h2><p>${nb ? 'new personal best!' : `your best ${G.best.toLocaleString()}`}</p><ol class="board">${await list()}</ol><p style="opacity:.5">top 10 · ${scope}</p>`,
+    card(`<h2>${s.toLocaleString()}</h2><p>${nb ? 'new personal best!' : `your best ${G.best.toLocaleString()}`}</p>${await Board.boardHTML('pinball', mine)}`,
       [['play again', () => location.reload()], ['other games', () => { location.href = document.getElementById('back')?.href || './'; }]]);
   }
 }
