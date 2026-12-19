@@ -1,7 +1,7 @@
 // The basement arcade: the room the head falls into. Three machines (bowling, the pinball table, the plinko cabinet)
 // with attract-mode animations, chasing bulbs and coin doors, plus carpet, neon, a sign and a shaft of light from the
 // hole above. Built once; update() animates, and the canvas screens redraw at 20 Hz only while you're down here.
-import { top as topScores } from './arcade/leaderboard.js';
+import { top as topScores, GAMES } from './arcade/leaderboard.js';
 export function* buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
   const g = new THREE.Group(); g.position.y = Y; g.visible = false; scene.add(g);
   const tex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };
@@ -370,14 +370,26 @@ export function* buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     coinDoor(grp, -0.114, 0.489, 0.304); }
   let scoreBoard;
   yield;
-  // the high score board: real PINHEAD scores (global when api/scores is live, else this browser's), redrawn when they arrive
-  { const drawBoard = list => (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#0c0718'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3fe0ff'; c.shadowColor = '#3fe0ff'; c.shadowBlur = 16; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20); c.shadowBlur = 0;
-      label(c, 'HIGH SCORES', w / 2, 54, 46, '#fff6c8', '#ff3fa4', 6); c.font = 'bold 20px monospace'; c.fillStyle = '#ff9ad8'; c.textAlign = 'center'; c.fillText('PINHEAD', w / 2, 92);
-      const rows = list.length ? list.slice(0, 5) : [{ name: '???', score: 0 }]; c.font = 'bold 28px monospace';
-      rows.forEach((e, i) => { const y = 136 + i * 40; c.fillStyle = i === 0 ? '#ffd23f' : '#d8fbff'; c.textAlign = 'left'; c.fillText(`${i + 1}. ${e.name}`, 70, y); c.textAlign = 'right'; c.fillText(e.score ? e.score.toLocaleString() : 'be the first', w - 70, y); }); };
-    const board = tex(512, 340, drawBoard([]));
-    scoreBoard = plane(0.96, 0.63, new THREE.MeshBasicMaterial({ map: board, toneMapped: false }), -2.47, 2.34, -2.87);
-    topScores('pinball', 5).then(list => { drawBoard(list)(board.image.getContext('2d'), 512, 340); board.needsUpdate = true; }).catch(() => { }); }
+  // the high score board: real scores (global when api/scores is live, else this browser's), cycling PINHEAD, HEAD·INKO
+  // and Bust Bowling every HOLD seconds. It holds still while you point at it; a click opens the full lists (board-view.js).
+  const scores = {}, HOLD = 7, FADE = 0.5; let boardT = 0, boardHot = false, boardGlow = 0, shown = 0;
+  const loadScores = () => Promise.all(GAMES.map(({ id }) => topScores(id, 10).then(l => { scores[id] = l; }, () => { scores[id] ??= []; })));
+  { const art = screen(512, 340, (c, w, h) => {
+      const per = boardT / HOLD, k = (per % 1) * HOLD, a = Math.max(0, Math.min(1, k / FADE, (HOLD - k) / FADE)); shown = Math.floor(per) % GAMES.length;
+      const { id, title, color } = GAMES[shown], list = scores[id];
+      c.clearRect(0, 0, w, h); c.fillStyle = '#0c0718'; c.fillRect(0, 0, w, h);
+      c.strokeStyle = boardGlow > 0.5 ? '#b8f6ff' : '#3fe0ff'; c.shadowColor = '#3fe0ff'; c.shadowBlur = 16 + 14 * boardGlow; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20); c.shadowBlur = 0;
+      label(c, 'HIGH SCORES', w / 2, 52, 46, '#fff6c8', '#ff3fa4', 6);
+      // the game's name and its top 5 fade out and back in as the board turns over
+      c.globalAlpha = a; const dy = (1 - a) * 6;
+      c.font = 'bold 20px monospace'; c.fillStyle = color; c.textAlign = 'center'; c.fillText(title, w / 2, 90 + dy);
+      const rows = !list ? [{ name: '···', score: -1 }] : list.length ? list.slice(0, 5) : [{ name: '???', score: 0 }]; c.font = 'bold 28px monospace';
+      rows.forEach((e, i) => { const y = 132 + i * 37 + dy; c.fillStyle = i === 0 ? '#ffd23f' : '#d8fbff'; c.textAlign = 'left'; c.fillText(`${i + 1}. ${e.name}`, 70, y); c.textAlign = 'right'; c.fillText(e.score > 0 ? e.score.toLocaleString() : e.score < 0 ? '' : 'be the first', w - 70, y); });
+      // which of the three boards this is
+      c.globalAlpha = 1; GAMES.forEach((gm, i) => { c.fillStyle = i === shown ? gm.color : '#3a2f55'; c.beginPath(); c.arc(w / 2 + (i - 1) * 22, h - 30, i === shown ? 6 : 4.5, 0, 7); c.fill(); });
+    });
+    scoreBoard = plane(0.96, 0.63, new THREE.MeshBasicMaterial({ map: art, toneMapped: false }), -2.47, 2.34, -2.87);
+    loadScores(); }
   yield;
   // a soda machine, glowing
   { const grp = new THREE.Group(); grp.position.set(3.005, 0, -2.5); grp.rotation.y = -0.35; g.add(grp);
@@ -423,8 +435,19 @@ export function* buildArcade(THREE, scene, Y, { games, sound = () => { } }) {
     setHover(id) { hover = id || null; },
     start(id) { starting = id; scrT = 0; },
     hitTest(ray) { const hits = ray.intersectObjects(M.map(m => m.hit), false); if (!hits.length) return null; return M.find(m => m.hit === hits[0].object) || null; },
+    // the wall's high score board: hover lights it and pauses the cycle, a click opens the full lists on the board showing
+    board: {
+      hit: ray => ray.intersectObject(scoreBoard, false).length > 0,
+      setHover(on) { boardHot = !!on; },
+      get game() { return GAMES[shown].id; },
+      reload: loadScores,
+      screenPos(camera) { const p = scoreBoard.getWorldPosition(new THREE.Vector3()).project(camera); return { x: (p.x * 0.5 + 0.5) * innerWidth, y: (-p.y * 0.5 + 0.5) * innerHeight }; },
+    },
     update(dt, t) {
       if (level <= 0) return;
+      // the board turns over every HOLD s; pointed at, it finishes any turn in progress and then waits
+      const bk = boardT % HOLD; if (!boardHot || bk < FADE || bk > HOLD - FADE) boardT += dt;
+      boardGlow += ((boardHot ? 1 : 0) - boardGlow) * Math.min(1, dt * 10); scoreBoard.material.color.setScalar(1 + 0.22 * boardGlow);
       M.forEach((m, i) => {
         const on = hover === m.id, k = on ? 1.16 + 0.09 * Math.sin(t * 10) : 1 + 0.08 * Math.sin(t * 2 + i);
         m.mq.color.setScalar(k); m.pool.material.color.setRGB(...m.col).multiplyScalar((on ? 0.55 : 0.28) * level);

@@ -1,13 +1,13 @@
 // Global high scores for the BlockHead arcade (bust/arcade/leaderboard.js talks to this).
-// GET  /api/scores?game=<id>        -> [{ name, score, at }]  best first, top 10
+// GET  /api/scores?game=<id>[&n=50] -> [{ name, score, at }]  best first, top n (default 10, at most 50)
 // POST /api/scores { game, name, score } -> 200
 // Storage: any Redis. Either a REDIS_URL (redis:// or rediss://, what Vercel's Redis store injects; spoken to over a
 // tiny built-in RESP client, so no packages) or Upstash's REST API (UPSTASH_REDIS_REST_* or KV_REST_API_*).
-// scores:<game> is a sorted set (member = initials, GT keeps each player's best), at:<game> is a hash of
-// initials -> when that best was set. No Redis configured -> 503, and the games fall back to this browser's scores.
+// scores:<game> is a sorted set (member = the player's name, up to 8 letters/digits, GT keeps each player's best), at:<game> is a hash of
+// name -> when that best was set. No Redis configured -> 503, and the games fall back to this browser's scores.
 const net = require('net'), tls = require('tls');
 const GAMES = new Set(['pinball', 'plinko', 'bowl']); /* allowlist; no score caps */
-const PER_MIN = 10, KEEP = 100;
+const PER_MIN = 10, KEEP = 100, MAX_N = 50, NAME_MAX = 8; /* NAME_MAX matches bust/arcade/leaderboard.js */
 let TCP, REST, TOKEN; /* read from the env on each request (see the handler) */
 function config() {
   const env = process.env;
@@ -63,7 +63,8 @@ module.exports = async function handler(req, res) {
     if (req.method === 'GET') {
       const game = String(req.query.game || '');
       if (!GAMES.has(game)) return res.status(400).json({ error: 'unknown game' });
-      const [flat] = await redis([['ZREVRANGE', 'scores:' + game, 0, 9, 'WITHSCORES']]);
+      const n = Math.max(1, Math.min(MAX_N, Math.floor(Number(req.query.n)) || 10));
+      const [flat] = await redis([['ZREVRANGE', 'scores:' + game, 0, n - 1, 'WITHSCORES']]);
       const names = flat.filter((_, i) => i % 2 === 0);
       const [ats] = names.length ? await redis([['HMGET', 'at:' + game, ...names]]) : [[]];
       res.setHeader('Cache-Control', 'public, s-maxage=10, stale-while-revalidate=30');
@@ -71,7 +72,7 @@ module.exports = async function handler(req, res) {
     }
     if (req.method === 'POST') {
       let b = req.body || {}; if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
-      const game = String(b.game || ''), name = String(b.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3), score = Number(b.score);
+      const game = String(b.game || ''), name = String(b.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, NAME_MAX), score = Number(b.score);
       if (!GAMES.has(game) || !name || !Number.isSafeInteger(score) || score <= 0) return res.status(400).json({ error: 'bad score' });
       const ip = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || 'unknown').split(',')[0].trim();
       const rl = 'rl:' + ip + ':' + Math.floor(Date.now() / 60000);

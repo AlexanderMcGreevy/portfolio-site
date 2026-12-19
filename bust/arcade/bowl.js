@@ -626,7 +626,7 @@ function finish() {
   const showCard = () => reel.busy ? setTimeout(showCard, 150) : endCard(s);
   setTimeout(showCard, 4600);
 }
-// the end: the shared arcade card (initials when you make the top 10, then the board), with your line and a personal best on top
+// the end: the shared arcade card (a name when you make the top 50, then the top 10), with your line and a personal best on top
 function endCard(s) {
   let best = 0; try { best = +localStorage.getItem('bust-bowl-best') || 0; } catch { }
   const nb = s > best; if (nb) try { localStorage.setItem('bust-bowl-best', s); } catch { }

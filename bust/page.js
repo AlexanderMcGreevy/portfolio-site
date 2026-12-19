@@ -18,6 +18,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildArcade } from './arcade.js';
+import { mountBoardView } from './arcade/board-view.js';
 import { createLanding, landingKind, mountPicker } from './landing.js';
 
 const Q = new URLSearchParams(location.search);
@@ -1326,6 +1327,12 @@ function goTo(m) {
     if (t < 1) requestAnimationFrame(step); else location.href = `bust/arcade/${m.id}.html${mixer.enabled ? '' : '?sound=0'}`; };
   document.body.classList.add('leaving'); step();
 }
+// the wall's high score board, full screen, starting on whichever game it was showing
+function openBoard() {
+  if (!boardView || boardView.isOpen) return; sfx('blip', 0.5);
+  onBoard = false; ARC.board.setHover(false); hoverLabel(hovered || focusM); renderer.domElement.style.cursor = 'default';
+  boardView.open(ARC.board.game, ARC.board.screenPos(camera));
+}
 const isPortrait = () => innerHeight > innerWidth * 1.05;
 function setFocus(m) { focusM = m; ARC.setHover(m && m.id); hoverLabel(m); sfx('blip', 0.4); }
 function stepFocus(d) { const L = ARC.machines, i = L.indexOf(focusM || hovered || L[1]); setFocus(L[(i + d + L.length) % L.length]); }
@@ -1361,12 +1368,13 @@ function hint(t) { const h = $('hint'); if (h) { h.textContent = t; h.style.opac
 // ---------- input ----------
 const ndc = new THREE.Vector2();
 function toNdc(e) { const r = renderer.domElement.getBoundingClientRect(); return ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); }
-let hovered = null, focusM = null; const MOUSE = { x: 0, y: 0 }, camGoalA = new THREE.Vector3(), lookGoalA = new THREE.Vector3(), tmpA = new THREE.Vector3();
+let hovered = null, focusM = null, onBoard = false, boardView = null; const BOARD_PICK = { title: 'HIGH SCORES', blurb: 'Click for the full top 10s.' }; const MOUSE = { x: 0, y: 0 }, camGoalA = new THREE.Vector3(), lookGoalA = new THREE.Vector3(), tmpA = new THREE.Vector3();
 let pointer;
 function bindInput() {
   const el = renderer.domElement;
   let down = null;
   if (!START_IN_ARCADE) pointer = mountPointer(el, Q.get('tools'));
+  boardView = mountBoardView();
   // a click is a strike unless it was the end of a drag (turning the statue)
   el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
   el.addEventListener('click', e => {
@@ -1381,8 +1389,12 @@ function bindInput() {
   el.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') { MOUSE.x = e.clientX / innerWidth * 2 - 1; MOUSE.y = -(e.clientY / innerHeight * 2 - 1); }
     if (state !== 'arcade') return;
-    ray.setFromCamera(toNdc(e), camera); const m = ARC.hitTest(ray);
-    if (m !== hovered) { hovered = m; if (m) focusM = null; ARC.setHover(m ? m.id : focusM && focusM.id); hoverLabel(m || focusM); el.style.cursor = m ? 'pointer' : 'default'; if (m) sfx('blip', 0.4); }
+    ray.setFromCamera(toNdc(e), camera); const b = ARC.board.hit(ray), m = b ? null : ARC.hitTest(ray); // board first: from low cameras a cabinet's hit box covers it
+    if (m !== hovered || b !== onBoard) {
+      if (m && m !== hovered) sfx('blip', 0.4); else if (b && !onBoard) sfx('blip', 0.25);
+      hovered = m; onBoard = b; if (m) focusM = null; ARC.setHover(m ? m.id : focusM && focusM.id); ARC.board.setHover(b);
+      hoverLabel(m || (b ? BOARD_PICK : focusM)); el.style.cursor = m || b ? 'pointer' : 'default';
+    }
   });
   $('again')?.addEventListener('click', () => { location.hash = ''; location.reload(); });
   mixer.attach($('mute'));
@@ -1393,6 +1405,7 @@ function bindInput() {
   });
   let sw = null; el.addEventListener('pointerdown', e => { if (state === 'arcade') sw = { x: e.clientX, t: performance.now() }; });
   el.addEventListener('pointerup', e => { if (!sw || state !== 'arcade') return; const dx = e.clientX - sw.x; if (Math.abs(dx) > 50 && performance.now() - sw.t < 600) stepFocus(dx < 0 ? 1 : -1); sw = null; });
+  document.querySelectorAll('.nudge').forEach(b => b.addEventListener('click', () => { if (state === 'arcade') stepFocus(b.classList.contains('next') ? 1 : -1); }));
   document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { const m = ARC?.machines.find(m => m.id === b.dataset.game); if (m) goTo(m); }));
 }
 function clickAt(x, y) {
@@ -1402,6 +1415,7 @@ function clickAt(x, y) {
   else if (state === 'arcade') {
     ray.setFromCamera(ndc, camera);
     if (ray.intersectObject(headG, true).length) return poke();
+    if (ARC.board.hit(ray)) return openBoard(); // before the machines, whose hit boxes reach up in front of it on a phone
     const m = ARC.hitTest(ray); if (!m) return;
     if (isPortrait() && m !== (focusM || ARC.machines[1])) return setFocus(m); // on a phone, the first tap brings it into view
     goTo(m);
