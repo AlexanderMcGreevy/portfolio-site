@@ -41,15 +41,37 @@ wall(-0.2, 2.0, -0.15, 1.62, { cup: true }); wall(0.2, 2.0, 0.15, 1.62, { cup: t
 // tulips (side catchers) and bottom prize slots
 const TULIPS = [{ x: -1.18, y: 0.98, open: 0 }, { x: 1.28, y: 0.98, open: 0 }];
 for (const t of TULIPS) { wall(t.x - 0.22, t.y + 0.2, t.x - 0.14, t.y - 0.14, { cup: true }); wall(t.x + 0.22, t.y + 0.2, t.x + 0.14, t.y - 0.14, { cup: true }); }
-const SLOTX = [LANE, -1.2, -0.5, 0.2, 0.86, 1.52, FW / 2]; // the jackpot slots on the edges are the narrow ones
-const PRIZES = [{ t: 'A CROWN', v: 1000, c: '#ffd23f' }, { t: 'a nose', v: 100, c: '#7cf2c8' }, { t: 'OUT', v: 0, c: '#ff5470' }, { t: 'OUT', v: 0, c: '#ff5470' }, { t: 'a hat', v: 50, c: '#8ad3ff' }, { t: 'A CROWN', v: 1000, c: '#ffd23f' }];
+// nine slots: the crown (jackpot) sits in the middle under the banner, four slots either side of it
+const XC = (LANE + FW / 2) / 2, CROWN_HW = 0.16, SIDE_W = (FW / 2 - XC - CROWN_HW) / 4;
+const SLOTX = [0, 1, 2, 3, 4].map(k => LANE + k * SIDE_W).concat([0, 1, 2, 3, 4].map(k => XC + CROWN_HW + k * SIDE_W));
+// k says what a slot does: pts (points), crown (the progressive jackpot), mult (doubles the next head), head (+1 head), spin (a free spin of the reels), out
+const PRIZES = [
+  { t: 'OUT', k: 'out', v: 0, c: '#ff5470' },
+  { t: 'a hat', k: 'pts', v: 150, c: '#8ad3ff' },
+  { t: 'BONUS', k: 'pts', v: 250, c: '#ff7ac0' },
+  { t: 'SPIN', k: 'spin', v: 0, c: '#c77dff' },
+  { t: 'CROWN', k: 'crown', v: 1000, c: '#ffd23f' },
+  { t: '×2', k: 'mult', v: 0, c: '#ff9f1c' },
+  { t: 'a hat', k: 'pts', v: 150, c: '#8ad3ff' },
+  { t: 'OUT', k: 'out', v: 0, c: '#ff5470' },
+  { t: '+1 HEAD', k: 'head', v: 0, c: '#7cf2c8' },
+];
+const JP = { base: 1000, v: 1000, step: 50 }; // the crown grows by JP.step every head that misses it
 for (const x of SLOTX.slice(1, -1)) wall(x, 0, x, 0.46, { divider: true });
+// the attacker: two gates on top of the crown slot. Nearly shut normally; FEVER swings them open into a funnel
+const ATTACKER = { open: 0, len: 0.3, arms: [] };
+function setAttacker(open) {
+  ATTACKER.open = open; const a = 0.12 + open * 0.95, L = ATTACKER.len;
+  ATTACKER.arms = [-1, 1].map(s => [XC + s * CROWN_HW, 0.46, XC + s * (CROWN_HW + Math.sin(a) * L), 0.46 + Math.cos(a) * L]);
+}
+setAttacker(0);
+// warps: holes either side of the screen. A head that drops in rolls along the stage under the screen and is let out
+// right above the start pocket
+const WARPS = [{ x: -0.96, y: 2.64, s: -1, glow: 0 }, { x: 0.96, y: 2.64, s: 1, glow: 0 }];
+const WARP_R = 0.075;
 // windmills and bumpers
 for (const [x, y, w] of [[-0.98, 2.15, 3.2], [1.02, 2.15, -3.2]]) MILLS.push({ x, y, a: 0, w, len: 0.27 });
-// a windmill at the very top of the arc: heads that make it all the way round get batted left or right, so a full-power
-// launch doesn't always end up down the right-hand side
-MILLS.push({ x: 0.05, y: ARC_C.y + ARC_R - 0.5, a: 0.4, w: -1.5, len: 0.4 });
-for (const [x, y] of [[-0.55, 1.22], [0.62, 1.22], [0.05, 0.78]]) BUMPERS.push({ x, y, r: 0.1, flash: 0 });
+for (const [x, y] of [[-0.55, 1.22], [0.62, 1.22], [-1.1, 3.05], [1.14, 3.05]]) BUMPERS.push({ x, y, r: 0.1, flash: 0 });
 // pins: a staggered field, kept clear of everything above (and of the lane)
 const segDist = (x, y, s) => { const ex = s.bx - s.ax, ey = s.by - s.ay, l2 = ex * ex + ey * ey; let t = ((x - s.ax) * ex + (y - s.ay) * ey) / l2; t = Math.max(0, Math.min(1, t)); return Math.hypot(x - s.ax - ex * t, y - s.ay - ey * t); };
 const clear = (x, y) => {
@@ -61,6 +83,8 @@ const clear = (x, y) => {
   for (const m of MILLS) if (Math.hypot(x - m.x, y - m.y) < m.len + 0.3) return false;
   for (const b of BUMPERS) if (Math.hypot(x - b.x, y - b.y) < b.r + 0.32) return false;
   for (const t of TULIPS) if (Math.abs(x - t.x) < 0.42 && y > t.y - 0.4 && y < t.y + 0.46) return false;
+  if (Math.abs(x - XC) < 0.58 && y < 0.9) return false; // the attacker's swing
+  for (const w of WARPS) if (Math.hypot(x - w.x, y - w.y) < WARP_R + 0.25) return false;
   return true;
 };
 for (let row = 0; row < 20; row++) { // 0.3 apart, rows 0.25: gaps of 0.24 for a 0.2 head
@@ -69,6 +93,9 @@ for (let row = 0; row < 20; row++) { // 0.3 apart, rows 0.25: gaps of 0.24 for a
 }
 // a few "gate" pins funnelling toward the start pocket
 for (const [x, y] of [[-0.34, 2.02], [0.34, 2.02], [-0.5, 1.72], [0.5, 1.72]]) PINS.push([x, y]);
+// a guard pin right over the crown, so nothing drops straight in
+for (let i = PINS.length - 1; i >= 0; i--) if (Math.abs(PINS[i][1] - 0.93) < 0.01 && Math.abs(PINS[i][0] - XC) < 0.2) PINS.splice(i, 1);
+PINS.push([XC, 0.95]);
 
 // ---------- the cabinet ----------
 const chrome = new THREE.MeshStandardMaterial({ color: 0xe8ecf2, metalness: 1, roughness: 0.18 });
@@ -88,8 +115,8 @@ const fieldArt = canvasTex(1024, 1600, (g, w, h) => {
   const star = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); };
   for (let i = 0; i < 24; i++) star(Math.random() * w, Math.random() * h, 10 + Math.random() * 26, `hsla(${40 + Math.random() * 30}, 100%, 60%, .8)`);
   // jackpot banners
-  g.textAlign = 'center'; g.font = '900 64px Impact, "Arial Black", sans-serif';
-  const [jx, jy] = px(0, 0.62); g.lineWidth = 10; g.strokeStyle = '#3a0010'; g.strokeText('★ JACKPOT ★', jx, jy); g.fillStyle = '#ffd23f'; g.fillText('★ JACKPOT ★', jx, jy);
+  g.textAlign = 'center'; g.font = '900 52px Impact, "Arial Black", sans-serif';
+  const [jx, jy] = px(XC, 0.98); g.lineWidth = 10; g.strokeStyle = '#3a0010'; g.strokeText('★ JACKPOT ★', jx, jy); g.fillStyle = '#ffd23f'; g.fillText('★ JACKPOT ★', jx, jy);
   // lane stripes
   const [lx] = px(LANE, 0); g.fillStyle = 'rgba(255,210,63,.25)'; for (let y = 0; y < h; y += 40) g.fillRect(0, y, lx, 18);
 });
@@ -145,7 +172,7 @@ const reelCanvas = document.createElement('canvas'); reelCanvas.width = 512; ree
 const reelTex = new THREE.CanvasTexture(reelCanvas); reelTex.colorSpace = THREE.SRGBColorSpace;
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN.x1 - SCREEN.x0, SCREEN.y1 - SCREEN.y0), new THREE.MeshBasicMaterial({ map: reelTex, color: 0xb8b8b8, toneMapped: false }));
 screen.position.set(0, (SCREEN.y0 + SCREEN.y1) / 2, 0.1); scene.add(screen);
-const SYMS = ['7', 'BUST', '★', 'NOSE', 'GNOME'];
+const SYMS = ['7', 'BUST', '★', 'HAT', 'GNOME'];
 const REELS = [0, 1, 2].map(i => ({ pos: i * 1.3, v: 0, stopAt: 0, target: 0, done: true }));
 const R2 = { spinning: false, fever: 0, msg: 'insert head', msgT: 0, pending: 0 };
 function drawSymbol(g, s, cx, cy, sz) {
@@ -153,7 +180,7 @@ function drawSymbol(g, s, cx, cy, sz) {
   if (s === '7') { g.font = `900 ${sz}px Impact, sans-serif`; g.fillStyle = '#ff2d55'; g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeText('7', 0, 4); g.fillText('7', 0, 4); }
   else if (s === '★') { g.fillStyle = '#ffd23f'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, r = i % 2 ? sz * 0.2 : sz * 0.45; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); }
   else if (s === 'BUST') { g.fillStyle = '#f4f1ea'; g.beginPath(); g.ellipse(0, -sz * 0.12, sz * 0.2, sz * 0.25, 0, 0, 7); g.fill(); g.fillRect(-sz * 0.32, sz * 0.12, sz * 0.64, sz * 0.25); g.fillStyle = '#8a7f72'; g.fillRect(-sz * 0.38, sz * 0.36, sz * 0.76, sz * 0.06); }
-  else if (s === 'NOSE') { g.font = `900 ${sz * 0.42}px "Arial Black", sans-serif`; g.fillStyle = '#7cf2c8'; g.fillText('NOSE', 0, 2); }
+  else if (s === 'HAT') { g.fillStyle = '#1b1b24'; g.fillRect(-sz * 0.2, -sz * 0.36, sz * 0.4, sz * 0.5); g.fillRect(-sz * 0.36, sz * 0.12, sz * 0.72, sz * 0.09); g.fillStyle = '#8ad3ff'; g.fillRect(-sz * 0.2, sz * 0.02, sz * 0.4, sz * 0.08); }
   else { g.fillStyle = '#c23a2b'; g.beginPath(); g.moveTo(0, -sz * 0.42); g.lineTo(sz * 0.2, 0); g.lineTo(-sz * 0.2, 0); g.fill(); g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(0, sz * 0.05, sz * 0.13, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-sz * 0.12, sz * 0.1); g.lineTo(sz * 0.12, sz * 0.1); g.lineTo(0, sz * 0.38); g.fill(); }
   g.restore();
 }
@@ -175,7 +202,7 @@ function drawScreen(t) {
   }
   g.textAlign = 'center'; g.font = '900 46px Impact, sans-serif';
   if (fever) { g.fillStyle = `hsl(${t * 600 % 360},100%,65%)`; g.fillText('F E V E R ! !', W / 2, 46); g.fillText(`× 3   ${Math.ceil(R2.fever)}s`, W / 2, 340); }
-  else { g.fillStyle = '#7cf2c8'; g.font = '700 34px "Arial Black", sans-serif'; g.fillText(R2.msg === 'insert head' ? '★ WIN A CROWN ★ WIN A CROWN ★ WIN A CROWN ★'.slice(Math.floor(t * 8) % 14, Math.floor(t * 8) % 14 + 22) : R2.msg, W / 2, 46); g.fillStyle = '#8a8fb0'; g.font = '600 24px "Arial Black", sans-serif'; g.fillText(R2.pending ? `next spin: ${R2.pending}` : 'hit the pocket under me', W / 2, 340); }
+  else { g.fillStyle = '#7cf2c8'; g.font = '700 34px "Arial Black", sans-serif'; g.fillText(R2.msg === 'insert head' ? '★ WIN A CROWN ★ WIN A CROWN ★ WIN A CROWN ★'.slice(Math.floor(t * 8) % 14, Math.floor(t * 8) % 14 + 22) : R2.msg, W / 2, 46); g.fillStyle = '#8a8fb0'; g.font = '600 24px "Arial Black", sans-serif'; g.fillText(R2.pending ? `next spin: ${R2.pending}` : S.mult > 1 ? `next head ×${S.mult}` : `crown jackpot ${JP.v.toLocaleString()}`, W / 2, 340); }
   reelTex.needsUpdate = true;
 }
 // tulips and bumpers (visuals)
@@ -199,12 +226,33 @@ const millMeshes = MILLS.map(m => {
   scene.add(g); return g;
 });
 // prize slot labels + glow plates
-const slotGlow = PRIZES.map((p, i) => {
+const SUB = { out: '—', head: 'extra go', spin: 'the reels', mult: 'next head', crown: '' };
+function drawSlot(g, p) {
+  g.clearRect(0, 0, 256, 128); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `900 ${p.t.length > 5 ? 40 : 54}px Impact, "Arial Black", sans-serif`; g.lineWidth = 8; g.strokeStyle = '#000'; g.strokeText(p.t, 128, 50); g.fillStyle = p.c; g.fillText(p.t, 128, 50);
+  g.font = '700 28px "Arial Black", sans-serif'; g.fillStyle = '#fff'; const sub = p.k === 'pts' ? '+' + p.v : p.k === 'crown' ? '+' + JP.v : SUB[p.k]; g.strokeText(sub, 128, 102); g.fillText(sub, 128, 102);
+}
+const slotGlow = [], slotLab = [], slotFlash = PRIZES.map(() => 0);
+PRIZES.forEach((p, i) => {
   const x0 = SLOTX[i], x1 = SLOTX[i + 1], cx = (x0 + x1) / 2, w = x1 - x0;
-  const t = canvasTex(256, 128, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${p.v >= 1000 ? 44 : 38}px Impact, "Arial Black", sans-serif`; g.lineWidth = 8; g.strokeStyle = '#000'; g.strokeText(p.t, 128, 54); g.fillStyle = p.c; g.fillText(p.t, 128, 54); g.font = '700 26px "Arial Black", sans-serif'; g.fillStyle = '#fff'; g.fillText(p.v ? '+' + p.v : '—', 128, 100); });
-  const lab = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w, 0.6) * 0.95, Math.min(w, 0.6) * 0.48), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })); lab.position.set(cx, 0.22, 0.12); scene.add(lab);
+  const t = canvasTex(256, 128, g => drawSlot(g, p));
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.98, w * 0.49), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })); lab.position.set(cx, 0.22, 0.12); scene.add(lab);
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.04, 0.46), new THREE.MeshBasicMaterial({ color: p.c, transparent: true, opacity: 0.12, toneMapped: false, depthWrite: false })); glow.position.set(cx, 0.23, -0.05); scene.add(glow);
-  return glow;
+  slotGlow.push(glow); slotLab.push(t);
+});
+const CROWN_I = PRIZES.findIndex(p => p.k === 'crown');
+function redrawCrown() { drawSlot(slotLab[CROWN_I].image.getContext('2d'), PRIZES[CROWN_I]); slotLab[CROWN_I].needsUpdate = true; }
+// the attacker gates (moved every frame) and the warp holes
+const gateMat = new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0x402800, metalness: 0.8, roughness: 0.3 });
+const gateMeshes = ATTACKER.arms.map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.04, 0.22), gateMat); m.castShadow = true; scene.add(m); return m; });
+function placeGates() { ATTACKER.arms.forEach(([ax, ay, bx, by], i) => { const m = gateMeshes[i]; m.position.set((ax + bx) / 2, (ay + by) / 2, 0.06); m.scale.x = Math.hypot(bx - ax, by - ay); m.rotation.z = Math.atan2(by - ay, bx - ax); }); }
+placeGates();
+const warpMeshes = WARPS.map(w => {
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(WARP_R + 0.02, 28), new THREE.MeshBasicMaterial({ color: 0x05000a })); hole.position.set(w.x, w.y, 0.005); scene.add(hole);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(WARP_R + 0.03, 0.018, 8, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 2.2, 2.6), toneMapped: false })); ring.position.set(w.x, w.y, 0.1); scene.add(ring);
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.1), new THREE.MeshBasicMaterial({ map: canvasTex(192, 64, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 44px Impact, sans-serif'; g.fillStyle = '#7cf2ff'; g.fillText('WARP', 96, 34); }), transparent: true, toneMapped: false }));
+  lab.position.set(w.x, w.y + 0.17, 0.1); scene.add(lab);
+  return ring;
 });
 
 // ---------- bulbs everywhere ----------
@@ -238,7 +286,7 @@ function lights(t) {
 }
 
 // ---------- more cabinet: crest with beacons, chrome wings, speaker grilles, a score readout, lamp rings ----------
-const CAM = { k: 0, fx: 0, fy: 0 };
+const CAM = { k: 0, fx: 0, fy: 0 }, chatAt = new THREE.Vector3(-1.66, 0.38, 0.09);
 const lamps = [], stars3 = []; // declared early: the screen dressing adds to them
 const goldTrim = new THREE.MeshStandardMaterial({ color: 0xd4a640, metalness: 1, roughness: 0.3 });
 const beacons = [-1, 1].map(sx => {
@@ -262,20 +310,21 @@ const ledCanvas = document.createElement('canvas'); ledCanvas.width = 512; ledCa
 { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.32), new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false })); m.position.set(0, -0.68, 0.82); scene.add(m); box(1.8, 0.42, 0.05, 0, -0.68, 0.79, black); }
 let ledLast = -1;
 function drawLED() {
-  const v = S.score; if (v === ledLast && R2.fever <= 0) return; ledLast = v;
+  const v = S.score, key = v + '|' + S.heads + '|' + S.mult; if (key === ledLast && R2.fever <= 0) return; ledLast = key;
   const g = ledCanvas.getContext('2d'); g.fillStyle = '#060300'; g.fillRect(0, 0, 512, 96);
   g.font = '700 72px "Courier New", monospace'; g.textAlign = 'right'; g.textBaseline = 'middle';
   g.fillStyle = 'rgba(255,90,20,.12)'; g.fillText('88888888', 500, 50);
   g.fillStyle = R2.fever > 0 ? `hsl(${app.t * 400 % 360},100%,60%)` : '#ff6a1a'; g.fillText(String(v).padStart(8, ' '), 500, 50);
-  g.textAlign = 'left'; g.font = '700 22px "Arial Black", sans-serif'; g.fillText('HEADS ' + S.heads, 14, 22);
+  g.textAlign = 'left'; g.font = '700 22px "Arial Black", sans-serif'; g.fillText('HEADS ' + S.heads + (S.mult > 1 ? `   ×${S.mult}` : ''), 14, 22);
   ledTex.needsUpdate = true;
 }
 // neon tube along the top rail (pink), and along the lane
+let laneTube;
 {
   const pts = arcPts.map(([x, y]) => P2(x, y, 0.2));
   const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.025, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.35, 1.4), toneMapped: false }));
   scene.add(tube);
-  const lane = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 3.3, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 2.2, 2.4), toneMapped: false })); lane.position.set(LANE + 0.04, 1.9, 0.2); scene.add(lane);
+  laneTube = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 3.3, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 2.2, 2.4), toneMapped: false })); laneTube.position.set(LANE + 0.04, 1.9, 0.2); scene.add(laneTube);
 }
 // searchlight beams sweeping up from the base
 const beams = [-1, 1].map(sx => {
@@ -289,7 +338,7 @@ const beams = [-1, 1].map(sx => {
 });
 // a soft spotlight that follows the head, so you can always find yourself
 const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 10, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,230,.9)'); r.addColorStop(0.4, 'rgba(255,230,160,.35)'); r.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); return t; })(), transparent: true, depthWrite: false, toneMapped: false }));
-halo.scale.set(0.75, 0.75, 1); scene.add(halo);
+halo.scale.set(0.75, 0.75, 1);
 // the ball tray, full of tiny plaster heads
 loadMiniBust(0.16).then(g => {
   const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xeeeae2, roughness: 0.6 }), 26), o = new THREE.Object3D();
@@ -314,17 +363,34 @@ loadMiniBust(0.16).then(g => {
   const geo = new THREE.SphereGeometry(0.03, 8, 6);
   const ring = (cx, cy, rx, ry, n) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ toneMapped: false })); m.position.set(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, 0.12); scene.add(m); lamps.push(m); } };
   ring(0, 2.8, 0.8, 0.7, 28); ring(0, 1.8, 0.28, 0.24, 10); ring(TULIPS[0].x, TULIPS[0].y, 0.3, 0.3, 8); ring(TULIPS[1].x, TULIPS[1].y, 0.3, 0.3, 8);
+  for (const w of WARPS) ring(w.x, w.y, 0.2, 0.2, 8);
 }
 
-// ---------- the ball (your head) ----------
-let head, chat;
-const B = { x: -1.66, y: 0.38, vx: 0, vy: 0, phase: 'intro', power: 0, charging: false, inPocket: false, inTulip: [false, false], hits: 0, t: 0 };
-const S = { heads: 10, score: 0, best: 0, mult: 1 };
+// ---------- the launcher and the balls (your heads) ----------
+// The launcher holds one head on a spring. Hold to wind it down, let go to fire; the next head pops onto the spring as
+// soon as one leaves, so several can be in play at once. BALLS holds the heads in play; B is the one being stepped.
+let chat, newHeadMesh;
+const HOME = { x: -1.66, y: 0.38 }, SPRING_REST = 0.25, SPRING_MIN = 0.1, CHARGE_T = 1.1, LOAD_T = 0.28;
+const L = { phase: 'intro', t: 0, power: 0, charging: false, chargeT: 0, comp: 0, load: 0, loaded: null, queued: false };
+const BALLS = [], meshPool = [];
+const NOBALL = { x: HOME.x, y: HOME.y, vx: 0, vy: 0, mult: 1, inPocket: false, inTulip: [false, false], hits: 0 };
+let B = NOBALL;
+const S = { heads: 10, score: 0, best: 0, mult: 1 }; // S.mult: the multiplier the next head fired will carry
+// the launch spring: a coil 1 unit tall (scaled to the spring's length) with a plate on top that the head sits on
+const spring = new THREE.Group(); spring.position.set(HOME.x, 0.02, 0.07); scene.add(spring);
+{
+  const pts = []; for (let i = 0; i <= 160; i++) { const a = i / 160 * Math.PI * 2 * 7; pts.push(P2(Math.cos(a) * 0.075, i / 160, Math.sin(a) * 0.05)); }
+  const coil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 320, 0.012, 6), chrome); coil.castShadow = true; spring.add(coil); spring.userData.coil = coil;
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.025, 20), new THREE.MeshStandardMaterial({ color: 0xff3d6e, metalness: 0.5, roughness: 0.3 })); scene.add(plate); spring.userData.plate = plate;
+}
+function placeSpring() { const h = SPRING_REST - L.comp; spring.userData.coil.scale.y = h; spring.userData.plate.position.set(HOME.x, 0.02 + h + 0.012, 0.07); }
+
 try { S.best = +localStorage.getItem('bust-plinko-best') || 0; } catch { }
-$('best').textContent = S.best;
+$('best').textContent = S.best; $('drops').textContent = S.heads;
 const sparks = new Particles(app, 1200, true), confetti = new Particles(app, 1500, false);
 const GRAV = 6.2, E = 0.45;
-function add(n) { S.score += n * (R2.fever > 0 ? 3 : 1); $('score').textContent = S.score; }
+const LAUNCH_V = p => 7.8 + p * 0.85; // weakest: drops off the rail on the left; strongest: rides it all the way round to the right
+function add(n) { S.score += n * (B.mult || 1) * (R2.fever > 0 ? 3 : 1); $('score').textContent = S.score; }
 function seg(ax, ay, bx, by, rad, omega = 0, px = 0, py = 0) {
   const ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey; let t = ((B.x - ax) * ex + (B.y - ay) * ey) / l2; t = Math.max(0, Math.min(1, t));
   const qx = ax + ex * t, qy = ay + ey * t, dx = B.x - qx, dy = B.y - qy, d = Math.hypot(dx, dy);
@@ -335,9 +401,12 @@ function seg(ax, ay, bx, by, rad, omega = 0, px = 0, py = 0) {
   return 0.001;
 }
 function step(h) {
+  if (B.warp) return;
   B.vy -= GRAV * h; B.x += B.vx * h; B.y += B.vy * h;
   for (const s of SEGS) { const v = seg(s.ax, s.ay, s.bx, s.by, 0.018); if (v > 1.2) sfx('clack', v / 8); }
   if (B.vy < 0) seg(FLAP.ax, FLAP.ay, FLAP.bx, FLAP.by, 0.018);
+  for (const a of ATTACKER.arms) { const v = seg(a[0], a[1], a[2], a[3], 0.022); if (v > 1.2) sfx('clack', v / 8); }
+  for (const w of WARPS) if (B.vy < 0 && Math.hypot(B.x - w.x, B.y - w.y) < WARP_R) { B.warp = { w, t: 0, x0: B.x, y0: B.y, out: (Math.random() - 0.5) * 0.2 }; warpIn(w); return; }
   for (const [px, py] of PINS) {
     const dx = B.x - px, dy = B.y - py; if (dx * dx + dy * dy > 0.04) continue;
     const d = Math.hypot(dx, dy), min = BR + 0.03; if (d >= min) continue;
@@ -370,12 +439,22 @@ function step(h) {
   if (inP && !B.inPocket) startPocket(); B.inPocket = inP;
   TULIPS.forEach((t, i) => { const inT = Math.abs(B.x - t.x) < 0.13 && B.y > t.y - 0.14 && B.y < t.y + 0.16; if (inT && !B.inTulip[i]) tulip(i); B.inTulip[i] = inT; });
 }
+// the warp ride: from the hole, down under the screen's corner, along the stage, then dropped over the start pocket
+const WARP_T = 0.75;
+function warpTick(dt) {
+  const W = B.warp; W.t += dt; const u = Math.min(1, W.t / WARP_T), e = u * u * (3 - 2 * u);
+  const cx = W.w.s * 0.62, cy = 2.12, ex = W.out, ey = 2.17; // quadratic curve: hole -> corner -> centre of the stage
+  B.x = (1 - e) * (1 - e) * W.x0 + 2 * e * (1 - e) * cx + e * e * ex; B.y = (1 - e) * (1 - e) * W.y0 + 2 * e * (1 - e) * cy + e * e * ey;
+  B.vx = -W.w.s * 1.2; B.vy = 0;
+  if (u >= 1) { B.warp = null; B.vx = (Math.random() - 0.5) * 2.6; B.vy = 0; }
+}
 function burst(x, y, n, col, speed = 2) { const c = new THREE.Color(col).multiplyScalar(2.5); for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2; sparks.emit(P2(x, y, 0.2), P2(Math.cos(a) * speed * Math.random(), Math.sin(a) * speed * Math.random(), 0.5), c, 0.02, 0.4 + Math.random() * 0.3, { grav: 3, drag: 2 }); } }
 function startPocket() {
   add(100); sfx('ping'); LIGHT.flash = 1; burst(0, 1.8, 30, '#ffd23f', 3);
-  if (R2.spinning) { R2.pending = Math.min(4, R2.pending + 1); return; }
-  spin();
+  queueSpin();
 }
+function queueSpin() { if (R2.spinning) { R2.pending = Math.min(4, R2.pending + 1); return; } spin(); }
+function warpIn(w) { w.glow = 1; sfx('spring', 0.25, w.s * 0.4, 1.6); burst(w.x, w.y, 16, '#7cf2ff', 1.6); chat.say(['WARP', 'wheee', 'into the machine'], 700); }
 function spin() {
   R2.spinning = true; R2.msg = 'S P I N';
   const win = Math.random() < (R2.fever > 0 ? 0.35 : 0.2), sym = Math.floor(Math.random() * SYMS.length);
@@ -396,33 +475,46 @@ function reelsDone() {
   if (R2.pending > 0) { R2.pending--; setTimeout(spin, 600); }
 }
 function fever(sym) {
-  R2.fever = 12; R2.msg = 'FEVER'; music.sting('fever'); music.mode('fever'); add(sym === '7' ? 3000 : 1000); sfx('win'); setTimeout(() => sfx('cash'), 400);
+  R2.fever = 12; R2.msg = 'FEVER'; setTimeout(() => toast('the crown gates are OPEN', 1600), 1900); music.sting('fever'); music.mode('fever'); add(sym === '7' ? 3000 : 1000); sfx('win'); setTimeout(() => sfx('cash'), 400);
   toast(sym === '7' ? 'TRIPLE SEVEN — FEVER!!' : 'FEVER!!', 1800);
   chat.say(['FEVER!!!', 'I\'M RICH', 'the lights!! THE LIGHTS!!', 'I\'M ROYALTY'], 1800, true);
   for (let k = 0; k < 3; k++) setTimeout(() => confettiCannon(), k * 350);
 }
 function confettiCannon() { const c = new THREE.Color(); for (const sx of [-1, 1]) for (let i = 0; i < 90; i++) { c.setHSL(Math.random(), 0.9, 0.6); confetti.emit(P2(sx * (FW / 2 + 0.3), 0.3, 0.6), P2(-sx * (1 + Math.random() * 3), 3 + Math.random() * 5, Math.random()), c.clone(), 0.035, 2.5, { grav: 4, drag: 0.7, alpha: 1 }); } }
 function tulip(i) { TULIPS[i].open = 1; add(300); sfx('ping'); burst(TULIPS[i].x, TULIPS[i].y, 20, '#ff7ac0', 2.5); chat.say(['tulip!', 'caught!', 'petals!'], 700); }
-function land() {
-  const i = SLOTX.findIndex((x, k) => k < SLOTX.length - 1 && B.x >= x && B.x < SLOTX[k + 1]);
-  const p = PRIZES[Math.max(0, i)];
-  B.phase = 'landed'; add(p.v); slotGlow[Math.max(0, i)].material.opacity = 0.9;
-  if (p.v >= 1000) { toast('A CROWN!!', 1600); sfx('win'); music.sting('crown'); confettiCannon(); chat.say(['A CROWN!!!', 'king of the basement', 'heavy is the head'], 1600, true); }
-  else if (p.v > 0) { toast(p.t, 1000); sfx('ping'); music.sting('prize'); chat.say(p.t === 'a nose' ? 'a spare nose. useful' : 'a hat. I have exactly the head for it', 1300, true); }
-  else { sfx('fail'); chat.say(['out.', 'down the drain', 'the machine ate me'], 1000, true); }
-  setTimeout(() => {
-    slotGlow[Math.max(0, i)].material.opacity = 0.12;
-    if (S.heads <= 0) return finish();
-    B.x = -1.66; B.y = 0.38; B.vx = B.vy = 0; B.phase = 'ready';
-  }, 1300);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function land() { // B has reached the bottom
+  const i = Math.max(0, SLOTX.findIndex((x, k) => k < SLOTX.length - 1 && B.x >= x && B.x < SLOTX[k + 1]));
+  const p = PRIZES[i]; slotFlash[i] = 1.3;
+  if (p.k === 'crown') {
+    const won = JP.v * B.mult * (R2.fever > 0 ? 3 : 1); add(JP.v); JP.v = JP.base; redrawCrown();
+    toast(`A CROWN!! +${won.toLocaleString()}`, 1800); sfx('win'); setTimeout(() => sfx('cash'), 400); music.sting('crown');
+    for (let k = 0; k < 3; k++) setTimeout(confettiCannon, k * 300); LIGHT.flash = 1;
+    chat.say(['A CROWN!!!', 'king of the basement', 'heavy is the head', 'ALL HAIL ME'], 1600, true);
+  } else {
+    JP.v += JP.step; redrawCrown();
+    if (p.k === 'pts') { add(p.v); toast(p.t === 'BONUS' ? `BONUS +${p.v}` : p.t, 1000); sfx('ping'); music.sting('prize'); chat.say(p.t === 'BONUS' ? pick(['bonus!', 'cha-ching', 'I\'ll take it']) : pick(['a hat. I have exactly the head for it', 'very dapper', 'a hat!!']), 1300, true); }
+    else if (p.k === 'head') { S.heads++; toast('+1 HEAD', 1200); sfx('cash'); music.sting('prize'); chat.say(pick(['another go!', 'one more!', 'encore']), 1100, true); }
+    else if (p.k === 'spin') { toast('FREE SPIN', 1100); sfx('ping'); queueSpin(); chat.say(pick(['spin it!', 'reels!', 'come on sevens']), 1000, true); }
+    else if (p.k === 'mult') { toast(`NEXT HEAD ×${Math.min(8, S.mult * 2)}`, 1300); sfx('ping'); music.sting('prize'); chat.say(pick(['double or nothing', 'twice the head', 'stack it']), 1100, true); }
+    else { sfx('fail'); chat.say(pick(['out.', 'down the drain', 'the machine ate me']), 1000, true); }
+  }
+  if (p.k === 'mult') S.mult = Math.min(8, S.mult * 2);
+  $('drops').textContent = S.heads;
 }
 function launch() {
-  if (B.phase !== 'ready') return;
-  B.vy = 7.0 + B.power * 3.2; /* even the gentlest launch reaches the rail */ B.vx = 0; B.phase = 'play'; B.t = 0; S.heads--; $('drops').textContent = S.heads;
-  sfx('spring', .38 + B.power*.52, -.57); if (B.power > 0.95) chat.say(['FULL POWER', 'WHEEE'], 800);
+  if (L.phase !== 'ready' || !L.loaded) return;
+  if (L.load < 1) { L.queued = true; return; } // still popping onto the spring: fire the moment it's seated
+  const p = L.power;
+  BALLS.push({ x: HOME.x, y: HOME.y, vx: 0, vy: LAUNCH_V(p), t: 0, hits: 0, mult: S.mult, warp: null, anchor: null, still: 0, inPocket: false, inTulip: [false, false], mesh: L.loaded });
+  S.mult = 1; S.heads--; $('drops').textContent = S.heads;
+  L.loaded = null; L.load = 0; L.power = 0; L.queued = false; // the spring snaps back (see the loop) and the next head loads
+  sfx('spring', .38 + p * .52, -.57); if (p > 0.97) chat.say(['FULL POWER', 'WHEEE'], 800); else if (p < 0.08) chat.say(['a gentle one', 'tap'], 700);
 }
+function takeMesh() { const m = meshPool.pop() || newHeadMesh(); m.visible = true; m.userData.halo.visible = true; return m; }
+function freeMesh(m) { m.visible = false; m.userData.halo.visible = false; meshPool.push(m); }
 function finish() {
-  B.phase = 'done'; music.sting('gameover'); music.mode('off'); setTimeout(() => music.mode('idle'), 3500);
+  L.phase = 'done'; music.sting('gameover'); music.mode('off'); setTimeout(() => music.mode('idle'), 3500);
   const nb = S.score > S.best; if (nb) { S.best = S.score; try { localStorage.setItem('bust-plinko-best', S.best); } catch { } $('best').textContent = S.best; }
   Board.endCard('plinko', S.score, card, { head: `<h2>${S.score.toLocaleString()}</h2>`,
     note: `<p>${nb ? 'new personal best!' : `your best ${S.best.toLocaleString()}`}</p><p>${S.score > 6000 ? 'The machine is legally required to crown you.' : S.score > 2500 ? 'Big winner. The lights agree.' : 'The house always wins. The house is a pachinko machine.'}</p>`,
@@ -430,8 +522,9 @@ function finish() {
 }
 
 // ---------- input: hold to set power, release to launch ----------
-const startCharge = () => { if (B.phase === 'ready' && !B.charging) { B.charging = true; B.power = 0; B.chargeT = 0; } };
-const release = () => { if (B.charging) { B.charging = false; launch(); } };
+// the longer you hold, the harder it fires (full power after CHARGE_T seconds, then it stays there)
+const startCharge = () => { if (L.phase === 'ready' && !L.charging) { L.charging = true; L.chargeT = 0; L.power = 0; } };
+const release = () => { if (L.charging) { L.charging = false; launch(); } };
 addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); startCharge(); } });
 addEventListener('keyup', e => { if (e.code === 'Space') release(); });
 app.renderer.domElement.addEventListener('pointerdown', startCharge);
@@ -439,50 +532,84 @@ addEventListener('pointerup', release);
 
 // ---------- loop ----------
 app.onFrame((dt, t) => {
-  if (!head) return;
+  if (!newHeadMesh) return;
   for (const m of MILLS) m.a += m.w * dt;
   millMeshes.forEach((g, i) => { g.rotation.z = MILLS[i].a; });
-  if (B.phase === 'intro') { B.t += dt; if (B.t > 0.8) { B.phase = 'ready'; toast('hold to launch', 1300); chat.say(['pachinko? with my FACE?', 'there\'s a crown in there somewhere'], 1500, true); } }
-  if (B.phase === 'ready' && B.charging) { B.chargeT += dt; B.power = (1 - Math.cos(B.chargeT * 2.6)) / 2; }
-  if (B.phase === 'play') {
-    B.t += dt; const n = 8; for (let i = 0; i < n; i++) step(dt / n);
-    // anything that stalls gets the machine-shake treatment
-    if (Math.hypot(B.vx, B.vy) < 0.08) { B.still = (B.still || 0) + dt; if (B.still > 0.8) { B.vx = (Math.random() - 0.5) * 2; B.vy = 1; B.still = 0; chat.say('*the machine shakes*', 800); } } else B.still = 0;
-    if (B.x < LANE && B.y < 0.38 && B.vy <= 0) { B.x = -1.66; B.y = 0.38; B.vx = B.vy = 0; B.phase = 'ready'; S.heads++; $('drops').textContent = S.heads; chat.say(['not enough oomph', 'harder!'], 800); }
-    else if (B.y < 0.32 && B.x > LANE) land();
-    else if (B.t > 25) land();
+  // the launcher
+  if (L.phase === 'intro') { L.t += dt; if (L.t > 0.8) { L.phase = 'ready'; toast('hold to launch — longer = harder', 1600); chat.say(['pachinko? with my FACE?', 'there\'s a crown in there somewhere'], 1500, true); } }
+  if (L.phase === 'ready' && !L.loaded && S.heads > 0) { L.loaded = takeMesh(); L.load = 0; sfx('clack', 0.3); }
+  if (L.loaded && L.load < 1) { L.load = Math.min(1, L.load + dt / LOAD_T); if (L.load >= 1 && L.queued) launch(); }
+  if (L.charging) { L.chargeT += dt; L.power = Math.min(1, L.chargeT / CHARGE_T); }
+  const compGoal = L.loaded ? L.power * (SPRING_REST - SPRING_MIN) : 0;
+  L.comp += (compGoal - L.comp) * Math.min(1, dt * (compGoal < L.comp ? 40 : 14)); placeSpring();
+  if (L.loaded) { // the waiting head: pops onto the plate, then rides it down as you wind up (and trembles at full power)
+    const k = L.load, pop = k < 1 ? 1 + Math.sin(k * Math.PI) * 0.25 : 1, shake = L.charging && L.power >= 1 ? (Math.random() - 0.5) * 0.012 : 0;
+    L.loaded.position.set(HOME.x + shake, HOME.y - L.comp, 0.09); L.loaded.scale.setScalar(L.loaded.userData.s * k * pop);
+    L.loaded.userData.halo.position.set(HOME.x, HOME.y - L.comp, 0.02);
   }
-  // visuals
-  head.position.set(B.x, B.y, 0.09);
-  if (B.phase === 'play' && Math.random() < 0.7) sparks.emit(P2(B.x + (Math.random() - .5) * 0.1, B.y + (Math.random() - .5) * 0.1, 0.15), P2(0, 0, 0), new THREE.Color(R2.fever > 0 ? `hsl(${(t * 300) % 360},100%,60%)` : '#ffe6a0').multiplyScalar(1.6), 0.025, 0.45, { drag: 2, grow: -0.03 });
-  if (B.phase === 'play') { head.rotation.z -= B.vx * dt / BR; head.rotation.x += B.vy * dt / BR * 0.3; }
-  dial.rotation.z = -B.power * Math.PI * 1.5;
-  btn.material.color.setRGB(B.phase === 'ready' ? 2 + Math.sin(t * 8) : 0.6, 0.1, 0.2);
+  laneTube.material.color.setRGB(0.3 + L.power * 2.6, 2.2 - L.power * 1.4, 2.4 - L.power * 2.1);
+  // the heads in play: physics in substeps, with heads knocking into each other
+  const n = 8, h = dt / n;
+  for (let k = 0; k < n; k++) {
+    for (const b of BALLS) { B = b; if (!b.warp) step(h); }
+    for (let i = 0; i < BALLS.length; i++) for (let j = i + 1; j < BALLS.length; j++) {
+      const a = BALLS[i], c = BALLS[j]; if (a.warp || c.warp) continue;
+      const dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy); if (d >= 2 * BR || d < 1e-6) continue;
+      const nx = dx / d, ny = dy / d, push = (2 * BR - d) / 2; a.x -= nx * push; a.y -= ny * push; c.x += nx * push; c.y += ny * push;
+      const vn = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny; if (vn < 0) { const j2 = -(1 + 0.8) * vn / 2; a.vx -= j2 * nx; a.vy -= j2 * ny; c.vx += j2 * nx; c.vy += j2 * ny; if (-vn > 0.8) { sfx('clack', -vn / 6); if (Math.random() < 0.3) chat.say(['bonk', 'excuse me', 'heads up!', 'mind the nose'], 600); } }
+    }
+  }
+  for (let i = BALLS.length - 1; i >= 0; i--) {
+    B = BALLS[i]; B.t += dt;
+    if (B.warp) warpTick(dt);
+    else {
+      // anything that stalls gets the machine-shake treatment
+      // (judged by how far it has moved, not its speed: a head wedged in a notch can jitter in place forever)
+      if (!B.anchor || Math.hypot(B.x - B.anchor[0], B.y - B.anchor[1]) > 0.06) { B.anchor = [B.x, B.y]; B.still = 0; }
+      else if ((B.still += dt) > 0.8) { B.vx = (Math.random() - 0.5) * 2; B.vy = 1; B.still = 0; B.anchor = null; chat.say('*the machine shakes*', 800); }
+    }
+    let gone = false;
+    if (B.x < LANE && B.y < 0.38 && B.vy <= 0) { gone = true; S.heads++; $('drops').textContent = S.heads; chat.say(['not enough oomph', 'harder!'], 800); } // fell back down the lane: refunded
+    else if ((B.y < 0.32 && B.x > LANE) || B.t > 25) { land(); gone = true; }
+    if (gone) { freeMesh(B.mesh); BALLS.splice(i, 1); continue; }
+    const m = B.mesh; m.position.set(B.x, B.y, 0.09); m.scale.setScalar(m.userData.s);
+    if (!B.warp) { m.rotation.z -= B.vx * dt / BR; m.rotation.x += B.vy * dt / BR * 0.3; }
+    m.userData.halo.position.set(B.x, B.y, 0.02);
+    if (Math.random() < 0.7) sparks.emit(P2(B.x + (Math.random() - .5) * 0.1, B.y + (Math.random() - .5) * 0.1, 0.15), P2(0, 0, 0), new THREE.Color(R2.fever > 0 ? `hsl(${(t * 300) % 360},100%,60%)` : '#ffe6a0').multiplyScalar(1.6), 0.025, 0.45, { drag: 2, grow: -0.03 });
+  }
+  B = NOBALL; // anything scored outside a head (FEVER payouts) carries no multiplier
+  if (L.phase === 'ready' && S.heads <= 0 && !L.loaded && !BALLS.length) { L.phase = 'over'; setTimeout(finish, 1300); }
+  halo.material.opacity = 0.55 + Math.sin(t * 6) * 0.15;
+  dial.rotation.z = -L.power * Math.PI * 1.5;
+  btn.material.color.setRGB(L.loaded ? 2 + Math.sin(t * 8) : 0.6, 0.1, 0.2);
   BUMPERS.forEach((b, i) => { b.flash = Math.max(0, b.flash - dt * 4); bumpMeshes[i].m.material.emissive.setRGB(b.flash * 0.6, b.flash * 1.6, b.flash * 2); bumpMeshes[i].ring.material.color.setScalar(1 + b.flash * 3); });
   TULIPS.forEach((tu, i) => { tu.open = Math.max(0, tu.open - dt * 1.5); const w = tulipWings[i]; w.l.rotation.z = 0.5 + tu.open * 0.9; w.r.rotation.z = -0.5 - tu.open * 0.9; w.mat.color.setRGB(1 + tu.open * 2, 0.48, 0.75 + tu.open); });
   REELS.forEach(r => { if (r.done) return; if (app.t < r.stopAt) r.pos += r.v * dt; else { const goal = Math.ceil(r.pos / SYMS.length) * SYMS.length + r.target; r.pos += Math.min(goal - r.pos, Math.max(0.5, (goal - r.pos) * 8) * dt); if (goal - r.pos < 0.01) { r.pos = goal; r.done = true; sfx('flipper', .54, (REELS.indexOf(r)-1)*.38, .82); if (REELS.every(x => x.done)) reelsDone(); } } });
   if (R2.fever > 0) { R2.fever -= dt; if (R2.fever <= 0) { R2.msg = 'insert head'; chat.say('the fever has broken', 1200, true); music.sting('feverEnd'); music.mode('idle'); } if (Math.random() < dt * 2) confettiCannon(); }
   LIGHT.flash = Math.max(0, LIGHT.flash - dt * 3);
+  const gateGoal = R2.fever > 0 ? 1 : 0; if (Math.abs(ATTACKER.open - gateGoal) > 1e-3) { setAttacker(ATTACKER.open + Math.sign(gateGoal - ATTACKER.open) * Math.min(Math.abs(gateGoal - ATTACKER.open), dt * 2.5)); placeGates(); }
+  gateMat.emissive.setRGB(0.25 + ATTACKER.open * 1.2 * (0.6 + 0.4 * Math.sin(t * 14)), 0.16 + ATTACKER.open * 0.7, 0);
+  WARPS.forEach((w, i) => { w.glow = Math.max(0, w.glow - dt * 2); const pulse = 0.7 + 0.3 * Math.sin(t * 5 + i * 2); warpMeshes[i].material.color.setRGB((0.4 + w.glow * 2.5) * pulse, (2.2 + w.glow) * pulse, 2.6 * pulse); warpMeshes[i].scale.setScalar(1 + w.glow * 0.35); });
+  slotGlow.forEach((g, i) => { slotFlash[i] = Math.max(0, slotFlash[i] - dt); g.material.opacity = slotFlash[i] > 0 ? 0.5 + 0.4 * Math.sin(t * 30) : PRIZES[i].k === 'crown' ? 0.16 + 0.1 * Math.sin(t * 4) + ATTACKER.open * 0.3 : 0.12; });
   drawScreen(t); lights(t);
   // camera: the whole cabinet, a slight lean, a gentle sway
   const asp = innerWidth / innerHeight, tn = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const d = Math.max((FH + 4.9) / 2 / tn, (FW + 2.0) / 2 / (tn * asp)) * 1.02, CY = FH / 2 + 0.25;
-  const follow = B.phase === 'play' ? 1 : 0; CAM.k += (follow - CAM.k) * Math.min(1, dt * 1.5);
-  CAM.fx += (B.x * 0.35 - CAM.fx) * Math.min(1, dt * 3); CAM.fy += ((B.y - FH / 2) * 0.35 - CAM.fy) * Math.min(1, dt * 3);
+  const lead = BALLS[BALLS.length - 1], follow = lead ? 1 : 0; CAM.k += (follow - CAM.k) * Math.min(1, dt * 1.5);
+  if (lead) { CAM.fx += (lead.x * 0.35 - CAM.fx) * Math.min(1, dt * 3); CAM.fy += ((lead.y - FH / 2) * 0.35 - CAM.fy) * Math.min(1, dt * 3); }
+  chatAt.set(lead ? lead.x : HOME.x, lead ? lead.y : HOME.y, 0.09);
   camera.position.set(Math.sin(t * 0.25) * 0.4 + CAM.fx * CAM.k, CY + 0.45 + CAM.fy * CAM.k, d * (1 - 0.22 * CAM.k)); camera.lookAt(CAM.fx * CAM.k, CY + CAM.fy * CAM.k, 0);
-  halo.position.set(B.x, B.y, 0.02); halo.material.opacity = 0.55 + Math.sin(t * 6) * 0.15;
   app.lightAt(P2(0, FH / 2, 0));
 });
 
 loadBust().then(b => {
-  head = makeHead(b);
-  // scale the head so its widest point matches the physics ball (it has to visibly fit between the pins)
+  // scale each head so its widest point matches the physics ball (it has to visibly fit between the pins)
   let far = 0; const P = b.head.attributes.position.array; for (const i of b.head.index.array) far = Math.max(far, Math.hypot(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]));
-  head.scale.setScalar(BR / far * 1.04);
-  scene.add(head);
-  chat = talker(app, () => head.position);
+  const sc = BR / far * 1.04;
+  newHeadMesh = () => { const m = makeHead(b); m.userData.s = sc; m.scale.setScalar(sc); m.userData.halo = halo.clone(); scene.add(m, m.userData.halo); return m; };
+  chat = talker(app, () => chatAt);
   $('msg')?.remove();
   drawScreen(0);
   app.start();
-  window.GAME = { app, B, S, R2, launch, startPocket, fever, PINS, spin, MILLS, music, mixer };
+  window.GAME = { app, L, BALLS, S, R2, JP, launch, startPocket, fever, PINS, spin, MILLS, WARPS, ATTACKER, PRIZES, SLOTX, music, mixer };
 }).catch(e => { $('msg').textContent = 'error: ' + e.message; console.error(e); });
