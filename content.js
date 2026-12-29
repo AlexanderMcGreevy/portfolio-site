@@ -49,7 +49,7 @@ window.CONTENT = {
     { id: 'neu', logo: 'img/logos/neu.png', place: 'Northeastern University', role: 'B.S. Computer Science, software concentration (Khoury) · GPA 3.5', dates: 'Aug 2025 – May 2028', where: 'Boston, MA',
       line: 'Transferred in. Director of Growth for the Northeastern Claude Club (150+ members): I run events, the club\'s social media and workshops on using AI well. NUHOC Lodge Committee trainee.' },
     { id: 'wsg', logo: 'img/logos/wsg.png', place: 'Waterside Group', role: 'Software Engineering Co-op', dates: 'Jul – Dec 2026', where: 'Boston, MA',
-      line: 'At a hospitality and real estate group with a dozen brands, I helped redesign the websites for Flying Bridge Marina, South Peak Resort and Harbor Lights. I built the marina’s CMS, turned it into a reusable kit, launched South Peak on it and built AI and analytics tools for sales. 873 pull requests across 13 repositories.', trail: 'coop' }
+      line: 'At a hospitality and real estate group with a dozen brands, I worked mostly on the backend. I built a custom CMS and turned it into a versioned kit with its own command-line tool, helped build the company’s document archive with AI search, cut the cost of AI research on sales leads by 85% with a batch pipeline, and built privacy-first email analytics for sales. On the front end, I helped redesign the websites for Flying Bridge Marina, South Peak Resort and Harbor Lights, and moved South Peak and Harbor Lights onto the kit. 873 pull requests across 13 repositories.', trail: 'coop' }
   ],
 
   /* ③ GEAR: each gear item is a skill group. level: 3 = every day, 2 = comfortable, 1 = have used. */
@@ -95,7 +95,7 @@ window.CONTENT = {
 
   /* ④ TRAIL: the only place builds are described. branch: wins | coop | projects
      public:false = describe only, no screenshots or links. link:'' = add once confirmed live.
-     date: 'YYYY-MM' of the most recent work (classic page: newest first; trail: oldest first up the hill). type: work | hackathon | side. shots: [{ src, kind: 'phone' | 'browser' | 'logo', alt }, ...] = images in a device frame, first one shown first (files in img/projects/). A single `shot` also works. */
+     date: 'YYYY-MM' of the most recent work (classic page: newest first; trail: oldest first up the hill). type: work | hackathon | side. client: who a work project was for, when it wasn't one of the journey places (`at`). shots: [{ src, kind: 'phone' | 'browser' | 'logo', alt }, ...] = images in a device frame, first one shown first (files in img/projects/). A single `shot` also works. */
   projects: [
     { id: 'obscurafy', type: 'hackathon', date: '2025-11', branch: 'wins', title: 'Obscurafy', award: 'Winner · HackUMass 2025', when: 'Nov 2025', dist: '0.9 mi',
       one: 'Finds and censors IDs, cards and documents hiding in your photo library before you share them.',
@@ -202,7 +202,7 @@ window.CONTENT = {
         { src: 'img/projects/blescanner.jpg', kind: 'phone', alt: 'BLE Scanner device page for a Bluetooth speaker with live broadcast details' },
         { src: 'img/projects/blescanner-gatt.jpg', kind: 'phone', alt: 'GATT explorer with read-only experiments' },
         { src: 'img/projects/blescanner-log.jpg', kind: 'phone', alt: 'Live log of heart-rate measurement values' } ] },
-    { id: 'hilabels', type: 'work', date: '2026-07', branch: 'projects', title: 'AI SEO Content Platform', short: 'HiLabels', award: '', when: 'May – Jul 2026', dist: '3.4 mi',
+    { id: 'hilabels', type: 'work', client: 'HiLabels', date: '2026-07', branch: 'projects', title: 'AI SEO Content Platform', short: 'HiLabels', award: '', when: 'May – Jul 2026', dist: '3.4 mi',
       one: 'An AI pipeline that writes, schedules and tunes SEO blog posts for HiLabels.',
       what: 'Topics and keywords go into a Google Sheet; the service writes each daily post with Gemini, schedules it on WordPress, and reads Search Console data to pick the next round of keywords.',
       stack: ['Python', 'Flask', 'Gemini', 'Google Cloud Run', 'Search Console', 'Google Sheets', 'WordPress'], role: 'Solo, for HiLabels',
@@ -252,7 +252,7 @@ window.CONTENT = {
       one: 'Finds a garment\'s dominant color and suggests matching outfits for people who are colorblind.',
       what: 'Removes the background from a clothing photo, reads the strongest values from each color channel\'s histogram, names the color, and suggests complementary, analogous, triadic and split-complementary matches, saving each garment to a gallery.', stack: ['Python', 'OpenCV', 'rembg', 'NumPy', 'Pillow'], links: [['GitHub', 'https://github.com/AlexanderMcGreevy/Projects/tree/main/Colorblind%20Clothes%20Matcher']], public: true,
       shot: { src: 'img/projects/outfitmatcher.jpg', kind: 'browser', alt: 'A blue shirt photo before and after background removal' } },
-    { id: 'hilabelsship', type: 'work', date: '2026-09', when: '2026', branch: 'projects', title: 'HiLabels shipping rules', award: '', dist: 'side trail', small: true,
+    { id: 'hilabelsship', type: 'work', client: 'HiLabels', date: '2026-09', when: '2026', branch: 'projects', title: 'HiLabels shipping rules', award: '', dist: 'side trail', small: true,
       one: 'Reworked the store\'s WooCommerce shipping code: weight-based method switching and handling fees.', stack: ['PHP', 'WooCommerce'], links: [], public: true },
     { id: 'tetris', type: 'side', date: '2025-03', when: 'Spring 2025', branch: 'projects', title: 'Tetris', award: '', dist: 'side trail', small: true,
       one: 'Tetris from scratch in Java Swing, with a saved leaderboard.',
