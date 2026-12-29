@@ -89,6 +89,20 @@ def test_home(browser, width):
     public = page.evaluate('CONTENT.projects.filter(p=>p.public===true).map(p=>p.id)')
     assert {file.stem for file in Path('projects').glob('*.html')} == set(public)
     assert page.evaluate('''CONTENT.projects.every(p=>!!document.querySelector('#p-'+p.id+' a[href="projects/'+p.id+'.html"]') === (p.public===true))''')
+    # projects open as the simple list; a row, or a link to a project, shows its card in a dialog
+    assert page.locator('.pm:visible').count() == page.evaluate('CONTENT.projects.length')
+    assert not page.locator('#projlist').is_visible()
+    page.locator('.pm[data-p=clast]').click()
+    assert page.locator('#pd h3').text_content() == 'Clast'
+    page.locator('#pd [data-close]').click()
+    page.evaluate("""document.querySelector('.work a[href="#p-fbm"]').click()""")
+    assert page.locator('#pdTitle').inner_text() == 'Flying Bridge Marina'
+    page.keyboard.press('Escape')
+    assert not page.locator('#pd').is_visible()
+    # the cards, one click away and remembered
+    page.locator('[data-view=cards]').click()
+    page.reload()
+    assert page.locator('#projlist').is_visible() and not page.locator('#projcols').is_visible()
     page.evaluate("""document.querySelector('[data-f=hackathon]').click();
         document.querySelector('.work a[href="#p-fbm"]').click()""")
     page.wait_for_selector('#p-fbm:visible')

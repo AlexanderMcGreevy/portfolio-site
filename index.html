@@ -188,7 +188,31 @@ section{padding:104px 0 0}
 .sh p{color:var(--mute);margin:12px auto 0;max-width:56ch}
 h3{margin:0}
 
-/* projects: filter chips, then a grid where the first two shown are big */
+/* projects, two ways: a compact list in three columns (the default) or the big cards. The toggle remembers the choice. */
+.pview{display:flex;width:max-content;margin:20px auto 0;padding:3px;border:1px solid var(--line2);border-radius:var(--r);background:var(--card)}
+.pview button{display:flex;align-items:center;gap:8px;padding:11px 15px;border:0;border-radius:2px;background:transparent;color:var(--mute);font:500 13px/1 var(--mono);cursor:pointer}
+.pview button:hover{color:var(--ink)}.pview button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+.pview svg{width:14px;height:14px;fill:currentColor}
+.pcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.pcols[hidden],#projlist[hidden]{display:none}
+.pcol{padding:18px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+.pcol h3{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 13px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.pcol h3::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--acc)}.pcol.hackathon h3::before{background:var(--amber)}.pcol.side h3::before{background:var(--blue)}
+.pcol h3 span{font-weight:500;letter-spacing:0;color:var(--mute)}
+.pcol h4{margin:18px 0 6px;font:500 12px/1 var(--mono);color:var(--mute)}.pcol h3+h4{margin-top:0}
+.pm{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;width:calc(100% + 20px);margin:0 -10px;padding:10px;border:1px solid transparent;border-radius:var(--r);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pm:hover{border-color:var(--line2);background:var(--card2)}
+.pm.hit{border-color:var(--acc);box-shadow:0 0 0 3px rgba(124,242,154,.2)}
+.pm-i{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:22%;overflow:hidden;background:var(--card2);font:600 13px/1 var(--mono);color:var(--mute)}
+.pm-i img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.pm-t{display:flex;justify-content:space-between;gap:10px;font:600 14.5px/1.3 var(--mono);letter-spacing:-.02em}
+.pm-t small{font:500 12px/1.5 var(--mono);letter-spacing:0;color:var(--mute)}
+.pm-o{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;font-size:14px;line-height:1.45;color:var(--soft)}
+.pm-a{display:block;margin-top:4px;font:500 12px/1.35 var(--mono);color:var(--amber)}
+/* a row opens the same card, in a dialog */
+#pd{width:min(680px,92vw)}#pd .dh{position:sticky;top:0;z-index:2;background:var(--bg)}#pd .dh b::before{content:'~/projects ';color:var(--acc)}
+#pd .pc{border:0;border-radius:0}#pd .pc h3{display:none}
+/* the cards: filter chips, then a grid where the first two shown are big */
 .pfilter{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 28px}
 .pfilter button{font:500 13px/1 var(--mono);padding:9px 13px;border-radius:var(--r);border:1px solid var(--line2);background:transparent;color:var(--soft);cursor:pointer}
 .pfilter button span{color:var(--mute);margin-left:7px}
@@ -299,7 +323,7 @@ h3{margin:0}
 .cw h4{font:600 14px/1.3 var(--mono);margin:0}.cw h4 small{display:block;font:500 12px/1.4 var(--mono);color:var(--acc);margin-top:3px}
 .cw h5{font:500 11.5px/1 var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.08em;margin:14px 0 6px}
 .cw ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.cw li{font-size:14px;color:var(--soft);line-height:1.35}
-.work{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.job .work{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .work a{font:500 12px/1 var(--mono);text-decoration:none;padding:6px 9px;border-radius:var(--r);border:1px solid var(--line2);color:var(--ink)}
 .work a:hover{border-color:var(--acc);color:var(--acc)}
 
@@ -384,7 +408,7 @@ noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var
 @media (max-width:1100px){
   .hero{grid-template-columns:1fr}.model{max-width:640px;width:100%;margin:0 auto;aspect-ratio:16/11;overflow:clip}   /* a back world's pin label can't float up over the buttons */
   .photo{max-width:640px;width:100%;margin:0 auto}.xpo .model:has(.ho-cap){max-width:none}
-  .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pc,.pc.lead{grid-column:span 1}
+  .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pc,.pc.lead{grid-column:span 1}.pcols{grid-template-columns:minmax(0,1fr)}
   .trail{grid-template-columns:1fr}.edx{grid-template-columns:1fr}.trail::before,.job::before{display:none}.job:nth-child(even){margin-top:0}
   .facts{grid-template-columns:repeat(2,1fr)}.facts div:nth-child(odd){border-left:0}.facts div:last-child:nth-child(odd){grid-column:1/-1}.facts div:nth-child(n+3){border-top:1px solid var(--line)}
   .next{grid-template-columns:1fr}.top nav a:not(.keep){display:none}
@@ -394,10 +418,10 @@ noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var
   .xpo .model canvas[data-renderer="webgl-orbit"]{aspect-ratio:1.78}.xpo .model:has(.ho-cap)::before,.xpo .model:has(.ho-cap)::after{transform:rotate(-12deg)}
   .xpo-t{min-width:0;flex:1}.xpo-t span{font-size:13px}.xpo-turn{width:36px;height:36px}}
 @media print{
-  body{background:#fff;color:#000;font-size:12px}body::before,.clothbg,.gridbg,#github,.top,.model,.big,.pfilter,#play,.cta,footer,.pc .media,.pc .concept,.pc .noimg,dialog{display:none!important}
+  body{background:#fff;color:#000;font-size:12px}body::before,.clothbg,.gridbg,#github,.top,.model,.big,.pfilter,.pview,.pcols,#play,.cta,footer,.pc .media,.pc .concept,.pc .noimg,dialog{display:none!important}
   :root{--ink:#000;--soft:#222;--mute:#555;--line:#ccc;--line2:#ccc;--card:#fff;--acc:#1a6b33}
   .rv{opacity:1!important;transform:none!important}
-  section{padding:16px 0}.pgrid{grid-template-columns:1fr 1fr}.pc,.pc.lead{grid-column:span 1;break-inside:avoid}.trail{grid-template-columns:1fr}.trail::before,.job::before{display:none}.job:nth-child(even){margin-top:0}
+  section{padding:16px 0}#projlist[hidden]{display:block}.pgrid{grid-template-columns:1fr 1fr}.pc,.pc.lead{grid-column:span 1;break-inside:avoid}.trail{grid-template-columns:1fr}.trail::before,.job::before{display:none}.job:nth-child(even){margin-top:0}
 }
 </style>
 <script src="progress.js"></script>
@@ -447,7 +471,9 @@ noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var
   </section>
   <dl class="facts" id="facts"></dl>
 
-  <section id="projects"><div class="sh"><span class="k">Projects</span><h2>Things I've built</h2><p id="pcount"></p></div><div id="projlist"></div></section>
+  <section id="projects"><div class="sh"><span class="k">Projects</span><h2>Things I've built</h2><p id="pcount"></p>
+    <div class="pview" role="group" aria-label="Project view"><button type="button" data-view="simple"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 1h14v2H0zM0 6h14v2H0zM0 11h14v2H0z"/></svg>Simple</button><button type="button" data-view="cards"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 0h6v6H0zM8 0h6v6H8zM0 8h6v6H0zM8 8h6v6H8z"/></svg>Cards</button></div></div>
+    <div class="pcols" id="projcols"></div><div id="projlist" hidden></div></section>
   <section id="hackathons"><div class="sh"><span class="k">Hackathons</span><h2>Where I've hacked</h2><p id="hmsub"></p></div><div class="hm" id="hmap"></div></section>
   <section id="experience"><div class="sh"><span class="k">Experience</span><h2>Where I've worked &amp; studied</h2></div><div class="trail" id="journey"></div><div class="edx" id="edx"></div></section>
   <section id="skills"><div class="sh"><span class="k">Skills</span><h2>What I work with</h2></div>
@@ -465,6 +491,10 @@ noscript p{max-width:640px;margin:18vh auto;padding:0 24px;font:500 16px/1.7 var
   </footer>
 </div>
 
+<dialog id="pd" aria-labelledby="pdTitle">
+  <div class="dh"><b id="pdTitle"></b><button type="button" data-close>esc ✕</button></div>
+  <div id="pdBody"></div>
+</dialog>
 <dialog id="xp" aria-labelledby="xpTitle">
   <div class="dh"><b id="xpTitle">Interactive experiences</b><button type="button" data-close>esc ✕</button></div>
   <div class="db"><div class="xps" id="xpdialog"></div></div>
@@ -620,7 +650,22 @@ const card = p => '<article class="pc" id="p-' + esc(p.id) + '" data-type="' + e
 const byDate = C.projects.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 const count = { all: byDate.length }; byDate.forEach(p => { count[p.type] = (count[p.type] || 0) + 1; });
 const FILTERS = [['all', 'All'], ['work', 'Work'], ['hackathon', 'Hackathons'], ['side', 'Side projects']].filter(([k]) => count[k]);
-$('pcount').textContent = byDate.length + ' projects, newest first. ' + (matchMedia('(hover: none)').matches ? 'Tap' : 'Click') + ' a picture to see every screenshot.';
+/* the simple view: a column per type, the work one split by employer */
+const mark = p => {
+  if (p.public === false && illustrated.has(p.id)) return '<img src="img/internal/' + esc(p.id) + '.svg" alt="" loading="lazy" decoding="async">';
+  const S = shotsOf(p), s = S.find(x => kindOf(x) === 'logo') || S[0];
+  return s ? img(s, p) : esc(p.title.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase());
+};
+const row = p => '<button type="button" class="pm" data-p="' + esc(p.id) + '" aria-haspopup="dialog"><span class="pm-i" aria-hidden="true">' + mark(p) + '</span><span>' +
+  '<span class="pm-t">' + esc(p.title) + '<small>' + esc(String(p.date || '').slice(0, 4)) + '</small></span><span class="pm-o">' + esc(p.one) + '</span>' +
+  (p.award && !p.wip && p.type !== 'work' ? '<span class="pm-a">★ ' + esc(p.award.replace(/\s*\(.*\)/, '')) + '</span>' : '') + '</span></button>';
+const employer = p => p.client || J.find(j => j.id === p.at)?.place || 'Other';
+$('projcols').innerHTML = [['work', 'Work'], ['hackathon', 'Hackathons'], ['side', 'Side projects']].map(([k, n]) => {
+  const L = byDate.filter(p => (p.type || 'side') === k); if (!L.length) return '';
+  const body = k !== 'work' ? L.map(row).join('') :
+    [...new Set(L.map(employer))].map(e => '<h4>' + esc(e) + '</h4>' + L.filter(p => employer(p) === e).map(row).join('')).join('');
+  return '<div class="pcol ' + k + '"><h3>' + n + '<span>' + L.length + '</span></h3>' + body + '</div>';
+}).join('');
 $('projlist').innerHTML = '<div class="pfilter" role="group" aria-label="Filter projects">' +
   FILTERS.map(([k, n], i) => '<button type="button" data-f="' + k + '" aria-pressed="' + (i === 0) + '">' + n + '<span>' + count[k] + '</span></button>').join('') + '</div>' +
   '<div class="pgrid fold">' + byDate.map(card).join('') + '</div><button type="button" class="pmore" hidden></button>';
@@ -647,6 +692,37 @@ const unfold = () => {
   return first;
 };
 more.addEventListener('click', () => { const first = unfold(); if (first) { first.tabIndex = -1; first.focus({ preventScroll: true }); } });
+/* which view is on show. Remembered, so coming back from a project page looks the same */
+let view = 'simple';
+try { if (localStorage.getItem('projectView') === 'cards') view = 'cards'; } catch {}
+const setView = v => {
+  view = v;
+  $('projcols').hidden = v === 'cards'; $('projlist').hidden = v !== 'cards';
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+  $('pcount').textContent = byDate.length + ' projects, newest first. ' + (matchMedia('(hover: none)').matches ? 'Tap' : 'Click') +
+    (v === 'cards' ? ' a picture to see every screenshot.' : ' one for the details.');
+};
+document.querySelector('.pview').addEventListener('click', e => {
+  const b = e.target.closest('[data-view]'); if (!b) return;
+  setView(b.dataset.view);
+  try { localStorage.setItem('projectView', view); } catch {}
+});
+const pd = $('pd');
+const openProject = id => {
+  const p = C.projects.find(q => q.id === id); if (!p) return;
+  $('pdTitle').textContent = p.title; $('pdBody').innerHTML = card(p);
+  $('pdBody').firstChild.removeAttribute('id');   /* the card in the grid keeps the #p- id */
+  const d = $('pdBody').querySelector('details'); if (d) d.open = true;
+  pd.showModal(); pd.scrollTop = 0;
+};
+$('projcols').addEventListener('click', e => { const b = e.target.closest('.pm'); if (b) openProject(b.dataset.p); });
+pd.addEventListener('click', e => { if (e.target === pd || e.target.closest('[data-close]')) pd.close(); });
+/* a #p- address in the simple view (a project page's way back, an old link) lands on that project's row */
+const showRow = hash => {
+  const r = /^#p-/.test(hash) && $('projcols').querySelector('.pm[data-p="' + CSS.escape(hash.slice(3)) + '"]'); if (!r) return;
+  $('projcols').querySelectorAll('.hit').forEach(x => x.classList.remove('hit'));
+  r.classList.add('hit'); r.scrollIntoView({ block: 'center' });
+};
 /* a link to a folded project (experience, hackathons, an old #p- link) opens the list first, so the jump lands */
 function openFor(id) {
   const card = document.getElementById(id);
@@ -656,10 +732,13 @@ function openFor(id) {
   if (card.classList.contains('more')) unfold();
   if (reveal) card.scrollIntoView({block:'start'});
 }
-document.addEventListener('click', e => { const a = e.target.closest('a[href^="#p-"]'); if (a) openFor(a.getAttribute('href').slice(1)); }, true);
-addEventListener('hashchange', () => openFor(location.hash.slice(1)));
-lead(); fold();
-if (/^#p-/.test(location.hash) && document.getElementById(location.hash.slice(1))?.classList.contains('more')) { unfold(); document.getElementById(location.hash.slice(1)).scrollIntoView(); }
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="#p-"]'); if (!a) return;
+  if (view === 'cards') openFor(a.getAttribute('href').slice(1));
+  else if (!e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); openProject(a.getAttribute('href').slice(3)); } }, true);
+addEventListener('hashchange', () => view === 'cards' ? openFor(location.hash.slice(1)) : showRow(location.hash));
+lead(); fold(); setView(view);
+if (view === 'simple') showRow(location.hash);
+else if (/^#p-/.test(location.hash) && document.getElementById(location.hash.slice(1))?.classList.contains('more')) { unfold(); document.getElementById(location.hash.slice(1)).scrollIntoView(); }
 $('projlist').addEventListener('click', e => {
   const b = e.target.closest('[data-f]'); if (!b) return;
   const f = b.dataset.f;
@@ -811,7 +890,7 @@ loadNear('term', ['github-term.js'], () => GitHubTerm.mount($('term')));
 
 /* rise-in: anything below the fold fades up as it arrives; cards arriving together are staggered a little */
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
-  const els = [...document.querySelectorAll('.sh, .pfilter, .pc, .hm, .job, .legend, .skill, .look, .peak, .olist, .xps > *, .cta')]
+  const els = [...document.querySelectorAll('.sh, .pcol, .pfilter, .pc, .hm, .job, .legend, .skill, .look, .peak, .olist, .xps > *, .cta')]
     .filter(el => el.getBoundingClientRect().top > innerHeight);   /* what's already on screen just stays put */
   const io = new IntersectionObserver(es => {
     let n = 0;
