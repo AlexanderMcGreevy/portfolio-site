@@ -707,12 +707,14 @@ function fbmTex(src){const N=512,M=256,S=src.image.data,d=new Uint8Array(N*N*4),
   const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t}
 function makeInk(renderer){const fr=new THREE.Frustum(),fm=new THREE.Matrix4(),fs=new THREE.Sphere(),v=new THREE.Vector2(),cc=new THREE.Color(),Z3=()=>new THREE.Vector3(),noise=noiseTex();let rt=null,dt=null,rtM=null,dM=null;
   const mat=new THREE.ShaderMaterial({uniforms:{tC:{value:null},tD:{value:null},tM:{value:null},tMD:{value:null},meOn:{value:0},tN:{value:noise},tF:{value:fbmTex(noise)},res:{value:new THREE.Vector2()},proj:{value:new THREE.Vector2(1,1)},dpr:{value:1},time:{value:0},lf:{value:16},nite:{value:0},
-      expo:{value:1},storm:{value:0},sunK:{value:0},camR:{value:new THREE.Matrix3()},camP:{value:Z3()},sunD:{value:Z3()},pal:{value:Array.from({length:12},Z3)}},
+      expo:{value:1},storm:{value:0},sunK:{value:0},flash:{value:0},camR:{value:new THREE.Matrix3()},camP:{value:Z3()},sunD:{value:Z3()},pal:{value:Array.from({length:12},Z3)}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:SummitInk.fs,extensions:{derivatives:true},depthTest:false,depthWrite:false});
   const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat);quad.frustumCulled=false;const qs=new THREE.Scene();qs.add(quad);const qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   /* palette, exposure, sun and camera for this frame */
-  const dress=camera=>{const U=mat.uniforms,Lk=SummitInk,e=tw<1?tw*tw*(3-2*tw):1,from=tweenFrom&&tw<1?SCHEMES.find(n=>P[n].name===tweenFrom.name)||curName:curName,A=Lk.pal[from],B=Lk.pal[curName];
-    U.pal.value.forEach((p,i)=>p.set(...A[i].map((x,j)=>x+(B[i][j]-x)*e)));U.expo.value=lerp(Lk.expo[from],Lk.expo[curName],e);U.storm.value=cur.storm;U.sunK.value=cur.sun;
+  let to=null,from=null,fromX=1;
+  const dress=camera=>{const U=mat.uniforms,Lk=SummitInk,e=tw<1?tw*tw*(3-2*tw):1,B=Lk.pal[curName];
+    if(to!==curName){from=to?U.pal.value.map(p=>p.toArray()):B;fromX=to?U.expo.value:Lk.expo[curName];to=curName}   /* blend from whatever is on screen, even mid-change */
+    U.pal.value.forEach((p,i)=>p.set(...from[i].map((x,j)=>x+(B[i][j]-x)*e)));U.expo.value=lerp(fromX,Lk.expo[curName],e);U.storm.value=cur.storm;U.sunK.value=cur.sun;U.flash.value=flash;
     U.camR.value.setFromMatrix4(camera.matrixWorld);U.camP.value.copy(camera.position);U.camP.value.y-=R3.G0;const az=SUN_AZ*D2R,al=5.5*D2R;U.sunD.value.set(Math.cos(al)*Math.sin(az),Math.sin(al),-Math.cos(al)*Math.cos(az))};
   const fit=()=>{renderer.getDrawingBufferSize(v);if(rt&&rt.width===v.x&&rt.height===v.y)return;if(rt){rt.dispose();dt.dispose();rtM.dispose();dM.dispose()}
     dt=new THREE.DepthTexture(v.x,v.y);dt.type=THREE.UnsignedIntType;
@@ -720,7 +722,9 @@ function makeInk(renderer){const fr=new THREE.Frustum(),fm=new THREE.Matrix4(),f
     dM=new THREE.DepthTexture(v.x,v.y);dM.type=THREE.UnsignedIntType;
     rtM=new THREE.WebGLRenderTarget(v.x,v.y,{depthTexture:dM,depthBuffer:true,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
     mat.uniforms.tC.value=rt.texture;mat.uniforms.tD.value=dt;mat.uniforms.tM.value=rtM.texture;mat.uniforms.tMD.value=dM;mat.uniforms.res.value.set(v.x,v.y);mat.uniforms.dpr.value=renderer.getPixelRatio()};
-  return {render(scene,camera,t,nite){fit();dress(camera);mat.uniforms.nite.value=nite||0;const U=mat.uniforms,th=Math.tan(camera.fov*Math.PI/360);U.proj.value.set(th*camera.aspect,th);U.lf.value=Math.log2(camera.far+1);
+  /* three.js doesn't throw when a shader fails to build, it just draws nothing: ask once, after the first draw */
+  const check=function(){const g=renderer.getContext(),pr=renderer.properties.get(mat).currentProgram;if(!g.isContextLost()&&(!pr||!g.getProgramParameter(pr.program,g.LINK_STATUS)))throw new Error('summit: the watercolour shader did not build');this.ok=true};
+  return {ok:false,check,render(scene,camera,t,nite){fit();dress(camera);mat.uniforms.nite.value=nite||0;const U=mat.uniforms,th=Math.tan(camera.fov*Math.PI/360);U.proj.value.set(th*camera.aspect,th);U.lf.value=Math.log2(camera.far+1);
     const lm=camera.layers.mask;camera.layers.set(0);renderer.setRenderTarget(rt);renderer.render(scene,camera);
     /* me, on layer 1, into a target of my own (colour + depth) */
     U.meOn.value=0;let seen=false;if(R3&&R3.me&&R3.me.visible){fr.setFromProjectionMatrix(fm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));fs.center.copy(R3.me.position);fs.center.y+=.9;fs.radius=1.2;seen=fr.intersectsSphere(fs)}
@@ -776,7 +780,7 @@ function frame(dt){
   if(!RM)R3.placeHikers(time);
   const sp=(az,alt)=>{const a=az*D2R,e=alt*D2R;v3.set(Math.cos(e)*Math.sin(a),Math.sin(e),-Math.cos(e)*Math.cos(a));if(v3.dot(fw)<.1)return null;v3.multiplyScalar(5000).add(camera.position).project(camera);if(Math.abs(v3.x)>1.8)return null;return [(v3.x+1)/2*W,(1-v3.y)/2*Hh]};
   const hz=sp(yaw,0);if(plain)paintSky(sctx,W,Hh,time,dt,sp,hz?hz[1]:Hh*.5,W/hfov);
-  if(!plain){camera.layers.mask=1;try{if(!INK)INK=makeInk(renderer);INK.render(scene,camera,time,c.nite||0)}catch(e){console.error(e);plain=true;renderer.setRenderTarget(null);dressUI()}}
+  if(!plain){camera.layers.mask=1;try{if(!INK)INK=makeInk(renderer);INK.render(scene,camera,time,c.nite||0);if(!INK.ok)INK.check()}catch(e){console.error(e);plain=true;renderer.setRenderTarget(null);dressUI()}}
   if(plain){camera.layers.mask=3;if(R3.me)R3.me.material.uniforms.dim.value=lerp(1,.45,c.nite||0)*(c.storm?.8:1);renderer.render(scene,camera)}
   // DOM overlays (flags, tags, anemometer)
   const o2=[0,0],pp=v3,proj=(p)=>{pp.copy(p).sub(camera.position);if(pp.dot(fw)<=0)return false;pp.copy(p).project(camera);o2[0]=(pp.x+1)/2*W;o2[1]=(1-pp.y)/2*Hh;return o2[0]>-40&&o2[0]<W+40&&o2[1]>-40&&o2[1]<Hh+40};
@@ -798,10 +802,13 @@ function loop(ts){raf=0;if(!visible)return;
   if(R3)govern(wall);
   raf=requestAnimationFrame(loop)}
 /* adaptive resolution, from the time between frames (timing the script alone never sees a busy graphics chip): draw fewer
-   pixels when frames run slow, creep back when there's room. A step up that's soon undone becomes the ceiling */
-const Q_MIN=.6,Q_SLOW=COARSE?1/25:1/46,Q_OK=COARSE?1/29:1/57;let gE=1/60,gS=0,gT=0,gGood=0,gCap=Q_MAX,gUp=-99;
-function govern(d){if(d>.3||d<=0)return;gE+=(d-gE)*.15;gS+=d;gT+=d;if(gS<.7)return;gS=0;const q=Math.min(quality,window.devicePixelRatio||1);
-  if(gE>Q_SLOW&&q>Q_MIN){if(gT-gUp<5)gCap=Math.max(Q_MIN,q-.1);quality=Math.max(Q_MIN,q*Math.max(.6,Math.sqrt(1/60/gE)));gE=1/60;gGood=0;resize()}
+   pixels when frames run slow, creep back when there's room. A step up that's soon undone becomes the ceiling. If going
+   all the way down didn't help, something else sets the pace (a browser held to 30 fps to save power): go back and stop */
+const Q_MIN=.6,Q_SLOW=COARSE?1/25:1/46,Q_OK=COARSE?1/29:1/57;let gE=1/60,gS=0,gT=0,gGood=0,gCap=Q_MAX,gUp=-99,gFrom=0,gOff=false;
+function govern(d){if(gOff||d>.3||d<=0)return;gE+=(d-gE)*.15;gS+=d;gT+=d;if(gS<.7)return;gS=0;const q=Math.min(quality,window.devicePixelRatio||1);
+  if(gFrom&&q<=Q_MIN+1e-6&&gE>gFrom*.9){gOff=true;quality=Q_MAX;resize();return}
+  if(gE<=Q_SLOW)gFrom=0;
+  if(gE>Q_SLOW&&q>Q_MIN){gFrom=gFrom||gE;if(gT-gUp<5)gCap=Math.max(Q_MIN,q-.1);quality=Math.max(Q_MIN,q*Math.max(.6,Math.sqrt(1/60/gE)));gE=1/60;gGood=0;resize()}
   else if(gE<Q_OK&&quality<gCap-1e-6&&++gGood>=6){quality=Math.min(gCap,quality+.1);gGood=0;gUp=gT;resize()}}
 function kick(){if(!raf)raf=requestAnimationFrame(loop)}
 /* the build is a generator run in ~10 ms slices, so it never freezes the page: it starts in the background as soon as

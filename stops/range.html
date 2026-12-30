@@ -1016,10 +1016,13 @@ if(renderer){
   post=new Post(renderer);
 }else{$('#nogl').hidden=false;$('#tools').hidden=true}
 /* adaptive resolution: when frames run slow, draw fewer pixels; creep back up when there's headroom. A step up that is
-   followed by a drop within a few seconds becomes the ceiling, so it doesn't flip-flop (each change reallocates) */
-const PR_MAX=ctx.pr,PR_MIN=Math.min(PR_MAX,.75);let gE=1/60,gS=0,gGood=0,gCap=PR_MAX,gUp=-99,gT=0;
-function govern(dt){if(dt>.25||COARSE)return;gE+=(dt-gE)*.1;gS+=dt;gT+=dt;if(gS<1)return;gS=0;
-  if(gE>1/48&&ctx.pr>PR_MIN){if(gT-gUp<5)gCap=Math.max(PR_MIN,ctx.pr-.125);ctx.pr=Math.max(PR_MIN,ctx.pr-.25);gGood=0;resize()}
+   followed by a drop within a few seconds becomes the ceiling, so it doesn't flip-flop (each change reallocates).
+   If the lowest setting is no faster, something else sets the pace (a browser held to 30 fps to save power): go back and stop */
+const PR_MAX=ctx.pr,PR_MIN=Math.min(PR_MAX,.75);let gE=1/60,gS=0,gGood=0,gCap=PR_MAX,gUp=-99,gT=0,gFrom=0,gOff=false;
+function govern(dt){if(gOff||dt>.25||COARSE)return;gE+=(dt-gE)*.1;gS+=dt;gT+=dt;if(gS<1)return;gS=0;
+  if(gFrom&&ctx.pr<=PR_MIN&&gE>gFrom*.9){gOff=true;ctx.pr=PR_MAX;resize();return}
+  if(gE<=1/48)gFrom=0;
+  if(gE>1/48&&ctx.pr>PR_MIN){gFrom=gFrom||gE;if(gT-gUp<5)gCap=Math.max(PR_MIN,ctx.pr-.125);ctx.pr=Math.max(PR_MIN,ctx.pr-.25);gGood=0;resize()}
   else if(gE<1/57&&ctx.pr<gCap-1e-6&&++gGood>=4){ctx.pr=Math.min(gCap,ctx.pr+.125);gGood=0;gUp=gT;resize()}}
 function resize(){if(!renderer)return;W=stage.clientWidth||1;H=stage.clientHeight||1;renderer.setPixelRatio(ctx.pr);renderer.setSize(W,H,false);drawn=false;post.resize(Math.max(2,Math.floor(W*ctx.pr)),Math.max(2,Math.floor(H*ctx.pr)));dirty=3}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else addEventListener('resize',resize);

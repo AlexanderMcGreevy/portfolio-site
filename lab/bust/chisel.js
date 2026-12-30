@@ -910,7 +910,8 @@ function loop() {
 
 setup().then(async () => {
   // compile in parallel in the background: the first draw would otherwise freeze the page until every shader is done
-  await renderer.compileAsync(scene, camera).catch(() => {});
+  // (bounded: a lost context never reports ready)
+  await Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise(done => setTimeout(done, 8000))]);
   msg?.remove();
   const tl = $('title'); if (tl) tl.textContent = VAR.title;
   updateHud(); hint('click the block');

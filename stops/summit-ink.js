@@ -8,8 +8,9 @@ window.SummitInk=(()=>{
 'use strict';
 const COMMON=`
 precision highp float;
-uniform sampler2D tC,tD,tN,tF,tM,tMD;uniform vec2 res,proj;uniform float time,dpr,lf,meOn,nite,expo,storm,sunK;
+uniform sampler2D tC,tD,tN,tF,tM,tMD;uniform vec2 res,proj;uniform float time,dpr,lf,meOn,nite,expo,storm,sunK,flash;
 uniform mat3 camR;uniform vec3 camP,sunD;uniform vec3 pal[12];varying vec2 vUv;
+float sqr(float x){return x*x;}   /* not pow(x,2.): GLSL leaves that undefined below zero, and some phones draw black */
 float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
 float n1(vec2 p){return texture2D(tN,p/256.).r;}
 float fbm(vec2 p){return texture2D(tF,p/256.).r;}
@@ -62,7 +63,7 @@ void main(){
     /* first wash, leaving bare paper where the light is strongest */
     float wet=max(smoothstep(.95,.74,t)*.92,max(far*.85,flt*.55));
     /* two more, each with a darker rim where the pigment pooled as it dried */
-    float a1=smoothstep(.60,.55,t),a2=smoothstep(.34,.28,t),p1=exp(-pow((t-.545)*42.,2.)),p2=exp(-pow((t-.275)*42.,2.));
+    float a1=smoothstep(.60,.55,t),a2=smoothstep(.34,.28,t),p1=exp(-sqr((t-.545)*42.)),p2=exp(-sqr((t-.275)*42.));
     vec3 sh=mix(pal[5],vec3(lum(pal[5])),.12);float k=mix(1.,.45,far);
     vec3 T=mix(vec3(1.),pig,clamp(wet*gr,0.,1.));T*=mix(vec3(1.),sh,(a1*.62+p1*.14)*k*gr);T*=mix(vec3(1.),sh*sh,(a2*.66+p2*.16)*k*gr*(1.-flt*.55));
     col=paper*T;
@@ -72,14 +73,14 @@ void main(){
     float e=max(V.y,0.),cl=deck(V,3.4),cs=deck(V+vec3(0.,.05,0.),3.4);
     float cover=mix(.50,.40,storm),body=smoothstep(cover-.03,cover+.06,cl);
     vec3 sky=mix(pal[4],pal[3],smoothstep(.0,.17,e+(fbm(s*.012)-.5)*.10));sky=mix(sky,pal[2],smoothstep(.12,.5,e+(fbm(s*.009+4.)-.5)*.16));
-    vec3 glow=vec3(0.);float bloom=.80+.4*fbm(s*.017+30.),rim=exp(-pow((cl-cover+.02)*36.,2.));
+    vec3 glow=vec3(0.);float bloom=.80+.4*fbm(s*.017+30.),rim=exp(-sqr((cl-cover+.02)*36.));
     vec3 T=mix(vec3(1.),sky,clamp(bloom*gr*1.04,0.,1.));T*=mix(vec3(1.),sky,rim*.35);
     float under=smoothstep(cover+.03,cover+.24,cs)*mix(.6,1.,storm);
     vec3 cT=mix(vec3(1.),pal[10],under*gr);T=mix(T,cT,body*mix(.86,.96,storm));
     float sd=distance(V,sunD);T=mix(T,mix(vec3(1.),pal[11],.55),sunK*exp(-sd*sd*22.)*.9);T=mix(T,vec3(1.),sunK*smoothstep(.052,.046,sd+(fbm(s*.04)-.5)*.006));
     if(nite>.5){float az=atan(V.x,-V.z),b=.16+.06*sin(az*3.+time*.12)+.03*sin(az*9.-time*.2),cur=smoothstep(b-.02,b+.02,e)*exp(-(e-b)*6.5)*(.35+.9*ring(az,46.,2.+time*.12));glow=pal[11]*cur*gr*.95;
       vec2 sq=vec2(az*70.,e*85.),id=floor(sq);float st=n1(id*7.3+3.),sr=length(fract(sq)-.5);glow+=step(.86,st)*smoothstep(.13,.04,sr)*.75;}
-    col=paper*T+glow;
+    col=paper*T+glow;col=mix(col,vec3(.97,.98,1.),flash*storm*.45);   /* lightning, behind the clouds */
   }
   /* the pen: heavy where near things stand out, fine on creases, breaking off here and there */
   vec2 e1=edges(vUv+wob,1.25*dpr),e2=edges(vUv-wob*1.5+px*.7,.8*dpr);float near=exp(-w/60.),press=.55+.7*n1(s*.021+11.);

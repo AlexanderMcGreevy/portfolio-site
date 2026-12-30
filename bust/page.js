@@ -494,7 +494,8 @@ async function prepBlock(buffer) {
   if (foot) foot.visible = false;
   scene.add(block);
   // Compile in parallel in the background, so the first draw below doesn't freeze the page.
-  await renderer.compileAsync(scene, camera);
+  // (Bounded: a lost context never reports ready, and the opening mustn't wait on it.)
+  await Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise(done => setTimeout(done, 4000))]);
   // Prepare the cut surfaces during the opening instead of on the first tap.
   renderer.compile(quarry.mesh,camera,scene);
   renderer.compile(bust,camera,scene);

@@ -1,7 +1,8 @@
 import { ImageBitmapLoader, SRGBColorSpace, Texture } from 'three';
 
-// The compressed bust (same surface and bounds as model/bust.glb, without its unused photo) and its marble,
-// both made by scripts/shrink-bust.mjs. Hashed names, so browsers keep them for good.
+// The compressed bust (same surface and bounds as model/bust.glb, without its unused photo) and its marble.
+// The model comes from scripts/shrink-bust.mjs; the marble is model/carrara-satin.jpg resized to 2048 px wide and saved as
+// WebP (Pillow, method 6). Hashed names, so browsers keep them for good.
 export const BUST = new URL('../assets/cache/models/bust-2d0e5b18ba8b.glb', import.meta.url);
 const SATIN = new URL('../assets/cache/models/carrara-satin-35076d5608f4.webp', import.meta.url);
 

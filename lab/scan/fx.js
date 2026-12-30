@@ -1049,7 +1049,8 @@ window.FX = {
 
 setup().then(async () => {
   // compile in parallel in the background: the first draw would otherwise freeze the page until every shader is done
-  await renderer.compileAsync(scene, camera).catch(() => {});
+  // (bounded: a lost context never reports ready)
+  await Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise(done => setTimeout(done, 8000))]);
   msg?.remove();
   const live = Q.has('live'), orbit = Q.has('orbit');
   let drag = null, spin = +(Q.get('spin') ?? (live ? 8 : 0)); // deg/sec auto-turn when live
