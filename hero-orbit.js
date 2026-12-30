@@ -530,9 +530,12 @@ gl_PointSize=uPx*(1.+1.2*fract(aS*5.7))/gl_Position.w;vC=aC;vA=sin(u*3.14159);}`
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let P, PP, L, LP, A, AP, worlds = [], lost = false;
     function build() {
-      const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-      const prog = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link'); return p; };
+      /* ask for everything first and check after: a status read waits for that shader, so checking each one in turn
+         would make the browser compile them one by one */
+      const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+      const prog = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); return p; };
       P = prog(VS, FS); PP = prog(PVS, PFS);
+      for (const p of [P, PP]) if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link ' + gl.getAttachedShaders(p).map(o => gl.getShaderInfoLog(o)).join(' '));
       const loc = (p, n) => gl.getUniformLocation(p, n), att = (p, n) => gl.getAttribLocation(p, n);
       L = { M: loc(P, 'uM'), VP: loc(P, 'uVP'), G: loc(P, 'uG'), Dim: loc(P, 'uDim'), Dpr: loc(P, 'uDpr'), Li: loc(P, 'uL'), K: loc(P, 'uK') };
       LP = { M: loc(PP, 'uM'), VP: loc(PP, 'uVP'), T: loc(PP, 'uT'), H: loc(PP, 'uH'), Px: loc(PP, 'uPx'), Dim: loc(PP, 'uDim') };

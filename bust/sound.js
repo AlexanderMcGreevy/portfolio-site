@@ -290,7 +290,10 @@ export function createSound(query) {
   document.addEventListener('visibilitychange',sync);
   // Sound is on by default, so try to start right away: when the browser allows it (for example after a click on
   // another page of this site), the opening drop is heard. Otherwise the context waits, suspended, for the first gesture.
-  unlock();
+  // The first AudioContext in a browser waits for the audio service to start, which froze the page for ~0.7 s while it
+  // loaded. Asking for the device list starts the same service in the background (no permission prompt); then it's ~20 ms.
+  const woken = navigator.mediaDevices?.enumerateDevices?.().catch(()=>{});
+  Promise.race([woken, new Promise(done => setTimeout(done,2500))]).then(() => { if (!ctx) unlock(); });
   function attach(el) {
     if (!el) return;
     button = el;

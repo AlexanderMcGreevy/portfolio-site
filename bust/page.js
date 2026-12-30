@@ -3,7 +3,7 @@ import { mountPointer } from './tools/pointer.js';
 import { createSound } from './sound.js';
 import { framingFor, lightGallery, backdrop } from './intro.js';
 import * as THREE from 'three';
-import { loadCarraraSatin } from './carrara.js';
+import { BUST, loadCarraraSatin } from './carrara.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -22,7 +22,7 @@ import { mountBoardView } from './arcade/board-view.js';
 import { createLanding, landingKind, mountPicker } from './landing.js';
 
 const Q = new URLSearchParams(location.search);
-const MODEL = Q.get('model') || 'bust/model/bust.glb'; // bust-only crop of the full-res scan (body-scan/work/bust.py)
+const MODEL = Q.get('model') || BUST.href; // bust-only crop of the full-res scan (body-scan/work/bust.py)
 const CUT = 1.30;                       // bust cut height (same as the Scan FX lab)
 const NECK = +(Q.get('neck') ?? 1.50);  // where the head breaks off
 const profile=blend;
@@ -56,6 +56,7 @@ const BASE = Q.has('base') ? Q.get('base') === '1' : !!VAR.base;
 
 // ---------- renderer ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.debug.checkShaderErrors = false; // reading each shader's log makes the browser finish them one at a time
 renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -456,7 +457,7 @@ function sampleSurface(geometry) {
   }
   return surface;
 }
-function prepBlock(buffer) {
+async function prepBlock(buffer) {
   const bottom = CUT + (BASE ? BASE_H : 0);
   pickPortrait = portraitPicker(bust.geometry);
   const surface = sampleSurface(bust.geometry);
@@ -492,6 +493,9 @@ function prepBlock(buffer) {
   quarry.mesh.visible = false;
   if (foot) foot.visible = false;
   scene.add(block);
+  // Compile in parallel in the background, so the first draw below doesn't freeze the page.
+  // (Bounded: a lost context never reports ready, and the opening mustn't wait on it.)
+  await Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise(done => setTimeout(done, 4000))]);
   // Prepare the cut surfaces during the opening instead of on the first tap.
   renderer.compile(quarry.mesh,camera,scene);
   renderer.compile(bust,camera,scene);
@@ -1500,7 +1504,7 @@ async function start() {
     const timeout = setTimeout(() => controller.abort(), 250);
     const buffer = await data;
     clearTimeout(timeout);
-    prepBlock(buffer);
+    await prepBlock(buffer);
     await waitForOpening();
     dropBlock();
   }

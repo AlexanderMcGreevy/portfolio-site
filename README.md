@@ -51,6 +51,8 @@ Then open http://localhost:8766/ (the main portfolio) or http://localhost:8766/c
 - `bridge.js` – how the shell and the stops talk to each other (`window.Climb`).
 - `content.js` – every word on the site. Each fact has exactly one home here; the pages only read from it.
 - `data/` – terrain and map data for the Summit and Range 3D scenes.
+- `stops/summit-ink.js` – the shader that paints the Summit as a watercolour: one full-screen pass over the 3D scene, with a palette per sky.
+- `assets/cache/vendor/` and `assets/cache/models/` – self-hosted three.js / cannon-es bundles and the compressed bust. Cached for a year, so the names carry a hash: rebuild with `scripts/vendor-three.cjs` and `scripts/shrink-bust.mjs`, then update the names in the pages.
 - `index.html` – the main portfolio, built from the same `content.js` (see above).
 
 To change any text, edit `content.js`. A blank value hides that element (for example `resume: ''` hides the Resume links until a PDF is added).

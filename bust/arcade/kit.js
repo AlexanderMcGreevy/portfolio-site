@@ -2,7 +2,7 @@ import { createSound } from '../sound.js';
 // Shared kit for the BlockHead arcade games (and the lab's bust game mockups): the Carrara head (fresh off the plinth), museum materials,
 // cannon-es physics helpers, dust, sound and a few HUD bits. Floor is y = 0, metres.
 import * as THREE from 'three';
-import { loadCarraraSatin } from '../carrara.js';
+import { BUST, loadCarraraSatin } from '../carrara.js';
 import * as CANNON from 'cannon-es';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -180,6 +180,7 @@ export function worldUV(mesh, patch) {
 export function createApp({ bg = ['#3d3832', '#0e0c0a'], exposure = 0.85, env = 0.28, fov = 45, fog = null, bloom = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   RENDERER = renderer;
+  renderer.debug.checkShaderErrors = false; // reading each shader's log makes the browser finish them one at a time
   const MAX_DPR = Math.min(1.5, devicePixelRatio); let dpr = MAX_DPR;
   renderer.setPixelRatio(dpr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -360,7 +361,7 @@ function crop(geo, test) {
   const g = geo.clone(); g.setIndex(keep); return g;
 }
 // head: geometry centred on its centre of mass; shoulders: in plinth space (plinth top at PLINTH.h)
-export async function loadBust(url = new URL('../model/bust.glb', import.meta.url).href) {
+export async function loadBust(url = BUST.href) {
   const [root, satin] = await Promise.all([loadGltf(url), loadCarraraSatin(url)]);
   const { geo, map } = bake(root);
   const tex = satin ?? bakeUV(geo, 'carrara', map, 0.7);
