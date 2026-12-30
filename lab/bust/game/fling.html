@@ -9,11 +9,24 @@
 <link rel="stylesheet" href="../../../bust/arcade/game.css">
 <script type="importmap">
 {"imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+  "three":"../../../assets/cache/vendor/three-r160-17fc9c9e6ed3.min.js",
+  "three/addons/controls/OrbitControls.js":"../../../assets/cache/vendor/three-r160-17fc9c9e6ed3.min.js",
+  "three/addons/environments/RoomEnvironment.js":"../../../assets/cache/vendor/three-r160-17fc9c9e6ed3.min.js",
+  "three/addons/geometries/RoundedBoxGeometry.js":"../../../assets/cache/vendor/three-r160-17fc9c9e6ed3.min.js",
+  "three/addons/libs/meshopt_decoder.module.js":"../../../assets/cache/vendor/three-r160-17fc9c9e6ed3.min.js",
+  "three/addons/loaders/GLTFLoader.js":"../../../assets/cache/vendor/three-r160-17fc9c9e6ed3.min.js",
+  "three/addons/objects/MarchingCubes.js":"../../../assets/cache/vendor/three-r160-17fc9c9e6ed3.min.js",
+  "three/addons/postprocessing/EffectComposer.js":"../../../assets/cache/vendor/three-r160-17fc9c9e6ed3.min.js",
+  "three/addons/postprocessing/OutputPass.js":"../../../assets/cache/vendor/three-r160-17fc9c9e6ed3.min.js",
+  "three/addons/postprocessing/RenderPass.js":"../../../assets/cache/vendor/three-r160-17fc9c9e6ed3.min.js",
+  "three/addons/postprocessing/UnrealBloomPass.js":"../../../assets/cache/vendor/three-r160-17fc9c9e6ed3.min.js",
+  "three/addons/utils/BufferGeometryUtils.js":"../../../assets/cache/vendor/three-r160-17fc9c9e6ed3.min.js",
+  "cannon-es":"../../../assets/cache/vendor/cannon-es-0.20.0-c5b03b28db1c.min.js"
 }}
 </script>
+<!-- one bundle holds three.js and every addon used here: scripts/vendor-three.cjs. (Preload after the import map: some browsers refuse a map once a module has started loading) -->
+<link rel="modulepreload" href="../../../assets/cache/vendor/three-r160-17fc9c9e6ed3.min.js">
+<link rel="modulepreload" href="../../../assets/cache/vendor/cannon-es-0.20.0-c5b03b28db1c.min.js">
 </head>
 <body>
 <div id="msg">unpacking the fine china…</div>

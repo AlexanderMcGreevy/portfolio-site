@@ -1015,6 +1015,12 @@ if(renderer){
   renderer.debug.checkShaderErrors=false;/* no sync error query after each compile: lets the browser compile shaders in parallel */renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0x9ec3e6);renderer.setPixelRatio(ctx.pr);
   post=new Post(renderer);
 }else{$('#nogl').hidden=false;$('#tools').hidden=true}
+/* adaptive resolution: when frames run slow, draw fewer pixels; creep back up when there's headroom. A step up that is
+   followed by a drop within a few seconds becomes the ceiling, so it doesn't flip-flop (each change reallocates) */
+const PR_MAX=ctx.pr,PR_MIN=Math.min(PR_MAX,.75);let gE=1/60,gS=0,gGood=0,gCap=PR_MAX,gUp=-99,gT=0;
+function govern(dt){if(dt>.25||COARSE)return;gE+=(dt-gE)*.1;gS+=dt;gT+=dt;if(gS<1)return;gS=0;
+  if(gE>1/48&&ctx.pr>PR_MIN){if(gT-gUp<5)gCap=Math.max(PR_MIN,ctx.pr-.125);ctx.pr=Math.max(PR_MIN,ctx.pr-.25);gGood=0;resize()}
+  else if(gE<1/57&&ctx.pr<gCap-1e-6&&++gGood>=4){ctx.pr=Math.min(gCap,ctx.pr+.125);gGood=0;gUp=gT;resize()}}
 function resize(){if(!renderer)return;W=stage.clientWidth||1;H=stage.clientHeight||1;renderer.setPixelRatio(ctx.pr);renderer.setSize(W,H,false);drawn=false;post.resize(Math.max(2,Math.floor(W*ctx.pr)),Math.max(2,Math.floor(H*ctx.pr)));dirty=3}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else addEventListener('resize',resize);
 
@@ -1149,6 +1155,7 @@ function frame(now){if(!running)return;raf=requestAnimationFrame(frame);
   const rdt=Math.min(.3,Math.max(0,(now-last)/1000));last=now;
   const dt=reduced?0:Math.min(rdt,.05);
   if(reduced&&dirty<=0&&!FC.on&&!S.busy())return;
+  govern(rdt);
   const ui=uiRects();
   simT+=dt;S.update(dt,simT,rdt);
   let moving=false;if(FC.on)fcUpdate(rdt);else moving=camUpdate(rdt);
@@ -1170,7 +1177,16 @@ function build(){if(S||building||!renderer)return;building=true;const g=sceneA3(
   const fail=e=>{building=false;console.error(e&&e.stack||e);$('#nogl').hidden=false;$('#tools').hidden=true};
   const step=()=>{const t0=performance.now();let r;try{do{r=g.next()}while(!r.done&&performance.now()-t0<12)}catch(e){fail(e);return}
     if(!r.done){setTimeout(step,0);return}
-    building=false;S=r.value;finish()};
+    building=false;S=r.value;compileSliced(finish)};
+  step()}
+/* compile the shaders one material per task, before the first frame: three.js r128 waits for each program as it makes
+   it, so one renderer.compile() of the whole scene was a freeze of a second or more */
+function compileSliced(done){
+  const objs=[];S.scene.traverse(o=>{if(o.material)objs.push(o)});
+  const list=o=>Array.isArray(o.material)?o.material:[o.material],mats=[...new Set(objs.flatMap(list))],one=Object.create(S.scene);let i=0;
+  const step=()=>{const t0=performance.now();
+    while(i<mats.length&&performance.now()-t0<10){const m=mats[i++];one.traverse=cb=>objs.forEach(o=>{if(list(o).includes(m))cb(o)});try{renderer.compile(one,cam)}catch(e){}}
+    if(i<mats.length)setTimeout(step,0);else done()};
   step()}
 function finish(){
   resize();setupCam();applyProgress(P);

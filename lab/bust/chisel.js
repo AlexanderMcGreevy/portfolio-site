@@ -46,6 +46,7 @@ const BASE = Q.has('base') ? Q.get('base') === '1' : !!VAR.base;
 
 // ---------- renderer ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.debug.checkShaderErrors = false; // reading each shader's log makes the browser finish them one at a time
 renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -907,7 +908,9 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-setup().then(() => {
+setup().then(async () => {
+  // compile in parallel in the background: the first draw would otherwise freeze the page until every shader is done
+  await renderer.compileAsync(scene, camera).catch(() => {});
   msg?.remove();
   const tl = $('title'); if (tl) tl.textContent = VAR.title;
   updateHud(); hint('click the block');

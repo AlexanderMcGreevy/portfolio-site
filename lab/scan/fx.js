@@ -20,6 +20,7 @@ const msg = document.getElementById('msg');
 
 // ---------- renderer / output canvas ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.debug.checkShaderErrors = false; // reading each shader's log makes the browser finish them one at a time
 renderer.setPixelRatio(1);
 renderer.setSize(W, H, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1046,7 +1047,9 @@ window.FX = {
   },
 };
 
-setup().then(() => {
+setup().then(async () => {
+  // compile in parallel in the background: the first draw would otherwise freeze the page until every shader is done
+  await renderer.compileAsync(scene, camera).catch(() => {});
   msg?.remove();
   const live = Q.has('live'), orbit = Q.has('orbit');
   let drag = null, spin = +(Q.get('spin') ?? (live ? 8 : 0)); // deg/sec auto-turn when live
