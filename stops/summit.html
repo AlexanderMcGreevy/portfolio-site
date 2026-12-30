@@ -354,7 +354,7 @@ const ryOf=ang=>-ang; // three.js rotation.y for a local +x axis pointing along 
 
 function* buildGen(){
   if(typeof THREE==='undefined'||!GEO){failed=true;$('#nogl').hidden=false;return}
-  let renderer;try{renderer=new THREE.WebGLRenderer({canvas:glc,antialias:true,alpha:true,logarithmicDepthBuffer:true,powerPreference:'high-performance'})}catch(e){failed=true;$('#nogl').hidden=false;return}
+  let renderer;try{renderer=new THREE.WebGLRenderer({canvas:glc,antialias:look==='photo',alpha:true,/* the drawn looks end in one flat pass: smoothing edges there bought nothing and cost a third of the frame */logarithmicDepthBuffer:true,powerPreference:'high-performance'})}catch(e){failed=true;$('#nogl').hidden=false;return}
   renderer.debug.checkShaderErrors=false;/* no sync error query after each compile: lets the browser compile shaders in parallel */renderer.setClearColor(0,0);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;const tBuild=performance.now();
   GBOX=new THREE.BoxGeometry(1,1,1);
   yield;
@@ -712,7 +712,7 @@ function resize(){W=innerWidth;Hh=innerHeight;fit(skyc);const r=$('.title').getB
   if(Climb.embedded)avoid.push({left:W-470,right:W,top:0,bottom:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h'))||54});if(!R3)return;const a=W/Math.max(1,Hh),vf=a<.8?66:a<1.4?54:44;R3.camera.fov=vf;R3.camera.aspect=a;R3.camera.updateProjectionMatrix();hfov=2*Math.atan(Math.tan(vf*D2R/2)*a)*R2D;
   R3.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,quality,painted()?1.5:sketchOn?1:9));   /* pencil lines don't need retina pixels */R3.renderer.setSize(W,Hh,false);dirty=true}
 addEventListener('resize',resize);
-let quality=COARSE?1.25:1.5,slowT=0,fogWarm=0;
+let quality=COARSE?1.25:1.5,fogWarm=0;const Q_MAX=quality;
 
 /* ---------------- pencil sketch (post-processing) ----------------
    The scene renders into a texture (colour + depth); one full-screen pass draws it as a sketchbook page:
@@ -789,14 +789,19 @@ function noiseTex(){const N=256,lat=(seed,c)=>{const a=new Float32Array((N/c)*(N
   const A=lat(7,1),B1=lat(11,2),B2=lat(13,1),d=new Uint8Array(N*N*4);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const k=(y*N+x)*4;d[k]=A[y*N+x]*255;d[k+1]=(smp(B1,2,x,y)*.62+B2[y*N+x]*.38)*255;d[k+2]=d[k];d[k+3]=255}
   const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t}
-function makeSketch(renderer){const v=new THREE.Vector2(),cc=new THREE.Color();let rt=null,dt=null,rtM=null,dM=null;
+/* the four-octave cloud noise the looks lean on, summed once into a tile, so a pixel reads it with one fetch instead of four */
+function fbmTex(src){const N=512,M=256,S=src.image.data,d=new Uint8Array(N*N*4),O=[[1,.5],[2,.26],[4,.15],[8,.09]];
+  const at=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,w=y-j,g=(a,b)=>S[((b&255)*M+(a&255))*4];return (g(i,j)*(1-u)+g(i+1,j)*u)*(1-w)+(g(i,j+1)*(1-u)+g(i+1,j+1)*u)*w};
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let v=0;O.forEach(([f,a],k)=>{v+=at(x*.5*f+k*17,y*.5*f+k*5)*a});const q=(y*N+x)*4;d[q]=d[q+1]=d[q+2]=v;d[q+3]=255}
+  const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t}
+function makeSketch(renderer){const fr=new THREE.Frustum(),fm=new THREE.Matrix4(),fs=new THREE.Sphere();let fT=null;const v=new THREE.Vector2(),cc=new THREE.Color();let rt=null,dt=null,rtM=null,dM=null;
   const mat=new THREE.ShaderMaterial({uniforms:{tC:{value:null},tD:{value:null},tM:{value:null},tMD:{value:null},meOn:{value:0},tN:{value:noiseTex()},res:{value:new THREE.Vector2()},proj:{value:new THREE.Vector2(1,1)},dpr:{value:1},time:{value:0},wash:{value:.5},lf:{value:16},
       nite:{value:0},paperD:{value:new THREE.Color('#f4ecdc')},inkD:{value:new THREE.Color('#2b2620')},paperN:{value:new THREE.Color('#1c2130')},inkN:{value:new THREE.Color('#e9e4d4')}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:SK_FS,depthTest:false,depthWrite:false});
   const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat);quad.frustumCulled=false;const qs=new THREE.Scene();qs.add(quad);const qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   /* the painted looks share the scene and me targets; each has its own full-screen material, made on first use */
   const mats={},Z3=()=>new THREE.Vector3();
-  const lookMat=n=>mats[n]||(mats[n]=new THREE.ShaderMaterial({uniforms:Object.assign({},mat.uniforms,{expo:{value:1},storm:{value:0},sunK:{value:0},camR:{value:new THREE.Matrix3()},camP:{value:Z3()},sunD:{value:Z3()},pal:{value:Array.from({length:12},Z3)}}),
+  const lookMat=n=>mats[n]||(mats[n]=new THREE.ShaderMaterial({uniforms:Object.assign({},mat.uniforms,{tF:{value:fT||(fT=fbmTex(mat.uniforms.tN.value))},expo:{value:1},storm:{value:0},sunK:{value:0},camR:{value:new THREE.Matrix3()},camP:{value:Z3()},sunD:{value:Z3()},pal:{value:Array.from({length:12},Z3)}}),
     vertexShader:mat.vertexShader,fragmentShader:SummitLooks[n].fs,depthTest:false,depthWrite:false,extensions:{derivatives:true}}));
   const dress=(m,camera)=>{const U=m.uniforms,Lk=SummitLooks[look],e=tw<1?tw*tw*(3-2*tw):1,from=tweenFrom&&tw<1?SCHEMES.find(n=>P[n].name===tweenFrom.name)||curName:curName,A=Lk.pal[from],B=Lk.pal[curName];
     U.pal.value.forEach((p,i)=>p.set(...A[i].map((x,j)=>x+(B[i][j]-x)*e)));U.expo.value=lerp(Lk.expo[from],Lk.expo[curName],e);U.storm.value=cur.storm;U.sunK.value=cur.sun;
@@ -810,7 +815,8 @@ function makeSketch(renderer){const v=new THREE.Vector2(),cc=new THREE.Color();l
   return {render(scene,camera,t,nite){fit();const paint=painted();R3.ws.visible=!paint;for(const s of R3.clouds)s.visible=!paint;quad.material=paint?lookMat(look):mat;if(paint)dress(quad.material,camera);mat.uniforms.nite.value=nite||0;const U=mat.uniforms,th=Math.tan(camera.fov*Math.PI/360);U.proj.value.set(th*camera.aspect,th);U.lf.value=Math.log2(camera.far+1);
     const lm=camera.layers.mask;camera.layers.set(0);renderer.setRenderTarget(rt);renderer.render(scene,camera);
     /* me, on layer 1, into a target of my own (colour + depth) */
-    U.meOn.value=0;if(R3&&R3.me&&R3.me.visible){camera.layers.set(1);renderer.getClearColor(cc);const ca=renderer.getClearAlpha();renderer.setClearColor(0,0);renderer.setRenderTarget(rtM);renderer.clear();
+    U.meOn.value=0;let seen=false;if(R3&&R3.me&&R3.me.visible){fr.setFromProjectionMatrix(fm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));fs.center.copy(R3.me.position);fs.center.y+=.9;fs.radius=1.2;seen=fr.intersectsSphere(fs)}
+    if(seen){camera.layers.set(1);renderer.getClearColor(cc);const ca=renderer.getClearAlpha();renderer.setClearColor(0,0);renderer.setRenderTarget(rtM);renderer.clear();
       const bg=scene.background;scene.background=null;renderer.render(scene,camera);scene.background=bg;renderer.setClearColor(cc,ca);U.meOn.value=1}
     camera.layers.mask=lm;renderer.setRenderTarget(null);U.time.value=t;renderer.render(qs,qc)}};}
 const skBtn=$('#sketch');
@@ -884,13 +890,18 @@ function loop(ts){raf=0;if(!visible)return;
   /* phones: while nothing is being done to it, the scene's own life (clouds, flags, steam, hikers, wind) runs at 30 fps;
      a scroll, a drag or a turn brings back the full rate at once */
   if(COARSE&&R3&&!dirty&&!dragging&&!offAnim&&tw>=1&&Math.abs(offVel)<=.3&&veil<=0&&fogIn<=0&&ts-last<31){raf=requestAnimationFrame(loop);return}
-  const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+  const wall=(ts-last)/1000||0,dt=Math.min(.05,wall);last=ts;
   if(!R3&&!failed)buildStep(14);
   if(RM&&!dirty&&tw>=1&&!dragging){raf=requestAnimationFrame(loop);return}
   const t0=performance.now();frame(RM?0:dt);dirty=false;
-  // adaptive quality: drop the pixel ratio if frames run long
-  if(R3){const ft=performance.now()-t0;slowT=ft>20?slowT+dt:Math.max(0,slowT-dt*.5);if(slowT>2&&quality>1){quality=1;slowT=0;resize()}}
+  if(R3)govern(wall);
   raf=requestAnimationFrame(loop)}
+/* adaptive resolution, from the time between frames (timing the script alone never sees a busy graphics chip): draw fewer
+   pixels when frames run slow, creep back when there's room. A step up that's soon undone becomes the ceiling */
+const Q_MIN=.6,Q_SLOW=COARSE?1/25:1/46,Q_OK=COARSE?1/29:1/57;let gE=1/60,gS=0,gT=0,gGood=0,gCap=Q_MAX,gUp=-99;
+function govern(d){if(d>.3||d<=0)return;gE+=(d-gE)*.15;gS+=d;gT+=d;if(gS<.7)return;gS=0;const q=Math.min(quality,window.devicePixelRatio||1);
+  if(gE>Q_SLOW&&q>Q_MIN){if(gT-gUp<5)gCap=Math.max(Q_MIN,q-.1);quality=Math.max(Q_MIN,q*Math.max(.6,Math.sqrt(1/60/gE)));gE=1/60;gGood=0;resize()}
+  else if(gE<Q_OK&&quality<gCap-1e-6&&++gGood>=6){quality=Math.min(gCap,quality+.1);gGood=0;gUp=gT;resize()}}
 function kick(){if(!raf)raf=requestAnimationFrame(loop)}
 /* the build is a generator run in ~10 ms slices, so it never freezes the page: it starts in the background as soon as
    the stop is mounted (while you're still in the hut) and finishes on screen if you arrive before it's done */

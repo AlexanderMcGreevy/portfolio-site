@@ -10,11 +10,11 @@ window.SummitLooks=(()=>{
 'use strict';
 const COMMON=`
 precision highp float;
-uniform sampler2D tC,tD,tN,tM,tMD;uniform vec2 res,proj;uniform float time,dpr,lf,meOn,nite,expo,storm,sunK;
+uniform sampler2D tC,tD,tN,tF,tM,tMD;uniform vec2 res,proj;uniform float time,dpr,lf,meOn,nite,expo,storm,sunK;
 uniform mat3 camR;uniform vec3 camP,sunD;uniform vec3 pal[12];varying vec2 vUv;
 float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
 float n1(vec2 p){return texture2D(tN,p/256.).r;}
-float fbm(vec2 p){return n1(p)*.5+n1(p*2.03+17.)*.26+n1(p*4.1+5.)*.15+n1(p*8.3+41.)*.09;}
+float fbm(vec2 p){return texture2D(tF,p/256.).r;}
 float W(vec2 uv){float d=texture2D(tD,uv).r;return d>.99999?1e6:exp2(d*lf)-1.;}
 vec3 V3(vec2 uv,float w){return vec3((uv*2.-1.)*proj*w,-w);}
 /* what's behind this pixel: view depth, world position (the sign is the origin), world normal, view direction */
